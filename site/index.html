@@ -2,6 +2,7 @@
 <html lang="fr-CA">
 <head>
 <meta charset="utf-8">
+<meta name="theme-color" content="#0C2416">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -10,17 +11,17 @@
 <meta name="description" content="Le Fanion organise votre groupe de golf : dates offertes, quatuors formés automatiquement, pointage en direct, compétitions membre-membre et Texas scramble, et qui doit quoi au 19e. Fait au Québec, en français.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;0,9..144,800;1,9..144,500&family=Barlow:wght@400;500;600&display=swap">
 <style>
 :root {
-  --pine: #14231b;
-  --pine-2: #1c3226;
-  --fairway: #1f6b46;
-  --flag: #e3a90b;
-  --mist: #eef1ec;
-  --ink: #16201a;
-  --pencil: #5c6862;
-  --line: #d6ddd7;
+  --pine: #0C2416;
+  --pine-2: #173822;
+  --fairway: #2D562B;
+  --flag: #D9662F;
+  --mist: #FAF3E6;
+  --ink: #1d1b18;
+  --pencil: #6b665e;
+  --line: #e6ded2;
   --white: #ffffff;
   --display: Fraunces, Georgia, serif;
   --body: 'Barlow', system-ui, sans-serif;
@@ -35,57 +36,88 @@ a { color: var(--fairway); }
 a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px solid var(--flag); outline-offset: 3px; border-radius: 4px; }
 .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
 
-/* En-tête */
-.top { background: var(--pine); color: var(--white); }
-.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 68px; }
-.mark { font-family: var(--display); font-weight: 800; font-size: 30px; letter-spacing: .01em; color: var(--white); text-decoration: none; display: flex; align-items: center; gap: 10px; }
-.mark svg { flex: none; } .mark { white-space: nowrap; }
-.nav { display: flex; align-items: center; gap: 28px; }
-.nav a { color: #cfd9d2; text-decoration: none; font-weight: 500; font-size: 16px; }
-.nav a:hover { color: var(--white); }
-.nav .try { background: var(--flag); color: var(--pine); padding: 8px 16px; border-radius: 8px; font-weight: 600; }
-.nav .try:hover { color: var(--pine); background: #f0bb24; }
-.nav .login { border: 1.5px solid #4c6457; padding: 7px 14px; border-radius: 8px; color: var(--white); }
-.nav .login:hover { border-color: var(--white); }
-@media (max-width: 760px) { .nav a:not(.try):not(.login) { display: none; } .nav { gap: 10px; } .nav .login, .nav .try { font-size: 15px; padding: 7px 12px; white-space: nowrap; } .mark { font-size: 22px; gap: 7px; } }
-@media (max-width: 420px) { .mark { font-size: 19px; gap: 6px; } .mark svg { width: 20px; height: 24px; } .nav { gap: 6px; } .nav .login, .nav .try { font-size: 14px; padding: 6px 9px; } }
+/* Haut de site (maquette de L'Établi) : en-tête et accueil sur le même fond de nuit */
+.nuit { background: radial-gradient(120% 90% at 20% 15%, #1d4a2b 0%, #0C2416 58%, #081a10 100%); color: #FAF3E6; }
+.top .wrap { display: flex; align-items: center; gap: 28px; padding-top: 22px; max-width: 1240px; }
+.mark { display: flex; flex-direction: column; align-items: flex-start; text-decoration: none; color: #FAF3E6; flex: none; margin-right: auto; }
+.mark b { display: flex; align-items: center; gap: 10px; font: 800 32px/1 var(--display); white-space: nowrap; }
+.mark i { font: italic 500 15px var(--display); opacity: .85; margin: 4px 0 0 48px; }
+.nav { display: flex; align-items: center; gap: 24px; }
+.nav a { color: #FAF3E6; text-decoration: none; font: 600 17px var(--display); opacity: .92; }
+.nav a:hover { opacity: 1; }
+.nav .login { border: 1.5px solid #D9662F; border-radius: 10px; padding: 8px 16px; opacity: 1; }
+.nav .login:hover { background: rgba(217,102,47,.15); }
+.nav .try { background: #C4511B; color: #fff; padding: 9px 16px; border-radius: 10px; font-weight: 700; opacity: 1; }
+.nav .try:hover { background: #a9440f; }
+@media (max-width: 980px) { .nav a:not(.try):not(.login) { display: none; } .nav { gap: 10px; } }
+@media (max-width: 560px) { .top .wrap { gap: 10px; padding-top: 16px; } .mark b { font-size: 24px; gap: 8px; } .mark b .symb { width: 30px; height: 30px; } .mark i { font-size: 13px; margin-left: 38px; } .nav .login { padding: 7px 12px; font-size: 15px; } .nav .try { display: none; } }
 
 /* Ouverture */
-.hero { background: var(--pine); color: var(--white); padding: 56px 0 0; overflow: hidden; }
-.hero .wrap { display: grid; grid-template-columns: 1.15fr .85fr; gap: 48px; align-items: end; }
-.hero h1 { font-family: var(--display); font-weight: 800; font-size: clamp(54px, 8.4vw, 104px); line-height: .92; letter-spacing: -.01em; margin: 0 0 24px; max-width: 11ch; }
-.hero .lead { font-size: 21px; color: #d6e0d9; max-width: 34em; margin: 0 0 32px; }
+.hero { padding: clamp(36px, 6vw, 72px) 0 clamp(48px, 7vw, 88px); }
+.hero .wrap { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.35fr); gap: clamp(28px, 4vw, 48px); align-items: center; max-width: 1240px; }
+.hero h1 { font-family: var(--display); font-weight: 800; font-size: clamp(44px, 6vw, 78px); line-height: 1; letter-spacing: -.01em; margin: 0 0 22px; color: #FAF3E6; text-wrap: balance; }
+.hero .lead { font-size: 20px; color: #FAF3E6; opacity: .88; max-width: 34em; margin: 0 0 30px; }
 .ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
 .btn { display: inline-flex; align-items: center; min-height: 52px; padding: 0 24px; border-radius: 10px; font-weight: 600; font-size: 18px; text-decoration: none; }
-.btn.main { background: var(--flag); color: var(--pine); }
-.btn.main:hover { background: #f0bb24; }
-.btn.ghost { color: var(--white); border: 1.5px solid #4c6457; }
-.btn.ghost:hover { border-color: var(--white); }
-.hero .small { color: #9fb2a6; font-size: 15px; margin: 0 0 56px; }
-.phone { width: 300px; justify-self: center; background: #05100a; border-radius: 40px 40px 0 0; padding: 12px 12px 0; box-shadow: 0 -2px 0 #2f4a3b inset; }
-.phone img { width: 100%; border-radius: 30px 30px 0 0; height: 470px; object-fit: cover; object-position: top; }
-@media (max-width: 860px) {
-  .hero .wrap { grid-template-columns: 1fr; gap: 8px; }
-  .phone { width: 260px; }
-  .phone img { height: 380px; }
+.btn.main { background: #C4511B; color: #fff; }
+.btn.main:hover { background: #a9440f; }
+.btn.ghost { color: #FAF3E6; border: 1.5px solid rgba(250,243,230,.45); font-family: var(--display); }
+.btn.ghost:hover { border-color: #FAF3E6; }
+.cta { display: inline-flex; align-items: center; min-height: 56px; padding: 0 26px; border-radius: 12px; background: #C4511B; color: #fff; font: 700 21px var(--display); text-decoration: none; }
+.cta:hover { background: #a9440f; }
+.hero .small { color: #FAF3E6; opacity: .75; font-size: 15px; margin: 0; }
+/* La carte de pointage et la carte de Samuel, à droite */
+.ecran { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 18px; align-items: center; }
+.ecran .app { background: #FAF3E6; color: #1d1b18; border-radius: 14px; padding: 16px 18px 14px; box-shadow: 0 18px 40px rgba(0,0,0,.4); }
+.ecran .app-haut { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid #e6ded2; font: 700 17px var(--display); }
+.ecran .app-haut span:first-child { display: flex; align-items: center; gap: 8px; }
+.ecran .encours { font: 500 12px var(--body); border: 1px solid #e6ded2; border-radius: 999px; padding: 3px 10px; display: flex; align-items: center; gap: 6px; }
+.ecran .encours::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #2D562B; }
+.ecran h4 { font: 800 26px/1.1 var(--display); margin: 12px 0 4px; color: #1d1b18; }
+.ecran .sous-titre { font-size: 13px; color: #6b665e; margin: 0 0 10px; }
+.pointage { width: 100%; border-collapse: collapse; font: 500 13px/1.2 var(--body); font-variant-numeric: tabular-nums; }
+.pointage th, .pointage td { padding: 5px 2px; text-align: center; border-top: 1px solid #ece4d6; }
+.pointage thead th { font: 700 12px var(--display); border-top: 0; }
+.pointage th[scope=row] { text-align: left; font: 700 14px/1.1 var(--display); white-space: nowrap; padding-right: 6px; }
+.pointage th[scope=row] small { display: block; font: 400 11px var(--body); color: #6b665e; }
+.pointage th[scope=row] i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+.pointage .par td, .pointage .par th { color: #6b665e; font-size: 12px; }
+.pointage .tot { background: #DFDFCE; font-weight: 700; }
+.pointage .pts { background: #f6ddcd; color: #8a3a12; font-weight: 700; }
+.carte-samuel { background: #FAF3E6; color: #1d1b18; border-radius: 14px; padding: 14px; text-align: center; transform: rotate(3deg); box-shadow: 0 14px 30px rgba(0,0,0,.4); }
+.carte-samuel img { width: 100%; height: auto; aspect-ratio: 1; border-radius: 50%; object-fit: cover; background: #e9c98a; }
+.carte-samuel b { display: block; font: 800 18px/1.2 var(--display); margin-top: 10px; color: #2D562B; }
+.carte-samuel i { display: block; width: 70%; height: 3px; background: #D9662F; border-radius: 2px; margin: 8px auto; }
+.carte-samuel p { margin: 0; font: 500 14px/1.35 var(--display); text-align: left; }
+@media (max-width: 860px) { .hero .wrap { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) {
+  .ecran { grid-template-columns: minmax(0, 1fr); }
+  .ecran .app { padding: 12px 10px; }
+  .ecran h4 { font-size: 21px; }
+  .pointage { font-size: 11px; } .pointage th[scope=row] { font-size: 12px; padding-right: 3px; } .pointage th, .pointage td { padding: 4px 1px; }
+  .carte-samuel { display: grid; grid-template-columns: 64px 1fr; gap: 4px 12px; align-items: center; text-align: left; transform: rotate(-1.5deg); width: 92%; justify-self: end; margin-top: -6px; padding: 10px 12px; }
+  .carte-samuel img { grid-row: span 3; }
+  .carte-samuel b { margin: 0; font-size: 16px; } .carte-samuel i { margin: 0; width: 50%; }
+  .carte-samuel p { font-size: 13px; }
+  .cta { font-size: 19px; padding: 0 20px; }
 }
 
 /* Bandeau de pointage : le motif de la carte de golf */
 .strip { background: var(--mist); padding: 34px 0 6px; }
 .strip-title { font-family: var(--display); font-weight: 700; font-size: 15px; letter-spacing: .12em; text-transform: uppercase; color: var(--pencil); margin: 0 0 18px; }
 .strip .wrap[role=tablist] { display: grid; grid-template-columns: repeat(10, 1fr); position: relative; padding-top: 0; padding-bottom: 8px; }
-.strip .wrap[role=tablist]::before { content: ''; position: absolute; left: calc(24px + 5%); right: calc(24px + 5%); top: 27px; border-top: 3px dashed #b9c9bd; z-index: 0; }
+.strip .wrap[role=tablist]::before { content: ''; position: absolute; left: calc(24px + 5%); right: calc(24px + 5%); top: 27px; border-top: 3px dashed #cfc8b2; z-index: 0; }
 .strip button { all: unset; box-sizing: border-box; cursor: pointer; position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0 4px 10px; text-align: center; font-family: var(--display); font-weight: 600; font-size: 15px; line-height: 1.15; color: var(--ink); }
-.strip b { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--white); border: 2.5px solid var(--fairway); color: var(--fairway); font-size: 24px; font-weight: 800; box-shadow: 0 4px 12px rgba(20,35,27,.12); transition: transform .15s, background .15s, color .15s; }
+.strip b { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--white); border: 2.5px solid var(--fairway); color: var(--fairway); font-size: 24px; font-weight: 800; box-shadow: 0 4px 12px rgba(12,36,22,.12); transition: transform .15s, background .15s, color .15s; }
 .strip button:hover b { transform: translateY(-3px); background: var(--fairway); color: var(--white); }
 .strip button[aria-expanded="true"] b { background: var(--flag); border-color: var(--flag); color: var(--pine); transform: translateY(-3px) scale(1.06); }
 .strip button[aria-expanded="true"] { color: var(--pine); }
 .strip button:focus-visible b { outline: 3px solid var(--flag); outline-offset: 3px; }
 .step-panels { background: var(--mist); padding-bottom: 30px; }
-.step-panels .wrap > .step-panel { background: var(--pine); color: #e6ece8; border-radius: 22px; padding: 28px 32px; max-width: none; }
+.step-panels .wrap > .step-panel { background: var(--pine); color: #f1ece0; border-radius: 22px; padding: 28px 32px; max-width: none; }
 .step-panel { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 32px; align-items: center; max-width: 900px; }
 .step-panel[hidden] { display: none; }
-.sp-shot { width: 240px; height: auto; border-radius: 22px; border: 6px solid #0c1611; box-shadow: 0 12px 30px rgba(0,0,0,.35); background: #fff; }
+.sp-shot { width: 240px; height: auto; border-radius: 22px; border: 6px solid #061209; box-shadow: 0 12px 30px rgba(0,0,0,.35); background: #fff; }
 @media (max-width: 760px) { .step-panel { grid-template-columns: 1fr; gap: 18px; } .sp-shot { width: 220px; justify-self: center; } }
 .step-hint { margin: 0; padding: 4px 0 0; font-size: 15px; color: var(--pencil); text-align: center; }
 .step-panel h3 { font-family: var(--display); font-size: 28px; margin: 0 0 6px; color: var(--white); display: flex; align-items: baseline; gap: 12px; }
@@ -93,7 +125,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px soli
 .step-panel p { margin: 0 0 10px; font-size: 18px; }
 .step-panel a { color: var(--flag); font-weight: 600; }
 .sp-pts { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 8px; }
-.sp-pts li { position: relative; padding-left: 26px; font-size: 16px; line-height: 1.4; color: #c9d6ce; }
+.sp-pts li { position: relative; padding-left: 26px; font-size: 16px; line-height: 1.4; color: #ddd9c6; }
 .sp-pts li::before { content: ''; position: absolute; left: 4px; top: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--flag); }
 @media (max-width: 760px) { .strip .wrap[role=tablist] { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 84px; overflow-x: auto; scroll-snap-type: x mandatory; padding-top: 8px; } .strip .wrap[role=tablist]::before { left: 66px; right: auto; width: 760px; } .strip button { scroll-snap-align: start; } .step-panels .wrap > .step-panel { padding: 22px 20px; } }
 
@@ -145,15 +177,15 @@ h2 { font-family: var(--display); font-weight: 800; font-size: clamp(38px, 5vw, 
 .plan h3 { font-family: var(--display); font-weight: 700; font-size: 30px; margin: 0; }
 .price { font-family: var(--display); font-weight: 800; font-size: 64px; line-height: 1; margin: 12px 0 4px; }
 .price s.was { font-size: 34px; color: var(--pencil); font-weight: 700; margin-right: 6px; text-decoration-thickness: 3px; }
-.founder { background: #fdf3d6; border-radius: 10px; padding: 8px 12px; font-size: 15px; line-height: 1.35; margin: 6px 0 10px; }
+.founder { background: #f8e4d6; border-radius: 10px; padding: 8px 12px; font-size: 15px; line-height: 1.35; margin: 6px 0 10px; }
 .price small { display: block; font-family: var(--body); font-weight: 500; font-size: 16px; color: var(--pencil); margin-top: 4px; line-height: 1.3; }
 .plan .for { color: var(--pencil); margin: 0 0 20px; }
 .plan ul { list-style: none; padding: 0; margin: 0 0 28px; flex: 1; }
 .plan li { padding: 8px 0 8px 28px; border-top: 1px solid var(--line); position: relative; }
 .plan li::before { content: ''; position: absolute; left: 4px; top: 16px; width: 10px; height: 10px; border-radius: 50%; background: var(--flag); }
 .plan .btn { align-self: flex-start; }
-.plan .btn.main { background: var(--fairway); color: var(--white); }
-.plan .btn.main:hover { background: #185a3a; }
+.plan .btn.main { background: #C4511B; color: #fff; }
+.plan .btn.main:hover { background: #a9440f; }
 .plan .btn.line { border: 1.5px solid var(--fairway); color: var(--fairway); }
 .plans-note { color: var(--pencil); font-size: 16px; margin: 20px 0 0; }
 @media (max-width: 980px) { .plans { grid-template-columns: 1fr; max-width: 560px; } }
@@ -171,18 +203,18 @@ details p { margin: 0 0 20px; color: var(--pencil); max-width: 40em; }
 
 
 /* Écran d'accueil de l'app */
-.tour { background: var(--pine); color: #dfe7e1; }
+.tour { background: var(--pine); color: #ece6d6; }
 .tour .wrap { display: grid; grid-template-columns: 1fr 320px; gap: 64px; align-items: start; }
 .tour h2 { color: var(--white); }
-.tour .intro { color: #b9c8bf; }
+.tour .intro { color: #c9c7b0; }
 .tour h3 { font-family: var(--display); font-weight: 700; font-size: 15px; letter-spacing: .12em; text-transform: uppercase; color: var(--flag); margin: 0 0 14px; }
 .flow { list-style: none; margin: 0 0 40px; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; counter-reset: f; }
-.flow li { counter-increment: f; background: var(--pine-2); border: 1px solid #2f4a3b; border-radius: 14px; padding: 14px 16px 14px 62px; position: relative; font-size: 16px; line-height: 1.4; }
+.flow li { counter-increment: f; background: var(--pine-2); border: 1px solid #2b4a2c; border-radius: 14px; padding: 14px 16px 14px 62px; position: relative; font-size: 16px; line-height: 1.4; }
 .flow li::before { content: counter(f); position: absolute; left: 14px; top: 14px; width: 34px; height: 34px; border-radius: 50%; background: var(--flag); color: var(--pine); display: grid; place-items: center; font-family: var(--display); font-weight: 800; font-size: 20px; }
 .flow b, .banks b { display: block; color: var(--white); font-family: var(--display); font-size: 22px; font-weight: 700; line-height: 1.15; }
 .banks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.banks li { border: 1.5px dashed #3d5a4a; border-radius: 14px; padding: 14px 16px; font-size: 16px; line-height: 1.4; }
-.tour .shot { border-color: #05100a; background: #05100a; }
+.banks li { border: 1.5px dashed #4d6a48; border-radius: 14px; padding: 14px 16px; font-size: 16px; line-height: 1.4; }
+.tour .shot { border-color: #061209; background: #061209; }
 @media (max-width: 860px) { .tour .wrap { grid-template-columns: 1fr; gap: 40px; } .flow, .banks { grid-template-columns: 1fr; } }
 
 /* Compétitions */
@@ -203,7 +235,7 @@ details p { margin: 0 0 20px; color: var(--pencil); max-width: 40em; }
 .role-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 0 0 56px; }
 .role { border: 1.5px solid var(--line); border-radius: 14px; padding: 22px; }
 .role .pill { display: inline-block; font-weight: 700; font-size: 14px; letter-spacing: .03em; border-radius: 999px; padding: 4px 12px; margin-bottom: 10px; }
-.pill.own { background: var(--fairway); color: #fff; } .pill.org { background: #fdf3d6; color: #6b4e00; border: 1px solid #ecd28a; } .pill.par { background: #e3eaf3; color: #24405f; }
+.pill.own { background: var(--fairway); color: #fff; } .pill.org { background: #f8e4d6; color: #8a3a12; border: 1px solid #e9b597; } .pill.par { background: #e3eaf3; color: #24405f; }
 .role p { margin: 0; color: var(--pencil); }
 .welcome-row { display: grid; grid-template-columns: 1fr 260px 260px; gap: 32px; align-items: center; }
 .welcome-row h3 { font-family: var(--display); font-weight: 800; font-size: 36px; line-height: 1.05; margin: 0 0 12px; }
@@ -244,9 +276,9 @@ details p { margin: 0 0 20px; color: var(--pencil); max-width: 40em; }
 .avis-grid cite b { color: var(--ink); }
 
 /* Pied */
-.foot { background: var(--pine); color: #b9c8bf; padding: 48px 0; font-size: 16px; }
+.foot { background: var(--pine); color: #c9c7b0; padding: 48px 0; font-size: 16px; }
 .foot .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 24px; }
-.foot a { color: #e2ebe5; }
+.foot a { color: #f3ecdd; }
 .foot .links { display: flex; gap: 24px; flex-wrap: wrap; }
 
 /* ---- Gabarit commun des sites de L'Établi ---- */
@@ -264,7 +296,7 @@ details p { margin: 0 0 20px; color: var(--pencil); max-width: 40em; }
 .personnage .wrap { display: grid; grid-template-columns: 96px 1fr; gap: 32px; align-items: start; }
 .personnage .portrait { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; border: 3px solid var(--flag); }
 .personnage .intro { margin-bottom: 24px; }
-.personnage .bulle { display: inline-block; background: #e6eee8; border-radius: 16px 16px 16px 4px; padding: 12px 18px; box-shadow: 0 6px 24px rgba(0,0,0,.12); }
+.personnage .bulle { display: inline-block; background: #DFDFCE; border-radius: 16px 16px 16px 4px; padding: 12px 18px; box-shadow: 0 6px 24px rgba(0,0,0,.12); }
 .personnage .bulle .qui { font-size: 14px; font-weight: 600; }
 .personnage .bulle p { margin: 2px 0 0; font-size: 18px; }
 @media (max-width: 600px) { .personnage .wrap { grid-template-columns: 1fr; gap: 16px; } }
@@ -272,28 +304,26 @@ details p { margin: 0 0 20px; color: var(--pencil); max-width: 40em; }
 .confiance .checks { max-width: 46em; }
 .confiance .conf-lien { margin: 24px 0 0; }
 .confiance .conf-lien a { color: var(--fairway); font-weight: 600; }
-.appel { background: var(--flag); color: var(--pine); padding: 72px 0; }
+.appel { background: radial-gradient(120% 120% at 50% 0%, #1d4a2b 0%, #0C2416 60%); color: #FAF3E6; padding: 72px 0; }
 .appel .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px; }
 .appel h2 { margin: 0; }
-.appel .btn.main { background: var(--pine); color: var(--white); }
-.appel .btn.main:hover { background: var(--pine-2); }
+.appel .btn.main { background: #C4511B; color: #fff; font-family: var(--display); font-weight: 700; }
+.appel .btn.main:hover { background: #a9440f; }
 .appel-qui { display: flex; align-items: center; gap: 10px; margin: 14px 0 0; font-size: 18px; }
-.appel-qui img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid var(--pine); }
+.appel-qui img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid #D9662F; }
 .foot .wrap { align-items: center; }
 .foot .signature { display: flex; align-items: center; gap: 12px; }
 .foot .sig-nom { font-family: var(--display); font-weight: 800; font-size: 26px; color: var(--white); line-height: 1.1; }
-.foot .sig-etabli { display: flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #b9c8bf; }
-.foot .copy { flex-basis: 100%; font-size: 14px; color: #8fa59a; }
+.foot .sig-etabli { display: flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #c9c7b0; }
+.foot .copy { flex-basis: 100%; font-size: 14px; color: #a6ab92; }
 </style>
 </head>
 <body>
 
-<header class="top">
+<div class="nuit">
+<header class="top" id="entete">
   <div class="wrap">
-    <a class="mark" href="#">
-      <svg width="26" height="30" viewBox="0 0 26 30" aria-hidden="true"><path d="M5 2v26" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M6 3l15 5.5L6 14z" fill="#e3a90b"/><ellipse cx="9" cy="28" rx="7" ry="1.6" fill="#1f6b46"/></svg>
-      Le Fanion
-    </a>
+    <a class="mark" href="#"><b><svg class="symb" width="38" height="38" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#FAF3E6"/><g transform="translate(5 3) scale(.84)"><ellipse cx="32" cy="54" rx="22" ry="6" fill="#2D562B"/><ellipse cx="32" cy="53.5" rx="4" ry="1.6" fill="#FAF3E6"/><rect x="29.5" y="10" width="3" height="44" rx="1.5" fill="#2D562B"/><circle cx="31" cy="9" r="2.6" fill="#2D562B"/><path d="M32.5 11c6 0 10 3 18 3-4 3-6 5-6 7-5-1-8-2-12-2z" fill="#2D562B"/></g></svg>Le Fanion</b><i>Fait à L’Établi</i></a>
     <nav class="nav" aria-label="Sections">
       <a href="#comment">Comment ça marche</a>
       <a href="#personnage">Samuel</a>
@@ -311,14 +341,26 @@ details p { margin: 0 0 20px; color: var(--pencil); max-width: 40em; }
       <h1>Votre gang de golf, organisée.</h1>
       <p class="lead">Le Fanion offre les dates, forme les quatuors, compte les points pendant la partie et dit qui doit quoi à la fin. Il mène aussi vos compétitions, classement en direct. Fini les 40 textos du jeudi soir.</p>
       <div class="ctas">
-        <a class="btn main" href="https://app.lefanion.ai/">Essayer gratuitement</a>
+        <a class="cta" href="https://app.lefanion.ai/">Essayer gratuitement</a>
         <a class="btn ghost" href="#prix">Voir les prix</a>
       </div>
       <p class="small">Gratuit jusqu’à 4 joueurs. Sur iPhone, Android et ordinateur. Fait au Québec, en français.</p>
     </div>
-    <div class="phone"><img src="img/partie.png" alt="Une partie en cours dans Le Fanion : le trou 8, les équipes Bleus et Rouges, les coups de handicap de chaque joueur."></div>
+    <div class="ecran" role="img" aria-label="Aperçu de l’app Le Fanion : la carte de pointage d’une partie en cours, avec les coups nets et les points de quatre joueurs, et Samuel, votre caddie.">
+      <div class="app" aria-hidden="true">
+        <div class="app-haut"><span><svg width="22" height="22" viewBox="0 0 64 64"><ellipse cx="32" cy="54" rx="22" ry="6" fill="#2D562B"/><ellipse cx="32" cy="53.5" rx="4" ry="1.6" fill="#FAF3E6"/><rect x="29.5" y="10" width="3" height="44" rx="1.5" fill="#2D562B"/><circle cx="31" cy="9" r="2.6" fill="#2D562B"/><path d="M32.5 11c6 0 10 3 18 3-4 3-6 5-6 7-5-1-8-2-12-2z" fill="#2D562B"/></svg>Le Fanion</span><span class="encours">Partie en cours</span></div>
+        <h4>Carte de pointage</h4>
+        <p class="sous-titre">Club de la Vallée · l’aller · coups nets · points Stableford</p>
+        <table class="pointage">
+          <thead><tr><th></th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th class="tot">Aller</th><th>Pts</th></tr></thead>
+          <tbody><tr class="par"><th scope="row">Normale</th><td>4</td><td>4</td><td>3</td><td>5</td><td>4</td><td>4</td><td>3</td><td>4</td><td>5</td><td class="tot">36</td><td></td></tr><tr><th scope="row"><i style="background:#2D562B"></i>Alex<small>(12,4)</small></th><td>4</td><td>5</td><td>3</td><td>5</td><td>4</td><td>4</td><td>3</td><td>4</td><td>5</td><td class="tot">37</td><td class="pts">17</td></tr><tr><th scope="row"><i style="background:#D9662F"></i>Marc<small>(16,8)</small></th><td>5</td><td>5</td><td>4</td><td>6</td><td>4</td><td>5</td><td>3</td><td>5</td><td>6</td><td class="tot">43</td><td class="pts">11</td></tr><tr><th scope="row"><i style="background:#d8a624"></i>Étienne<small>(9,1)</small></th><td>4</td><td>4</td><td>3</td><td>5</td><td>4</td><td>3</td><td>3</td><td>4</td><td>4</td><td class="tot">34</td><td class="pts">20</td></tr><tr><th scope="row"><i style="background:#3b77a3"></i>Philippe<small>(20,3)</small></th><td>5</td><td>6</td><td>4</td><td>6</td><td>5</td><td>5</td><td>4</td><td>5</td><td>6</td><td class="tot">46</td><td class="pts">8</td></tr></tbody>
+        </table>
+      </div>
+      <div class="carte-samuel" aria-hidden="true"><img src="https://compte.letabli.ai/personnages/samuel.webp" alt="" width="142" height="142"><b>Samuel · Votre caddie</b><i></i><p>Je vous aide à organiser vos parties et à suivre le pointage.</p></div>
+    </div>
   </div>
 </section>
+</div>
 
 <section id="probleme" class="how">
   <div class="wrap">
@@ -613,7 +655,7 @@ details p { margin: 0 0 20px; color: var(--pencil); max-width: 40em; }
 <footer id="pied" class="foot">
   <div class="wrap">
     <div class="signature">
-      <svg width="30" height="34" viewBox="0 0 26 30" aria-hidden="true"><path d="M5 2v26" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M6 3l15 5.5L6 14z" fill="#e3a90b"/><ellipse cx="9" cy="28" rx="7" ry="1.6" fill="#1f6b46"/></svg>
+      <svg class="symb" width="38" height="38" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#FAF3E6"/><g transform="translate(5 3) scale(.84)"><ellipse cx="32" cy="54" rx="22" ry="6" fill="#2D562B"/><ellipse cx="32" cy="53.5" rx="4" ry="1.6" fill="#FAF3E6"/><rect x="29.5" y="10" width="3" height="44" rx="1.5" fill="#2D562B"/><circle cx="31" cy="9" r="2.6" fill="#2D562B"/><path d="M32.5 11c6 0 10 3 18 3-4 3-6 5-6 7-5-1-8-2-12-2z" fill="#2D562B"/></g></svg>
       <div><div class="sig-nom">Le Fanion</div>
         <div class="sig-etabli"><svg width="12" height="12" viewBox="0 0 64 64" aria-hidden="true"><rect x="40" y="10" width="14" height="10" rx="2" fill="#B8954A"/><rect x="45" y="20" width="4" height="4" fill="#B8954A"/><rect x="4" y="24" width="56" height="9" rx="2.5" fill="currentColor"/><rect x="10" y="33" width="6" height="25" rx="1.5" fill="currentColor"/><rect x="48" y="33" width="6" height="25" rx="1.5" fill="currentColor"/><rect x="16" y="45" width="32" height="4" fill="currentColor"/><rect x="2" y="27" width="5" height="12" rx="1.5" fill="#B8954A"/></svg>Fait à L’Établi</div></div>
     </div>

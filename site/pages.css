@@ -1,7 +1,7 @@
 /* Pages secondaires de Fanion : achat, merci, conditions, confidentialité */
 :root {
-  --pine: #14231b; --fairway: #1f6b46; --flag: #e3a90b; --mist: #eef1ec;
-  --ink: #16201a; --pencil: #5c6862; --line: #d6ddd7; --white: #ffffff;
+  --pine: #0C2416; --fairway: #2D562B; --flag: #D9662F; --mist: #FAF3E6;
+  --ink: #1d1b18; --pencil: #6b665e; --line: #e6ded2; --white: #ffffff;
   --display: Fraunces, Georgia, serif;
   --body: 'Barlow', system-ui, sans-serif;
 }
@@ -10,11 +10,11 @@ body { margin: 0; background: var(--mist); color: var(--ink); font-family: var(-
 a { color: var(--fairway); }
 a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid var(--flag); outline-offset: 3px; border-radius: 4px; }
 .top { background: var(--pine); }
-.top .wrap { display: flex; align-items: center; justify-content: space-between; height: 68px; }
+.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 68px; }
 .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
 .mark { font-family: var(--display); font-weight: 800; font-size: 30px; color: var(--white); text-decoration: none; display: flex; align-items: center; gap: 10px; white-space: nowrap; }
-@media (max-width: 520px) { .mark { font-size: 22px; gap: 7px; } }
-.top nav a { color: #c9d4cc; text-decoration: none; font-weight: 500; }
+@media (max-width: 520px) { .mark { font-size: 20px; gap: 7px; } .mark .symb { width: 28px; height: 28px; } }
+.top nav a { color: #ddd5c3; text-decoration: none; font-weight: 500; }
 .top nav a:hover { color: var(--white); }
 main { padding: 56px 0 80px; }
 h1 { font-family: var(--display); font-weight: 800; font-size: clamp(40px, 7vw, 64px); line-height: .98; margin: 0 0 16px; letter-spacing: -.01em; }
@@ -43,22 +43,22 @@ table.bill { width: 100%; border-collapse: collapse; margin: 8px 0 20px; font-va
 .agree { display: flex; gap: 12px; align-items: flex-start; font-size: 16px; margin: 0 0 18px; }
 .agree input { width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--fairway); flex: none; }
 .pay { display: flex; justify-content: center; align-items: center; gap: 10px; width: 100%; min-height: 56px; border: 0; border-radius: 10px; background: var(--fairway); color: var(--white); font: 600 19px var(--body); text-decoration: none; cursor: pointer; }
-.pay:hover { background: #185a3a; }
-.pay[aria-disabled="true"] { background: #a9b6ae; cursor: not-allowed; pointer-events: none; }
+.pay:hover { background: #234421; }
+.pay[aria-disabled="true"] { background: #b9b29d; cursor: not-allowed; pointer-events: none; }
 .secure { color: var(--pencil); font-size: 15px; margin: 12px 0 0; text-align: center; }
-.soon { background: #fff7df; border: 1.5px solid #ecd28b; border-radius: 10px; padding: 14px 16px; font-size: 16px; margin: 0 0 18px; }
+.soon { background: #fbeee3; border: 1.5px solid #e9b597; border-radius: 10px; padding: 14px 16px; font-size: 16px; margin: 0 0 18px; }
 .note { color: var(--pencil); font-size: 16px; }
 
 /* Texte long (conditions, confidentialité, merci) */
 .prose { max-width: 720px; }
 .prose h2 { font-size: 26px; margin-top: 36px; }
 .prose li { margin: 6px 0; }
-.draft { background: #fff7df; border: 1.5px solid #ecd28b; border-radius: 10px; padding: 14px 16px; font-size: 16px; margin: 0 0 28px; }
+.draft { background: #fbeee3; border: 1.5px solid #e9b597; border-radius: 10px; padding: 14px 16px; font-size: 16px; margin: 0 0 28px; }
 .big-ok { width: 64px; height: 64px; border-radius: 50%; background: var(--fairway); display: grid; place-items: center; margin: 0 0 20px; }
 
-.foot { background: var(--pine); color: #b9c5bd; padding: 28px 0; font-size: 15px; }
+.foot { background: var(--pine); color: #cfc8b2; padding: 28px 0; font-size: 15px; }
 .foot .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
-.foot a { color: #b9c5bd; margin-left: 18px; }
+.foot a { color: #cfc8b2; margin-left: 18px; }
 .foot a:first-child { margin-left: 0; }
 
 @media (max-width: 820px) {
@@ -68,5 +68,5 @@ table.bill { width: 100%; border-collapse: collapse; margin: 8px 0 20px; font-va
   main { padding: 36px 0 56px; }
   .foot a { margin: 0 14px 0 0; }
 }
-.box .founder { background: #fdf3d6; border-radius: 10px; padding: 8px 12px; font-size: 15px; line-height: 1.35; margin: -10px 0 16px; }
+.box .founder { background: #f8e4d6; border-radius: 10px; padding: 8px 12px; font-size: 15px; line-height: 1.35; margin: -10px 0 16px; }
 @media (max-width: 520px) { .top nav a { font-size: 14px; white-space: nowrap; } .top nav { display: flex; gap: 12px; } }
