@@ -223,6 +223,16 @@ details p { margin: 0 0 20px; color: var(--pencil); max-width: 40em; }
 .leo-av svg { width: 100%; height: 100%; margin: 0; }
 @media (max-width: 860px) { .extra-grid { grid-template-columns: 1fr; } }
 
+/* Bientôt : ce qui s'en vient pour monter un quatuor */
+.bientot.sous { padding-top: 0; }
+.bientot .extra { background: transparent; border-style: dashed; }
+.bientot .extra .soon-tag { display: inline-block; margin: 0 0 10px; }
+.bientot .extra h3 { line-height: 1.1; }
+.bientot .num { font-family: var(--display); font-weight: 800; color: var(--fairway); margin-right: 8px; }
+.cas { margin-top: 24px; background: var(--white); border: 1.5px solid var(--line); border-left: 6px solid var(--flag); border-radius: 14px; padding: 22px 24px; }
+.cas h3 { font-family: var(--display); font-weight: 700; font-size: 26px; margin: 0 0 6px; }
+.cas p { margin: 0; color: var(--pencil); }
+
 
 /* Avis des joueurs (vrais avis, publiés avec leur accord) */
 .avis[hidden] { display: none; }
@@ -397,6 +407,24 @@ details p { margin: 0 0 20px; color: var(--pencil); max-width: 40em; }
     <div class="extra-grid">
       <div class="extra"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6zM10 19a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><h3>Notifications</h3><p>Des dates offertes, une partie qui commence, une compétition créée : le groupe est averti sur son téléphone, sans texto de plus.</p></div>
       <div class="extra"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12v8H4v-8M2 8h20v4H2zM12 8v12M12 8c-2-4-6-4-6-1s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><h3>Parrainage</h3><p>Partagez votre lien : pour chaque groupe qui passe au forfait Groupe grâce à vous, vous obtenez 5 $ de rabais sur votre prochaine saison.</p></div>
+    </div>
+  </div>
+</div>
+<div id="bientot" class="bientot sous">
+  <div class="wrap">
+    <h2>Bientôt : un quatuor sans 40 textos</h2>
+    <p class="intro">Six nouveautés en préparation pour aider l’organisateur à trouver un créneau, confirmer ses joueurs et combler une place libérée à la dernière minute.</p>
+    <div class="extra-grid">
+      <div class="extra"><span class="soon-tag">Bientôt</span><h3><span class="num">1</span>Un créneau commun</h3><p>L’organisateur propose des plages horaires et un budget. Chacun donne ses disponibilités, et Le Fanion fait ressortir les créneaux où quatre joueurs peuvent jouer.</p></div>
+      <div class="extra"><span class="soon-tag">Bientôt</span><h3><span class="num">2</span>Répondre sans compte</h3><p>L’invitation part par texto ou Messenger. Les invités répondent oui ou non, ou choisissent un créneau, directement dans leur navigateur.</p></div>
+      <div class="extra"><span class="soon-tag">Bientôt</span><h3><span class="num">3</span>Remplacer un joueur</h3><p>Un joueur se désiste ? L’organisateur offre la place à ses remplaçants habituels. La fiche se met à jour dès qu’une personne confirme.</p></div>
+      <div class="extra"><span class="soon-tag">Bientôt</span><h3><span class="num">4</span>La fiche à partir de la réservation</h3><p>Collez le courriel de confirmation du club : Le Fanion en tire le parcours, l’heure, le prix et la limite d’annulation. Vous vérifiez avant de partager.</p></div>
+      <div class="extra"><span class="soon-tag">Bientôt</span><h3><span class="num">5</span>Rejouer avec la même gang</h3><p>Reprenez les réglages d’une partie précédente et changez la date. Chacun peut indiquer ses disponibilités habituelles et signaler ses absences.</p></div>
+      <div class="extra"><span class="soon-tag">Bientôt</span><h3><span class="num">6</span>Plusieurs départs</h3><p>À 8 ou 12 joueurs, gardez certains joueurs ensemble et variez les partenaires d’une semaine à l’autre. Chacun voit son heure et son groupe.</p></div>
+    </div>
+    <div class="cas">
+      <h3>Il manque un quatrième</h3>
+      <p>Vendredi soir, un joueur annule le départ de samedi à 9 h 10. L’organisateur ouvre la place et partage un lien : le premier qui confirme prend la place. Si deux personnes répondent en même temps, une seule est confirmée, et l’autre voit que le quatuor est complet.</p>
     </div>
   </div>
 </div>
