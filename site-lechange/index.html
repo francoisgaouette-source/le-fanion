@@ -10,13 +10,13 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=DM+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
 /* L’Échange : jetons du livre de marque de L’Établi (bordeaux, menthe, fond crème) */
 :root {
   --fond: #FAF6EF; --carte: #FFFFFF; --filet: #E6DED2; --encre: #1D1B18; --encre-douce: #6B665E;
   --marque: #7A2338; --marque-fonce: #5E1A2B; --accent: #6CC3A0; --douce: #ECE0E3; --sur-marque: #FFFFFF;
-  --titre: 'Bricolage Grotesque', system-ui, sans-serif;
+  --titre: Fraunces, Georgia, serif;
   --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --mono: 'DM Mono', ui-monospace, Menlo, monospace;
 }
@@ -27,7 +27,7 @@ body { margin: 0; background: var(--fond); color: var(--encre); font: 17px/1.55 
 a { color: var(--marque); }
 .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
 section { padding: 88px 0; }
-h1, h2, h3 { font-family: var(--titre); font-weight: 700; margin: 0; }
+h1, h2, h3 { font-family: var(--titre); font-weight: 800; margin: 0; }
 h2 { font-size: clamp(34px, 5vw, 52px); line-height: 1.02; letter-spacing: -.01em; margin-bottom: 16px; }
 .intro { font-size: 20px; color: var(--encre-douce); max-width: 36em; margin: 0 0 40px; }
 .btn { display: inline-flex; align-items: center; min-height: 50px; padding: 0 24px; border-radius: 999px; font-weight: 600; font-size: 18px; text-decoration: none; }
@@ -38,7 +38,7 @@ h2 { font-size: clamp(34px, 5vw, 52px); line-height: 1.02; letter-spacing: -.01e
 /* 1. Menu */
 .entete { background: var(--carte); border-bottom: 1px solid var(--filet); position: sticky; top: 0; z-index: 5; }
 .entete .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 68px; }
-.marque { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--encre); font: 700 24px var(--titre); }
+.marque { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--encre); font: 800 24px var(--titre); }
 .marque img { width: 32px; height: 32px; }
 .nav { display: flex; align-items: center; gap: 24px; }
 .nav a { color: var(--encre); text-decoration: none; font-weight: 500; white-space: nowrap; }
@@ -60,7 +60,7 @@ h2 { font-size: clamp(34px, 5vw, 52px); line-height: 1.02; letter-spacing: -.01e
 
 /* L’app à l’écran (maquette) */
 .tel { width: 320px; max-width: 100%; margin: 0 auto; background: var(--fond); border: 10px solid #1D1B18; border-radius: 36px; padding: 18px 16px; display: grid; gap: 12px; box-shadow: 0 24px 48px rgba(0,0,0,.14); }
-.tel .t-nom { font: 700 22px var(--titre); color: var(--marque); }
+.tel .t-nom { font: 800 22px var(--titre); color: var(--marque); }
 .tel .t-sig { font-size: 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--encre-douce); margin-top: -10px; }
 .tel .t-carte { background: var(--carte); border: 1px solid var(--filet); border-radius: 12px; padding: 12px; }
 .tel .t-douce { background: var(--douce); border: 0; }
@@ -76,13 +76,13 @@ h2 { font-size: clamp(34px, 5vw, 52px); line-height: 1.02; letter-spacing: -.01e
 
 /* 3. Le problème */
 .probleme { background: var(--carte); }
-.probleme blockquote { margin: 0; font: 700 clamp(22px, 3vw, 30px)/1.25 var(--titre); color: var(--marque); max-width: 26em; }
+.probleme blockquote { margin: 0; font: 800 clamp(22px, 3vw, 30px)/1.25 var(--titre); color: var(--marque); max-width: 26em; }
 .probleme blockquote small { display: block; margin-top: 8px; font: 15px var(--sans); color: var(--encre-douce); }
 
 /* 4. Comment ça marche */
 .trois { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
 .trois li { background: var(--carte); border: 1px solid var(--filet); border-radius: 12px; padding: 24px; }
-.trois b { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--marque); color: var(--sur-marque); font: 700 20px var(--titre); margin-bottom: 14px; }
+.trois b { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--marque); color: var(--sur-marque); font: 800 20px var(--titre); margin-bottom: 14px; }
 .trois h3 { font-size: 24px; margin-bottom: 6px; }
 .trois p { margin: 0; color: var(--encre-douce); }
 @media (max-width: 760px) { .trois { grid-template-columns: 1fr; } }
@@ -150,7 +150,7 @@ h2 { font-size: clamp(34px, 5vw, 52px); line-height: 1.02; letter-spacing: -.01e
 .pied .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 24px; }
 .signature { display: flex; align-items: center; gap: 12px; }
 .signature img { width: 36px; height: 36px; }
-.sig-nom { font: 700 22px var(--titre); line-height: 1.1; }
+.sig-nom { font: 800 22px var(--titre); line-height: 1.1; }
 .sig-etabli { display: flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--encre-douce); }
 .liens { display: flex; gap: 24px; flex-wrap: wrap; }
 .liens a { color: var(--encre); }
