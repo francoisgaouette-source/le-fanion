@@ -28,12 +28,12 @@
   "conservation": "Les renseignements d’un groupe sont conservés tant que le groupe existe. Un joueur retiré est effacé de la liste du groupe ; les soirées déjà jouées gardent son nom pour le pointage, sauf si vous demandez l’effacement.",
   "service": "L’Échange est une application web qui aide un groupe d’amis à organiser ses soirées de sports de raquette (pickleball, tennis, badminton, padel, squash, tennis de table) : invitations, rotations, pointage et classement.",
   "formules": [
-    "Gratuit : un groupe de 4 joueurs au plus.",
-    "Groupe : jusqu’à 16 joueurs, offert plus tard."
+    "Essai : 30 jours gratuits, sans carte de crédit.",
+    "Groupe : jusqu’à 16 joueurs, après l’essai."
   ],
   "prix": [
-    "La formule Gratuit ne coûte rien.",
-    "Le prix du forfait Groupe sera annoncé avant son lancement. Rien ne sera facturé sans votre accord."
+    "Aucun montant n’est facturé pendant l’essai de 30 jours.",
+    "Le prix du forfait Groupe sera annoncé avant la fin de votre essai. Rien ne sera facturé sans votre accord."
   ],
   "remboursement": "Aucun achat n’est possible pour l’instant. Les conditions de remboursement seront précisées ici avant le lancement du forfait Groupe.",
   "particularite": null,
