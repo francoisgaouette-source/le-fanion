@@ -21,9 +21,10 @@
         try {
           this.sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, { accessToken: async () => (await HoldingAI.jeton()) || null });
           this.mode = 'cloud';
-          // Le compte suit : sans session, on passe chez Philippe (compte.letabli.ai), qui ramène la personne connectée
-          // Installation obligatoire sur téléphone : on ne passe chez Philippe qu'une fois l'app installée (iPhone : l'app installée ne garde pas la connexion faite dans Safari)
-          const dep = await HoldingAI.demarrer({ obligatoire: !window.FANION_INSTALL_REQUISE });
+          // « Résultat d'abord » (règle de L'Établi, 29 novembre 2026) : pas de connexion forcée au démarrage.
+          // Sans session, la première visite montre un vrai exemple (MODULE.essai) ; le compte se demande au moment de garder.
+          // Si la personne s'est déjà connectée sur cet appareil, le compte suit tout seul (holdingai.js).
+          const dep = await HoldingAI.demarrer({ obligatoire: false });
           if (dep.redirection) { this.redirecting = true; return; }
           if (dep.erreur) toast(dep.erreur.message);
           // Hors ligne sur le terrain avec un jeton expiré : on garde le compte connu (le jeton sera renouvelé au retour du réseau)

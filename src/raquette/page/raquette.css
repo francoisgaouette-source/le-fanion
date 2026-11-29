@@ -1,8 +1,9 @@
-/* L’Échange : couleurs (les variables de styles.css) et quelques éléments propres aux soirées. */
-:root { --green: #1f5fbf; --bar: #13203a; --flag: #e3a90c; --bg: #eef1f6; --line: #d3d9e4; }
+/* L’Échange : couleurs des maquettes de L'Établi (marque, nuit, douce ; orange commun dans styles.css) et quelques éléments propres aux soirées. */
+:root { --marque: #1D4A2C; --nuit: #133324; --douce: #DDDDCE; --green: var(--marque); --bar: var(--marque); --birdie: var(--marque); --flag: var(--orange); --bg: #FAF3E6; --line: #DDDDCE; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --green: #6aa4ff; --green-ink: #06101f; --bar: #0a101c; --bg: #0d121b; --surface: #161d2a; --line: #2a3446; }
+  :root:not([data-theme="light"]) { --green: #79b08a; --green-ink: #06140c; --birdie: #79b08a; --bar: var(--nuit); --bg: #0c1511; --surface: #15211b; --line: #273a30; }
 }
+:root[data-theme="dark"] { --green: #79b08a; --green-ink: #06140c; --birdie: #79b08a; --bar: var(--nuit); --bg: #0c1511; --surface: #15211b; --line: #273a30; }
 input[type=date], input[type=time] { width: 100%; min-height: 46px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; background: var(--bg); color: var(--ink); font: inherit; font-size: 17px; }
 .rq-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .rq-tete p { margin: 4px 0 0; color: var(--muted); }

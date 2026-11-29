@@ -4,6 +4,12 @@
       const done = () => { const q = new URLSearchParams(location.search); q.delete('joueur'); q.delete('ref'); location.href = location.pathname + (q.toString() ? '?' + q : ''); };
       const say = t => { const m = $('#acMsg') || $('#loginMsg'); if (m) m.textContent = t; };
       const go = $('#haiGo'); if (go) go.onclick = async () => { go.disabled = true; say('Connexion…'); try { await HoldingAI.connecter(); } catch (e) { go.disabled = false; say(e.message); } };
+      // Essai sans compte : « Créer mon groupe » (écran d'accueil sur téléphone, puis le compte)
+      v.querySelectorAll('[data-act="commencer"]').forEach(b => b.onclick = async () => {
+        b.disabled = true;
+        try { await commencer(); } catch (e) { toast(e.message); }
+        b.disabled = false;
+      });
       const out = $('#haiOut'); if (out) out.onclick = () => Store.logout();
       const nc = $('#ngCreate'); if (nc) nc.onclick = async () => {
         nc.disabled = true; say('Création…');

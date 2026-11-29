@@ -3,6 +3,8 @@
   // =====================================================================
   const MODULE = {
     vues: { home: vHome, jeux: vJeux, jeuEdit: vJeuEdit, quatuors: vQuatuors, setup: vSetup, game: vGame, join: vJoin, history: vHistory, live: vHistory, courses: vCourses, course: vCourse, clubs: vClubs, comps: vComps, compEdit: vCompEdit, comp: vComp, compTv: vCompTv },
+    // Première visite sans compte : une phrase devient une partie, des invitations et une carte de pointage (essai.js)
+    essai: essaiGolf,
     // Avant de changer d'écran : on arrête de suivre en direct ce qu'on quitte
     quitter(view) {
       if (S.unwatch && view !== 'game') { S.unwatch(); S.unwatch = null; S.game = null; }

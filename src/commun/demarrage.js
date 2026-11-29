@@ -21,15 +21,22 @@
   })();
   (async function start() {
     $('#view').innerHTML = '<p class="note">Démarrage…</p>';
+    // Retour de connexion (compte.letabli.ai) : à noter avant Store.init, qui enlève le code de l'adresse
+    const retour = !!(window.HoldingAI && HoldingAI.estRetour && HoldingAI.estRetour());
     await Store.init();
     if (Store.redirecting) { $('#view').innerHTML = '<p class="note">Philippe vous reconnaît…</p>'; return; }
+    // Avec un compte, sur téléphone, l'app s'utilise depuis l'écran d'accueil (règle de L'Établi, installer.js).
+    // Exceptions : le retour de connexion et les liens reçus par des invités (partie, invitation, dates, soirée).
+    if (Store.mode === 'cloud' && Store.uid && window.Installer && !Installer.verifier({ ...reglagesInstaller(), exception: retour || lienInvite() })) {
+      $('#view').innerHTML = ''; return;
+    }
     // Menu de Philippe (compte HoldingAI), en haut à droite, comme dans toutes les apps HoldingAI
     if (Store.mode === 'cloud') {
+      // Sans compte : pas de barrière, l'essai reste visible (le menu offre seulement de se connecter)
       window.HOLDINGAI_PORTE = Store.uid
         ? { app: MARQUE.id, nomApp: MARQUE.nomApp, personnage: MARQUE.personnage, prenom: Store.nom || '', connecte: true,
             liens: Store.noGroup ? [] : [{ texte: 'Mes groupes et forfait', action: () => go('compte') }], surDeconnexion: () => Store.logout() }
-        : { app: MARQUE.id, nomApp: MARQUE.nomApp, personnage: MARQUE.personnage, barriere: true };
-      if (!Store.uid && window.HoldingAIPorte) try { HoldingAIPorte.barriere(); } catch (e) { }
+        : { app: MARQUE.id, nomApp: MARQUE.nomApp, personnage: MARQUE.personnage, connecte: false };
     }
     if (Store.needLogin) {
       [S.players, S.groups] = await Promise.all([Store.listPlayers(true).catch(() => []), Store.listGroups().catch(() => [])]);

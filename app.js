@@ -12,7 +12,7 @@
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* stockage indisponible */ } }
   };
   // ==== src/apps/fanion.json (marque) ====
-  const MARQUE = Object.freeze({"id":"fanion","nom":"le fanion.ai","nomMaj":"Le fanion.ai","duNom":"du fanion.ai","nomApp":"Le Fanion","domaine":"fanion.ai","site":"https://lefanion.ai","api":"https://lefanion.ai","courriel":"bonjour@fanion.ai","slogan":"le golf entre amis","accroche":"Le golf entre amis : pointage, jeux et parties à venir.","description":"l’app de golf entre amis","groupeDefaut":"La gang à Pelland","personnage":"Samuel","role":"votre caddie","roleMaj":"Votre caddie","leRole":"le caddie","icone":"L’icône du fanion","logoVue":"0 0 26 30","logo":"<path d=\"M5 2v26\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\"/><path d=\"M6 3l15 5.5L6 14z\" fill=\"#e3a90c\"/>"});
+  const MARQUE = Object.freeze({"id":"fanion","nom":"Le Fanion","nomMaj":"Le Fanion","duNom":"du Fanion","nomApp":"Le Fanion","domaine":"fanion.ai","site":"https://lefanion.ai","api":"https://lefanion.ai","courriel":"bonjour@fanion.ai","slogan":"le golf entre amis","accroche":"Le golf entre amis : pointage, jeux et parties à venir.","description":"l’app de golf entre amis","groupeDefaut":"La gang à Pelland","personnage":"Samuel","role":"votre caddie","roleMaj":"Votre caddie","leRole":"le caddie","icone":"L’icône du Fanion","logoVue":"0 0 64 64","logo":"<ellipse cx=\"32\" cy=\"54\" rx=\"22\" ry=\"6\" fill=\"#2D562B\"/><ellipse cx=\"32\" cy=\"53.5\" rx=\"4\" ry=\"1.6\" fill=\"#FAF3E6\"/><rect x=\"29.5\" y=\"10\" width=\"3\" height=\"44\" rx=\"1.5\" fill=\"#2D562B\"/><circle cx=\"31\" cy=\"9\" r=\"2.6\" fill=\"#2D562B\"/><path d=\"M32.5 11c6 0 10 3 18 3-4 3-6 5-6 7-5-1-8-2-12-2z\" fill=\"#2D562B\"/>","couleur":"#2D562B","douce":"#DFDFCE"});
   // ==== src/golf/sport.js ====
   // =====================================================================
   // Contenu propre au golf, lu par le tronc commun (accueil, aperçus, Samuel, textes d'invitation)
@@ -107,9 +107,10 @@
         try {
           this.sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, { accessToken: async () => (await HoldingAI.jeton()) || null });
           this.mode = 'cloud';
-          // Le compte suit : sans session, on passe chez Philippe (compte.letabli.ai), qui ramène la personne connectée
-          // Installation obligatoire sur téléphone : on ne passe chez Philippe qu'une fois l'app installée (iPhone : l'app installée ne garde pas la connexion faite dans Safari)
-          const dep = await HoldingAI.demarrer({ obligatoire: !window.FANION_INSTALL_REQUISE });
+          // « Résultat d'abord » (règle de L'Établi, 29 novembre 2026) : pas de connexion forcée au démarrage.
+          // Sans session, la première visite montre un vrai exemple (MODULE.essai) ; le compte se demande au moment de garder.
+          // Si la personne s'est déjà connectée sur cet appareil, le compte suit tout seul (holdingai.js).
+          const dep = await HoldingAI.demarrer({ obligatoire: false });
           if (dep.redirection) { this.redirecting = true; return; }
           if (dep.erreur) toast(dep.erreur.message);
           // Hors ligne sur le terrain avec un jeton expiré : on garde le compte connu (le jeton sera renouvelé au retour du réseau)
@@ -1275,7 +1276,7 @@ ${SPORT.bienvenueVous}</ul></section>
   function viralCard(where) {
     if (ownsAGroup() || Store.needLogin) return '';
     if (where === 'home' && (ls.get('pelland.viral.hide', 0) || 0) > Date.now()) return '';
-    return `<section class="card viral"><div class="viral-flag" aria-hidden="true"><svg width="22" height="26" viewBox="0 0 26 30"><path d="M5 2v26" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M6 3l15 5.5L6 14z" fill="#e3a90b"/></svg></div>
+    return `<section class="card viral"><div class="viral-flag" aria-hidden="true"><svg width="26" height="26" viewBox="${MARQUE.logoVue}">${MARQUE.logo}</svg></div>
       <div><h3>Vous aussi, organisez votre gang</h3>
       <p>Créez votre propre groupe en une minute : ${SPORT.atouts}. <b>Gratuit pour 4 joueurs.</b></p>
       <div class="row"><button class="btn small" data-viral type="button">Créer mon groupe</button>${where === 'home' ? '<button class="btn ghost small" data-viralhide type="button">Plus tard</button>' : ''}</div>
@@ -1400,7 +1401,7 @@ ${SPORT.bienvenueVous}</ul></section>
         <div class="seg"><button type="button" data-web="1" aria-pressed="${st.web === true}"><b>Oui</b><small>Je donne l’adresse</small></button><button type="button" data-web="0" aria-pressed="${st.web === false}"><b>Non</b><small>Je l’explique</small></button></div>
         ${st.web === true ? `<label>Où ? Adresse de la page (lien)<input id="ngUrl" type="url" inputmode="url" placeholder="https://…" value="${esc(st.url || '')}"></label>` : ''}
         ${st.web === false ? `<label>Expliquez le jeu que vous voulez créer<textarea id="ngTxt" rows="7" placeholder="Combien de joueurs ? En équipes ou chacun pour soi ? Comment on gagne des points à chaque trou ? Comment l’argent se compte ?">${esc(st.txt || '')}</textarea></label>` : ''}
-        ${st.web != null ? '<p class="note">Nous ajoutons le jeu au fanion.ai et vous avisons dès qu’il est prêt.</p>' : ''}
+        ${st.web != null ? '<p class="note">Nous ajoutons le jeu au Fanion et vous avisons dès qu’il est prêt.</p>' : ''}
         <div class="row"><button class="btn small" id="ngSend" type="button" ${st.web == null ? 'disabled' : ''}>Envoyer</button><button class="btn ghost small" data-close type="button">Annuler</button></div>
         <p class="note" style="margin-top:10px">Vous savez déjà comment le compter ? <button class="linkbtn" id="ngSelf" type="button">Le créer moi-même</button></p>`;
       const keep = () => { const n = sh.querySelector('#ngName'), u = sh.querySelector('#ngUrl'), t = sh.querySelector('#ngTxt'); if (n) st.name = n.value; if (u) st.url = u.value; if (t) st.txt = t.value; };
@@ -1414,9 +1415,9 @@ ${SPORT.bienvenueVous}</ul></section>
         if (!st.web && String(st.txt || '').trim().length < 20) return toast('Expliquez le jeu en quelques phrases.');
         const req = { name: st.name.trim(), url: st.web ? st.url.trim() : '', text: st.web ? '' : st.txt.trim(), group: groupName(), groupId: Store.gid, by: ls.get('pelland.me', '') || '', at: Date.now() };
         try { await Store.saveGameRequest(req); } catch (e) { }
-        const body = `Nouveau jeu demandé pour le fanion.ai\n\nGroupe : ${req.group}\nDemandé par : ${req.by}\nJeu : ${req.name}\n` + (req.url ? `Règles sur le web : ${req.url}\n` : `Explication :\n${req.text}\n`);
+        const body = `Nouveau jeu demandé pour Le Fanion\n\nGroupe : ${req.group}\nDemandé par : ${req.by}\nJeu : ${req.name}\n` + (req.url ? `Règles sur le web : ${req.url}\n` : `Explication :\n${req.text}\n`);
         closeSheet(); toast('Demande envoyée. Merci !');
-        location.href = 'mailto:bonjour@fanion.ai?subject=' + encodeURIComponent('le fanion.ai – Ajouter un jeu : ' + req.name) + '&body=' + encodeURIComponent(body);
+        location.href = 'mailto:bonjour@fanion.ai?subject=' + encodeURIComponent('Le Fanion – Ajouter un jeu : ' + req.name) + '&body=' + encodeURIComponent(body);
       };
     };
     openSheet('', sh => draw(sh));
@@ -2005,6 +2006,23 @@ ${SPORT.bienvenueVous}</ul></section>
   }
   // ==== src/commun/connexion.js ====
   // ---------------- Terrains ----------------
+  // ---------- Écran d'accueil et compte (règles communes de L'Établi, installer.js) ----------
+  // Réglages de l'écran « Mets l'app sur ton écran d'accueil » : couleurs de l'app, Samuel qui tutoie
+  function reglagesInstaller() {
+    let portrait = '';
+    try { if (window.CaddieGuide) portrait = 'data:image/svg+xml,' + encodeURIComponent(CaddieGuide.avatar().replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')); } catch (e) { }
+    return { nom: MARQUE.nomApp, personnage: MARQUE.personnage, portrait, marque: MARQUE.couleur, douce: MARQUE.douce, tu: true };
+  }
+  // Liens reçus par des invités (partie, invitation, dates, soirée) : utilisables dans le navigateur du téléphone
+  const lienInvite = () => ['joueur', 'partie', 'code', 'offre', 'soiree'].some(k => new URLSearchParams(location.search).has(k));
+  // « Résultat d'abord » : garder (créer son groupe) demande le compte ; sur téléphone, d'abord l'écran d'accueil,
+  // puis la connexion depuis l'icône (l'iPhone ne partage pas la connexion faite dans Safari).
+  async function commencer() {
+    if (window.Installer && !lienInvite() && !Installer.demander({ ...reglagesInstaller(),
+      raison: `Pour garder ton groupe, mets d’abord ${MARQUE.nomApp} sur ton écran d’accueil ; tu créeras ton compte en l’ouvrant.` })) return false;
+    await HoldingAI.connecter(); return true;
+  }
+
   function vLogin() {
     $('#barTitle').innerHTML = `${APP}<small class="bar-sous">${MARQUE.slogan}</small>`;
     $('#back').hidden = true;
@@ -2012,11 +2030,13 @@ ${SPORT.bienvenueVous}</ul></section>
     const groups = S.groups || [];
     const refGroup = refQ && groups.find(g => g.id === refQ);
     const hero = `<div class="hero"><h1>${APP}</h1><p>${MARQUE.accroche}</p></div>`;
-    // Pas encore connecté : le compte HoldingAI (le même pour toutes les apps HoldingAI)
+    // Pas encore connecté, première visite : un vrai exemple tout de suite (MODULE.essai), le compte au moment de garder
+    if (!Store.uid && !lienInvite() && MODULE.essai) return MODULE.essai();
+    // Pas encore connecté, avec un lien d'invité : le compte (le même pour toutes les apps de L'Établi)
     if (!Store.uid) return hero + `<section class="card"><h2>Connexion</h2>
-        <p class="note">Un seul compte pour toutes les apps de L’Établi : votre cellulaire et votre mot de passe. Philippe s’en occupe.</p>
+        <p class="note">Votre compte : votre cellulaire et votre mot de passe. Philippe s’en occupe. Un seul compte pour toutes les apps de L’Établi.</p>
         <p class="note"><b>Invité par texto ?</b> Utilisez le cellulaire où vous avez reçu l’invitation : vous retrouverez votre groupe.</p>
-        <button class="btn" id="haiGo" type="button">Continuer avec L’Établi</button>
+        <button class="btn" id="haiGo" type="button">Continuer</button>
         <p class="note" id="loginMsg">${esc(S.loginMsg || Store.error || '')}</p></section>`;
     // Connecté, mais ce cellulaire n'est inscrit dans aucun groupe : invitation à demander, ou nouveau groupe
     const nom = Store.nom || '';
@@ -2188,7 +2208,7 @@ ${SPORT.bienvenueVous}</ul></section>
         <p class="note">Samuel cherche les clubs de votre région sur le web et prépare la carte de pointage ; vous pouvez aussi photographier la carte ou l’entrer à la main.</p>
         ${isProprio() ? '<button class="btn" data-addcourse type="button">Ajouter un terrain</button>' : '<p class="note"><b>Seul le propriétaire du groupe peut ajouter ou effacer un terrain.</b></p>'}</section>
       <section class="card terr-etape${nAtt && P.admin ? ' approve-card' : ''}"><h3><span class="terr-n">2</span> Terrains à approuver${nAtt ? ' (' + nAtt + ')' : ''}</h3>
-        <p class="note">${P.admin ? 'Vérifiez chaque terrain avec sa carte de pointage, puis approuvez-le ou effacez-le.' : 'Chaque nouveau terrain est vérifié par l’équipe du fanion.ai, qui l’approuve ou l’efface.'}</p>
+        <p class="note">${P.admin ? 'Vérifiez chaque terrain avec sa carte de pointage, puis approuvez-le ou effacez-le.' : 'Chaque nouveau terrain est vérifié par l’équipe du Fanion, qui l’approuve ou l’efface.'}</p>
         ${aApprouver.length ? `<div class="list">${aApprouver.map(ligneProp).join('')}</div>` : '<p class="note vide">Aucun terrain en attente.</p>'}</section>
       <section class="card terr-etape"><h3><span class="terr-n">3</span> Terrains disponibles (${S.courses.length})</h3>
         <p class="note">Ceux marqués « Catalogue Québec » viennent de cartes publiques : vérifiez-les avec la carte du club et corrigez au besoin. « Effacer » enlève le terrain de la banque de votre groupe ; les parties jouées le gardent.</p>
@@ -2445,8 +2465,8 @@ ${SPORT.bienvenueVous}</ul></section>
       </section>
       ${prop || (w && admin) ? `<div class="row web-actions"><button class="btn" id="saveCourse" type="button">Approuver et ajouter à la banque</button><button class="btn ghost danger-txt" id="refuseCourse" type="button">${prop ? 'Effacer' : 'Refuser'}</button></div>`
         : w ? `<div class="row web-actions"><button class="btn" id="saveCourse" type="button">Envoyer pour approbation</button><button class="btn ghost danger-txt" id="refuseCourse" type="button">Refuser</button></div>
-          <p class="note">L’équipe du fanion.ai vérifie chaque nouveau terrain avant de l’ajouter à la banque. Vous le verrez dans Terrains dès qu’il est approuvé.</p>`
-        : !c.id && !admin ? `<button class="btn" id="saveCourse" type="button">Envoyer pour approbation</button><p class="note">L’équipe du fanion.ai vérifie chaque nouveau terrain avant de l’ajouter à la banque.</p>`
+          <p class="note">L’équipe du Fanion vérifie chaque nouveau terrain avant de l’ajouter à la banque. Vous le verrez dans Terrains dès qu’il est approuvé.</p>`
+        : !c.id && !admin ? `<button class="btn" id="saveCourse" type="button">Envoyer pour approbation</button><p class="note">L’équipe du Fanion vérifie chaque nouveau terrain avant de l’ajouter à la banque.</p>`
         : `<button class="btn" id="saveCourse" type="button">Enregistrer le terrain</button>`}
       ${!prop && c.id && S.courses.some(x => x.id === c.id) ? `<section class="card verif-card"><h3>Carte à jour ?</h3><p class="note">${derniereVerif(c) ? 'Dernière vérification : ' + new Date(derniereVerif(c)).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long', year: 'numeric' }) + '.' : 'Jamais vérifiée sur le web.'} Samuel revérifie chaque terrain environ une fois par saison ; si la carte du club a changé, la mise à jour passe par l’approbation.</p>
         <button class="btn ghost small" id="verifCarte" type="button">🔄 Vérifier maintenant</button><div id="verifEtat" class="note"></div></section>` : ''}
@@ -2531,6 +2551,12 @@ ${SPORT.bienvenueVous}</ul></section>
       const done = () => { const q = new URLSearchParams(location.search); q.delete('joueur'); q.delete('ref'); location.href = location.pathname + (q.toString() ? '?' + q : ''); };
       const say = t => { const m = $('#acMsg') || $('#loginMsg'); if (m) m.textContent = t; };
       const go = $('#haiGo'); if (go) go.onclick = async () => { go.disabled = true; say('Connexion…'); try { await HoldingAI.connecter(); } catch (e) { go.disabled = false; say(e.message); } };
+      // Essai sans compte : « Créer mon groupe » (écran d'accueil sur téléphone, puis le compte)
+      v.querySelectorAll('[data-act="commencer"]').forEach(b => b.onclick = async () => {
+        b.disabled = true;
+        try { await commencer(); } catch (e) { toast(e.message); }
+        b.disabled = false;
+      });
       const out = $('#haiOut'); if (out) out.onclick = () => Store.logout();
       const nc = $('#ngCreate'); if (nc) nc.onclick = async () => {
         nc.disabled = true; say('Création…');
@@ -3999,7 +4025,7 @@ ${SPORT.bienvenueVous}</ul></section>
     const css = `@page{size:${kind === 'affiches' ? 'letter landscape' : 'letter'};margin:12mm}body{font-family:Inter,Arial,sans-serif;color:#111;margin:0}
       .carte{page-break-inside:avoid;border:1.5px solid #222;border-radius:6px;padding:8px;margin:0 0 10mm}.carte header{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11px;margin-bottom:6px}.carte header b{font-size:14px;width:100%}
       .carte table{width:100%;border-collapse:collapse;font-size:11px;table-layout:fixed}.carte thead th:first-child,.carte tbody th{width:24%}.carte th,.carte td{border:1px solid #999;text-align:center;height:22px;padding:0 2px}.carte tbody th{text-align:left;white-space:nowrap;padding:0 4px;max-width:120px}.carte .s{background:#eee;width:30px}.carte i{font-style:normal;font-size:9px;vertical-align:top;float:right}.carte small{font-weight:400;color:#555}.carte footer{font-size:10px;margin-top:6px;color:#444}
-      .affiche{page-break-after:always;height:170mm;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;border:3px solid #0d4a2e;border-radius:14px}.affiche h1{font-size:44px;line-height:1.15;margin:12px 0}.affiche p{font-size:22px;margin:0 0 10px}.affiche small{font-size:16px;color:#333}`;
+      .affiche{page-break-after:always;height:170mm;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;border:3px solid #2D562B;border-radius:14px}.affiche h1{font-size:44px;line-height:1.15;margin:12px 0}.affiche p{font-size:22px;margin:0 0 10px}.affiche small{font-size:16px;color:#333}`;
     const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${esc(c.name)} · ${kind === 'affiches' ? 'Affiches' : 'Cartes de pointage'}</title><style>${css}</style></head><body>${units.map(kind === 'affiches' ? affiche : carte).join('')}<script>onload=()=>setTimeout(()=>print(),300)<\/script></body></html>`;
     const w = window.open('', '_blank'); if (!w) return toast('Permettez les fenêtres surgissantes pour imprimer.');
     w.document.open(); w.document.write(html); w.document.close();
@@ -4583,12 +4609,62 @@ ${SPORT.bienvenueVous}</ul></section>
     if (h0 === 1 && h1 === 18) return rows(1) + sumRow('Aller', 1, 9) + rows(10) + sumRow('Retour', 10, 18) + sumRow('Total', 1, 18, true);
     return rows(h0) + sumRow('Total', h0, h1, true);
   }
+  // ==== src/golf/essai.js ====
+  // =====================================================================
+  // Essai sans compte (« résultat d'abord », règle de L'Établi du 29 novembre 2026) :
+  // la première visite montre tout de suite un vrai exemple : une phrase devient une partie, des invitations
+  // et une carte de pointage. Le compte se demande seulement quand on crée son groupe (commencer(), src/commun/connexion.js).
+  // =====================================================================
+  const ESSAI_GOLF = {
+    phrase: 'Samedi 7 h 30 au Versant avec Marc, Julie et Simon. On joue un Nassau à 2 $.',
+    terrain: 'Centre de golf Le Versant – Versant 2', ville: 'Terrebonne',
+    pars: [5, 4, 4, 3, 4, 3, 4, 4, 5],
+    joueurs: [
+      { nom: 'Toi', coups: [6, 4, 5, 3, 5, 4, 4, 5, 5], rep: 'Organisateur' },
+      { nom: 'Marc', coups: [5, 5, 4, 4, 5, 3, 5, 4, 6], rep: '✓ « J’y serai »' },
+      { nom: 'Julie', coups: [5, 4, 4, 3, 5, 2, 4, 5, 5], rep: '✓ « J’y serai »' },
+      { nom: 'Simon', coups: [7, 5, 4, 4, 6, 3, 5, 4, 6], rep: 'Texto envoyé, pas encore répondu' },
+    ],
+  };
+  function essaiGolf() {
+    const E = ESSAI_GOLF, som = a => a.reduce((s, x) => s + x, 0), par = som(E.pars);
+    const visage = window.CaddieGuide ? `<span class="essai-av" aria-hidden="true">${CaddieGuide.avatar()}</span>` : '';
+    const coup = (c, p) => `<td class="${c < p ? 'essai-moins' : c > p + 1 ? 'essai-plus' : ''}">${c}</td>`;
+    const tot = E.joueurs.map(j => som(j.coups)), meilleur = Math.min(...tot), chef = E.joueurs[tot.indexOf(meilleur)].nom;
+    return `
+      <div class="essai-sam">${visage}<p><b>Salut, c’est ${esc(MARQUE.personnage)}, ton caddie.</b> Écris-moi une phrase, je m’occupe du reste. Regarde ce que donne celle-ci :</p></div>
+      <p class="essai-phrase">« ${esc(E.phrase)} »</p>
+      <h1 class="essai-h">Ça devient… <span class="chip">Exemple</span></h1>
+      <section class="card essai-carte"><span class="essai-k">1 · La partie</span>
+        <h2>Samedi, 7 h 30</h2>
+        <p class="essai-sous">${esc(E.terrain)} · ${esc(E.ville)}</p>
+        <div class="chips"><span class="chip">Nassau · 2 $</span><span class="chip alt">Quatuor : ${E.joueurs.map(j => esc(j.nom)).join(', ')}</span></div>
+      </section>
+      <section class="card essai-carte"><span class="essai-k">2 · Les invitations</span>
+        <ul class="essai-liste">${E.joueurs.slice(1).map(j => `<li><b>${esc(j.nom)}</b><span class="${j.rep.startsWith('✓') ? 'essai-ok' : 'note'}">${esc(j.rep)}</span></li>`).join('')}</ul>
+        <p class="note">Chacun reçoit un texto avec le lien de la partie et répond d’un toucher.</p>
+      </section>
+      <section class="card essai-carte"><span class="essai-k">3 · La carte de pointage</span>
+        <div class="card-scroll"><table class="sc essai-sc"><thead><tr><th>Trou</th><th>Par</th>${E.joueurs.map(j => `<th>${esc(j.nom)}</th>`).join('')}</tr></thead><tbody>
+          ${E.pars.map((p, i) => `<tr><th class="h">${i + 1}</th><td class="m">${p}</td>${E.joueurs.map(j => coup(j.coups[i], p)).join('')}</tr>`).join('')}
+          <tr class="sum"><td>Aller</td><td>${par}</td>${tot.map(t => `<td>${t}</td>`).join('')}</tr></tbody></table></div>
+        <p class="note">Nassau : ${esc(chef)} gagne l’aller avec ${meilleur} (${meilleur - par > 0 ? '+' : ''}${meilleur - par}). Le retour commence au trou 10.</p>
+      </section>
+      <section class="card essai-fin">
+        <p><b>À ton tour.</b> Crée ton groupe, écris ta première partie et invite ta gang par texto.</p>
+        <button class="btn" data-act="commencer" type="button">Créer mon groupe</button>
+        <p class="note">Gratuit pour ${SPORT.gratuitPour}. Un seul compte pour toutes les apps de L’Établi.</p>
+        <p class="note"><button class="linkbtn" data-act="commencer" type="button">J’ai déjà un compte</button></p>
+      </section>`;
+  }
   // ==== src/golf/module.js ====
   // =====================================================================
   // Le module golf, vu du tronc commun : écrans, navigation, données au démarrage, liens d'ouverture
   // =====================================================================
   const MODULE = {
     vues: { home: vHome, jeux: vJeux, jeuEdit: vJeuEdit, quatuors: vQuatuors, setup: vSetup, game: vGame, join: vJoin, history: vHistory, live: vHistory, courses: vCourses, course: vCourse, clubs: vClubs, comps: vComps, compEdit: vCompEdit, comp: vComp, compTv: vCompTv },
+    // Première visite sans compte : une phrase devient une partie, des invitations et une carte de pointage (essai.js)
+    essai: essaiGolf,
     // Avant de changer d'écran : on arrête de suivre en direct ce qu'on quitte
     quitter(view) {
       if (S.unwatch && view !== 'game') { S.unwatch(); S.unwatch = null; S.game = null; }
@@ -4670,15 +4746,22 @@ ${SPORT.bienvenueVous}</ul></section>
   })();
   (async function start() {
     $('#view').innerHTML = '<p class="note">Démarrage…</p>';
+    // Retour de connexion (compte.letabli.ai) : à noter avant Store.init, qui enlève le code de l'adresse
+    const retour = !!(window.HoldingAI && HoldingAI.estRetour && HoldingAI.estRetour());
     await Store.init();
     if (Store.redirecting) { $('#view').innerHTML = '<p class="note">Philippe vous reconnaît…</p>'; return; }
+    // Avec un compte, sur téléphone, l'app s'utilise depuis l'écran d'accueil (règle de L'Établi, installer.js).
+    // Exceptions : le retour de connexion et les liens reçus par des invités (partie, invitation, dates, soirée).
+    if (Store.mode === 'cloud' && Store.uid && window.Installer && !Installer.verifier({ ...reglagesInstaller(), exception: retour || lienInvite() })) {
+      $('#view').innerHTML = ''; return;
+    }
     // Menu de Philippe (compte HoldingAI), en haut à droite, comme dans toutes les apps HoldingAI
     if (Store.mode === 'cloud') {
+      // Sans compte : pas de barrière, l'essai reste visible (le menu offre seulement de se connecter)
       window.HOLDINGAI_PORTE = Store.uid
         ? { app: MARQUE.id, nomApp: MARQUE.nomApp, personnage: MARQUE.personnage, prenom: Store.nom || '', connecte: true,
             liens: Store.noGroup ? [] : [{ texte: 'Mes groupes et forfait', action: () => go('compte') }], surDeconnexion: () => Store.logout() }
-        : { app: MARQUE.id, nomApp: MARQUE.nomApp, personnage: MARQUE.personnage, barriere: true };
-      if (!Store.uid && window.HoldingAIPorte) try { HoldingAIPorte.barriere(); } catch (e) { }
+        : { app: MARQUE.id, nomApp: MARQUE.nomApp, personnage: MARQUE.personnage, connecte: false };
     }
     if (Store.needLogin) {
       [S.players, S.groups] = await Promise.all([Store.listPlayers(true).catch(() => []), Store.listGroups().catch(() => [])]);

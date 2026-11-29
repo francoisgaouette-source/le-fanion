@@ -1,0 +1,47 @@
+  // =====================================================================
+  // Essai sans compte (« résultat d'abord », règle de L'Établi du 29 novembre 2026) :
+  // la première visite montre tout de suite un vrai exemple : une phrase devient une partie, des invitations
+  // et une carte de pointage. Le compte se demande seulement quand on crée son groupe (commencer(), src/commun/connexion.js).
+  // =====================================================================
+  const ESSAI_GOLF = {
+    phrase: 'Samedi 7 h 30 au Versant avec Marc, Julie et Simon. On joue un Nassau à 2 $.',
+    terrain: 'Centre de golf Le Versant – Versant 2', ville: 'Terrebonne',
+    pars: [5, 4, 4, 3, 4, 3, 4, 4, 5],
+    joueurs: [
+      { nom: 'Toi', coups: [6, 4, 5, 3, 5, 4, 4, 5, 5], rep: 'Organisateur' },
+      { nom: 'Marc', coups: [5, 5, 4, 4, 5, 3, 5, 4, 6], rep: '✓ « J’y serai »' },
+      { nom: 'Julie', coups: [5, 4, 4, 3, 5, 2, 4, 5, 5], rep: '✓ « J’y serai »' },
+      { nom: 'Simon', coups: [7, 5, 4, 4, 6, 3, 5, 4, 6], rep: 'Texto envoyé, pas encore répondu' },
+    ],
+  };
+  function essaiGolf() {
+    const E = ESSAI_GOLF, som = a => a.reduce((s, x) => s + x, 0), par = som(E.pars);
+    const visage = window.CaddieGuide ? `<span class="essai-av" aria-hidden="true">${CaddieGuide.avatar()}</span>` : '';
+    const coup = (c, p) => `<td class="${c < p ? 'essai-moins' : c > p + 1 ? 'essai-plus' : ''}">${c}</td>`;
+    const tot = E.joueurs.map(j => som(j.coups)), meilleur = Math.min(...tot), chef = E.joueurs[tot.indexOf(meilleur)].nom;
+    return `
+      <div class="essai-sam">${visage}<p><b>Salut, c’est ${esc(MARQUE.personnage)}, ton caddie.</b> Écris-moi une phrase, je m’occupe du reste. Regarde ce que donne celle-ci :</p></div>
+      <p class="essai-phrase">« ${esc(E.phrase)} »</p>
+      <h1 class="essai-h">Ça devient… <span class="chip">Exemple</span></h1>
+      <section class="card essai-carte"><span class="essai-k">1 · La partie</span>
+        <h2>Samedi, 7 h 30</h2>
+        <p class="essai-sous">${esc(E.terrain)} · ${esc(E.ville)}</p>
+        <div class="chips"><span class="chip">Nassau · 2 $</span><span class="chip alt">Quatuor : ${E.joueurs.map(j => esc(j.nom)).join(', ')}</span></div>
+      </section>
+      <section class="card essai-carte"><span class="essai-k">2 · Les invitations</span>
+        <ul class="essai-liste">${E.joueurs.slice(1).map(j => `<li><b>${esc(j.nom)}</b><span class="${j.rep.startsWith('✓') ? 'essai-ok' : 'note'}">${esc(j.rep)}</span></li>`).join('')}</ul>
+        <p class="note">Chacun reçoit un texto avec le lien de la partie et répond d’un toucher.</p>
+      </section>
+      <section class="card essai-carte"><span class="essai-k">3 · La carte de pointage</span>
+        <div class="card-scroll"><table class="sc essai-sc"><thead><tr><th>Trou</th><th>Par</th>${E.joueurs.map(j => `<th>${esc(j.nom)}</th>`).join('')}</tr></thead><tbody>
+          ${E.pars.map((p, i) => `<tr><th class="h">${i + 1}</th><td class="m">${p}</td>${E.joueurs.map(j => coup(j.coups[i], p)).join('')}</tr>`).join('')}
+          <tr class="sum"><td>Aller</td><td>${par}</td>${tot.map(t => `<td>${t}</td>`).join('')}</tr></tbody></table></div>
+        <p class="note">Nassau : ${esc(chef)} gagne l’aller avec ${meilleur} (${meilleur - par > 0 ? '+' : ''}${meilleur - par}). Le retour commence au trou 10.</p>
+      </section>
+      <section class="card essai-fin">
+        <p><b>À ton tour.</b> Crée ton groupe, écris ta première partie et invite ta gang par texto.</p>
+        <button class="btn" data-act="commencer" type="button">Créer mon groupe</button>
+        <p class="note">Gratuit pour ${SPORT.gratuitPour}. Un seul compte pour toutes les apps de L’Établi.</p>
+        <p class="note"><button class="linkbtn" data-act="commencer" type="button">J’ai déjà un compte</button></p>
+      </section>`;
+  }

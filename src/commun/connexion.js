@@ -1,4 +1,21 @@
   // ---------------- Terrains ----------------
+  // ---------- Écran d'accueil et compte (règles communes de L'Établi, installer.js) ----------
+  // Réglages de l'écran « Mets l'app sur ton écran d'accueil » : couleurs de l'app, Samuel qui tutoie
+  function reglagesInstaller() {
+    let portrait = '';
+    try { if (window.CaddieGuide) portrait = 'data:image/svg+xml,' + encodeURIComponent(CaddieGuide.avatar().replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')); } catch (e) { }
+    return { nom: MARQUE.nomApp, personnage: MARQUE.personnage, portrait, marque: MARQUE.couleur, douce: MARQUE.douce, tu: true };
+  }
+  // Liens reçus par des invités (partie, invitation, dates, soirée) : utilisables dans le navigateur du téléphone
+  const lienInvite = () => ['joueur', 'partie', 'code', 'offre', 'soiree'].some(k => new URLSearchParams(location.search).has(k));
+  // « Résultat d'abord » : garder (créer son groupe) demande le compte ; sur téléphone, d'abord l'écran d'accueil,
+  // puis la connexion depuis l'icône (l'iPhone ne partage pas la connexion faite dans Safari).
+  async function commencer() {
+    if (window.Installer && !lienInvite() && !Installer.demander({ ...reglagesInstaller(),
+      raison: `Pour garder ton groupe, mets d’abord ${MARQUE.nomApp} sur ton écran d’accueil ; tu créeras ton compte en l’ouvrant.` })) return false;
+    await HoldingAI.connecter(); return true;
+  }
+
   function vLogin() {
     $('#barTitle').innerHTML = `${APP}<small class="bar-sous">${MARQUE.slogan}</small>`;
     $('#back').hidden = true;
@@ -6,11 +23,13 @@
     const groups = S.groups || [];
     const refGroup = refQ && groups.find(g => g.id === refQ);
     const hero = `<div class="hero"><h1>${APP}</h1><p>${MARQUE.accroche}</p></div>`;
-    // Pas encore connecté : le compte HoldingAI (le même pour toutes les apps HoldingAI)
+    // Pas encore connecté, première visite : un vrai exemple tout de suite (MODULE.essai), le compte au moment de garder
+    if (!Store.uid && !lienInvite() && MODULE.essai) return MODULE.essai();
+    // Pas encore connecté, avec un lien d'invité : le compte (le même pour toutes les apps de L'Établi)
     if (!Store.uid) return hero + `<section class="card"><h2>Connexion</h2>
-        <p class="note">Un seul compte pour toutes les apps de L’Établi : votre cellulaire et votre mot de passe. Philippe s’en occupe.</p>
+        <p class="note">Votre compte : votre cellulaire et votre mot de passe. Philippe s’en occupe. Un seul compte pour toutes les apps de L’Établi.</p>
         <p class="note"><b>Invité par texto ?</b> Utilisez le cellulaire où vous avez reçu l’invitation : vous retrouverez votre groupe.</p>
-        <button class="btn" id="haiGo" type="button">Continuer avec L’Établi</button>
+        <button class="btn" id="haiGo" type="button">Continuer</button>
         <p class="note" id="loginMsg">${esc(S.loginMsg || Store.error || '')}</p></section>`;
     // Connecté, mais ce cellulaire n'est inscrit dans aucun groupe : invitation à demander, ou nouveau groupe
     const nom = Store.nom || '';

@@ -6,9 +6,7 @@
     "styles.css",
     "logic.js",
     "holdingai.js",
-    "icon-180.png",
-    "icon-192.png",
-    "icon-512.png"
+    "installer.js"
   ],
   "marque": {
     "id": "lechange",
@@ -28,9 +26,11 @@
     "role": "votre assistant",
     "roleMaj": "Votre assistant",
     "leRole": "l’assistant",
-    "icone": "L’icône de l’échange",
-    "logoVue": "0 0 26 30",
-    "logo": "<circle cx=\"13\" cy=\"11\" r=\"8\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\"/><path d=\"M13 19v9\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\"/><circle cx=\"21\" cy=\"25\" r=\"3\" fill=\"#e3a90c\"/>"
+    "icone": "L’icône de L’Échange",
+    "logoVue": "0 0 64 64",
+    "logo": "<g transform=\"rotate(-35 27 28)\"><rect x=\"13\" y=\"2\" width=\"28\" height=\"33\" rx=\"10\" fill=\"#1D4A2C\"/><rect x=\"16.5\" y=\"5.5\" width=\"21\" height=\"26\" rx=\"7.5\" fill=\"none\" stroke=\"#FAF3E6\" stroke-width=\"1.8\"/><path d=\"M23 35h8l-1 5h-6z\" fill=\"#1D4A2C\"/><rect x=\"23.5\" y=\"39\" width=\"7\" height=\"17\" rx=\"3\" fill=\"#1D4A2C\"/></g><g transform=\"translate(6 -12)\"><circle cx=\"48\" cy=\"48\" r=\"10\" fill=\"#1D4A2C\"/><circle cx=\"44\" cy=\"45\" r=\"1.6\" fill=\"#FAF3E6\"/><circle cx=\"51\" cy=\"44\" r=\"1.6\" fill=\"#FAF3E6\"/><circle cx=\"47\" cy=\"51\" r=\"1.6\" fill=\"#FAF3E6\"/><circle cx=\"53\" cy=\"51\" r=\"1.6\" fill=\"#FAF3E6\"/><circle cx=\"43\" cy=\"51\" r=\"1.4\" fill=\"#FAF3E6\"/></g>",
+    "couleur": "#1D4A2C",
+    "douce": "#DDDDCE"
   },
   "fichiers": [
     "commun/entete.js",
@@ -59,6 +59,7 @@
     "commun/caddie.js",
     "commun/leo.js",
     "raquette/vues.js",
+    "raquette/essai.js",
     "raquette/module.js",
     "commun/demarrage.js"
   ]

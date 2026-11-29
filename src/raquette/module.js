@@ -3,6 +3,8 @@
   // =====================================================================
   const MODULE = {
     vues: { home: vHomeRaquette, lieux: vLieux, soirees: vSoirees, soiree: vSoiree },
+    // Première visite sans compte : un vrai exemple de rotations (essai.js)
+    essai: essaiRaquette,
     quitter(view) { if (view !== 'soiree' && S.unwatchSoiree) { S.unwatchSoiree(); S.soiree = undefined; } },
     avant(view) { S.confirmDelS = false; },
     aller(view) {
