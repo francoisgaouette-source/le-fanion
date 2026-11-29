@@ -2,7 +2,7 @@
 :root {
   --pine: #14231b; --fairway: #1f6b46; --flag: #e3a90b; --mist: #eef1ec;
   --ink: #16201a; --pencil: #5c6862; --line: #d6ddd7; --white: #ffffff;
-  --display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --display: Fraunces, Georgia, serif;
   --body: 'Barlow', system-ui, sans-serif;
 }
 * { box-sizing: border-box; }

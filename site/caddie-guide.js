@@ -56,7 +56,7 @@
 .cd-bulle{position:relative;background:var(--bg,#eef2ee);border:1.5px solid var(--line,#d3ddd6);border-radius:16px 16px 16px 4px;padding:14px 16px;min-height:96px}
 .cd-bulle::before{content:"";position:absolute;left:-9px;bottom:10px;width:14px;height:14px;background:var(--bg,#eef2ee);border-left:1.5px solid var(--line,#d3ddd6);border-bottom:1.5px solid var(--line,#d3ddd6);transform:rotate(45deg)}
 .cd-puce{display:inline-block;font:700 12px var(--body,'Barlow',sans-serif);letter-spacing:.08em;text-transform:uppercase;color:var(--flag-ink,#1d1600);background:var(--flag,#e3a90c);border-radius:999px;padding:3px 10px;margin:0 0 8px}
-.cd-titre{font-family:var(--display,'Barlow Condensed',sans-serif);font-weight:800;font-size:25px;line-height:1.05;margin:0 0 6px}
+.cd-titre{font-family:var(--display,Fraunces,Georgia,serif);font-weight:800;font-size:25px;line-height:1.05;margin:0 0 6px}
 .cd-texte{margin:0;font-size:16.5px;line-height:1.45}
 .cd-points{display:flex;gap:6px;justify-content:center;margin:16px 0 12px}
 .cd-points span{width:8px;height:8px;border-radius:50%;background:var(--line,#d3ddd6)}
@@ -85,7 +85,7 @@
 body:has(.cd-fond) .cd-lanceur,body:has(#welcome) .cd-lanceur{display:none}
 @media print{.cd-lanceur{display:none}}
 .cd-lanceur .cd-dit{background:var(--surface,#fff);color:var(--ink,#12201a);border:1px solid var(--line,#d3ddd6);border-radius:14px 14px 4px 14px;padding:10px 12px;box-shadow:0 6px 18px rgba(0,0,0,.18);font:500 15px/1.35 var(--body,'Barlow',sans-serif);max-width:250px;position:relative}
-.cd-lanceur .cd-dit b{display:block;font-family:var(--display,'Barlow Condensed',sans-serif);font-size:18px}
+.cd-lanceur .cd-dit b{display:block;font-family:var(--display,Fraunces,Georgia,serif);font-size:18px}
 .cd-lanceur .cd-dit button.cd-go{all:unset;cursor:pointer;color:var(--green,#1d6a45);font-weight:700;text-decoration:underline;margin-top:6px;display:inline-block}
 .cd-lanceur .cd-ferme{position:absolute;top:-8px;right:-8px;width:24px;height:24px;border-radius:50%;border:0;background:var(--ink,#12201a);color:var(--surface,#fff);font-size:13px;cursor:pointer;line-height:24px;padding:0}
 `;
