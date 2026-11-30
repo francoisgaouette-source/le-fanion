@@ -732,8 +732,8 @@
     $('#dbBadge').textContent = !navigator.onLine ? 'Hors ligne' : Store.mode === 'cloud' ? '' : 'Local';
     // Mon compte : l'ancien bouton aux initiales reste caché ; le visage de Philippe (porte.js) le remplace
     const ab = $('#acctBtn'), acctOk = Store.mode === 'cloud' && !!Store.email && !Store.needLogin && S.view !== 'login';
-    ab.hidden = true; $('#ideeBtn').hidden = !acctOk;  // Mon compte : par le menu de Philippe (HoldingAI)
-    $('#ideeBtn').classList.toggle('compact', S.view !== 'home'); ab.classList.toggle('on', S.view === 'compte');
+    ab.hidden = true;  // Mon compte : par le menu de Philippe (HoldingAI) ; idées et pépins : les deux icônes (gabarit.js)
+    ab.classList.toggle('on', S.view === 'compte');
     if (acctOk) { const nm = (S.players.find(p => p.id === meId()) || {}).name || ls.get('pelland.me', '') || ''; $('#acctIni').textContent = nm.split(/[\s-]+/).filter(Boolean).slice(0, 2).map(x => x[0].toUpperCase()).join('') || '👤'; ab.title = 'Mon compte' + (nm ? ' · ' + nm : ''); }
     $('#dbBadge').classList.toggle('offline', !navigator.onLine);
     const showDock = false; // plus d'interface vocale
@@ -785,6 +785,7 @@
     const compte = `<button type="button" data-hai-porte data-onglet-compte aria-label="Mon compte">${icone('compte')}<span>Compte</span></button>`;
     $('#menuLateral').innerHTML = `<div class="ml-marque"><img class="ent-visage" src="samuel.webp" alt="" width="40" height="40"><span class="ml-nom"><b>${esc(MARQUE.nomApp)}</b><i>Fait à L’Établi</i></span></div>
       ${ong.map((o, i) => `<button type="button" data-onglet="${i}">${icone(o.icone)}<span>${esc(o.long || o.texte)}</span></button>`).join('')}
+      <div class="ml-aide"><button type="button" class="aide-btn" data-aide="idee" aria-label="Une idée?" title="Une idée?"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="aide-btn" data-aide="question" aria-label="Questions et pépins" title="Questions et pépins"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.4-2.7 4.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.2" fill="currentColor"/></svg></button></div>
       <button type="button" class="ml-compte" data-hai-porte aria-label="Mon compte">${icone('compte')}<span>Mon compte</span></button>`;
     $('#ongletsBas').innerHTML = ong.map(lien).join('') + compte;
     // iPad : les onglets en texte dans l'en-tête, avant « Mon compte »
@@ -799,6 +800,15 @@
     });
     gabaritPret = true;
   }
+  // « Une idée? » (ampoule) et « Questions et pépins » (point d'interrogation) : icônes seules (décision du 30 novembre 2026).
+  // Avec un compte, la feuille de l'app (ideeSheet, retour.js) s'ouvre sur le bon type ; sans compte, letabli.ai dans un nouvel onglet.
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-aide]'); if (!b) return;
+    e.preventDefault();
+    const idee = b.dataset.aide === 'idee';
+    if (Store.mode === 'cloud' && Store.uid && !Store.needLogin) ideeSheet(idee ? 'idee' : 'probleme');
+    else window.open(idee ? 'https://letabli.ai/#idee' : 'https://letabli.ai/#contact', '_blank', 'noopener');
+  });
   // Appelé après chaque rendu (render, src/commun/etat.js)
   function gabarit() {
     if (!gabaritPret) gabaritMenus();
