@@ -52,6 +52,13 @@ Le tronc commun ne doit appeler aucune fonction d'un module directement : seulem
   `couleur` et `douce` dans `apps/<app>.json`. Icônes : symbole à 70 % sur la teinte douce (maskable à 56 %) ;
   celles de L'Échange sont dans `raquette/page/`.
 
+- **L'app selon l'appareil** (gabarit commun, 30 novembre 2026) : `commun/gabarit.js` remplit le menu latéral
+  (ordinateur ≥ 1100 px), les onglets de l'en-tête (iPad) et la barre d'onglets en bas (téléphone < 700 px) à partir de
+  `MODULE.onglets` ; `MODULE.liste` (iPad paysage) et `MODULE.detail` (colonne de droite, ordinateur) viennent de
+  `golf/appareil.js` et `raquette/appareil.js`. En-tête commun : visage de Samuel (`samuel.webp`), nom et promesse
+  (`promesse` dans `apps/<app>.json`), « Mon compte » avec le symbole de l'établi (`etabli.svg`). Plus de cadre iPhone
+  sur ordinateur. Actions principales : « Saisir le score » (partie) et « Passer à la ronde suivante » (soirée).
+
 ## Ce qui reste à faire
 
 - `logic.js` (calculs du golf) est encore chargé par l'app raquette, pour `L.norm`.

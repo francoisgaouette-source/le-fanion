@@ -1075,9 +1075,117 @@ body.tv-mode main, body.tv-mode #view { max-width: none; padding: 0; }
 .essai-fin p { margin: 0; } .essai-fin .note { color: #5b5a4f; }
 .essai-fin .btn { background: var(--orange-fonce); color: #fff; }
 
-/* Votre compte : la face de Philippe (porte.js, compte.letabli.ai) avec « Votre compte », en haut à droite */
-/* Grille : « Bêta » (ajouté par porte.js juste avant la face) à gauche, la face et « Votre compte » dessous à droite */
-.bar-compte { flex: 0 0 auto; display: grid; grid-template-columns: auto auto; column-gap: 6px; row-gap: 2px; align-items: center; margin-left: 8px; padding: 2px 0; border: 0; background: none; color: var(--bar-ink); cursor: pointer; }
-.bar-compte .hai-beta { grid-column: 1; grid-row: 1 / span 2; margin-right: 0; }
-.bar-compte .hai-porte-btn { grid-column: 2; grid-row: 1; justify-self: center; width: 32px; height: 32px; }
-.bar-compte-txt { grid-column: 2; grid-row: 2; font: 600 11px/1 var(--body); white-space: nowrap; }
+/* ================================================================ L'app selon l'appareil (gabarit commun de L'Établi)
+   Téléphone < 700 px : une colonne, barre d'onglets en bas ; sur l'écran d'une tâche, retour à gauche et visage à droite.
+   iPad portrait 700–899 : une colonne, onglets dans l'en-tête. iPad paysage 900–1099 : la liste à gauche, le détail à droite.
+   Ordinateur ≥ 1100 : menu latéral à la couleur de l'app, espace de travail, détail à droite. Cibles ≥ 44 px. */
+.menu-lateral, .liste-gauche, .detail, .onglets-bas, .nav-entete, .ent-visage-tache, .bar-idee, .bar-acct { display: none !important; }
+.bar { min-height: 64px; gap: 12px; }
+.ent-visage { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex: none; background: var(--douce); border: 2px solid color-mix(in srgb, var(--bar-ink) 70%, transparent); }
+.ent-id { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+.ent-id .bar-title { flex: none; font-size: 20px; line-height: 1.1; }
+.ent-promesse { font-size: 13px; line-height: 1.3; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar-sous { display: none; }
+.mon-compte { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 10px; border: 1px solid var(--line); border-radius: 999px; background: #FAF3E6; color: #1d1b18; font: 600 14px/1 var(--body); cursor: pointer; white-space: nowrap; }
+.mon-compte img { width: 20px; height: 20px; }
+.bar-back { min-width: 44px; min-height: 44px; }
+body.tache .ent-promesse, body.tache .bar > .ent-visage:not(.ent-visage-tache) { display: none; }
+.btn-principal { min-height: 56px; font-size: 20px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.hole-card .saisir-score { margin-top: 12px; background: var(--orange-fonce); color: #fff; }   /* sur le vert du trou, l'action principale en orange (planche) */
+.ronde-suivante { margin-top: 4px; }
+.rq-reste:empty { display: none; }
+/* Listes et détails */
+.liste-gauche h2, .detail h2 { font-size: 24px; margin: 0 0 14px; }
+.detail h3 { font-size: 16px; margin: 18px 0 8px; font-family: var(--body); font-weight: 700; }
+.lg-items { display: grid; gap: 4px; margin-bottom: 14px; }
+.lg-item { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 52px; padding: 8px 12px; border: 0; border-radius: 12px; background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.lg-item b { font-weight: 600; } .lg-item small { color: var(--muted); }
+.lg-item:hover { background: color-mix(in srgb, var(--marque) 6%, transparent); }
+.lg-item.choisi { background: var(--douce); color: #1d1b18; box-shadow: inset 3px 0 0 var(--orange); }
+.det-liste { margin: 0; display: grid; gap: 10px; }
+.det-liste div { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+.det-liste dt { color: var(--muted); } .det-liste dd { margin: 0; font-weight: 700; text-align: right; }
+.det-barre { height: 10px; border-radius: 999px; background: var(--douce); overflow: hidden; }
+.det-barre span { display: block; height: 100%; background: var(--orange); border-radius: 999px; }
+.det-ronde { display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; margin-bottom: 6px; }
+.det-ronde small { color: var(--muted); }
+.det-ronde.now { background: var(--douce); color: #1d1b18; }
+
+/* Première visite : le guide en grand, la promesse, le bouton orange et la carte du résultat */
+.essai-haut { display: grid; grid-template-columns: minmax(200px, 320px) minmax(0, 1fr); grid-template-areas: "portrait texte" "portrait resultat"; gap: 18px 36px; align-items: center; padding: 18px 0 26px; }
+.essai-portrait { grid-area: portrait; width: 100%; height: auto; aspect-ratio: 1; border-radius: 50%; object-fit: cover; border: 6px solid var(--surface); box-shadow: 0 0 0 1px var(--line); }
+.essai-texte { grid-area: texte; align-self: end; }
+.essai-nom { display: inline-flex; align-items: center; gap: 10px; color: var(--orange-fonce); font-weight: 700; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; }
+.essai-nom::after { content: ""; width: 36px; height: 2px; background: var(--orange); }
+.essai-haut h1 { font-size: clamp(32px, 4.4vw, 52px); line-height: 1.05; color: var(--marque); margin: 10px 0 20px; }
+.btn-essai { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; max-width: 420px; min-height: 56px; padding: 0 20px; border-radius: 12px; background: var(--orange-fonce); color: #fff; font: 700 20px var(--titre); text-decoration: none; }
+.btn-essai:hover { background: #A8441A; }
+.carte-resultat { grid-area: resultat; align-self: start; display: flex; align-items: center; gap: 14px; background: var(--douce); color: #1d1b18; border-radius: 14px; padding: 14px 16px; max-width: 480px; }
+.carte-resultat > div { display: grid; gap: 2px; } .carte-resultat small { color: #5b5a4f; font-size: 13px; } .carte-resultat b { font-size: 17px; }
+.cr-icone { flex: none; }
+.essai-exemple { scroll-margin-top: 80px; border-top: 1px solid var(--line); padding-top: 6px; }
+.essai-texto { margin: 0; background: var(--douce); color: #1d1b18; border-radius: 16px 16px 16px 4px; padding: 12px 14px; }
+img.essai-av { object-fit: cover; }
+body.essai main { max-width: 1040px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .essai-haut h1 { color: var(--green); } }
+:root[data-theme="dark"] .essai-haut h1 { color: var(--green); }
+
+/* Téléphone */
+@media (max-width: 699px) {
+  body.connecte { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+  body.connecte .onglets-bas { display: grid !important; grid-template-columns: repeat(var(--n, 5), 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .onglets-bas button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 58px; border: 0; background: none; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; padding: 0; }
+  .onglets-bas .actif { color: var(--orange-fonce); }
+  body.connecte .mon-compte span { display: none; }
+  body.connecte .mon-compte { padding: 0 11px; }
+  body.connecte.tache .mon-compte { display: none; }
+  body.tache .ent-visage-tache { display: block !important; width: 36px; height: 36px; }
+  /* L'action principale, à portée du pouce, au-dessus des onglets */
+  body.connecte .saisir-score, body.connecte .ronde-suivante { position: sticky; bottom: calc(70px + env(safe-area-inset-bottom, 0px)); z-index: 5; box-shadow: 0 6px 18px rgba(0,0,0,.18); }
+  .ent-promesse { font-size: 12px; }
+  /* Première visite : la promesse et le bouton d'abord, puis le petit portrait et le résultat */
+  .essai-haut { grid-template-columns: 76px minmax(0, 1fr); grid-template-areas: "texte texte" "portrait resultat"; gap: 16px 14px; padding-top: 4px; }
+  .essai-portrait { border-width: 3px; }
+  .essai-haut h1 { font-size: 34px; margin-bottom: 16px; }
+  .btn-essai { max-width: none; }
+  .carte-resultat { padding: 10px 12px; }
+  .carte-resultat .cr-icone { display: none; }
+}
+@media (max-width: 379px) { .mon-compte span { display: none; } .mon-compte { padding: 0 11px; } .ent-promesse { display: none; } }
+/* iPad : les onglets dans l'en-tête */
+@media (min-width: 700px) and (max-width: 1099px) {
+  body.connecte .nav-entete { display: flex !important; gap: 2px; }
+  .nav-entete button { min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--bar-ink); font-weight: 600; opacity: .9; cursor: pointer; }
+  .nav-entete button.actif { background: color-mix(in srgb, var(--bar-ink) 16%, transparent); opacity: 1; }
+  body.connecte .ent-promesse { display: none; }
+}
+@media (min-width: 700px) and (max-width: 899px) { .essai-haut { grid-template-columns: 200px minmax(0, 1fr); } }
+/* iPad paysage : la liste à gauche, le détail à droite */
+@media (min-width: 900px) and (max-width: 1099px) {
+  body.avec-liste .espace-in { display: grid; grid-template-columns: 300px minmax(0, 1fr); }
+  body.avec-liste .liste-gauche { display: block !important; padding: 20px 14px; border-right: 1px solid var(--line); min-height: calc(100vh - 64px); }
+  body.avec-liste main { max-width: none; width: 100%; margin: 0; padding: 20px 24px; }
+}
+/* Ordinateur : menu latéral, espace de travail, détail */
+@media (min-width: 1100px) {
+  body.connecte .cadre { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 100vh; }
+  body.connecte .menu-lateral { display: flex !important; flex-direction: column; gap: 4px; position: sticky; top: 0; height: 100vh; padding: 22px 14px; background: var(--marque); color: #FAF3E6; }
+  .ml-marque { display: flex; align-items: center; gap: 10px; padding: 4px 8px 18px; }
+  .ml-nom { display: flex; flex-direction: column; line-height: 1.05; }
+  .ml-nom b { font: 800 21px var(--titre); } .ml-nom i { font: italic 500 12px var(--titre); opacity: .85; margin-top: 3px; }
+  .menu-lateral button { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 0 14px; border: 0; border-radius: 10px; background: none; color: #FAF3E6; font-weight: 600; font-size: 16px; text-align: left; cursor: pointer; }
+  .menu-lateral button:hover { background: rgba(250, 243, 230, .08); }
+  .menu-lateral button.actif { background: rgba(250, 243, 230, .16); box-shadow: inset 3px 0 0 var(--orange); }
+  .menu-lateral .ml-compte { margin-top: auto; }
+  /* L'en-tête devient le titre de l'espace de travail : la marque et « Mon compte » sont dans le menu latéral */
+  body.connecte .bar { background: transparent; color: var(--ink); border-bottom: 1px solid var(--line); padding: 0 36px; position: static; }
+  body.connecte .bar .bar-back { color: var(--ink); }
+  body.connecte .bar > .ent-visage, body.connecte .ent-promesse, body.connecte .bar .mon-compte { display: none !important; }
+  body.connecte .ent-id .bar-title { font-size: 26px; }
+  body.connecte .espace-in { display: grid; grid-template-columns: minmax(0, 1fr); }
+  body.connecte.avec-detail .espace-in { grid-template-columns: minmax(0, 1fr) 360px; }
+  body.connecte main { max-width: 820px; width: 100%; margin: 0 auto; padding: 28px 36px 60px; }
+  body.avec-detail .detail { display: block !important; position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 28px 24px; background: var(--surface); border-left: 1px solid var(--line); }
+  body:not(.connecte) main { padding-top: 28px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }

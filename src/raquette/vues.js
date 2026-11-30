@@ -19,7 +19,7 @@
   const mancheCourante = (s, vals) => (s.manches || []).findIndex((m, i) => m.matchs.some((x, j) => !(vals || {})[cleResultat(i, j)]));
 
   function vHomeRaquette() {
-    $('#barTitle').innerHTML = `${APP}<small class="bar-sous">${esc(MARQUE.slogan)}</small>`;
+    $('#barTitle').textContent = APP;
     const a = aujourdhui(), list = S.soirees || [];
     const enCours = list.find(s => s.statut === 'en cours');
     const prochaine = list.filter(s => s.statut === 'offerte' && s.date >= a).sort((x, y) => (x.date + x.heure).localeCompare(y.date + y.heure))[0];
@@ -135,6 +135,7 @@
   function vSoiree() {
     const s = S.soiree, vals = S.soireeVals || {};
     if (!s) return S.soiree === null ? '<p class="note">Cette soirée n’existe plus.</p>' : '<p class="note">Chargement…</p>';
+    $('#barTitle').textContent = 'Soirée ' + SPORTS[s.sport].nom.toLowerCase();
     const r = regleSoiree(s), me = meId(), org = canOrganize(), rep = reponses(s, vals), mine = vals['v-' + me];
     const tete = `<div class="hero rq-tete"><span class="hero-k">${esc(SPORTS[s.sport].nom)} · ${s.mode === 'double' ? 'double' : 'simple'} · ${esc(texteRegle(r))}</span>
       <h1>${esc(jourTxt(s.date))}, ${esc(heureTxt(s.heure))}</h1><p>${esc(s.lieuNom || '')} · ${s.terrains} ${motLieu(r, s.terrains)}</p></div>`;
@@ -151,19 +152,21 @@
     }
     const cur = mancheCourante(s, vals), fini = cur < 0 || s.statut === 'terminée';
     const cls = classementSoiree(s, vals);
-    const mHtml = i => { const m = s.manches[i]; return `<section class="card rq-manche ${i === cur ? 'now' : ''}"><h3>Manche ${i + 1}${i === cur ? ' · en cours' : ''}</h3>
+    const mHtml = i => { const m = s.manches[i]; return `<section class="card rq-manche ${i === cur ? 'now' : ''}"><h3>Ronde ${i + 1} sur ${s.manches.length}${i === cur ? ' · en cours' : ''}</h3>
         ${m.matchs.map((x, j) => matchHtml(s, i, j, x, vals[cleResultat(i, j)], i === cur && (org || x.a.concat(x.b).includes(me)))).join('')}
         ${m.repos.length ? `<p class="note rq-repos">Au repos : ${esc(m.repos.map(nomJoueur).join(', '))}</p>` : ''}</section>`; };
     return tete + `
       ${fini ? '<div class="warn rq-fin">La soirée est finie. Voici le classement.</div>' : ''}
       ${!fini ? mHtml(cur) : ''}
-      ${!fini && cur + 1 < s.manches.length ? `<details class="rq-suite"><summary>Manches suivantes (${s.manches.length - cur - 1})</summary>${s.manches.slice(cur + 1).map((m, k) => mHtml(cur + 1 + k)).join('')}</details>` : ''}
+      ${!fini && (org || s.manches[cur].matchs.some(x => x.a.concat(x.b).includes(me))) ? `<button class="btn btn-principal ronde-suivante" type="button" data-ronde-suivante>Passer à la ronde suivante <span aria-hidden="true">→</span></button>
+        <p class="note rq-reste">${(n => n ? `Encore ${n} pointage${n > 1 ? 's' : ''} à entrer pour finir la ronde ${cur + 1}.` : '')(s.manches[cur].matchs.filter((x, j) => !vals[cleResultat(cur, j)]).length)}</p>` : ''}
+      ${!fini && cur + 1 < s.manches.length ? `<details class="rq-suite"><summary>Rondes suivantes (${s.manches.length - cur - 1})</summary>${s.manches.slice(cur + 1).map((m, k) => mHtml(cur + 1 + k)).join('')}</details>` : ''}
       <h3 class="home-h">Classement de la soirée</h3>
       <table class="rq-cls"><thead><tr><th></th><th>Joueur</th><th>Gagnées</th><th>Jouées</th><th>Écart</th></tr></thead><tbody>
         ${cls.map((l, k) => `<tr class="${l.id === me ? 'moi' : ''}"><td>${k + 1}</td><td>${esc(nomJoueur(l.id))}</td><td>${l.gagnees}</td><td>${l.jouees}</td><td>${l.ecart > 0 ? '+' : ''}${l.ecart}</td></tr>`).join('')}</tbody></table>
-      ${cur > 0 || fini ? `<details class="rq-suite"><summary>Manches jouées (${fini ? s.manches.length : cur})</summary>${s.manches.slice(0, fini ? s.manches.length : cur).map((m, i) => mHtml(i)).join('')}</details>` : ''}
+      ${cur > 0 || fini ? `<details class="rq-suite"><summary>Rondes jouées (${fini ? s.manches.length : cur})</summary>${s.manches.slice(0, fini ? s.manches.length : cur).map((m, i) => mHtml(i)).join('')}</details>` : ''}
       ${org ? `<h3 class="home-h">Organisateur</h3>${presentsHtml(s, s.joueurs)}
-        <div class="row">${fini ? '' : '<button class="btn ghost small" id="plusManches" type="button">+ 2 manches</button>'}<button class="btn ghost small" id="terminer" type="button">${s.statut === 'terminée' ? 'Rouvrir la soirée' : 'Terminer la soirée'}</button></div>` : ''}`;
+        <div class="row">${fini ? '' : '<button class="btn ghost small" id="plusManches" type="button">+ 2 rondes</button>'}<button class="btn ghost small" id="terminer" type="button">${s.statut === 'terminée' ? 'Rouvrir la soirée' : 'Terminer la soirée'}</button></div>` : ''}`;
   }
   function matchHtml(s, i, j, x, res, saisie) {
     const r = regleSoiree(s), t = `${motLieu(r, 1)[0].toUpperCase() + motLieu(r, 1).slice(1)} ${x.terrain}`;
@@ -176,7 +179,7 @@
   function presentsHtml(s, choisis) {
     const membres = (S.players || []).filter(p => !p.retired).sort(byName);
     return `<details class="rq-presents" ${s.statut === 'offerte' ? 'open' : ''}><summary>Présents (${choisis.length})</summary>
-      <p class="note">${s.statut === 'offerte' ? 'Ceux qui ont dit « je viens » sont cochés. Cochez ou décochez à l’arrivée.' : 'Un retard ou un départ ? Cochez ou décochez : les manches suivantes se refont.'}</p>
+      <p class="note">${s.statut === 'offerte' ? 'Ceux qui ont dit « je viens » sont cochés. Cochez ou décochez à l’arrivée.' : 'Un retard ou un départ ? Cochez ou décochez : les rondes suivantes se refont.'}</p>
       <div class="rq-chk">${membres.map(p => `<label class="check"><input type="checkbox" data-pres="${esc(p.id)}" ${choisis.includes(p.id) ? 'checked' : ''}> ${esc(p.name)}</label>`).join('')}</div></details>`;
   }
   function scoreSheet(i, j) {
@@ -234,13 +237,13 @@
       const coches = () => [...v.querySelectorAll('[data-pres]')].filter(c => c.checked).map(c => c.dataset.pres);
       v.querySelectorAll('[data-pres]').forEach(c => c.onchange = async () => {
         if (s.statut === 'offerte') return;   // avant le lancement : on coche librement, rien n'est calculé
-        try { await refaireManches(s, coches()); toast('Manches suivantes refaites.'); } catch (e) { toast('Impossible : ' + e.message); }
+        try { await refaireManches(s, coches()); toast('Rondes suivantes refaites.'); } catch (e) { toast('Impossible : ' + e.message); }
       });
       const l = $('#lancer'); if (l) l.onclick = async () => {
         const j = coches(), r = regleSoiree(s), mode = r.modes.includes(s.mode) ? s.mode : r.mode;
         if (j.length < (mode === 'simple' ? 2 : 4)) return toast(`Il faut au moins ${mode === 'simple' ? 2 : 4} présents.`);
         s.statut = 'en cours';
-        try { await refaireManches(s, j, manchesConseillees(j.length, s.terrains, mode)); markStep('partie').catch(() => { }); toast('C’est parti : manche 1 !'); }
+        try { await refaireManches(s, j, manchesConseillees(j.length, s.terrains, mode)); markStep('partie').catch(() => { }); toast('C’est parti : ronde 1 !'); }
         catch (e) { toast('Impossible : ' + e.message); }
       };
       const p = $('#plusManches'); if (p) p.onclick = async () => { try { await refaireManches(s, s.joueurs, s.manches.length + 2); } catch (e) { toast('Impossible : ' + e.message); } };

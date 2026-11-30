@@ -16,23 +16,29 @@
   };
   function essaiGolf() {
     const E = ESSAI_GOLF, som = a => a.reduce((s, x) => s + x, 0), par = som(E.pars);
-    const visage = window.CaddieGuide ? `<span class="essai-av" aria-hidden="true">${CaddieGuide.avatar()}</span>` : '';
+    const visage = '<img class="essai-av" src="samuel.webp" alt="" width="56" height="56">';
     const coup = (c, p) => `<td class="${c < p ? 'essai-moins' : c > p + 1 ? 'essai-plus' : ''}">${c}</td>`;
     const tot = E.joueurs.map(j => som(j.coups)), meilleur = Math.min(...tot), chef = E.joueurs[tot.indexOf(meilleur)].nom;
-    return `
+    const invitation = `Samedi 7 h 30 au ${E.terrain.replace(/^Centre de golf /, '')}, à ${E.ville}. On joue un Nassau à 2 $. Tu es là ? Réponds ici : app.lefanion.ai`;
+    return essaiHaut({ bouton: 'Créer une partie', carteTitre: 'Une invitation prête à partager', carteLignes: ['Samedi 7 h 30 · Le Versant', 'Marc, Julie et Simon, par texto'] }) + `
+      <div class="essai-exemple" id="essai-exemple">
       <div class="essai-sam">${visage}<p><b>Salut, c’est ${esc(MARQUE.personnage)}, ton caddie.</b> Écris-moi une phrase, je m’occupe du reste. Regarde ce que donne celle-ci :</p></div>
       <p class="essai-phrase">« ${esc(E.phrase)} »</p>
-      <h1 class="essai-h">Ça devient… <span class="chip">Exemple</span></h1>
+      <h2 class="essai-h">Ça devient… <span class="chip">Exemple</span></h2>
       <section class="card essai-carte"><span class="essai-k">1 · La partie</span>
         <h2>Samedi, 7 h 30</h2>
         <p class="essai-sous">${esc(E.terrain)} · ${esc(E.ville)}</p>
         <div class="chips"><span class="chip">Nassau · 2 $</span><span class="chip alt">Quatuor : ${E.joueurs.map(j => esc(j.nom)).join(', ')}</span></div>
       </section>
-      <section class="card essai-carte"><span class="essai-k">2 · Les invitations</span>
+      <section class="card essai-carte essai-invitation"><span class="essai-k">2 · L’invitation, prête à partager</span>
+        <p class="essai-texto">${esc(invitation)}</p>
+        <p class="note">Tu la vois avant qu’elle parte : rien n’est envoyé sans toi.</p>
+      </section>
+      <section class="card essai-carte"><span class="essai-k">3 · Les réponses</span>
         <ul class="essai-liste">${E.joueurs.slice(1).map(j => `<li><b>${esc(j.nom)}</b><span class="${j.rep.startsWith('✓') ? 'essai-ok' : 'note'}">${esc(j.rep)}</span></li>`).join('')}</ul>
         <p class="note">Chacun reçoit un texto avec le lien de la partie et répond d’un toucher.</p>
       </section>
-      <section class="card essai-carte"><span class="essai-k">3 · La carte de pointage</span>
+      <section class="card essai-carte"><span class="essai-k">4 · La carte de pointage</span>
         <div class="card-scroll"><table class="sc essai-sc"><thead><tr><th>Trou</th><th>Par</th>${E.joueurs.map(j => `<th>${esc(j.nom)}</th>`).join('')}</tr></thead><tbody>
           ${E.pars.map((p, i) => `<tr><th class="h">${i + 1}</th><td class="m">${p}</td>${E.joueurs.map(j => coup(j.coups[i], p)).join('')}</tr>`).join('')}
           <tr class="sum"><td>Aller</td><td>${par}</td>${tot.map(t => `<td>${t}</td>`).join('')}</tr></tbody></table></div>
@@ -43,5 +49,6 @@
         <button class="btn" data-act="commencer" type="button">Créer mon groupe</button>
         <p class="note">Gratuit pour ${SPORT.gratuitPour}. Un seul compte pour toutes les apps de L’Établi.</p>
         <p class="note"><button class="linkbtn" data-act="commencer" type="button">J’ai déjà un compte</button></p>
-      </section>`;
+      </section>
+      </div>`;
   }

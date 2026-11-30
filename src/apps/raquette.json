@@ -6,7 +6,9 @@
     "styles.css",
     "logic.js",
     "holdingai.js",
-    "installer.js"
+    "installer.js",
+    "samuel.webp",
+    "etabli.svg"
   ],
   "marque": {
     "id": "lechange",
@@ -30,7 +32,8 @@
     "logoVue": "0 0 64 64",
     "logo": "<g transform=\"rotate(-35 27 28)\"><rect x=\"13\" y=\"2\" width=\"28\" height=\"33\" rx=\"10\" fill=\"#1D4A2C\"/><rect x=\"16.5\" y=\"5.5\" width=\"21\" height=\"26\" rx=\"7.5\" fill=\"none\" stroke=\"#FAF3E6\" stroke-width=\"1.8\"/><path d=\"M23 35h8l-1 5h-6z\" fill=\"#1D4A2C\"/><rect x=\"23.5\" y=\"39\" width=\"7\" height=\"17\" rx=\"3\" fill=\"#1D4A2C\"/></g><g transform=\"translate(6 -12)\"><circle cx=\"48\" cy=\"48\" r=\"10\" fill=\"#1D4A2C\"/><circle cx=\"44\" cy=\"45\" r=\"1.6\" fill=\"#FAF3E6\"/><circle cx=\"51\" cy=\"44\" r=\"1.6\" fill=\"#FAF3E6\"/><circle cx=\"47\" cy=\"51\" r=\"1.6\" fill=\"#FAF3E6\"/><circle cx=\"53\" cy=\"51\" r=\"1.6\" fill=\"#FAF3E6\"/><circle cx=\"43\" cy=\"51\" r=\"1.4\" fill=\"#FAF3E6\"/></g>",
     "couleur": "#1D4A2C",
-    "douce": "#DDDDCE"
+    "douce": "#DDDDCE",
+    "promesse": "Le terrain tourne, tout le monde joue."
   },
   "fichiers": [
     "commun/entete.js",
@@ -41,6 +44,7 @@
     "raquette/donnees.js",
     "commun/voix.js",
     "commun/etat.js",
+    "commun/gabarit.js",
     "commun/bienvenue.js",
     "commun/forfait.js",
     "commun/demarrer.js",
@@ -60,6 +64,7 @@
     "commun/leo.js",
     "raquette/vues.js",
     "raquette/essai.js",
+    "raquette/appareil.js",
     "raquette/module.js",
     "commun/demarrage.js"
   ]

@@ -45,6 +45,7 @@
     const R = { ...MODULE.vues, offre: vOffre, players: vPlayers, login: vLogin, compte: vCompte }[S.view];
     v.innerHTML = R();
     bind[S.view] && bind[S.view](v);
+    gabarit();   // menus et colonnes selon l'appareil (gabarit.js)
     leoApres();
   }
 

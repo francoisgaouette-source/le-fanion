@@ -5,6 +5,8 @@
     vues: { home: vHomeRaquette, lieux: vLieux, soirees: vSoirees, soiree: vSoiree },
     // Première visite sans compte : un vrai exemple de rotations (essai.js)
     essai: essaiRaquette,
+    // L'app selon l'appareil (appareil.js) : onglets, liste des soirées (iPad paysage), rotations (ordinateur)
+    onglets: ONGLETS_RAQUETTE, liste: listeRaquette, detail: detailRaquette,
     quitter(view) { if (view !== 'soiree' && S.unwatchSoiree) { S.unwatchSoiree(); S.soiree = undefined; } },
     avant(view) { S.confirmDelS = false; },
     aller(view) {

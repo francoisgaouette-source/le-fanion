@@ -17,7 +17,7 @@
   }
 
   function vLogin() {
-    $('#barTitle').innerHTML = `${APP}<small class="bar-sous">${MARQUE.slogan}</small>`;
+    $('#barTitle').textContent = APP;
     $('#back').hidden = true;
     const refQ = new URLSearchParams(location.search).get('ref');
     const groups = S.groups || [];

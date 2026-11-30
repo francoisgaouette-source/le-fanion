@@ -1,6 +1,6 @@
   document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-welcome]'); if (t) { e.preventDefault(); showWelcome(); } });
   function vHome() {
-    $('#barTitle').innerHTML = `${APP}<small class="bar-sous">le golf entre amis</small>`;
+    $('#barTitle').textContent = APP;   // la promesse est sous le nom, dans l'en-tête
     const last = ls.get('pelland.lastGame', null);
     const info = ls.get('pelland.lastGameInfo', null);
     const lastDate = info && info.id === last && info.createdAt ? new Date(info.createdAt).toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' }) : null;

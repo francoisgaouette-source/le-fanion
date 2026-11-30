@@ -14,37 +14,32 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
-<script>
-/* Sur ordinateur : l'app s'affiche dans un cadre de la taille d'un iPhone, pour avoir exactement la même vue. */
-(function () {
-  if (window.top !== window || window.innerWidth < 700 || /[?&]plein=1/.test(location.search)) return;
-  window.PELLAND_FRAMED = true;
-  var q = location.search ? location.search + '&cadre=1' : '?cadre=1';
-  document.addEventListener('DOMContentLoaded', function () {
-    document.body.innerHTML = '<div class="phone-frame"><iframe src="' + location.pathname + q + location.hash + '" title="Fanion"></iframe></div>';
-    document.body.className = 'framed';
-    // Retour de connexion HoldingAI : le cadre a reçu le code, on l'enlève de l'adresse affichée
-    if (/[?&]state=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
-  });
-})();
-</script>
-<style>
-body.framed { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #0C2416; }
-.phone-frame { width: 402px; height: min(874px, calc(100vh - 32px)); border-radius: 44px; padding: 12px; background: #000; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
-.phone-frame iframe { width: 100%; height: 100%; border: 0; border-radius: 34px; background: #fff; display: block; }
-</style>
-<link rel="stylesheet" href="styles.css?v=20261129b">
+<link rel="stylesheet" href="styles.css?v=20261130a">
 </head>
 <body>
-<header class="bar">
-  <button class="bar-back" id="back" hidden aria-label="Retour">‹</button>
-  <div class="bar-title" id="barTitle">Le Fanion</div>
-  <button class="bar-idee" id="ideeBtn" data-idee type="button" hidden aria-label="Une idée ? Un pépin ? Dites-le à l’équipe du Fanion">💡 <span>Idée ou pépin ?</span></button>
-  <div class="bar-badge" id="dbBadge"></div>
-  <button class="bar-acct" id="acctBtn" type="button" hidden aria-label="Mon compte"><span id="acctIni"></span></button>
-  <button type="button" class="bar-compte" data-hai-porte aria-label="Votre compte (Philippe, L’Établi)" title="Votre compte"><span class="hai-porte-btn" aria-hidden="true"></span><span class="bar-compte-txt">Votre compte</span></button>
-</header>
-<main id="view"></main>
+<!-- L'app selon l'appareil (gabarit commun de L'Établi) : menu latéral (ordinateur), liste à gauche (iPad paysage),
+     espace de travail, détail à droite (ordinateur), barre d'onglets en bas (téléphone). Menus remplis par src/commun/gabarit.js. -->
+<div class="cadre">
+  <nav class="menu-lateral" id="menuLateral" aria-label="Menu"></nav>
+  <div class="espace">
+    <header class="bar">
+      <button class="bar-back" id="back" hidden aria-label="Retour">‹</button>
+      <img class="ent-visage" src="samuel.webp" alt="" width="40" height="40">
+      <div class="ent-id"><div class="bar-title" id="barTitle">Le Fanion</div><div class="ent-promesse">Du premier départ au dernier dollar.</div></div>
+      <button class="bar-idee" id="ideeBtn" data-idee type="button" hidden aria-label="Une idée ? Un pépin ? Dites-le à l’équipe du Fanion">💡 <span>Idée ou pépin ?</span></button>
+      <div class="bar-badge" id="dbBadge"></div>
+      <button class="bar-acct" id="acctBtn" type="button" hidden aria-label="Mon compte"><span id="acctIni"></span></button>
+      <img class="ent-visage ent-visage-tache" src="samuel.webp" alt="Samuel" width="36" height="36">
+      <button type="button" class="mon-compte" data-hai-porte aria-label="Mon compte" title="Mon compte"><img src="etabli.svg" alt="" width="20" height="20"><span>Mon compte</span></button>
+    </header>
+    <div class="espace-in">
+      <aside class="liste-gauche" id="listeGauche" aria-label="Liste"></aside>
+      <main id="view"></main>
+      <aside class="detail" id="detail" aria-label="Détail" aria-live="polite"></aside>
+    </div>
+  </div>
+</div>
+<nav class="onglets-bas" id="ongletsBas" aria-label="Menu"></nav>
 
 <section class="dock" id="dock" hidden>
   <div class="dock-lines">
@@ -73,7 +68,7 @@ body.framed { margin: 0; min-height: 100vh; display: flex; align-items: center; 
 <script src="https://compte.letabli.ai/porte.js" charset="utf-8" defer></script>
 <script src="logic.js?v=20261126a"></script>
 <script src="caddie-guide.js?v=20261129a"></script>
-<script src="app.js?v=20261129a"></script>
+<script src="app.js?v=20261130a"></script>
 <script>if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 <script>
 /* Mise à jour automatique : l'app installée sur l'écran d'accueil reste ouverte en arrière-plan pendant des jours.
