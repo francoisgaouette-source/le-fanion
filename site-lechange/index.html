@@ -1,303 +1,480 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fr-CA">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#133324">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <title>L’Échange · les sports de raquette entre amis</title>
-<meta name="description" content="Pickleball, tennis, badminton, padel, squash, tennis de table : L’Échange organise vos soirées entre amis, fait les rotations et tient le pointage.">
+<meta name="description" content="Pickleball, tennis, badminton, padel, squash, tennis de table : L’Échange organise vos soirées entre amis, fait les rotations et tient le pointage. Fait au Québec, en français.">
 <meta property="og:title" content="L’Échange · les soirées de raquette, organisées">
 <meta property="og:description" content="Soirées, rotations et pointage pour les sports de raquette entre amis.">
-<meta name="theme-color" content="#133324">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;0,9..144,800;1,9..144,500&family=DM+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;0,9..144,800;1,9..144,500&family=Barlow:wght@400;500;600&display=swap">
 <style>
-/* L’Échange : maquettes de L’Établi (vert de terrain #1D4A2C, nuit #133324 en haut, douce #DDDDCE,
-   orange commun #D9662F pour les détails, bouton #C4511B à texte blanc, crème #FAF3E6). */
+/* L’Échange : même mise en page que le site du Fanion (site/), aux couleurs de L’Échange
+   (maquettes de L’Établi : vert de terrain #1D4A2C, nuit #133324, douce #DDDDCE, orange #D9662F, bouton #C4511B, crème #FAF3E6). */
 :root {
-  --fond: #FAF3E6; --carte: #FFFDF8; --filet: #E6DED2; --encre: #1D1B18; --encre-douce: #6B665E;
-  --marque: #1D4A2C; --marque-fonce: #133324; --accent: #D9662F; --douce: #DDDDCE; --sur-marque: #FFFFFF;
-  --bouton: #C4511B; --bouton-fonce: #A8440F; --creme: #FAF3E6;
-  --titre: Fraunces, Georgia, serif;
-  --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --mono: 'DM Mono', ui-monospace, Menlo, monospace;
+  --pine: #133324;
+  --pine-2: #1B4130;
+  --fairway: #1D4A2C;
+  --flag: #D9662F;
+  --mist: #FAF3E6;
+  --douce: #DDDDCE;
+  --ink: #1d1b18;
+  --pencil: #6b665e;
+  --line: #e6ded2;
+  --white: #ffffff;
+  --display: Fraunces, Georgia, serif;
+  --body: 'Barlow', system-ui, sans-serif;
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-body { margin: 0; background: var(--fond); color: var(--encre); font: 17px/1.55 var(--sans); }
-a { color: var(--marque); }
-.wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
-section { padding: 88px 0; }
-h1, h2, h3 { font-family: var(--titre); font-weight: 800; margin: 0; }
-h2 { font-size: clamp(34px, 5vw, 52px); line-height: 1.02; letter-spacing: -.01em; margin-bottom: 16px; }
-.intro { font-size: 20px; color: var(--encre-douce); max-width: 36em; margin: 0 0 40px; }
-.btn { display: inline-flex; align-items: center; min-height: 50px; padding: 0 24px; border-radius: 999px; font-weight: 600; font-size: 18px; text-decoration: none; }
-.btn.main { background: var(--bouton); color: var(--sur-marque); }
-.btn.main:hover { background: var(--bouton-fonce); }
-.btn.ligne { border: 1.5px solid var(--marque); color: var(--marque); }
+body { margin: 0; background: var(--mist); color: var(--ink); font-family: var(--body); font-size: 18px; line-height: 1.55; }
+img { max-width: 100%; display: block; }
+a { color: var(--fairway); }
+a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px solid var(--flag); outline-offset: 3px; border-radius: 4px; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
 
-/* 1 et 2. Haut de site (maquette) : en-tête et accueil sur le même fond de nuit */
-.nuit { background: radial-gradient(120% 90% at 20% 15%, #2A6340 0%, #133324 55%, #0D261A 100%); color: var(--creme); }
-.nuit .wrap { max-width: 1240px; }
-.entete .wrap { display: flex; align-items: center; gap: 24px; padding-top: 22px; }
-.marque { display: flex; flex-direction: column; align-items: flex-start; text-decoration: none; color: var(--creme); margin-right: auto; }
-.marque b { display: flex; align-items: center; gap: 10px; font: 800 32px/1 var(--titre); }
-.marque i { font: italic 500 15px var(--titre); opacity: .85; margin: 4px 0 0 46px; }
-.symb { display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 9px; background: var(--creme); }
-.symb img { width: 30px; height: 30px; }
-.nav { display: flex; align-items: center; gap: 22px; }
-.nav a { color: var(--creme); text-decoration: none; font: 600 16px var(--titre); white-space: nowrap; opacity: .92; }
+/* Haut de site (maquette de L'Établi) : en-tête et accueil sur le même fond de nuit */
+.nuit { background: radial-gradient(120% 90% at 20% 15%, #2A6340 0%, #133324 58%, #0D261A 100%); color: #FAF3E6; }
+.top .wrap { display: flex; align-items: center; gap: 28px; padding-top: 22px; max-width: 1240px; }
+.mark { display: flex; flex-direction: column; align-items: flex-start; text-decoration: none; color: #FAF3E6; flex: none; margin-right: auto; }
+.mark b { display: flex; align-items: center; gap: 10px; font: 800 32px/1 var(--display); white-space: nowrap; }
+.mark i { font: italic 500 15px var(--display); opacity: .85; margin: 4px 0 0 48px; }
+.symb { display: inline-grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 9px; background: #FAF3E6; }
+.symb img { width: 32px; height: 32px; }
+.nav { display: flex; align-items: center; gap: 24px; }
+.nav a { color: #FAF3E6; text-decoration: none; font: 600 17px var(--display); opacity: .92; }
 .nav a:hover { opacity: 1; }
-.nav .login { border: 1.5px solid var(--accent); border-radius: 10px; padding: 8px 16px; opacity: 1; }
+.nav .login { border: 1.5px solid #D9662F; border-radius: 10px; padding: 8px 16px; opacity: 1; }
 .nav .login:hover { background: rgba(217,102,47,.15); }
-.nav .try { background: var(--bouton); color: var(--sur-marque); padding: 9px 16px; border-radius: 10px; font-weight: 700; opacity: 1; }
-.nav .try:hover { background: var(--bouton-fonce); }
-@media (max-width: 980px) { .nav a.lien { display: none; } }
-@media (max-width: 560px) { .entete .wrap { gap: 10px; padding-top: 16px; } .marque b { font-size: 24px; gap: 8px; } .symb { width: 30px; height: 30px; } .symb img { width: 25px; height: 25px; } .marque i { font-size: 13px; margin-left: 38px; } .nav .login { padding: 7px 12px; font-size: 15px; } .nav .try { display: none; } }
+.nav .try { background: #C4511B; color: #fff; padding: 9px 16px; border-radius: 10px; font-weight: 700; opacity: 1; }
+.nav .try:hover { background: #a9440f; }
+@media (max-width: 980px) { .nav a:not(.try):not(.login) { display: none; } .nav { gap: 10px; } }
+@media (max-width: 560px) { .top .wrap { gap: 10px; padding-top: 16px; } .mark b { font-size: 24px; gap: 8px; } .mark b .symb { width: 30px; height: 30px; } .symb img { width: 25px; height: 25px; } .mark i { font-size: 13px; margin-left: 38px; } .nav .login { padding: 7px 12px; font-size: 15px; } .nav .try { display: none; } }
 
-.accueil { padding: clamp(32px, 5vw, 64px) 0 72px; }
-.accueil .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: clamp(28px, 4vw, 48px); align-items: center; }
-.accueil h1 { font-size: clamp(42px, 6vw, 76px); line-height: 1; letter-spacing: -.01em; margin-bottom: 20px; color: var(--creme); }
-.accueil .lead { font-size: 20px; color: var(--creme); opacity: .88; margin: 0 0 28px; max-width: 32em; }
-.cta { display: inline-flex; align-items: center; min-height: 56px; padding: 0 26px; border-radius: 12px; background: var(--bouton); color: #fff; font: 700 21px var(--titre); text-decoration: none; }
-.cta:hover { background: var(--bouton-fonce); }
-.accueil .petit { font-size: 15px; color: var(--creme); opacity: .8; margin: 18px 0 0; }
-@media (max-width: 860px) { .accueil .wrap { grid-template-columns: minmax(0, 1fr); } }
-
-/* L’écran des rotations et la carte de Samuel, à droite */
-.ecran { display: grid; grid-template-columns: minmax(0, 1fr) 160px; gap: 14px; align-items: end; }
-.ecran .vue { background: var(--creme); color: var(--encre); border-radius: 14px; padding: 18px 20px; box-shadow: 0 18px 40px rgba(0,0,0,.35); }
-.vue .v-nom { font: 800 18px var(--titre); color: var(--marque); }
-.vue h4 { display: flex; align-items: center; gap: 12px; font: 800 22px/1.15 var(--titre); margin: 10px 0 12px; }
-.vue h4 img { width: 40px; height: 40px; flex: none; }
-.puces { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-.puces span { background: #EFE7D7; border-radius: 8px; padding: 4px 10px; font-size: 13px; }
-.rot { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; line-height: 1.3; border: 1px solid var(--filet); border-radius: 10px; overflow: hidden; }
-.rot th { background: #E6E3D2; font: 700 13px var(--titre); padding: 7px 6px; text-align: center; }
-.rot th:first-child, .rot td:first-child { text-align: left; padding-left: 10px; }
-.rot td { padding: 7px 6px; text-align: center; border-top: 1px solid var(--filet); }
-.rot td + td, .rot th + th { border-left: 1px solid var(--filet); }
-.rot .n { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--douce); font: 700 12px var(--titre); }
-.rot small { display: block; color: var(--encre-douce); }
-.carte-perso { background: var(--creme); color: var(--encre); border-radius: 14px; padding: 12px; text-align: center; transform: rotate(3deg); box-shadow: 0 14px 30px rgba(0,0,0,.35); margin-bottom: 24px; }
-.carte-perso img { display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: 50%; object-fit: cover; background: var(--douce); }
-.carte-perso b { display: block; font: 800 17px/1.2 var(--titre); margin-top: 8px; color: var(--marque); }
-.carte-perso i { display: block; width: 60%; height: 3px; background: var(--accent); border-radius: 2px; margin: 6px auto 0; }
+/* Ouverture */
+.hero { padding: clamp(36px, 6vw, 72px) 0 clamp(48px, 7vw, 88px); }
+.hero .wrap { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.35fr); gap: clamp(28px, 4vw, 48px); align-items: center; max-width: 1240px; }
+.hero h1 { font-family: var(--display); font-weight: 800; font-size: clamp(44px, 6vw, 78px); line-height: 1; letter-spacing: -.01em; margin: 0 0 22px; color: #FAF3E6; text-wrap: balance; }
+.hero .lead { font-size: 20px; color: #FAF3E6; opacity: .88; max-width: 34em; margin: 0 0 30px; }
+.ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+.btn { display: inline-flex; align-items: center; min-height: 52px; padding: 0 24px; border-radius: 10px; font-weight: 600; font-size: 18px; text-decoration: none; }
+.btn.main { background: #C4511B; color: #fff; }
+.btn.main:hover { background: #a9440f; }
+.btn.ghost { color: #FAF3E6; border: 1.5px solid rgba(250,243,230,.45); font-family: var(--display); }
+.btn.ghost:hover { border-color: #FAF3E6; }
+.cta { display: inline-flex; align-items: center; min-height: 56px; padding: 0 26px; border-radius: 12px; background: #C4511B; color: #fff; font: 700 21px var(--display); text-decoration: none; }
+.cta:hover { background: #a9440f; }
+.hero .small { color: #FAF3E6; opacity: .75; font-size: 15px; margin: 0; }
+/* Les rondes de la soirée et la carte de Samuel, à droite */
+.ecran { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 18px; align-items: center; }
+.ecran .app { background: #FAF3E6; color: #1d1b18; border-radius: 14px; padding: 16px 18px 14px; box-shadow: 0 18px 40px rgba(0,0,0,.4); }
+.ecran .app-haut { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid #e6ded2; font: 700 17px var(--display); }
+.ecran .app-haut span:first-child { display: flex; align-items: center; gap: 8px; }
+.ecran .app-haut img { width: 22px; height: 22px; }
+.ecran .encours { font: 500 12px var(--body); border: 1px solid #e6ded2; border-radius: 999px; padding: 3px 10px; display: flex; align-items: center; gap: 6px; }
+.ecran .encours::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #D9662F; }
+.ecran h4 { font: 800 26px/1.1 var(--display); margin: 12px 0 4px; color: #1d1b18; }
+.ecran .sous-titre { font-size: 13px; color: #6b665e; margin: 0 0 10px; }
+.rot { width: 100%; border-collapse: collapse; font: 500 13px/1.25 var(--body); }
+.rot th, .rot td { padding: 6px 4px; text-align: center; border-top: 1px solid #ece4d6; }
+.rot thead th { font: 700 12px var(--display); border-top: 0; }
+.rot th[scope=row] { text-align: left; font: 700 13px/1.1 var(--display); white-space: nowrap; }
+.rot small { display: block; color: #6b665e; font-size: 12px; }
+.rot .now { background: #DDDDCE; }
+.rot .fait td b { color: #1D4A2C; }
+.carte-samuel { background: #FAF3E6; color: #1d1b18; border-radius: 14px; padding: 14px; text-align: center; transform: rotate(3deg); box-shadow: 0 14px 30px rgba(0,0,0,.4); }
+.carte-samuel img { width: 100%; height: auto; aspect-ratio: 1; border-radius: 50%; object-fit: cover; background: #DDDDCE; }
+.carte-samuel b { display: block; font: 800 18px/1.2 var(--display); margin-top: 10px; color: #1D4A2C; }
+.carte-samuel i { display: block; width: 70%; height: 3px; background: #D9662F; border-radius: 2px; margin: 8px auto; }
+.carte-samuel p { margin: 0; font: 500 14px/1.35 var(--display); text-align: left; }
+@media (max-width: 860px) { .hero .wrap { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 560px) {
   .ecran { grid-template-columns: minmax(0, 1fr); }
-  .ecran .vue { padding: 14px 12px; }
-  .vue h4 { font-size: 18px; } .vue h4 img { width: 32px; height: 32px; }
-  .rot { font-size: 11.5px; } .rot th { font-size: 12px; padding: 6px 3px; } .rot td { padding: 6px 3px; }
-  .rot th:first-child, .rot td:first-child { padding-left: 6px; }
-  .carte-perso { display: flex; align-items: center; gap: 12px; text-align: left; justify-self: end; transform: rotate(-2deg); margin: -26px 8px 0 0; padding: 8px 14px 8px 8px; }
-  .carte-perso img { width: 52px; }
-  .carte-perso b { margin: 0; font-size: 15px; }
-  .carte-perso i { margin: 5px 0 0; width: 50%; }
+  .ecran .app { padding: 12px 10px; }
+  .ecran h4 { font-size: 21px; }
+  .rot { font-size: 11.5px; } .rot th, .rot td { padding: 5px 2px; } .rot small { font-size: 11px; }
+  .carte-samuel { display: grid; grid-template-columns: 64px 1fr; gap: 4px 12px; align-items: center; text-align: left; transform: rotate(-1.5deg); width: 92%; justify-self: end; margin-top: -6px; padding: 10px 12px; }
+  .carte-samuel img { grid-row: span 3; }
+  .carte-samuel b { margin: 0; font-size: 16px; } .carte-samuel i { margin: 0; width: 50%; }
+  .carte-samuel p { font-size: 13px; }
   .cta { font-size: 19px; padding: 0 20px; }
 }
 
-/* L’app à l’écran (maquette) */
-.tel { width: 320px; max-width: 100%; margin: 0 auto; background: var(--fond); border: 10px solid #1D1B18; border-radius: 36px; padding: 18px 16px; display: grid; gap: 12px; box-shadow: 0 24px 48px rgba(0,0,0,.14); }
-.tel .t-nom { font: 800 22px var(--titre); color: var(--marque); }
-.tel .t-sig { font-size: 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--encre-douce); margin-top: -10px; }
-.tel .t-carte { background: var(--carte); border: 1px solid var(--filet); border-radius: 12px; padding: 12px; }
+/* Un écran de l'app, dessiné (au lieu d'une capture) */
+.tel { background: #FAF3E6; color: #1d1b18; border: 10px solid var(--pine); border-radius: 28px; padding: 16px 14px; display: grid; gap: 10px; font-size: 14px; line-height: 1.35; box-shadow: 0 18px 40px rgba(0,0,0,.18); }
+.tel .t-haut { font: 800 18px var(--display); color: var(--fairway); display: flex; align-items: center; gap: 8px; }
+.tel .t-haut img { width: 22px; height: 22px; }
+.tel .t-titre { font: 700 17px/1.2 var(--display); margin: 0; }
+.tel .t-titre small { display: block; font: 500 13px var(--body); color: var(--pencil); margin-top: 2px; }
+.tel .t-carte { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.tel .t-carte small { color: var(--pencil); }
 .tel .t-douce { background: var(--douce); border: 0; }
-.tel .t-lbl { font-size: 12px; color: var(--encre-douce); }
-.tel .t-score { display: flex; justify-content: space-between; align-items: baseline; margin-top: 4px; }
-.tel .t-score b { display: block; font-size: 14px; }
-.tel .t-big { font: 500 36px/1 var(--mono); }
-.tel .t-ligne { display: flex; justify-content: space-between; font-size: 14px; padding: 6px 0; border-top: 1px solid var(--filet); }
+.tel .t-lbl { font-size: 12px; color: var(--pencil); margin-bottom: 4px; }
+.tel .t-ligne { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); }
 .tel .t-ligne:first-of-type { border-top: 0; }
-.tel .t-pastille { border: 1.5px solid var(--accent); border-radius: 999px; padding: 0 8px; font-size: 12px; font-weight: 600; }
-.tel .t-bulle { background: var(--douce); border-radius: 16px 16px 4px 16px; padding: 10px 12px; font-size: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.14); }
+.tel .t-ligne b { font-weight: 600; text-align: right; }
+.tel .t-puces { display: flex; flex-wrap: wrap; gap: 6px; }
+.tel .t-puces span { background: var(--douce); border-radius: 999px; padding: 2px 10px; font-size: 13px; }
+.tel .t-puces .alt { background: transparent; border: 1px dashed #b9b4a0; }
+.tel .t-btn { background: #C4511B; color: #fff; border-radius: 10px; padding: 9px 12px; text-align: center; font-weight: 600; }
+.tel .t-btn.ligne { background: transparent; color: var(--fairway); border: 1.5px solid var(--fairway); }
+.tel .t-score { display: flex; justify-content: space-between; align-items: center; font: 800 30px/1 var(--display); }
+.tel .t-score small { display: block; font: 500 13px var(--body); color: var(--pencil); }
+.tel .t-bulle { background: var(--douce); border-radius: 16px 16px 4px 16px; padding: 10px 12px; }
 .tel .t-bulle b { display: block; font-size: 12px; }
+.tel .coche { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 4px; border: 1.5px solid #9b8f80; margin-right: 8px; vertical-align: -3px; }
+.tel .coche.on { background: #D9662F; border-color: #D9662F; }
+.tel .coche.on::after { content: ''; width: 8px; height: 4px; border: solid #fff; border-width: 0 0 2px 2px; transform: rotate(-45deg) translate(1px,-1px); }
 
-/* 3. Le problème */
-.probleme { background: var(--carte); }
-.probleme blockquote { margin: 0; font: 800 clamp(22px, 3vw, 30px)/1.25 var(--titre); color: var(--marque); max-width: 26em; }
-.probleme blockquote small { display: block; margin-top: 8px; font: 15px var(--sans); color: var(--encre-douce); }
+/* Bandeau des étapes */
+.strip { background: var(--mist); padding: 34px 0 6px; }
+.strip-title { font-family: var(--display); font-weight: 700; font-size: 15px; letter-spacing: .12em; text-transform: uppercase; color: var(--pencil); margin: 0 0 18px; }
+.strip .wrap[role=tablist] { display: grid; grid-template-columns: repeat(8, 1fr); position: relative; padding-top: 0; padding-bottom: 8px; }
+.strip .wrap[role=tablist]::before { content: ''; position: absolute; left: calc(24px + 6%); right: calc(24px + 6%); top: 27px; border-top: 3px dashed #cfc8b2; z-index: 0; }
+.strip button { all: unset; box-sizing: border-box; cursor: pointer; position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0 4px 10px; text-align: center; font-family: var(--display); font-weight: 600; font-size: 15px; line-height: 1.15; color: var(--ink); }
+.strip b { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--white); border: 2.5px solid var(--fairway); color: var(--fairway); font-size: 24px; font-weight: 800; box-shadow: 0 4px 12px rgba(19,51,36,.12); transition: transform .15s, background .15s, color .15s; }
+.strip button:hover b { transform: translateY(-3px); background: var(--fairway); color: var(--white); }
+.strip button[aria-expanded="true"] b { background: var(--flag); border-color: var(--flag); color: var(--pine); transform: translateY(-3px) scale(1.06); }
+.strip button[aria-expanded="true"] { color: var(--pine); }
+.strip button:focus-visible b { outline: 3px solid var(--flag); outline-offset: 3px; }
+.step-panels { background: var(--mist); padding-bottom: 30px; }
+.step-panels .wrap > .step-panel { background: var(--pine); color: #f1ece0; border-radius: 22px; padding: 28px 32px; max-width: none; }
+.step-panel { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 32px; align-items: center; max-width: 900px; }
+.step-panel[hidden] { display: none; }
+.step-panel .tel { border-color: #0A1F15; box-shadow: 0 12px 30px rgba(0,0,0,.35); }
+@media (max-width: 760px) { .step-panel { grid-template-columns: 1fr; gap: 18px; } .step-panel .tel { width: 100%; max-width: 300px; justify-self: center; } }
+.step-hint { margin: 0; padding: 4px 0 0; font-size: 15px; color: var(--pencil); text-align: center; }
+.step-panel h3 { font-family: var(--display); font-size: 28px; margin: 0 0 6px; color: var(--white); display: flex; align-items: baseline; gap: 12px; }
+.step-panel h3 span { color: var(--flag); font-size: 34px; font-weight: 800; }
+.step-panel p { margin: 0 0 10px; font-size: 18px; }
+.sp-pts { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 8px; }
+.sp-pts li { position: relative; padding-left: 26px; font-size: 16px; line-height: 1.4; color: #d6dccd; }
+.sp-pts li::before { content: ''; position: absolute; left: 4px; top: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--flag); }
+@media (max-width: 760px) { .strip .wrap[role=tablist] { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 84px; overflow-x: auto; scroll-snap-type: x mandatory; padding-top: 8px; } .strip .wrap[role=tablist]::before { left: 66px; right: auto; width: 600px; } .strip button { scroll-snap-align: start; } .step-panels .wrap > .step-panel { padding: 22px 20px; } }
 
-/* 4. Comment ça marche */
-.trois { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
-.trois li { background: var(--carte); border: 1px solid var(--filet); border-radius: 12px; padding: 24px; }
-.trois b { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--marque); color: var(--sur-marque); font: 800 20px var(--titre); margin-bottom: 14px; }
-.trois h3 { font-size: 24px; margin-bottom: 6px; }
-.trois p { margin: 0; color: var(--encre-douce); }
-@media (max-width: 760px) { .trois { grid-template-columns: 1fr; } }
+/* Sections */
+section { padding: 88px 0; }
+h2 { font-family: var(--display); font-weight: 800; font-size: clamp(38px, 5vw, 58px); line-height: 1; margin: 0 0 16px; letter-spacing: -.005em; }
+.intro { font-size: 20px; color: var(--pencil); max-width: 36em; margin: 0 0 48px; }
 
-/* 5. L’app */
-.app { background: var(--marque); color: #E9EFE6; }
-.app h2 { color: var(--creme); }
-.app .intro { color: #C9D8CC; }
-.app .wrap { display: grid; grid-template-columns: 1fr 340px; gap: 56px; align-items: center; }
-.app .tel { color: var(--encre); }
-.app ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; }
-.app li { padding-left: 34px; position: relative; }
-.app li::before { content: ''; position: absolute; left: 0; top: 6px; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); }
-.app li b { display: block; color: var(--creme); font-size: 19px; }
-@media (max-width: 860px) { .app .wrap { grid-template-columns: 1fr; } }
+/* Le problème : liste numérotée et un écran à côté */
+.how .wrap { display: grid; grid-template-columns: 1fr 320px; gap: 64px; align-items: start; }
+.steps { list-style: none; margin: 0; padding: 0; counter-reset: s; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 64px 1fr; gap: 20px; padding: 24px 0; border-top: 1px solid var(--line); }
+.steps li:last-child { border-bottom: 1px solid var(--line); }
+.steps li::before { content: counter(s); font-family: var(--display); font-weight: 800; font-size: 56px; line-height: .9; color: var(--fairway); }
+.steps h3 { font-family: var(--display); font-weight: 700; font-size: 28px; margin: 0 0 4px; line-height: 1.1; }
+.steps p { margin: 0; color: var(--pencil); max-width: 34em; }
+.how .tel { position: sticky; top: 24px; }
+@media (max-width: 860px) { .how .wrap { grid-template-columns: 1fr; } .how .tel { position: static; max-width: 320px; } }
 
-/* Section propre à L’Échange : les six sports */
-.sports-grille { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-.sport { background: var(--carte); border: 1px solid var(--filet); border-radius: 12px; padding: 20px; }
-.sport h3 { font-size: 24px; margin-bottom: 4px; }
-.sport p { margin: 0; color: var(--encre-douce); font-size: 16px; }
-.sport .chiffre { font-family: var(--mono); color: var(--encre); }
-@media (max-width: 860px) { .sports-grille { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 520px) { .sports-grille { grid-template-columns: 1fr; } }
+/* Comment ça marche */
+.comment { background: var(--mist); padding-bottom: 0; }
+.comment .trois { list-style: none; margin: 8px 0 40px; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.comment .trois li { display: flex; gap: 14px; align-items: flex-start; }
+.comment .trois b { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--fairway); color: var(--white); font: 700 22px var(--display); }
+.comment .trois h3 { margin: 4px 0 4px; font-family: var(--display); font-weight: 700; font-size: 26px; }
+.comment .trois p { margin: 0; color: var(--pencil); }
+@media (max-width: 760px) { .comment .trois { grid-template-columns: 1fr; } }
 
-/* 6. Le personnage */
-.personnage { background: var(--carte); }
+/* L'app sur fond vert */
+.app-bloc { padding: 0; }
+.sous { padding: 88px 0; }
+.tour { background: var(--pine); color: #e3e8dc; }
+.tour .wrap { display: grid; grid-template-columns: 1fr 320px; gap: 64px; align-items: start; }
+.tour h2 { color: var(--white); }
+.tour .intro { color: #c3cfc2; }
+.tour h3 { font-family: var(--display); font-weight: 700; font-size: 15px; letter-spacing: .12em; text-transform: uppercase; color: var(--flag); margin: 0 0 14px; }
+.flow { list-style: none; margin: 0 0 40px; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; counter-reset: f; }
+.flow li { counter-increment: f; background: var(--pine-2); border: 1px solid #2c5640; border-radius: 14px; padding: 14px 16px 14px 62px; position: relative; font-size: 16px; line-height: 1.4; }
+.flow li::before { content: counter(f); position: absolute; left: 14px; top: 14px; width: 34px; height: 34px; border-radius: 50%; background: var(--flag); color: var(--pine); display: grid; place-items: center; font-family: var(--display); font-weight: 800; font-size: 20px; }
+.flow b, .banks b { display: block; color: var(--white); font-family: var(--display); font-size: 22px; font-weight: 700; line-height: 1.15; }
+.banks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.banks li { border: 1.5px dashed #4b6e58; border-radius: 14px; padding: 14px 16px; font-size: 16px; line-height: 1.4; }
+.tour .tel { border-color: #0A1F15; position: sticky; top: 24px; }
+@media (max-width: 860px) { .tour .wrap { grid-template-columns: 1fr; gap: 40px; } .flow, .banks { grid-template-columns: 1fr; } .tour .tel { position: static; max-width: 320px; } }
+
+/* Rôles */
+.roles { background: var(--white); }
+.role-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.role { border: 1.5px solid var(--line); border-radius: 14px; padding: 22px; }
+.role .pill { display: inline-block; font-weight: 700; font-size: 14px; letter-spacing: .03em; border-radius: 999px; padding: 4px 12px; margin-bottom: 10px; }
+.pill.own { background: var(--fairway); color: #fff; } .pill.org { background: #f8e4d6; color: #8a3a12; border: 1px solid #e9b597; } .pill.par { background: #e3eaf3; color: #24405f; }
+.role p { margin: 0; color: var(--pencil); }
+@media (max-width: 980px) { .role-cards { grid-template-columns: 1fr; } }
+
+/* Et aussi */
+.extras.sous { padding-top: 0; background: var(--white); }
+.extra-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.extra { background: var(--mist); border-radius: 14px; padding: 24px; border: 1.5px solid var(--line); }
+.extra h3 { font-family: var(--display); font-weight: 700; font-size: 26px; margin: 0 0 6px; }
+.extra p { margin: 0; color: var(--pencil); }
+.extra svg { color: var(--fairway); margin-bottom: 10px; }
+@media (max-width: 860px) { .extra-grid { grid-template-columns: 1fr; } }
+
+/* Les six sports */
+.games { background: var(--mist); }
+.game-list { display: grid; grid-template-columns: 1fr 1fr; gap: 0 56px; margin: 0; }
+.game-list div { padding: 20px 0; border-top: 1px solid var(--line); }
+.game-list dt { font-family: var(--display); font-weight: 700; font-size: 26px; line-height: 1.1; margin-bottom: 4px; }
+.game-list dt small { font-family: var(--body); font-weight: 500; font-size: 15px; color: var(--pencil); margin-left: 8px; }
+.game-list dd { margin: 0; color: var(--pencil); }
+.games .after { margin: 40px 0 0; font-size: 19px; max-width: 40em; }
+@media (max-width: 760px) { .game-list { grid-template-columns: 1fr; } }
+
+/* Personnage */
+.personnage { background: var(--white); }
 .personnage .wrap { display: grid; grid-template-columns: 96px 1fr; gap: 32px; align-items: start; }
-.portrait { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; border: 3px solid var(--douce); background: var(--douce); }
-.bulle { display: inline-block; background: var(--douce); border-radius: 16px 16px 16px 4px; padding: 12px 18px; box-shadow: 0 6px 24px rgba(0,0,0,.14); }
-.bulle .qui { font-size: 13px; font-weight: 600; }
-.bulle p { margin: 2px 0 0; }
+.personnage .portrait { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; border: 3px solid var(--flag); }
+.personnage .intro { margin-bottom: 24px; }
+.personnage .bulle { display: inline-block; background: var(--douce); border-radius: 16px 16px 16px 4px; padding: 12px 18px; box-shadow: 0 6px 24px rgba(0,0,0,.12); }
+.personnage .bulle .qui { font-size: 14px; font-weight: 600; }
+.personnage .bulle p { margin: 2px 0 0; font-size: 18px; }
+.visite { all: unset; cursor: pointer; display: block; width: fit-content; margin-top: 18px; color: var(--fairway); font-weight: 600; text-decoration: underline; }
+.visite[hidden] { display: none; }
 @media (max-width: 600px) { .personnage .wrap { grid-template-columns: 1fr; gap: 16px; } }
 
-/* 7. Confiance */
-.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; max-width: 46em; }
+/* Confiance */
+.confiance { background: var(--mist); }
+.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; max-width: 46em; }
 .checks li { padding-left: 32px; position: relative; }
-.checks li::before { content: '✓'; position: absolute; left: 0; color: var(--marque); font-weight: 700; }
+.checks li::before { content: ''; position: absolute; left: 2px; top: 6px; width: 18px; height: 18px; border-radius: 50%; background: var(--fairway); box-shadow: inset 0 0 0 5px var(--fairway), inset 0 0 0 9px #fff; }
+.conf-lien { margin: 24px 0 0; }
+.conf-lien a { font-weight: 600; }
 
-/* 8. Prix */
-.prix { background: var(--carte); }
-.plans { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; max-width: 820px; }
-.plan { border: 1px solid var(--filet); border-radius: 12px; padding: 28px; background: var(--fond); display: flex; flex-direction: column; gap: 10px; }
-.plan h3 { font-size: 26px; }
-.plan .montant { font: 500 36px var(--mono); }
-.plan .montant small { font: 15px var(--sans); color: var(--encre-douce); }
-.plan ul { margin: 0 0 8px; padding-left: 20px; }
-.plan .btn { align-self: flex-start; margin-top: auto; }
-@media (max-width: 700px) { .plans { grid-template-columns: 1fr; } }
+/* Prix */
+.prix { background: var(--white); }
+.plans { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; max-width: 860px; }
+.plan { background: var(--mist); border: 1.5px solid var(--line); border-radius: 14px; padding: 32px; display: flex; flex-direction: column; }
+.plan.pro { border: 2.5px solid var(--fairway); }
+.plan h3 { font-family: var(--display); font-weight: 700; font-size: 30px; margin: 0; }
+.price { font-family: var(--display); font-weight: 800; font-size: 64px; line-height: 1; margin: 12px 0 4px; }
+.price.attente { font-size: 30px; line-height: 1.1; }
+.price small { display: block; font-family: var(--body); font-weight: 500; font-size: 16px; color: var(--pencil); margin-top: 4px; line-height: 1.3; }
+.plan .for { color: var(--pencil); margin: 0 0 20px; }
+.plan ul { list-style: none; padding: 0; margin: 0 0 28px; flex: 1; }
+.plan li { padding: 8px 0 8px 28px; border-top: 1px solid var(--line); position: relative; }
+.plan li::before { content: ''; position: absolute; left: 4px; top: 16px; width: 10px; height: 10px; border-radius: 50%; background: var(--flag); }
+.plan .btn { align-self: flex-start; }
+.plan .btn.line { border: 1.5px solid var(--fairway); color: var(--fairway); }
+@media (max-width: 760px) { .plans { grid-template-columns: 1fr; max-width: 560px; } }
 
-/* 9. Questions */
-.faq details { border-bottom: 1px solid var(--filet); padding: 16px 0; max-width: 820px; }
-.faq summary { cursor: pointer; font-weight: 600; font-size: 19px; }
-.faq details p { margin: 10px 0 0; color: var(--encre-douce); }
+/* Questions */
+.faq { background: var(--mist); }
+.faq .list { max-width: 820px; }
+details { border-top: 1px solid var(--line); }
+details:last-child { border-bottom: 1px solid var(--line); }
+summary { cursor: pointer; list-style: none; padding: 20px 40px 20px 0; font-weight: 600; font-size: 20px; position: relative; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: '+'; position: absolute; right: 4px; top: 14px; font-family: var(--display); font-size: 32px; color: var(--fairway); }
+details[open] summary::after { content: '−'; }
+details p { margin: 0 0 20px; color: var(--pencil); max-width: 40em; }
 
-/* 10. Dernier appel */
-.appel { background: var(--douce); padding: 72px 0; }
+/* Dernier appel */
+.appel { background: radial-gradient(120% 120% at 50% 0%, #2A6340 0%, #133324 60%); color: #FAF3E6; padding: 72px 0; }
 .appel .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px; }
 .appel h2 { margin: 0; }
+.appel .btn.main { font-family: var(--display); font-weight: 700; }
 .appel-qui { display: flex; align-items: center; gap: 10px; margin: 14px 0 0; font-size: 18px; }
-.appel-qui img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+.appel-qui img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid #D9662F; }
 
-/* 11. Pied de page commun */
-.pied { background: var(--carte); border-top: 1px solid var(--filet); padding: 40px 0; font-size: 16px; }
-.pied .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 24px; }
-.signature { display: flex; align-items: center; gap: 12px; }
-.signature img { width: 36px; height: 36px; }
-.sig-nom { font: 800 22px var(--titre); line-height: 1.1; }
-.sig-etabli { display: flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--encre-douce); }
-.liens { display: flex; gap: 24px; flex-wrap: wrap; }
-.liens a { color: var(--encre); }
-.copy { flex-basis: 100%; font-size: 14px; color: var(--encre-douce); }
+/* Pied */
+.foot { background: var(--pine); color: #c3cfc2; padding: 48px 0; font-size: 16px; }
+.foot .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 24px; }
+.foot a { color: #f3ecdd; }
+.foot .links { display: flex; gap: 24px; flex-wrap: wrap; }
+.foot .signature { display: flex; align-items: center; gap: 12px; }
+.foot .sig-nom { font-family: var(--display); font-weight: 800; font-size: 26px; color: var(--white); line-height: 1.1; }
+.foot .sig-etabli { display: flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #c3cfc2; }
+.foot .copy { flex-basis: 100%; font-size: 14px; color: #9fb0a1; }
 </style>
 </head>
 <body>
 
 <div class="nuit">
-<header id="entete" class="entete">
+<header class="top" id="entete">
   <div class="wrap">
-    <a class="marque" href="#"><b><span class="symb"><img src="symbole.svg" alt=""></span>L’Échange</b><i>Fait à L’Établi</i></a>
+    <a class="mark" href="#"><b><span class="symb"><img src="symbole.svg" alt=""></span>L’Échange</b><i>Fait à L’Établi</i></a>
     <nav class="nav" aria-label="Sections">
-      <a class="lien" href="#comment">Comment ça marche</a>
-      <a class="lien" href="#personnage">Samuel</a>
-      <a class="lien" href="#prix">Prix</a>
-      <a class="lien" href="#questions">Questions</a>
+      <a href="#comment">Comment ça marche</a>
+      <a href="#personnage">Samuel</a>
+      <a href="#prix">Prix</a>
+      <a href="#questions">Questions</a>
       <a class="login" href="https://app.lechange.ai/">Se connecter</a>
       <a class="try" href="https://app.lechange.ai/">Essayer</a>
     </nav>
   </div>
 </header>
 
-<section id="accueil" class="accueil">
+<section id="accueil" class="hero">
   <div class="wrap">
     <div>
       <h1>Les soirées de raquette, organisées.</h1>
-      <p class="lead">Pickleball, tennis, badminton, padel, squash, tennis de table : L’Échange organise vos soirées entre amis, fait les rotations et tient le pointage. Personne n’attend trop longtemps sur le banc.</p>
-      <a class="cta" href="https://app.lechange.ai/">Organiser une soirée</a>
-      <p class="petit">30 jours d’essai gratuit, sans carte de crédit. Sur votre téléphone, depuis son icône sur l’écran d’accueil, ou dans le navigateur de votre ordinateur. Fait au Québec, en français.</p>
+      <p class="lead">Pickleball, tennis, badminton, padel, squash, tennis de table : L’Échange invite le groupe, fait les rotations sur tous vos terrains, tient le pointage et donne le classement de la soirée. Personne n’attend trop longtemps sur le banc.</p>
+      <div class="ctas">
+        <a class="cta" href="https://app.lechange.ai/">Organiser une soirée</a>
+        <a class="btn ghost" href="#prix">Voir les prix</a>
+      </div>
+      <p class="small">30 jours d’essai gratuit, sans carte de crédit. Sur votre téléphone, depuis son icône sur l’écran d’accueil, ou dans le navigateur de votre ordinateur. Fait au Québec, en français.</p>
     </div>
-    <div class="ecran" role="img" aria-label="Aperçu de L’Échange : les rotations d’une soirée de pickleball en double, 12 joueurs sur 3 terrains, et Samuel, votre guide.">
-      <div class="vue" aria-hidden="true">
-        <div class="v-nom">L’Échange</div>
-        <h4><img src="symbole.svg" alt="">Rotations de pickleball en double sur trois terrains</h4>
-        <div class="puces"><span>Jeudi, 19 h</span><span>12 joueurs</span><span>3 terrains</span></div>
+    <div class="ecran" role="img" aria-label="Aperçu de L’Échange : les rondes d’une soirée de pickleball en double, 12 joueurs sur 3 terrains, et Samuel, votre guide.">
+      <div class="app" aria-hidden="true">
+        <div class="app-haut"><span><img src="symbole.svg" alt="">L’Échange</span><span class="encours">Soirée en cours</span></div>
+        <h4>Les rondes de la soirée</h4>
+        <p class="sous-titre">Jeudi, 19 h · pickleball en double · 12 joueurs, 3 terrains · à 11 points</p>
         <table class="rot">
-          <tr><th>Manche</th><th>Terrain 1</th><th>Terrain 2</th><th>Terrain 3</th></tr>
-          <tr><td><span class="n">1</span></td><td>Alex &amp; Marie<small>vs Julien &amp; Ève</small></td><td>Simon &amp; Chloé<small>vs Marc &amp; Isabelle</small></td><td>Émilie &amp; David<small>vs Lucas &amp; Sarah</small></td></tr>
-          <tr><td><span class="n">2</span></td><td>Alex &amp; Ève<small>vs Simon &amp; Isabelle</small></td><td>Marie &amp; David<small>vs Julien &amp; Sarah</small></td><td>Marc &amp; Chloé<small>vs Émilie &amp; Lucas</small></td></tr>
-          <tr><td><span class="n">3</span></td><td>Alex &amp; Sarah<small>vs Marc &amp; Émilie</small></td><td>Marie &amp; Lucas<small>vs Julien &amp; Chloé</small></td><td>Ève &amp; Isabelle<small>vs Simon &amp; David</small></td></tr>
-          <tr><td><span class="n">4</span></td><td>Alex &amp; David<small>vs Chloé &amp; Lucas</small></td><td>Marie &amp; Simon<small>vs Ève &amp; Sarah</small></td><td>Julien &amp; Marc<small>vs Isabelle &amp; Émilie</small></td></tr>
+          <thead><tr><th>Ronde</th><th>Terrain 1</th><th>Terrain 2</th><th>Terrain 3</th></tr></thead>
+          <tbody>
+            <tr class="fait"><th scope="row">1</th><td>Alex &amp; Marie <b>11</b><small>Julien &amp; Ève 7</small></td><td>Simon &amp; Chloé <b>11</b><small>Marc &amp; Isabelle 9</small></td><td>Émilie &amp; David <b>11</b><small>Lucas &amp; Sarah 6</small></td></tr>
+            <tr class="now"><th scope="row">2</th><td>Alex &amp; Ève<small>Simon &amp; Isabelle</small></td><td>Marie &amp; David<small>Julien &amp; Sarah</small></td><td>Marc &amp; Chloé<small>Émilie &amp; Lucas</small></td></tr>
+            <tr><th scope="row">3</th><td>Alex &amp; Sarah<small>Marc &amp; Émilie</small></td><td>Marie &amp; Lucas<small>Julien &amp; Chloé</small></td><td>Ève &amp; Isabelle<small>Simon &amp; David</small></td></tr>
+            <tr><th scope="row">4</th><td>Alex &amp; David<small>Chloé &amp; Lucas</small></td><td>Marie &amp; Simon<small>Ève &amp; Sarah</small></td><td>Julien &amp; Marc<small>Isabelle &amp; Émilie</small></td></tr>
+          </tbody>
         </table>
       </div>
-      <div class="carte-perso" aria-hidden="true"><img src="https://compte.letabli.ai/personnages/samuel.webp" alt="" width="136" height="136"><div><b>Samuel · Votre guide</b><i></i></div></div>
+      <div class="carte-samuel" aria-hidden="true"><img src="https://compte.letabli.ai/personnages/samuel.webp" alt="" width="142" height="142"><b>Samuel · Votre guide</b><i></i><p>Je vous aide à organiser vos soirées et à suivre le pointage.</p></div>
     </div>
   </div>
 </section>
 </div>
 
-<section id="probleme" class="probleme">
+<section id="probleme" class="how">
   <div class="wrap">
-    <h2>Qui joue avec qui, ce soir ?</h2>
-    <p class="intro">Deux ou trois terrains réservés le mardi soir, neuf joueurs, et dix minutes perdues à décider qui joue avec qui. Puis quelqu’un reste trop longtemps sur le banc, et personne ne se souvient du pointage de la troisième manche.</p>
-    <blockquote>« Plus de billets dans un chapeau pour faire les équipes. »<small>Ce que L’Échange remplace.</small></blockquote>
+    <div>
+      <h2>Du texto de groupe au classement</h2>
+      <p class="intro">Deux ou trois terrains réservés le mardi soir, neuf joueurs, et dix minutes perdues à décider qui joue avec qui. Plus de billets dans un chapeau pour faire les équipes.</p>
+      <ol class="steps">
+        <li><div><h3>Fini le fil de textos du mardi</h3><p>Une seule invitation, et chacun répond « je viens » au même endroit. L’organisateur voit d’un coup d’œil combien seront là.</p></div></li>
+        <li><div><h3>Une place libérée se comble</h3><p>La soirée est complète ? Les suivants passent sur la liste d’attente. Si quelqu’un se désiste, le premier de la liste prend sa place.</p></div></li>
+        <li><div><h3>Personne ne niaise sur le banc</h3><p>Avec un nombre impair, l’app répartit le banc : celui qui s’est le moins reposé y va, à tour de rôle.</p></div></li>
+        <li><div><h3>On joue avec tout le monde</h3><p>En double, l’app évite de remettre ensemble les mêmes partenaires, puis les mêmes adversaires. Le groupe se mélange.</p></div></li>
+        <li><div><h3>Le classement, sans crayon</h3><p>Un joueur du terrain entre le pointage. À la fin, chacun voit ses matchs gagnés et son écart de points.</p></div></li>
+      </ol>
+    </div>
+    <div class="tel" role="img" aria-label="Les réponses à une soirée : 12 joueurs viennent sur 12 places, et deux sont sur la liste d’attente.">
+      <div class="t-haut" aria-hidden="true"><img src="symbole.svg" alt="">L’Échange</div>
+      <p class="t-titre" aria-hidden="true">Jeudi 5 février, 19 h<small>Centre sportif · pickleball · 3 terrains</small></p>
+      <div class="t-carte t-douce" aria-hidden="true"><b>Vous venez. À bientôt !</b></div>
+      <div class="t-carte" aria-hidden="true">
+        <div class="t-lbl">Ils viennent (12 / 12) · complet</div>
+        <div class="t-puces"><span>Alex</span><span>Marie</span><span>Julien</span><span>Ève</span><span>Simon</span><span>Chloé</span><span>Marc</span><span>Isabelle</span><span>Émilie</span><span>David</span><span>Lucas</span><span>Sarah</span></div>
+      </div>
+      <div class="t-carte" aria-hidden="true">
+        <div class="t-lbl">Liste d’attente</div>
+        <div class="t-puces"><span class="alt">Karine</span><span class="alt">Daniel</span></div>
+      </div>
+    </div>
   </div>
 </section>
 
 <section id="comment" class="comment">
   <div class="wrap">
     <h2>Comment ça marche</h2>
-    <p class="intro">L’organisateur prépare la soirée en deux minutes. Ensuite, l’app s’occupe du reste, manche après manche.</p>
     <ol class="trois">
-      <li><b>1</b><h3>Invitez vos joueurs</h3><p>Le nom et le cellulaire de chacun : l’invitation part par texto.</p></li>
-      <li><b>2</b><h3>Offrez une soirée</h3><p>Une date, un lieu, le nombre de terrains. Chacun répond « je viens ». Si c’est complet, les suivants passent sur la liste d’attente.</p></li>
-      <li><b>3</b><h3>Lancez les rotations</h3><p>Cochez les présents et touchez Lancer : chaque manche dit qui joue avec qui, sur quel terrain. À la fin, le classement de la soirée.</p></li>
+      <li><b>1</b><div><h3>Invitez vos joueurs</h3><p>Le nom et le cellulaire de chacun : l’invitation part par texto.</p></div></li>
+      <li><b>2</b><div><h3>Offrez une soirée</h3><p>Une date, un lieu, le nombre de terrains. Chacun répond « je viens ».</p></div></li>
+      <li><b>3</b><div><h3>Lancez les rondes</h3><p>Cochez les présents et touchez Lancer : chaque ronde dit qui joue avec qui, sur quel terrain.</p></div></li>
     </ol>
   </div>
+<div class="strip">
+  <div class="wrap strip-head"><p class="strip-title">De l’invitation au classement, en 8 étapes</p></div>
+  <div class="wrap" role="tablist" aria-label="Les 8 étapes">
+    <button type="button" data-step="0" aria-expanded="false"><b>1</b>Lieu</button><button type="button" data-step="1" aria-expanded="false"><b>2</b>Soirée</button><button type="button" data-step="2" aria-expanded="false"><b>3</b>Réponses</button><button type="button" data-step="3" aria-expanded="false"><b>4</b>Présents</button><button type="button" data-step="4" aria-expanded="false"><b>5</b>Rondes</button><button type="button" data-step="5" aria-expanded="false"><b>6</b>Pointage</button><button type="button" data-step="6" aria-expanded="false"><b>7</b>Imprévus</button><button type="button" data-step="7" aria-expanded="false"><b>8</b>Classement</button>
+  </div>
+</div>
+<div class="step-panels"><div class="wrap"><p class="step-hint" id="stepHint">Touchez une étape pour voir comment ça marche.</p>
+  <div class="step-panel" id="step0" hidden><div class="sp-text"><h3><span>1</span>Le lieu</h3><p>Ajoutez les endroits où le groupe joue, avec le nombre de terrains ou de tables.</p><ul class="sp-pts"><li>Un nom, une adresse si vous voulez, et le nombre de terrains.</li><li>Le nombre de terrains est proposé à chaque soirée ; on peut le changer.</li><li>Les lieux restent dans l’app pour les soirées suivantes.</li></ul></div>
+    <div class="tel" aria-hidden="true"><p class="t-titre">Lieux et terrains</p><div class="t-carte"><div class="t-ligne"><span>Centre sportif</span><b>4 terrains</b></div><div class="t-ligne"><span>Parc du quartier</span><b>2 terrains</b></div><div class="t-ligne"><span>Sous-sol de l’église</span><b>3 tables</b></div></div><div class="t-btn ligne">Ajouter un lieu</div></div></div>
+  <div class="step-panel" id="step1" hidden><div class="sp-text"><h3><span>2</span>La soirée</h3><p>L’organisateur choisit la date, l’heure, le lieu, le sport et la façon de compter.</p><ul class="sp-pts"><li>Les terrains réservés, et un nombre de places si la soirée est limitée.</li><li>Simple ou double, et la manche : à 11 points, à 21 points, set à 6 jeux…</li><li>« Offrir et prévenir le groupe » : ceux qui ont activé les notifications sont avertis.</li></ul></div>
+    <div class="tel" aria-hidden="true"><p class="t-titre">Offrir une soirée</p><div class="t-carte"><div class="t-ligne"><span>Date et heure</span><b>jeudi, 19 h</b></div><div class="t-ligne"><span>Lieu</span><b>Centre sportif</b></div><div class="t-ligne"><span>Terrains réservés</span><b>3</b></div><div class="t-ligne"><span>Places</span><b>12</b></div><div class="t-ligne"><span>Sport</span><b>Pickleball, double</b></div><div class="t-ligne"><span>Manche</span><b>À 11 points</b></div></div><div class="t-btn">Offrir et prévenir le groupe</div></div></div>
+  <div class="step-panel" id="step2" hidden><div class="sp-text"><h3><span>3</span>Les réponses</h3><p>Chacun répond « je viens » ou non. Quand la soirée est complète, les suivants s’inscrivent sur la liste d’attente.</p><ul class="sp-pts"><li>L’ordre des réponses compte : premier arrivé, premier inscrit.</li><li>Si quelqu’un se désiste, le premier de la liste d’attente prend sa place.</li><li>L’organisateur voit qui vient, qui attend et qui ne vient pas.</li></ul></div>
+    <div class="tel" aria-hidden="true"><p class="t-titre">Jeudi, 19 h · pickleball</p><div class="t-carte"><div class="t-lbl">Ils viennent (12 / 12) · complet</div><div class="t-puces"><span>Alex</span><span>Marie</span><span>Julien</span><span>Ève</span><span>…</span></div></div><div class="t-carte"><div class="t-lbl">Liste d’attente</div><div class="t-puces"><span class="alt">Karine</span><span class="alt">Daniel</span></div></div><div class="t-btn ligne">Liste d’attente</div></div></div>
+  <div class="step-panel" id="step3" hidden><div class="sp-text"><h3><span>4</span>Les présents</h3><p>Sur place, l’organisateur coche ceux qui sont arrivés. Ceux qui ont dit « je viens » sont déjà cochés.</p><ul class="sp-pts"><li>Un joueur de plus à la dernière minute ? On le coche, c’est tout.</li><li>Un absent ? On le décoche avant de lancer.</li></ul></div>
+    <div class="tel" aria-hidden="true"><p class="t-titre">Qui est là ?</p><div class="t-carte"><div class="t-ligne"><span><i class="coche on"></i>Alex</span></div><div class="t-ligne"><span><i class="coche on"></i>Marie</span></div><div class="t-ligne"><span><i class="coche"></i>Julien</span></div><div class="t-ligne"><span><i class="coche on"></i>Karine</span></div></div><div class="t-btn">Lancer la soirée</div></div></div>
+  <div class="step-panel" id="step4" hidden><div class="sp-text"><h3><span>5</span>Les rondes</h3><p>L’app prépare les rondes de la soirée : qui joue avec qui, contre qui, sur quel terrain.</p><ul class="sp-pts"><li>Chacun joue autant que possible ; le banc tourne à tour de rôle.</li><li>En double, on évite de rejouer avec le même partenaire, puis contre les mêmes adversaires.</li><li>Tous les téléphones voient les mêmes rondes. Besoin de plus ? « + 2 rondes ».</li></ul></div>
+    <div class="tel" aria-hidden="true"><p class="t-titre">Ronde 2 sur 8 · en cours</p><div class="t-carte"><div class="t-ligne"><span>Terrain 1</span><b>Alex et Ève<br>Simon et Isabelle</b></div><div class="t-ligne"><span>Terrain 2</span><b>Marie et David<br>Julien et Sarah</b></div><div class="t-ligne"><span>Au banc</span><b>Karine</b></div></div></div></div>
+  <div class="step-panel" id="step5" hidden><div class="sp-text"><h3><span>6</span>Le pointage</h3><p>À la fin du match, un joueur du terrain entre le pointage. Tout le groupe le voit.</p><ul class="sp-pts"><li>L’app connaît la règle du sport : la manche, l’écart à gagner, le maximum.</li><li>Une erreur ? « Corriger », et c’est réglé.</li><li>Quand les pointages sont entrés : « Passer à la ronde suivante ».</li></ul></div>
+    <div class="tel" aria-hidden="true"><p class="t-titre">Pointage · terrain 1</p><div class="t-carte"><div class="t-score"><div>11<small>Alex et Ève</small></div><div style="text-align:right">8<small>Simon et Isabelle</small></div></div></div><div class="t-lbl">À 11 points, gagner par 2.</div><div class="t-btn">Enregistrer</div></div></div>
+  <div class="step-panel" id="step6" hidden><div class="sp-text"><h3><span>7</span>Les imprévus</h3><p>Un joueur arrive en retard ou part plus tôt ? L’organisateur le coche ou le décoche : les rondes suivantes se refont.</p><ul class="sp-pts"><li>Les rondes déjà jouées et leurs pointages ne bougent pas.</li><li>Les nouvelles rondes tiennent compte de qui s’est déjà reposé.</li></ul></div>
+    <div class="tel" aria-hidden="true"><p class="t-titre">Joueurs présents</p><div class="t-carte"><div class="t-ligne"><span><i class="coche on"></i>Daniel</span><small>arrivé en retard</small></div><div class="t-ligne"><span><i class="coche"></i>Lucas</span><small>parti plus tôt</small></div></div><div class="t-bulle"><b>L’Échange</b>Rondes suivantes refaites.</div></div></div>
+  <div class="step-panel" id="step7" hidden><div class="sp-text"><h3><span>8</span>Le classement</h3><p>À la fin, le classement de la soirée : les matchs gagnés d’abord, puis l’écart de points.</p><ul class="sp-pts"><li>Chacun voit ses matchs joués, gagnés, et ses points pour et contre.</li><li>Les soirées passées restent dans l’app, avec leurs rondes et leurs pointages.</li></ul></div>
+    <div class="tel" aria-hidden="true"><p class="t-titre">Classement de la soirée</p><div class="t-carte"><div class="t-ligne"><span>1. Marie</span><b>4 gagnés · +15</b></div><div class="t-ligne"><span>2. Alex</span><b>4 gagnés · +11</b></div><div class="t-ligne"><span>3. Chloé</span><b>3 gagnés · +9</b></div><div class="t-ligne"><span>…</span></div></div></div></div>
+</div></div>
 </section>
 
-<section id="app" class="app">
+<section id="app" class="app-bloc">
+<div class="tour sous">
   <div class="wrap">
     <div>
       <h2>Toute la soirée sur un écran</h2>
-      <p class="intro">L’app vit sur le terrain, téléphone posé sur le banc, entre deux points. Tout se lit d’un coup d’œil.</p>
-      <ul>
-        <li><b>Une carte par terrain</b>Les équipes de la manche, et qui est au banc.</li>
-        <li><b>Le pointage en deux gros chiffres</b>Un joueur par terrain entre le pointage à la fin de la manche.</li>
-        <li><b>Le banc qui tourne</b>Avec un nombre impair, l’app répartit le banc pour que ce ne soit pas toujours le même qui attend.</li>
-        <li><b>Un retard, un départ ?</b>Cochez ou décochez le joueur : les manches suivantes se refont, en tenant compte de qui s’est déjà reposé.</li>
-        <li><b>Le classement de la soirée</b>Qui a gagné le plus de manches, à la fin de la soirée.</li>
+      <p class="intro">L’app vit sur le terrain, téléphone posé sur le banc, entre deux points. L’accueil montre la soirée en cours, la prochaine, et les trois étapes du groupe.</p>
+      <h3>Les étapes</h3>
+      <ol class="flow">
+        <li><b>Inviter des joueurs</b>Le nom et le cellulaire de chacun : l’invitation part par texto.</li>
+        <li><b>Soirées</b>Offrir une soirée, voir qui vient, lancer les rondes.</li>
+        <li><b>Lieux et terrains</b>Où le groupe joue, et combien de terrains ou de tables.</li>
+      </ol>
+      <h3>Pendant la soirée</h3>
+      <ul class="banks">
+        <li><b>Une carte par terrain</b>Les équipes de la ronde, et qui est au banc.</li>
+        <li><b>Le pointage en direct</b>Entré sur un téléphone, vu sur tous les autres.</li>
+        <li><b>Un retard, un départ</b>On coche ou on décoche : les rondes suivantes se refont.</li>
+        <li><b>Le classement</b>Les matchs gagnés et l’écart de points de chacun.</li>
       </ul>
     </div>
-    <div class="tel" role="img" aria-label="La prochaine rotation dans L’Échange : terrains, équipes et banc.">
-      <div class="t-carte" aria-hidden="true">
-        <div class="t-lbl">Manche 3 · 9 joueurs, 2 terrains</div>
-        <div class="t-ligne"><span>Terrain 1</span><span>Toi et Alex · Julie et Marc</span></div>
-        <div class="t-ligne"><span>Terrain 2</span><span>Karine et Éric · Luc et Ana</span></div>
-        <div class="t-ligne"><span>Au banc</span><span>Daniel</span></div>
-      </div>
-      <div class="t-bulle" aria-hidden="true"><b>Samuel · L’Échange</b>9 joueurs, 2 terrains. Un de trop : je fais tourner le banc.</div>
+    <div class="tel" role="img" aria-label="L’accueil de L’Échange : la soirée en cours, la prochaine soirée et les trois étapes du groupe.">
+      <div class="t-haut" aria-hidden="true"><img src="symbole.svg" alt="">L’Échange</div>
+      <p class="t-titre" aria-hidden="true">Les Smashés du mardi</p>
+      <div class="t-lbl" aria-hidden="true">En cours</div>
+      <div class="t-carte t-douce" aria-hidden="true"><b>Mardi, 19 h</b><br><small>Centre sportif · pickleball · ronde 3 sur 8</small></div>
+      <div class="t-lbl" aria-hidden="true">Prochaine soirée</div>
+      <div class="t-carte" aria-hidden="true"><b>Jeudi, 19 h</b><br><small>Parc du quartier · tennis · 9 viennent</small></div>
+      <div class="t-lbl" aria-hidden="true">Le groupe</div>
+      <div class="t-carte" aria-hidden="true"><div class="t-ligne"><span>1 · Inviter des joueurs</span></div><div class="t-ligne"><span>2 · Soirées</span></div><div class="t-ligne"><span>3 · Lieux et terrains</span></div></div>
+      <div class="t-bulle" aria-hidden="true"><b>Samuel · L’Échange</b>Prêt pour la prochaine soirée ? Offrez une date et je fais les rotations.</div>
     </div>
   </div>
+</div>
+<div id="roles" class="roles sous">
+  <div class="wrap">
+    <h2>Chacun sa place dans le groupe</h2>
+    <p class="intro">Un seul compte par joueur, lié à son cellulaire, pour tous ses groupes. Dans chaque groupe, chacun a son rôle.</p>
+    <div class="role-cards">
+      <div class="role"><span class="pill own">Propriétaire</span><p>Il a créé le groupe et choisi le forfait. Il peut confier l’organisation à un autre joueur.</p></div>
+      <div class="role"><span class="pill org">Organisateur</span><p>Il invite les joueurs, ajoute les lieux, offre les soirées et lance les rondes. Souvent le propriétaire lui-même.</p></div>
+      <div class="role"><span class="pill par">Participant</span><p>Il répond « je viens », voit les rondes et le pointage en direct, et entre le pointage de son match. Il joue, c’est tout.</p></div>
+    </div>
+  </div>
+</div>
+<div class="extras sous">
+  <div class="wrap">
+    <div class="extra-grid">
+      <div class="extra"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6zM10 19a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><h3>Notifications</h3><p>Une soirée offerte ? Le groupe est averti sur son téléphone, sans texto de plus.</p></div>
+      <div class="extra"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7M17 15l3 3-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><h3>Liste d’attente</h3><p>Une soirée complète se remplit toute seule : le premier de la liste prend la place libérée.</p></div>
+      <div class="extra"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12v8H4v-8M2 8h20v4H2zM12 8v12M12 8c-2-4-6-4-6-1s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><h3>Parrainage</h3><p>Partagez votre lien : pour chaque groupe qui passe au forfait Groupe grâce à vous, vous obtenez 5 $ de rabais sur votre prochaine saison.</p></div>
+    </div>
+  </div>
+</div>
 </section>
 
-<section id="sports" class="sports">
+<section id="sports" class="games">
   <div class="wrap">
     <h2>Six sports, les bonnes règles</h2>
-    <p class="intro">Chaque sport a sa façon de compter. L’app connaît la manche et l’écart à gagner, en simple ou en double.</p>
-    <div class="sports-grille">
-      <div class="sport"><h3>Pickleball</h3><p>Double ou simple. Manche à <span class="chiffre">11</span> points, gagner par <span class="chiffre">2</span>.</p></div>
-      <div class="sport"><h3>Tennis</h3><p>Double ou simple. Manche à <span class="chiffre">6</span> jeux, gagner par <span class="chiffre">2</span>, avec bris d’égalité.</p></div>
-      <div class="sport"><h3>Badminton</h3><p>Double ou simple. Manche à <span class="chiffre">21</span> points, gagner par <span class="chiffre">2</span>, maximum <span class="chiffre">30</span>.</p></div>
-      <div class="sport"><h3>Padel</h3><p>En double. Manche à <span class="chiffre">6</span> jeux, gagner par <span class="chiffre">2</span>, avec bris d’égalité.</p></div>
-      <div class="sport"><h3>Squash</h3><p>Simple ou double. Manche à <span class="chiffre">11</span> points, gagner par <span class="chiffre">2</span>.</p></div>
-      <div class="sport"><h3>Tennis de table</h3><p>Simple ou double. Manche à <span class="chiffre">11</span> points, gagner par <span class="chiffre">2</span>.</p></div>
-    </div>
+    <p class="intro">Choisissez le sport en offrant la soirée. L’app connaît la manche et l’écart à gagner, en simple ou en double.</p>
+    <dl class="game-list">
+      <div><dt>Pickleball <small>double ou simple</small></dt><dd>Manche à 11 points, gagner par 2.</dd></div>
+      <div><dt>Tennis <small>double ou simple</small></dt><dd>Set à 6 jeux, gagner par 2, avec bris d’égalité.</dd></div>
+      <div><dt>Badminton <small>double ou simple</small></dt><dd>Manche à 21 points, gagner par 2, maximum 30.</dd></div>
+      <div><dt>Padel <small>en double</small></dt><dd>Set à 6 jeux, gagner par 2, avec bris d’égalité.</dd></div>
+      <div><dt>Squash <small>simple ou double</small></dt><dd>Manche à 11 points, gagner par 2.</dd></div>
+      <div><dt>Tennis de table <small>simple ou double</small></dt><dd>Manche à 11 points, gagner par 2.</dd></div>
+    </dl>
+    <p class="after">Un autre sport de raquette dans votre groupe ? <a href="mailto:bonjour@letabli.ai?subject=L%E2%80%99%C3%89change%20-%20Ajouter%20un%20sport">Écrivez-nous</a>.</p>
   </div>
 </section>
 
@@ -305,9 +482,10 @@ h2 { font-size: clamp(34px, 5vw, 52px); line-height: 1.02; letter-spacing: -.01e
   <div class="wrap">
     <img class="portrait" src="https://compte.letabli.ai/personnages/samuel.webp" alt="Samuel" width="96" height="96" loading="lazy">
     <div>
-      <h2>Samuel, votre assistant</h2>
-      <p class="intro">Le même Samuel que dans Le Fanion, au filet cette fois. Posez-lui vos questions sur l’app, les rotations ou les forfaits : il répond en français, à toute heure.</p>
-      <div class="bulle"><div class="qui">Samuel · L’Échange</div><p>Terrain 2 : Julie et Marc contre toi et Alex.</p></div>
+      <h2>Samuel, votre guide</h2>
+      <p class="intro">Le même Samuel que dans Le Fanion, au filet cette fois. Il vous fait faire le tour de l’app la première fois, et répond à vos questions sur l’app, les rotations ou les forfaits, en français, à toute heure.</p>
+      <div class="bulle"><div class="qui">Samuel · L’Échange</div><p>Prêt pour la prochaine soirée ? Offrez une date et je fais les rotations.</p></div>
+      <button class="visite" type="button" id="faireVisite" hidden>Faire la visite du site avec Samuel</button>
     </div>
   </div>
 </section>
@@ -319,8 +497,10 @@ h2 { font-size: clamp(34px, 5vw, 52px); line-height: 1.02; letter-spacing: -.01e
     <ul class="checks">
       <li>Les joueurs, les soirées et les pointages de votre groupe ne sont visibles que par les membres du groupe.</li>
       <li>Un seul compte pour toutes les apps de L’Établi : si vous jouez déjà avec Le Fanion, vous avez déjà votre compte.</li>
+      <li>Rien n’est facturé sans votre accord.</li>
       <li>Une question sur vos données ? Écrivez-nous à <a href="mailto:bonjour@letabli.ai">bonjour@letabli.ai</a>.</li>
     </ul>
+    <p class="conf-lien"><a href="confidentialite.html">Lire la politique de confidentialité</a></p>
   </div>
 </section>
 
@@ -331,23 +511,26 @@ h2 { font-size: clamp(34px, 5vw, 52px); line-height: 1.02; letter-spacing: -.01e
     <div class="plans">
       <div class="plan">
         <h3>Essai</h3>
-        <div class="montant">0 $ <small>pendant 30 jours</small></div>
+        <div class="price">0 $ <small>pendant 30 jours</small></div>
+        <p class="for">Pour essayer avec votre groupe.</p>
         <ul>
-          <li>Soirées, rotations et pointage</li>
+          <li>Soirées, rondes et pointage</li>
           <li>Les six sports</li>
+          <li>Notifications et Samuel, votre guide</li>
           <li>Sans carte de crédit</li>
         </ul>
-        <a class="btn ligne" href="https://app.lechange.ai/">Commencer l’essai</a>
+        <a class="btn line" href="https://app.lechange.ai/">Commencer l’essai</a>
       </div>
-      <div class="plan">
+      <div class="plan pro">
         <h3>Groupe</h3>
-        <div class="montant"><small>Prix annoncé avant la fin de votre essai</small></div>
+        <div class="price attente">Prix annoncé bientôt <small>avant la fin de votre essai</small></div>
+        <p class="for">Pour un groupe qui joue toute la saison.</p>
         <ul>
           <li>Jusqu’à 16 joueurs</li>
           <li>Tout ce qu’offre l’essai</li>
           <li>Rien n’est facturé sans votre accord</li>
         </ul>
-        <a class="btn ligne" href="mailto:bonjour@letabli.ai?subject=L%E2%80%99%C3%89change%20-%20Forfait%20Groupe">M’avertir</a>
+        <a class="btn line" href="mailto:bonjour@letabli.ai?subject=L%E2%80%99%C3%89change%20-%20Forfait%20Groupe">M’avertir</a>
       </div>
     </div>
   </div>
@@ -356,14 +539,19 @@ h2 { font-size: clamp(34px, 5vw, 52px); line-height: 1.02; letter-spacing: -.01e
 <section id="questions" class="faq">
   <div class="wrap">
     <h2>Questions</h2>
-    <details><summary>Faut-il télécharger une app ?</summary><p>Non. Ouvrez <a href="https://app.lechange.ai/">app.lechange.ai</a> sur votre téléphone, puis ajoutez L’Échange à votre écran d’accueil (sur iPhone : bouton Partager, puis « Sur l’écran d’accueil »). Elle s’ouvre ensuite comme une app.</p></details>
-    <details><summary>Quels sports sont couverts ?</summary><p>Le pickleball, le tennis, le badminton, le padel, le squash et le tennis de table, en simple ou en double selon le sport.</p></details>
-    <details><summary>Combien de temps dure l’essai ?</summary><p>30 jours, sans carte de crédit. Le prix sera annoncé avant la fin de votre essai ; rien n’est facturé sans votre accord.</p></details>
-    <details><summary>Combien de joueurs dans un groupe ?</summary><p>Le forfait Groupe va jusqu’à 16 joueurs.</p></details>
-    <details><summary>Et si on est un nombre impair ?</summary><p>L’app met un joueur au banc à chaque manche et répartit le banc entre tout le monde, pour que ce ne soit pas toujours le même qui attend.</p></details>
-    <details><summary>Et si quelqu’un se désiste ?</summary><p>Quand la soirée est complète, les joueurs suivants s’inscrivent sur une liste d’attente. Si quelqu’un se désiste, le premier de la liste prend sa place. Et si un joueur arrive en retard ou part plus tôt, l’organisateur le coche ou le décoche : les manches suivantes se refont.</p></details>
-    <details><summary>Qui entre le pointage ?</summary><p>Un joueur par terrain, à la fin de la manche. Tout le monde voit les résultats et, à la fin, le classement de la soirée.</p></details>
-    <details><summary>Je joue déjà au golf avec Le Fanion. Faut-il un autre compte ?</summary><p>Non. Le même compte sert à toutes les apps de L’Établi : vous vous connectez à L’Échange avec votre cellulaire et votre mot de passe habituels.</p></details>
+    <div class="list">
+      <details><summary>Je suis déjà inscrit : où est l’app ?</summary><p>Sur téléphone ou tablette, L’Échange s’ouvre depuis son icône sur votre écran d’accueil. Pas encore d’icône ? Ouvrez <a href="https://app.lechange.ai/">app.lechange.ai</a> et ajoutez L’Échange à votre écran d’accueil (voir la question suivante). Sur ordinateur, touchez simplement « Se connecter » en haut de cette page.</p></details>
+      <details><summary>Faut-il télécharger une app ?</summary><p>Rien à télécharger dans un magasin d’apps, mais sur téléphone et tablette, L’Échange s’utilise depuis son icône sur l’écran d’accueil. Ouvrez app.lechange.ai, puis : sur iPhone, dans Safari, bouton Partager, puis « Sur l’écran d’accueil » ; sur Android, dans Chrome, menu ⋮, puis « Installer l’application ». Sur ordinateur, elle fonctionne directement dans le navigateur.</p></details>
+      <details><summary>Quels sports sont couverts ?</summary><p>Le pickleball, le tennis, le badminton, le padel, le squash et le tennis de table, en simple ou en double selon le sport.</p></details>
+      <details><summary>Combien de temps dure l’essai ?</summary><p>30 jours, sans carte de crédit. Le prix sera annoncé avant la fin de votre essai ; rien n’est facturé sans votre accord.</p></details>
+      <details><summary>Combien de joueurs dans un groupe ?</summary><p>Le forfait Groupe va jusqu’à 16 joueurs.</p></details>
+      <details><summary>Et si on est un nombre impair ?</summary><p>L’app met un joueur au banc à chaque ronde et répartit le banc entre tout le monde, pour que ce ne soit pas toujours le même qui attend.</p></details>
+      <details><summary>Et si quelqu’un se désiste ?</summary><p>Quand la soirée est complète, les joueurs suivants s’inscrivent sur une liste d’attente. Si quelqu’un se désiste, le premier de la liste prend sa place. Et si un joueur arrive en retard ou part plus tôt, l’organisateur le coche ou le décoche : les rondes suivantes se refont.</p></details>
+      <details><summary>Qui entre le pointage ?</summary><p>Un joueur du terrain, à la fin du match. Tout le monde voit les résultats et, à la fin, le classement de la soirée.</p></details>
+      <details><summary>Comment les joueurs se connectent-ils ?</summary><p>La première fois, chacun crée son compte avec son cellulaire : on reçoit un code par texto, puis on choisit un mot de passe. Ensuite, on se connecte avec son cellulaire et son mot de passe, puis on choisit son groupe.</p></details>
+      <details><summary>Je joue déjà au golf avec Le Fanion. Faut-il un autre compte ?</summary><p>Non. Le même compte sert à toutes les apps de L’Établi : vous vous connectez à L’Échange avec votre cellulaire et votre mot de passe habituels.</p></details>
+      <details><summary>Qui est Samuel ?</summary><p>Samuel, c’est votre guide : un assistant dans l’app. Il vous fait faire le tour de l’app la première fois et répond à vos questions, en français : comment inviter un joueur, offrir une soirée, les règles d’un sport, les forfaits.</p></details>
+    </div>
   </div>
 </section>
 
@@ -371,20 +559,20 @@ h2 { font-size: clamp(34px, 5vw, 52px); line-height: 1.02; letter-spacing: -.01e
   <div class="wrap">
     <div>
       <h2>Le terrain vous attend.</h2>
-      <p class="appel-qui"><img src="https://compte.letabli.ai/personnages/samuel.webp" alt="" width="40" height="40" loading="lazy">« Rien au calendrier. On joue quand ? » Samuel, votre assistant</p>
+      <p class="appel-qui"><img src="https://compte.letabli.ai/personnages/samuel.webp" alt="" width="40" height="40" loading="lazy">« Rien au calendrier. On joue quand ? » Samuel, votre guide</p>
     </div>
-    <a class="btn main" href="https://app.lechange.ai/">Essayer gratuitement</a>
+    <a class="btn main" href="https://app.lechange.ai/">Organiser une soirée</a>
   </div>
 </section>
 
-<footer id="pied" class="pied">
+<footer id="pied" class="foot">
   <div class="wrap">
     <div class="signature">
-      <img src="symbole.svg" alt="">
+      <span class="symb"><img src="symbole.svg" alt=""></span>
       <div><div class="sig-nom">L’Échange</div>
         <div class="sig-etabli"><svg width="12" height="12" viewBox="0 0 64 64" aria-hidden="true"><rect x="40" y="10" width="14" height="10" rx="2" fill="#B8954A"/><rect x="45" y="20" width="4" height="4" fill="#B8954A"/><rect x="4" y="24" width="56" height="9" rx="2.5" fill="currentColor"/><rect x="10" y="33" width="6" height="25" rx="1.5" fill="currentColor"/><rect x="48" y="33" width="6" height="25" rx="1.5" fill="currentColor"/><rect x="16" y="45" width="32" height="4" fill="currentColor"/><rect x="2" y="27" width="5" height="12" rx="1.5" fill="#B8954A"/></svg>Fait à L’Établi</div></div>
     </div>
-    <div class="liens">
+    <div class="links">
       <a href="confidentialite.html">Confidentialité</a>
       <a href="conditions.html">Conditions</a>
       <a href="mailto:bonjour@letabli.ai">Nous écrire</a>
@@ -394,5 +582,48 @@ h2 { font-size: clamp(34px, 5vw, 52px); line-height: 1.02; letter-spacing: -.01e
   </div>
 </footer>
 
+<script>
+(function () {
+  var btns = document.querySelectorAll('.strip [data-step]');
+  btns.forEach(function (b) { b.addEventListener('click', function () {
+    var i = b.getAttribute('data-step'), open = b.getAttribute('aria-expanded') === 'true';
+    btns.forEach(function (x) { x.setAttribute('aria-expanded', 'false'); });
+    document.querySelectorAll('.step-panel').forEach(function (p) { p.hidden = true; });
+    if (!open) { b.setAttribute('aria-expanded', 'true'); document.getElementById('step' + i).hidden = false; }
+    document.getElementById('stepHint').hidden = !open;
+  }); });
+})();
+</script>
+<script src="samuel-guide.js?v=20261130"></script>
+<script>
+(function () {
+  // Samuel, le guide de L'Échange : il propose une visite d'une minute aux visiteurs
+  if (!window.CaddieGuide) return;
+  var APP = 'https://app.lechange.ai/';
+  var K = 'lechange.site.samuel';
+  function lu() { try { return localStorage.getItem(K); } catch (e) { return null; } }
+  function note(v) { try { localStorage.setItem(K, v); } catch (e) { } }
+  function visite() {
+    note('vu');
+    CaddieGuide.ouvrir({
+      etapes: [
+        { puce: 'Bonjour !', titre: 'Moi, c’est Samuel, le guide de L’Échange.', texte: 'Je vous montre en une minute comment L’Échange organise vos soirées de raquette, de l’invitation au classement.' },
+        { puce: 'La soirée', titre: 'Fini le fil de textos', texte: 'L’organisateur offre une soirée : date, lieu, terrains. Chacun répond « je viens ». Complet ? Les suivants passent sur la liste d’attente.' },
+        { puce: 'Les rondes', titre: 'Qui joue avec qui', texte: 'On coche les présents et on lance. Chaque ronde dit qui joue avec qui, sur quel terrain, et le banc tourne pour que personne n’attende trop.' },
+        { puce: 'Le pointage', titre: 'En direct, sur tous les téléphones', texte: 'Un joueur du terrain entre le pointage. Un retard, un départ ? On coche ou on décoche, et les rondes suivantes se refont.' },
+        { puce: 'Les sports', titre: 'Six sports, les bonnes règles', texte: 'Pickleball, tennis, badminton, padel, squash et tennis de table, en simple ou en double. À la fin, le classement de la soirée.' },
+        { puce: 'Toujours là', titre: 'Une question ? Je suis dans l’app.', texte: 'Je réponds sur l’app, les rotations et les forfaits, en français, à toute heure.' },
+      ],
+      fin: { titre: 'On crée votre groupe ?', texte: '30 jours d’essai gratuit, sans carte de crédit. Il faut seulement un cellulaire.', bouton: 'Créer mon groupe', action: function () { location.href = APP; } }
+    });
+  }
+  var b = document.getElementById('faireVisite'); if (b) { b.hidden = false; b.onclick = visite; }
+  var p = CaddieGuide.presence({ surFace: visite, label: 'Faire la visite de L’Échange avec Samuel' });
+  if (!lu()) setTimeout(function () {
+    if (document.querySelector('.cd-fond')) return;
+    p.dire({ titre: 'Bonjour ! Moi, c’est Samuel.', texte: 'Je vous fais visiter L’Échange en une minute ?', bouton: 'Faire la visite', action: visite, onFermer: function () { note('ferme'); } });
+  }, 2500);
+})();
+</script>
 </body>
 </html>
