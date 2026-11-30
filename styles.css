@@ -1074,3 +1074,10 @@ body.tv-mode main, body.tv-mode #view { max-width: none; padding: 0; }
 .essai-fin { background: var(--douce); border-color: var(--douce); color: #1d1b18; text-align: center; margin: 6px 0 20px; }
 .essai-fin p { margin: 0; } .essai-fin .note { color: #5b5a4f; }
 .essai-fin .btn { background: var(--orange-fonce); color: #fff; }
+
+/* Votre compte : la face de Philippe (porte.js, compte.letabli.ai) avec « Votre compte », en haut à droite */
+/* Grille : « Bêta » (ajouté par porte.js juste avant la face) à gauche, la face et « Votre compte » dessous à droite */
+.bar-compte { flex: 0 0 auto; display: grid; grid-template-columns: auto auto; column-gap: 6px; row-gap: 2px; align-items: center; margin-left: 8px; padding: 2px 0; border: 0; background: none; color: var(--bar-ink); cursor: pointer; }
+.bar-compte .hai-beta { grid-column: 1; grid-row: 1 / span 2; margin-right: 0; }
+.bar-compte .hai-porte-btn { grid-column: 2; grid-row: 1; justify-self: center; width: 32px; height: 32px; }
+.bar-compte-txt { grid-column: 2; grid-row: 2; font: 600 11px/1 var(--body); white-space: nowrap; }
