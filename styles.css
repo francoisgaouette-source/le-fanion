@@ -1009,7 +1009,7 @@ main section.card { min-width: 0; max-width: 100%; }
 .retire-row > div { min-width: 0; } .retire-row > div > span { display: block; font-size: 13px; color: var(--muted); }
 .retire-row .btn { width: auto; margin: 0; }
 .home-h-first { margin-top: 4px; }
-/* ---------- Compétitions : rondes, Coupe Ryder, tableau, ordre du mérite, écran télé ---------- */
+/* ---------- Compétitions : rondes, Coupe Ryder, tableau, écran télé ---------- */
 .cm-round { border-top: 1px solid var(--line, #dde3df); padding-top: 10px; margin-top: 10px; } .cm-round > b { margin-right: 10px; }
 .cm-rounds { margin: 8px 0 10px; }
 .cm-lb td.rd { text-align: center; color: var(--muted); font-size: 14px; }
@@ -1039,7 +1039,6 @@ main section.card { min-width: 0; max-width: 100%; }
 .bal-list { max-height: 50vh; overflow-y: auto; display: grid; gap: 4px; margin: 8px 0; }
 .bal-row { display: flex; align-items: center; gap: 10px; } .bal-row input[type=checkbox] { width: auto; margin: 0; } .bal-row span { flex: 1; } .bal-row input[type=text] { width: 80px; margin: 0; }
 .bal-mode { margin: 8px 0; }
-.merit td:nth-child(3) { text-align: center; }
 /* Écran télé : grand, lisible de loin, sans barre de l'app */
 body.tv-mode .bar, body.tv-mode .leo-fab, body.tv-mode #leoBtn, body.tv-mode .cad-fab { display: none !important; }
 body.tv-mode main, body.tv-mode #view { max-width: none; padding: 0; }

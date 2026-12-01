@@ -39,7 +39,6 @@
     comps(v) {
       v.querySelectorAll('[data-comp]').forEach(b => b.onclick = () => openComp(b.dataset.comp));
       v.querySelectorAll('[data-go="comps"]').forEach(b => b.onclick = () => go('comps', { compLive: false }));
-      v.querySelectorAll('[data-merit]').forEach(b => b.onclick = () => { S.meritYear = +b.dataset.merit; render(); });
       v.querySelectorAll('[data-compnew]').forEach(n => n.onclick = () => go('compEdit', { compDraft: newCompDraft(n.dataset.compnew || 'match') }));
     },
     compEdit(v) {

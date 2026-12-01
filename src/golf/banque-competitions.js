@@ -1,34 +1,4 @@
-  // ---------- Ordre du mérite : points selon la position, cumulés sur la saison ----------
-  const MERIT_PTS = [100, 80, 65, 55, 50, 45, 40, 36, 32, 29, 26, 24, 22, 20, 18, 16, 14, 12, 10, 8];
-  // Une compétition compte dans l'ordre du mérite seulement une fois terminée
-  function compFinie(c) {
-    if (c.format === 'ryder') { const T = ryTotals(c); return T.n > 0 && T.all.every(x => x.r.done); }
-    if (c.format === 'tableau') return !!tbBrackets(c).main.champion;
-    if (eff(c) === 'match') return compFlights(c, 0).every(f => compStandings(c, f).M.every(m => m.done));
-    return (c.teams || []).length > 0 && (c.teams || []).every(t => compTeamTotal(c, t).thru >= 18 * nRounds(c));
-  }
-  function compMerit(c) {
-    const out = []; const add = (name, pts) => { if (name) out.push({ name, pts }); };
-    if (!compFinie(c)) return out;
-    if (c.format === 'ryder') { const T = ryTotals(c), w = T.tot[0] === T.tot[1] ? -1 : T.tot[0] > T.tot[1] ? 0 : 1; c.ryder.sides.forEach((s, i) => s.p.forEach(p => add(p.name, w === -1 ? 45 : w === i ? 60 : 30))); return out; }
-    if (c.format === 'tableau') {
-      const { main } = tbBrackets(c), R = main.rounds.length, reach = {};
-      main.rounds.forEach((rd, r) => rd.ms.forEach(m => [m.a, m.b].forEach(p => { if (p) reach[p.id] = Math.max(reach[p.id] || 0, r); })));
-      Object.entries(reach).forEach(([id, r]) => { const p = c.tableau.entrants.find(x => x.id === id); const champ = main.champion && main.champion.id === id;
-        add(p && p.name, champ ? 100 : r === R - 1 ? 80 : r === R - 2 ? 65 : r === R - 3 ? 50 : 30); });
-      return out;
-    }
-    if (eff(c) === 'match') { compFlights(c, 0).forEach(f => compStandings(c, f).T.forEach(x => x.r.t.p.forEach(p => add(p.name, MERIT_PTS[x.pos - 1] || 5)))); return out; }
-    compFlights(c).forEach(f => f.teams.forEach(x => { if (x.pos) x.t.p.forEach(p => add(p.name, MERIT_PTS[x.pos - 1] || 5)); }));
-    return out;
-  }
-  function meritTable(list, year) {
-    const m = {};
-    list.filter(c => (c.date || '').startsWith(String(year))).forEach(c => compMerit(c).forEach(x => { const k = L.norm(x.name); m[k] = m[k] || { name: x.name, pts: 0, n: 0 }; m[k].pts += x.pts; m[k].n++; }));
-    const rows = Object.values(m).sort((a, b) => b.pts - a.pts || a.name.localeCompare(b.name, 'fr'));
-    rows.forEach((x, i) => { x.pos = i && x.pts === rows[i - 1].pts ? rows[i - 1].pos : i + 1; });
-    return rows;
-  }
+  // ---------- Banque de compétitions : les formats, leurs règles et les compétitions du groupe ----------
 
   // Formats de compétition (comme la banque de jeux) ; ready = on peut la créer dans l'app
   const COMP_INFO = [
@@ -73,7 +43,6 @@
         <div class="list">${l.map(c => compItem(c).replace('</b>', c.date === today ? ' <span class="live-tag">Aujourd’hui</span></b>' : '</b>')).join('') || `<p class="note">Aucune compétition en cours.</p>`}</div>
         <button class="btn ghost" data-go="comps" type="button">Voir la Banque de compétitions</button>`;
     }
-    const year = S.meritYear || new Date().getFullYear(), merit = meritTable(S.compList, year);
     return `<p class="note">Les formats de compétition, leurs règles et leur pointage. Tout se compte au net, avec le handicap de chacun.</p>
       <div class="jeux">${COMP_INFO.map(x => `<details class="card jeu"><summary><b>${esc(x.name)}${x.ready ? '' : ' <span class="soon-tag">Bientôt</span>'}</b><span>${esc(x.who)}</span></summary>
         <h3>Règles</h3><ul>${x.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
@@ -81,9 +50,5 @@
         ${x.ready && isProprio() ? `<button class="btn small" data-compnew="${x.f}" type="button">Créer dans ce format</button>` : ''}</details>`).join('')}</div>
       <h2 class="jeux-h">Compétitions du groupe</h2>
       <div class="list">${S.compList.map(compItem).join('') || '<p class="note">Aucune compétition pour l’instant.</p>'}</div>
-      ${isProprio() ? '<button class="btn" data-compnew="match" type="button">Nouvelle compétition</button>' : canOrganize() ? '<p class="note">Seul le propriétaire du groupe peut créer ou effacer une compétition.</p>' : ''}
-      <h2 class="jeux-h">Ordre du mérite ${year}</h2>
-      <p class="note">Points de saison selon la position dans chaque compétition : 1re place 100, 2e 80, 3e 65, 4e 55, 5e 50, puis en baissant. Coupe Ryder : 60 par joueur du camp gagnant, 30 pour l’autre camp. Tableau : champion 100, finaliste 80, demi-finale 65, quart 50. Seules les compétitions terminées comptent.</p>
-      ${merit.length ? `<section class="card"><table class="cm-lb merit"><thead><tr><th>Pos.</th><th>Joueur</th><th>Comp.</th><th>Pts</th></tr></thead><tbody>${merit.map(x => `<tr class="${x.pos === 1 ? 'lead' : ''}"><td>${x.pos}</td><td>${esc(x.name)}</td><td>${x.n}</td><td class="tp">${x.pts}</td></tr>`).join('')}</tbody></table></section>` : `<p class="note">Aucun point cette saison : les points apparaissent dès qu’une compétition de ${year} est terminée.</p>`}
-      <div class="row"><button class="btn ghost small" data-merit="${year - 1}" type="button">‹ ${year - 1}</button>${year < new Date().getFullYear() ? `<button class="btn ghost small" data-merit="${year + 1}" type="button">${year + 1} ›</button>` : ''}</div>`;
+      ${isProprio() ? '<button class="btn" data-compnew="match" type="button">Nouvelle compétition</button>' : canOrganize() ? '<p class="note">Seul le propriétaire du groupe peut créer ou effacer une compétition.</p>' : ''}`;
   }

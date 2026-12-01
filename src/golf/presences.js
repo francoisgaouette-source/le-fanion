@@ -38,7 +38,7 @@
   // Compétitions (inspiré des tournois de Golf Genius) :
   //   membre-membre en match play, Stableford ou coups ; membre-invité ; Texas scramble ; scramble à 4 ;
   //   Coupe Ryder (deux camps, sessions de matchs) ; tableau à élimination (têtes de série, consolation) ;
-  //   plusieurs rondes (cumul) ; ordre du mérite de la saison ; équipes équilibrées A-B-C-D ou tirage ;
+  //   plusieurs rondes (cumul) ; équipes équilibrées A-B-C-D ou tirage ;
   //   classement plein écran (télé du chalet) ; cartes de pointage et affiches de voiturette à imprimer.
   // comps/<id> = { groupId, format, jeu?, name, date, courseId, course, tee, allowance, flights, teams:[{id, dep?, p:[{name,index}]}],
   //   rounds?:[{date, courseId, course, tee}], ryder?:{sides, sessions}, tableau?:{entrants, seeding, consolation, manual},

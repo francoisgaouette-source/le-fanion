@@ -65,7 +65,7 @@
     "golf/competitions.js",
     "golf/ryder.js",
     "golf/tableau.js",
-    "golf/merite.js",
+    "golf/banque-competitions.js",
     "golf/competition-edition.js",
     "golf/competition-affichage.js",
     "golf/ecran-tele.js",
