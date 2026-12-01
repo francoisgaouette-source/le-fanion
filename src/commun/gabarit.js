@@ -49,7 +49,7 @@
     const lien = (o, i) => `<button type="button" data-onglet="${i}">${icone(o.icone)}<span>${esc(o.texte)}</span></button>`;
     const compte = `<button type="button" data-hai-porte data-onglet-compte aria-label="Mon compte">${icone('compte')}<span>Compte</span></button>`;
     // Ordinateur : le module peut donner un menu en sections (MODULE.menu, refait à chaque rendu), sinon les onglets
-    $('#menuLateral').innerHTML = `<button type="button" class="ml-marque" data-menu-accueil aria-label="${esc(MARQUE.nomApp)}, accueil"><img class="ent-visage" src="samuel.webp" alt="" width="40" height="40"><span class="ml-nom"><b>${esc(MARQUE.nomApp)}</b><i>Fait à L’Établi</i></span></button>
+    $('#menuLateral').innerHTML = `<button type="button" class="ml-marque" data-menu-accueil aria-label="${esc(MARQUE.nomApp)}, accueil"><span class="ml-symbole" aria-hidden="true"><svg viewBox="${MARQUE.logoVue}" width="28" height="28">${MARQUE.logo}</svg></span><span class="ml-nom"><b>${esc(MARQUE.nomApp)}</b><i>Fait à L’Établi</i></span></button>
       ${MODULE.menu ? '<div class="ml-sections" id="mlSections"></div>' : ong.map((o, i) => `<button type="button" data-onglet="${i}">${icone(o.icone)}<span>${esc(o.long || o.texte)}</span></button>`).join('')}`;   // « Mon compte », l'ampoule et le point d'interrogation restent en haut à droite (demande de Francois, 1er décembre 2026)
     $('#ongletsBas').innerHTML = ong.map(lien).join('') + compte;
     // iPad : les onglets en texte dans l'en-tête, avant « Mon compte »
