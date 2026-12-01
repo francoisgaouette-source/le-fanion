@@ -1149,7 +1149,7 @@ body.essai main { max-width: 1040px; }
 .regle .linkbtn { justify-self: start; min-height: 44px; }
 .regles-sources .row { flex-wrap: wrap; }
 .ml-sections { display: flex; flex-direction: column; flex: 1; min-height: 0; padding-bottom: 0; }
-.ml-defile { flex: 1; min-height: 0; overflow-y: auto; display: grid; gap: 14px; align-content: start; padding-bottom: 10px; }
+.ml-defile { flex: 1; min-height: 0; overflow: hidden; display: grid; gap: 2px; align-content: start; padding-bottom: 8px; }
 .ml-bas { border-top: 1px solid rgba(250, 243, 230, .2); padding-top: 8px; }
 @media (min-width: 1100px) { body.connecte .menu-lateral { overflow: hidden; } }
 /* Téléphone */
@@ -1227,3 +1227,13 @@ body.essai main { max-width: 1040px; }
 @media (max-width: 359px) { .bar .aide-btn { width: 40px; } }
 @media (min-width: 700px) and (max-width: 899px) { .nav-entete button { padding: 0 8px; } .bar { gap: 8px; } }   /* iPad portrait : le nom de l'app reste entier */
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+
+/* Menu de gauche en accordéon (1er décembre 2026) : rubriques repliées, plus serré, sans barre de défilement */
+.menu-lateral .ml-marque { padding-bottom: 10px; }
+.menu-lateral button.ml-rubrique { width: 100%; min-height: 44px; font-size: 15.5px; letter-spacing: 0; text-transform: none; opacity: 1; font-weight: 600; }
+.menu-lateral button.ml-rubrique svg:first-child { width: 20px; height: 20px; }
+.ml-fleche { margin-left: auto; opacity: .7; transition: transform .2s; }
+.ml-section.ouvert .ml-fleche { transform: rotate(90deg); }
+.ml-section.ouvert { background: rgba(250, 243, 230, .06); border-radius: 10px; padding-bottom: 4px; }
+.menu-lateral button.ml-item { min-height: 44px; padding-left: 46px; }
+@media (prefers-reduced-motion: reduce) { .ml-fleche { transition: none; } }

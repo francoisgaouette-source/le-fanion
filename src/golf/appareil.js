@@ -62,7 +62,8 @@
         { texte: 'Organiser', actif: v === 'quatuors', action: () => go('quatuors') },
       ] },
       // Compétitions : le titre ouvre les compétitions en cours ; « Organiser » ouvre une nouvelle compétition (format au choix)
-      { titre: 'Compétitions', icone: 'trophee', actif: (v === 'comps' && !!S.compLive) || v === 'comp', action: () => go('comps', { compLive: true }), items: [
+      { titre: 'Compétitions', icone: 'trophee', items: [
+        { texte: 'En cours', actif: (v === 'comps' && !!S.compLive) || v === 'comp', action: () => go('comps', { compLive: true }) },
         { texte: 'Organiser', actif: v === 'compEdit' && !(S.compDraft || {}).id, action: () => isProprio() ? go('compEdit', { compDraft: newCompDraft('match') }) : toast('Seul le propriétaire du groupe peut organiser une compétition.') },
       ] },
       { titre: 'Règles', icone: 'regles', bas: true, actif: v === 'regles', action: () => go('regles') },

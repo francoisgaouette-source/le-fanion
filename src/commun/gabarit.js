@@ -22,16 +22,25 @@
   };
   const icone = k => `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">${ICONES[k] || ''}</svg>`;
   const ongletDe = view => (MODULE.onglets || []).find(o => (o.vues || [o.vue]).includes(view));
-  let gabaritPret = false, menuActions = [];
+  let gabaritPret = false, menuActions = [], menuOuvert = '', menuSuivi = '';
   // Menu en sections (ordinateur) : [{ titre, icone, actif?, action?, items: [{ texte, actif, action }] }]
   function menuSections() {
     const el = $('#mlSections'); if (!el || !MODULE.menu) return;
     menuActions = [];
     const bouton = (x, cls) => { menuActions.push(x.action); return `<button type="button" class="${cls}${x.actif ? ' actif' : ''}" data-menu="${menuActions.length - 1}"${x.actif ? ' aria-current="page"' : ''}>${x.icone ? icone(x.icone) : ''}<span>${esc(x.texte)}</span></button>`; };
     const sections = MODULE.menu(), haut = sections.filter(s => !s.bas), bas = sections.filter(s => s.bas);
-    const section = s => `<div class="ml-section">${s.action ? bouton({ ...s, texte: s.titre }, 'ml-titre ml-titre-lien') : `<div class="ml-titre">${icone(s.icone)}<span>${esc(s.titre)}</span></div>`}
-      ${(s.items || []).map(x => bouton(x, 'ml-item')).join('')}</div>`;
-    // Les sections du haut défilent au besoin ; celles du bas (ex. Règles) restent toujours visibles en bas à gauche
+    // Accordéon : une rubrique avec des choix s'ouvre d'un clic (une seule à la fois) ; celle de l'écran en cours est ouverte
+    const avecActif = haut.find(s => (s.items || []).some(x => x.actif));
+    if (avecActif && menuSuivi !== S.view) { menuOuvert = avecActif.titre; }
+    menuSuivi = S.view;
+    const section = s => {
+      const items = s.items || [];
+      if (!items.length) return `<div class="ml-section">${bouton({ ...s, texte: s.titre }, 'ml-titre ml-titre-lien')}</div>`;
+      const ouvert = menuOuvert === s.titre;
+      return `<div class="ml-section${ouvert ? ' ouvert' : ''}"><button type="button" class="ml-titre ml-rubrique" data-menu-rubrique="${esc(s.titre)}" aria-expanded="${ouvert}">${icone(s.icone)}<span>${esc(s.titre)}</span><svg class="ml-fleche" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      ${ouvert ? items.map(x => bouton(x, 'ml-item')).join('') : ''}</div>`;
+    };
+    // Celles du bas (ex. Règles) restent toujours visibles en bas à gauche
     el.innerHTML = `<div class="ml-defile">${haut.map(section).join('')}</div>${bas.length ? `<div class="ml-bas">${bas.map(section).join('')}</div>` : ''}`;
   }
   function gabaritMenus() {
@@ -51,6 +60,7 @@
     document.addEventListener('click', e => {
       if (!e.target.closest) return;
       if (e.target.closest('[data-menu-accueil]')) { go('home'); return; }
+      const ru = e.target.closest('[data-menu-rubrique]'); if (ru) { const t = ru.dataset.menuRubrique; menuOuvert = menuOuvert === t ? '' : t; menuSections(); return; }
       const m = e.target.closest('[data-menu]'); if (m) { const f = menuActions[+m.dataset.menu]; if (f) f(); return; }
       const b = e.target.closest('[data-onglet]'); if (!b) return;
       const o = ong[+b.dataset.onglet]; if (!o) return;
