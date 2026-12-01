@@ -54,14 +54,17 @@
         { texte: 'Joueurs', actif: v === 'players', action: () => go('players', { pMode: 'banque' }) },
         { texte: 'Terrains', actif: ['courses', 'course', 'clubs'].includes(v), action: () => go('courses') },
         { texte: 'Jeux', actif: ['jeux', 'jeuEdit'].includes(v), action: () => go('jeux') },
-        { texte: 'Compétitions', actif: (v === 'comps' && !S.compLive) || v === 'compEdit', action: () => go('comps', { compLive: false }) },
+        { texte: 'Compétitions', actif: (v === 'comps' && !S.compLive) || (v === 'compEdit' && !!(S.compDraft || {}).id), action: () => go('comps', { compLive: false }) },
       ] },
       { titre: 'Groupes', icone: 'joueurs', items: groupes.map(g => ({ texte: g.name || g.gid, actif: g.gid === Store.gid && v === 'home', action: () => changerGroupe(g) }))
         .concat([{ texte: '+ Ajouter un groupe', action: () => Store.groupeGratuit().then(g => g ? deuxiemeGroupeSheet(g) : newGroupSheet()).catch(() => newGroupSheet()) }]) },
       { titre: 'Parties', icone: 'parties', items: [
         { texte: 'Organiser', actif: v === 'quatuors', action: () => go('quatuors') },
       ] },
-      { titre: 'Compétitions', icone: 'trophee', actif: (v === 'comps' && !!S.compLive) || v === 'comp', action: () => go('comps', { compLive: true }) },
+      // Compétitions : le titre ouvre les compétitions en cours ; « Organiser » ouvre une nouvelle compétition (format au choix)
+      { titre: 'Compétitions', icone: 'trophee', actif: (v === 'comps' && !!S.compLive) || v === 'comp', action: () => go('comps', { compLive: true }), items: [
+        { texte: 'Organiser', actif: v === 'compEdit' && !(S.compDraft || {}).id, action: () => isProprio() ? go('compEdit', { compDraft: newCompDraft('match') }) : toast('Seul le propriétaire du groupe peut organiser une compétition.') },
+      ] },
       { titre: 'Résultats', icone: 'stats', items: [
         { texte: 'Parties en cours', actif: v === 'live' || v === 'game', action: () => go('live') },
         { texte: 'Parties terminées', actif: v === 'history' && hist === 'parties', action: () => go('history', { histTab: 'parties' }) },
