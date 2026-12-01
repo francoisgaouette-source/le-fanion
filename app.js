@@ -2440,35 +2440,31 @@ ${SPORT.bienvenueVous}</ul></section>
       ${(Store.retired || []).length ? `<section class="card"><h3>Terrains effacés</h3><p class="note">Ils n’apparaissent plus dans la banque ni dans Nouvelle partie. Les parties déjà jouées gardent leur terrain.</p>
         <div class="list">${Store.retired.map(c => `<div class="item"><b>${esc(c.name)}</b>${isProprio() ? `<button class="btn ghost small" data-unretire="${esc(c.id)}" type="button">Remettre</button>` : ''}</div>`).join('')}</div></section>` : ''}`;
   }
-  // Demander un terrain : le nom, la ville et la carte de pointage (photos). La demande va dans la console de L'Établi ;
+  // Demander un terrain : le nom, le site web du club et la carte de pointage (photos). La demande va dans la console de L'Établi ;
   // les photos sont gardées avec la demande pour que l'équipe crée le terrain.
   function demanderTerrainSheet() {
     let photos = [];
     openSheet(`<h3>Demander l’ajout d’un nouveau terrain</h3>
-      <p class="note">Il faut le site web du club et la carte de pointage. Une photo du terrain et quelques mots, c’est un plus.</p>
+      <p class="note">Le nom, le site web du club et la carte de pointage : l’équipe du Fanion ajoute le terrain à la banque.</p>
       <label>Nom du club et du parcours<input id="dtNom" type="text" placeholder="ex. Club de golf Royal Laval, parcours Rivière"></label>
-      <label>Ville<input id="dtVille" type="text" placeholder="ex. Laval"></label>
       <label>Site web du club<input id="dtSite" type="url" inputmode="url" placeholder="ex. golfroyallaval.com"></label>
       <label class="dt-photo">Photos de la carte de pointage (recto et verso)<input id="dtPhotos" type="file" accept="image/*" capture="environment" multiple></label>
       <div class="dt-apercus" id="dtApercus"></div>
-      <label class="dt-photo">Une photo du terrain (facultatif)<input id="dtVue" type="file" accept="image/*"></label>
-      <label>Petit descriptif (facultatif)<textarea id="dtDesc" rows="3" maxlength="400" placeholder="ex. Parcours vallonné le long de la rivière, verts rapides, belle terrasse."></textarea></label>
       <div class="row"><button class="btn small" id="dtEnvoyer" type="button">Envoyer la demande</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
       const q = s => sh.querySelector(s);
       q('[data-close]').onclick = closeSheet;
       q('#dtPhotos').onchange = e => { photos = [...e.target.files].slice(0, 3).map(f => URL.createObjectURL(f)); q('#dtApercus').innerHTML = photos.map(u => `<img src="${u}" alt="Carte de pointage">`).join(''); };
       q('#dtEnvoyer').onclick = async () => {
-        const nom = q('#dtNom').value.trim(), ville = q('#dtVille').value.trim(), site = q('#dtSite').value.trim(), desc = q('#dtDesc').value.trim(), vue = q('#dtVue').files[0];
+        const nom = q('#dtNom').value.trim(), site = q('#dtSite').value.trim();
         if (!nom) return toast('Donne le nom du terrain.');
         if (!/^\S+\.\S{2,}/.test(site.replace(/^https?:\/\//i, ''))) return toast('Donne le site web du club.');
         if (!photos.length) return toast('Ajoute une photo de la carte de pointage.');
         const b = q('#dtEnvoyer'); b.disabled = true; b.textContent = 'Envoi…';
         try {
           const ph = await photosPourVerif(photos), moi = (S.players.find(x => x.id === meId()) || {}).name || ls.get('pelland.me', '') || '';
-          const photo = vue ? (await photoTerrain(URL.createObjectURL(vue))) : '';
-          const prop = await Store.proposeCourse({ name: nom, city: ville, site, descriptif: desc, ...(photo ? { photo } : {}), holes: [], tees: [], demande: true }, { proposePar: moi, groupeNom: groupName(), photos: ph });
+          const prop = await Store.proposeCourse({ name: nom, site, holes: [], tees: [], demande: true }, { proposePar: moi, groupeNom: groupName(), photos: ph });
           P.mine.push(prop);
-          await demanderAjout('Terrain', nom, `${ville}\nSite web : ${site}\nGroupe : ${groupName()}\nDemandé par : ${moi}\nCarte de pointage : ${ph.length} photo${ph.length > 1 ? 's' : ''}, dans l’app (Terrains, Demandes reçues).`).catch(() => { });
+          await demanderAjout('Terrain', nom, `Site web : ${site}\nGroupe : ${groupName()}\nDemandé par : ${moi}\nCarte de pointage : ${ph.length} photo${ph.length > 1 ? 's' : ''}, dans l’app (Terrains, Demandes reçues).`).catch(() => { });
           closeSheet(); toast('Demande envoyée à l’équipe du Fanion. Merci !');
         } catch (e) { b.disabled = false; b.textContent = 'Envoyer la demande'; toast('Envoi impossible : ' + e.message); }
       };
@@ -4028,14 +4024,16 @@ ${SPORT.bienvenueVous}</ul></section>
   function demanderFormat() {
     openSheet(`<h3>Demander un nouveau format</h3>
       <label>Nom du format<input id="nfName" type="text" placeholder="ex. Chapman, Shamble, Cayenne"></label>
+      <label>Site web avec les règles (facultatif)<input id="nfSite" type="url" inputmode="url" placeholder="https://…"></label>
       <label>Comment ça se joue et comment on compte<textarea id="nfTxt" rows="6" placeholder="Équipes de combien ? Qui frappe, quelle balle compte ? Comment on classe ?"></textarea></label>
       <p class="note">L’équipe du Fanion ajoute le format ; la réponse s’affiche dans l’app.</p>
       <div class="row"><button class="btn small" id="nfSend" type="button">Envoyer la demande</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
       sh.querySelector('[data-close]').onclick = closeSheet;
       sh.querySelector('#nfSend').onclick = async () => {
-        const n = sh.querySelector('#nfName').value.trim(), t = sh.querySelector('#nfTxt').value.trim();
-        if (!n) return toast('Donnez le nom du format.'); if (t.length < 20) return toast('Expliquez le format en quelques phrases.');
-        try { await demanderAjout('Format de compétition', n, `Groupe : ${groupName()}\nExplication :\n${t}`); } catch (e) { return toast('Envoi impossible : ' + e.message); }
+        const n = sh.querySelector('#nfName').value.trim(), t = sh.querySelector('#nfTxt').value.trim(), site = sh.querySelector('#nfSite').value.trim();
+        if (!n) return toast('Donne le nom du format.'); if (t.length < 20) return toast('Explique le format en quelques phrases.');
+        if (site && !/^\S+\.\S{2,}/.test(site.replace(/^https?:\/\//i, ''))) return toast('Vérifie l’adresse du site.');
+        try { await demanderAjout('Format de compétition', n, `Groupe : ${groupName()}` + (site ? `\nSite web : ${site}` : '') + `\nExplication :\n${t}`); } catch (e) { return toast('Envoi impossible : ' + e.message); }
         closeSheet(); toast('Demande envoyée à l’équipe du Fanion. La réponse s’affichera dans l’app.');
       };
     });

@@ -58,14 +58,16 @@
   function demanderFormat() {
     openSheet(`<h3>Demander un nouveau format</h3>
       <label>Nom du format<input id="nfName" type="text" placeholder="ex. Chapman, Shamble, Cayenne"></label>
+      <label>Site web avec les règles (facultatif)<input id="nfSite" type="url" inputmode="url" placeholder="https://…"></label>
       <label>Comment ça se joue et comment on compte<textarea id="nfTxt" rows="6" placeholder="Équipes de combien ? Qui frappe, quelle balle compte ? Comment on classe ?"></textarea></label>
       <p class="note">L’équipe du Fanion ajoute le format ; la réponse s’affiche dans l’app.</p>
       <div class="row"><button class="btn small" id="nfSend" type="button">Envoyer la demande</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
       sh.querySelector('[data-close]').onclick = closeSheet;
       sh.querySelector('#nfSend').onclick = async () => {
-        const n = sh.querySelector('#nfName').value.trim(), t = sh.querySelector('#nfTxt').value.trim();
-        if (!n) return toast('Donnez le nom du format.'); if (t.length < 20) return toast('Expliquez le format en quelques phrases.');
-        try { await demanderAjout('Format de compétition', n, `Groupe : ${groupName()}\nExplication :\n${t}`); } catch (e) { return toast('Envoi impossible : ' + e.message); }
+        const n = sh.querySelector('#nfName').value.trim(), t = sh.querySelector('#nfTxt').value.trim(), site = sh.querySelector('#nfSite').value.trim();
+        if (!n) return toast('Donne le nom du format.'); if (t.length < 20) return toast('Explique le format en quelques phrases.');
+        if (site && !/^\S+\.\S{2,}/.test(site.replace(/^https?:\/\//i, ''))) return toast('Vérifie l’adresse du site.');
+        try { await demanderAjout('Format de compétition', n, `Groupe : ${groupName()}` + (site ? `\nSite web : ${site}` : '') + `\nExplication :\n${t}`); } catch (e) { return toast('Envoi impossible : ' + e.message); }
         closeSheet(); toast('Demande envoyée à l’équipe du Fanion. La réponse s’affichera dans l’app.');
       };
     });
