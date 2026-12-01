@@ -1338,3 +1338,25 @@ body.essai main { max-width: 1040px; }
 :root[data-theme="dark"] .pas .pas-btn { color: #0a1a0d; }
 .comprendre .pas { margin-top: 12px; }
 .comprendre .pas-piliers { margin-top: 12px; }
+
+/* Règles : animation pas à pas et « Ce qui a changé » */
+.regle-anim { justify-self: start; width: auto; min-height: 44px; }
+.regle-liens { display: flex; flex-wrap: wrap; gap: 2px 16px; } .regle-liens .linkbtn { min-height: 44px; display: inline-flex; align-items: center; }
+.an-cadre { margin: 8px 0 10px; } .an-cadre svg { width: 100%; height: auto; display: block; border-radius: 14px; }
+.an-herbe { fill: color-mix(in srgb, var(--marque) 14%, var(--surface)); }
+.an-allee { fill: none; stroke: color-mix(in srgb, var(--marque) 30%, var(--surface)); stroke-width: 44; stroke-linecap: round; }
+.an-eau { fill: #9cc7de; } .an-bord-rouge { fill: none; stroke: #c8372d; stroke-width: 3; stroke-dasharray: 8 6; }
+.an-vert { fill: color-mix(in srgb, var(--marque) 45%, var(--surface)); } .an-trait { stroke: var(--ink); stroke-width: 2; } .an-drapeau { fill: var(--orange); }
+.an-depart { fill: var(--surface); stroke: var(--muted); stroke-width: 1.5; }
+.an-lab { font: 600 13px var(--body); fill: var(--ink); } .an-lab.petit { font-size: 11.5px; } .an-lab.gros { font-size: 20px; font-weight: 800; fill: var(--orange-fonce); }
+.an-vol { fill: none; stroke: var(--ink); stroke-width: 2; stroke-dasharray: 5 5; } .an-balle { fill: #fff; stroke: var(--ink); stroke-width: 2; }
+.an-repere { fill: none; stroke: var(--orange); stroke-width: 3; } .an-zone { fill: color-mix(in srgb, var(--orange) 22%, transparent); stroke: var(--orange); stroke-width: 2; }
+.an-mesure { stroke: var(--orange-fonce); stroke-width: 2.5; stroke-linecap: round; } .an-chute { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 3 4; }
+.an-couche { opacity: .35; transition: opacity .25s; } .an-couche.an-active { opacity: 1; animation: an-entre .35s ease-out; }
+@keyframes an-entre { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .an-couche.an-active { animation: none; } }
+.an-etapes { margin: 0 0 12px; padding-left: 22px; display: grid; gap: 6px; } .an-etapes li { color: var(--muted); } .an-etapes li.actif { color: var(--ink); font-weight: 600; } .an-etapes li.fait { color: var(--ink); }
+.an-boutons .btn { width: auto; min-height: 44px; }
+.regles-changements { gap: 14px; } .chg { display: grid; gap: 4px; border-top: 1px solid var(--line); padding-top: 12px; }
+.chg-quand { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--orange-fonce); }
+.chg h3 { font-size: 19px; } .chg ul { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 4px; }

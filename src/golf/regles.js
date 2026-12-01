@@ -39,13 +39,82 @@
       </div></div>
       <section class="card regles-intro"><h2>Les règles en vigueur au Canada</h2>
         <p>Au Canada, on joue selon les <b>Règles de golf</b> du R&amp;A et de l’USGA, adoptées par <b>Golf Canada</b>. L’édition en vigueur date de 2023. Voici les 20 règles qu’on utilise le plus, dans nos mots. La <b>pénalité générale</b>, c’est 2 coups en partie par coups (la perte du trou en partie par trous).</p></section>
-      <div class="regles-liste">${REGLES_CANADA.map(r => `<section class="card regle"><span class="regle-n">${r.n === 'E-5' ? 'Règle locale E-5' : 'Règle ' + esc(r.n)}</span><h3>${esc(r.titre)}</h3><p>${esc(r.texte)}</p>
-        <button class="linkbtn" type="button" data-regleq="${esc('Explique-moi ' + (r.n === 'E-5' ? 'la règle locale E-5' : 'la règle ' + r.n) + ' : ' + r.titre.toLowerCase())}">Demander à ${esc(MARQUE.personnage)}</button></section>`).join('')}</div>
+      <div class="regles-liste">${REGLES_CANADA.map((r, i) => `<section class="card regle"><span class="regle-n">${r.n === 'E-5' ? 'Règle locale E-5' : 'Règle ' + esc(r.n)}</span><h3>${esc(r.titre)}</h3><p>${esc(r.texte)}</p>
+        ${ANIMS_REGLES[i] ? `<button class="btn small regle-anim" type="button" data-regle-anim="${i}"><span aria-hidden="true">▶</span> Voir l’animation</button>` : ''}
+        <div class="regle-liens"><a class="linkbtn" href="${lienRegle(r.n)}" target="_blank" rel="noopener">Lire la règle ${esc(r.n)} (R&amp;A)</a><button class="linkbtn" type="button" data-regleq="${esc('Explique-moi ' + (r.n === 'E-5' ? 'la règle locale E-5' : 'la règle ' + r.n) + ' : ' + r.titre.toLowerCase())}">Demander à ${esc(MARQUE.personnage)}</button></div></section>`).join('')}</div>
+      ${changementsHtml()}
       <section class="card regles-sources"><h3>Les textes officiels</h3>
-        <p class="note">Les règles complètes et leurs interprétations : en cas de doute, c’est le texte officiel qui compte. Ton club peut aussi avoir des règles locales.</p>
-        <div class="row"><a class="btn ghost small" href="https://www.golfcanada.ca" target="_blank" rel="noopener">Golf Canada</a><a class="btn ghost small" href="https://www.randa.org/rules" target="_blank" rel="noopener">Règles de golf (R&amp;A)</a></div></section>`;
+        <p class="note">Nos résumés t’aident à comprendre ; en cas de doute, c’est le livre des règles qui compte. Il est protégé par le R&amp;A et l’USGA : on n’en recopie pas le texte, on te donne le lien. Ton club peut aussi avoir des règles locales.</p>
+        <div class="row"><a class="btn ghost small" href="https://www.golfcanada.ca/rules-of-golf/" target="_blank" rel="noopener">Le livre des règles (Golf Canada)</a><a class="btn ghost small" href="https://www.randa.org/fr-FR/rog/the-rules-of-golf" target="_blank" rel="noopener">Les règles en ligne, en français (R&amp;A)</a></div></section>`;
   }
   // La question part à Samuel, dans sa fenêtre (src/commun/caddie.js)
   const demanderRegle = q => { q = String(q || '').trim(); if (q) openCaddie('Règle de golf : ' + q); };
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-regleq]'); if (b) { e.preventDefault(); demanderRegle(b.dataset.regleq); } });
   document.addEventListener('submit', e => { if (e.target && e.target.id === 'reglesQ') { e.preventDefault(); const i = $('#reglesQIn'); demanderRegle(i.value); i.value = ''; } });
+
+  // Le texte officiel de chaque règle, chez le R&A (en français) ; E-5 est une règle locale type (Procédures du comité, section 8)
+  const lienRegle = n => n === 'E-5' ? 'https://www.randa.org/fr-FR/rog/committee-procedures/sections/8' : 'https://www.randa.org/fr-FR/rog/the-rules-of-golf/rule-' + String(n).split('.')[0];
+
+  // ---------- Animations pas à pas (dans l'esprit de la fiche visuelle : le schéma se construit étape par étape) ----------
+  // Chaque animation : un décor (fond) et une couche par étape ; l'étape en cours est pleine, les précédentes restent pâles.
+  // Les couleurs viennent des classes an-* (styles.css). Clé : la position de la règle dans REGLES_CANADA.
+  const ANIMS_REGLES = {
+    7: {  // Zone à pénalité rouge (règle 17)
+      titre: 'Zone à pénalité rouge', vue: '0 0 400 230',
+      fond: `<rect x="0" y="0" width="400" height="230" rx="16" class="an-herbe"/>
+        <path d="M20 200 C 110 175, 170 150, 250 128 S 350 70, 384 60" class="an-allee"/>
+        <ellipse cx="230" cy="90" rx="70" ry="34" class="an-eau"/><ellipse cx="230" cy="90" rx="70" ry="34" class="an-bord-rouge"/>
+        <text class="an-lab" x="240" y="94" text-anchor="middle">Zone rouge</text>
+        <circle cx="366" cy="46" r="12" class="an-vert"/><line x1="366" y1="46" x2="366" y2="18" class="an-trait"/><path d="M366 18 l14 5 -14 5z" class="an-drapeau"/>
+        <rect x="26" y="198" width="22" height="10" rx="3" class="an-depart"/><text class="an-lab petit" x="37" y="224" text-anchor="middle">Départ</text>`,
+      etapes: [
+        { texte: 'Ta balle file vers l’eau et s’arrête dans la zone rouge.', svg: `<path d="M37 198 C 100 150, 160 112, 236 96" class="an-vol"/><circle cx="236" cy="96" r="6" class="an-balle"/>` },
+        { texte: 'Repère où elle a franchi la ligne rouge pour la dernière fois : c’est ton point de référence.', svg: `<circle cx="172" cy="108" r="7" class="an-repere"/><line x1="180" y1="114" x2="250" y2="140" class="an-trait"/><text class="an-lab" x="254" y="146">Point de référence</text>` },
+        { texte: 'Dégagement de côté : deux longueurs de bâton à partir de ce point, pas plus près du trou, hors de la zone.', svg: `<path d="M172 108 L158 64 A 46 46 0 0 0 186 152 Z" class="an-zone"/><line x1="172" y1="108" x2="128" y2="122" class="an-mesure"/><text class="an-lab petit" x="62" y="98" text-anchor="middle">2 longueurs</text><text class="an-lab petit" x="62" y="112" text-anchor="middle">de bâton</text>` },
+        { texte: 'Tu laisses tomber la balle de la hauteur du genou dans cette zone, et tu ajoutes 1 coup de pénalité.', svg: `<line x1="150" y1="104" x2="150" y2="126" class="an-chute"/><circle cx="150" cy="130" r="6" class="an-balle"/><text class="an-lab gros" x="320" y="196" text-anchor="middle">+1 coup</text>` },
+      ],
+    },
+  };
+  function animRegle(i) {
+    const a = ANIMS_REGLES[i]; if (!a) return; let k = 0;
+    const draw = sh => {
+      sh.innerHTML = `<h3>${esc(a.titre)}</h3>
+        <figure class="an-cadre"><svg viewBox="${a.vue}" role="img" aria-label="${esc(a.titre)} : étape ${k + 1} sur ${a.etapes.length}">${a.fond}${a.etapes.slice(0, k + 1).map((e, j) => `<g class="an-couche${j === k ? ' an-active' : ''}">${e.svg}</g>`).join('')}</svg></figure>
+        <ol class="an-etapes">${a.etapes.map((e, j) => `<li class="${j === k ? 'actif' : j < k ? 'fait' : ''}">${esc(e.texte)}</li>`).join('')}</ol>
+        <div class="row an-boutons"><button class="btn ghost small" type="button" data-an="-1" ${k === 0 ? 'disabled' : ''}>‹ Précédente</button>${k < a.etapes.length - 1 ? '<button class="btn small" type="button" data-an="1">Étape suivante ›</button>' : '<button class="btn small" type="button" data-an="0">Revoir depuis le début</button>'}<button class="btn ghost small" type="button" data-close>Fermer</button></div>`;
+      sh.querySelectorAll('[data-an]').forEach(b => b.onclick = () => { const d = +b.dataset.an; k = d === 0 ? 0 : Math.max(0, Math.min(a.etapes.length - 1, k + d)); draw(sh); });
+      sh.querySelector('[data-close]').onclick = closeSheet;
+    };
+    openSheet('', sh => draw(sh));
+  }
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-regle-anim]'); if (b) { e.preventDefault(); animRegle(+b.dataset.regleAnim); } });
+
+  // ---------- Ce qui a changé (vérifié le 1er décembre 2026 sur les sites du R&A et de l'USGA ; à revoir avant 2028) ----------
+  const CHANGEMENTS = [
+    { quand: '2019', titre: 'La grande refonte', points: [
+      '3 minutes pour chercher une balle, au lieu de 5.',
+      'On laisse tomber la balle de la hauteur du genou, et non plus de l’épaule.',
+      'Le drapeau peut rester dans le trou pendant les coups roulés.',
+      'Sur le vert, on peut réparer presque tous les dommages, dont les marques de souliers.',
+      'Les « obstacles d’eau » deviennent des « zones à pénalité » : on peut y toucher le sol et y enlever les détritus.',
+      'Dans le sable, on peut enlever les détritus ; une balle injouable peut sortir de la fosse avec 2 coups.',
+      'Plus de pénalité si le bâton touche la balle deux fois par accident.',
+      'Nouvelle option locale (E-5) : balle perdue ou hors limites, 2 coups au lieu de revenir en arrière.',
+      '« Prêt, on joue » est encouragé pour accélérer le jeu.' ] },
+    { quand: '2023', titre: 'L’édition en vigueur', points: [
+      'Une règle 25 pour les joueurs ayant un handicap physique, qui s’applique partout.',
+      'Un bâton endommagé pendant la partie peut être réparé ou remplacé (sauf s’il a été abîmé par colère).',
+      'Dégagement en arrière sur la ligne : on laisse tomber sur la ligne, et la balle peut rouler jusqu’à une longueur de bâton.',
+      'Balle levée puis replacée, déplacée ensuite par le vent : on la remet à sa place, sans pénalité.',
+      'En partie par coups, c’est le comité qui s’assure du handicap inscrit sur la carte.' ] },
+    { quand: 'À venir', titre: 'Ce qui est annoncé', points: [
+      'D’ici là, le R&A et l’USGA publient des précisions chaque trimestre et de nouvelles règles locales types (par exemple en janvier 2026).',
+      'Prochaine édition des Règles de golf : le 1er janvier 2028. Les changements seront annoncés avant.',
+      'Équipement : les balles iront un peu moins loin, avec une nouvelle norme prévue pour tous les joueurs en janvier 2030.' ] },
+  ];
+  function changementsHtml() {
+    return `<section class="card regles-changements"><h2>Ce qui a changé</h2>
+      <p class="note">Les changements des dernières années et ceux qui s’en viennent. À jour au 1er décembre 2026.</p>
+      ${CHANGEMENTS.map(x => `<div class="chg"><span class="chg-quand">${esc(x.quand)}</span><h3>${esc(x.titre)}</h3><ul>${x.points.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`).join('')}
+      <p class="note">Sources : <a href="https://www.usga.org/content/usga/home-page/rules-hub/rules-modernization/major-changes/major-changes.html" target="_blank" rel="noopener">USGA, changements de 2019</a> · <a href="https://www.randa.org/articles/r-a-and-usga-announce-2023-rules-of-golf-update" target="_blank" rel="noopener">R&amp;A, édition 2023</a> · <a href="https://www.randa.org/for-app-about-the-rules-of-golf" target="_blank" rel="noopener">R&amp;A, prochaine édition</a></p></section>`;
+  }
