@@ -1138,8 +1138,8 @@ body.essai main { max-width: 1040px; }
   .onglets-bas .actif { color: var(--orange-fonce); }
   body.connecte .mon-compte span { display: none; }
   body.connecte .mon-compte { padding: 0 11px; }
-  body.connecte.tache .mon-compte { display: none; }
-  body.tache .ent-visage-tache { display: block !important; width: 36px; height: 36px; }
+  /* « Mon compte », l'ampoule et le point d'interrogation restent en haut à droite, même sur une tâche (demande de Francois) */
+  .bar-back:not([hidden]) ~ .ent-visage { display: none; }   /* avec la flèche de retour, la place va au titre */
   /* L'action principale, à portée du pouce, au-dessus des onglets */
   body.connecte .saisir-score, body.connecte .ronde-suivante { position: sticky; bottom: calc(70px + env(safe-area-inset-bottom, 0px)); z-index: 5; box-shadow: 0 6px 18px rgba(0,0,0,.18); }
   .ent-promesse { font-size: 12px; }
@@ -1176,11 +1176,10 @@ body.essai main { max-width: 1040px; }
   .menu-lateral button { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 0 14px; border: 0; border-radius: 10px; background: none; color: #FAF3E6; font-weight: 600; font-size: 16px; text-align: left; cursor: pointer; }
   .menu-lateral button:hover { background: rgba(250, 243, 230, .08); }
   .menu-lateral button.actif { background: rgba(250, 243, 230, .16); box-shadow: inset 3px 0 0 var(--orange); }
-  .menu-lateral .ml-compte { margin-top: auto; }
   /* L'en-tête devient le titre de l'espace de travail : la marque et « Mon compte » sont dans le menu latéral */
   body.connecte .bar { background: transparent; color: var(--ink); border-bottom: 1px solid var(--line); padding: 0 36px; position: static; }
   body.connecte .bar .bar-back { color: var(--ink); }
-  body.connecte .bar > .ent-visage, body.connecte .ent-promesse, body.connecte .bar .mon-compte { display: none !important; }
+  body.connecte .bar > .ent-visage, body.connecte .ent-promesse { display: none !important; }
   body.connecte .ent-id .bar-title { font-size: 26px; }
   body.connecte .espace-in { display: grid; grid-template-columns: minmax(0, 1fr); }
   body.connecte.avec-detail .espace-in { grid-template-columns: minmax(0, 1fr) 360px; }
@@ -1193,11 +1192,16 @@ body.essai main { max-width: 1040px; }
 .aide-btn:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
 .aide-btn:focus-visible { outline: 3px solid var(--orange); outline-offset: 1px; }
 .bar .aide-btn + .aide-btn { margin-left: -8px; }
-.ml-aide { display: flex; gap: 4px; padding: 0 6px; margin-top: auto; }
-.menu-lateral .ml-aide .aide-btn { display: inline-grid; width: 44px; min-height: 44px; padding: 0; border-radius: 50%; }
-.menu-lateral .ml-aide + .ml-compte { margin-top: 0; }
-@media (max-width: 699px) { body.connecte.tache .bar .aide-btn { display: none; } }
-@media (min-width: 1100px) { body.connecte .bar .aide-btn { display: none; } }
+/* Menu de gauche en sections (ordinateur) : Banques, Groupes, Parties, Compétitions, Résultats */
+.menu-lateral { overflow-y: auto; }
+.menu-lateral .ml-marque { border: 0; background: none; color: inherit; text-align: left; cursor: pointer; min-height: 52px; }
+.ml-sections { display: grid; gap: 14px; padding-bottom: 20px; }
+.ml-section { display: grid; gap: 2px; }
+.menu-lateral .ml-titre { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 14px; font-size: 12.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .75; }
+.menu-lateral button.ml-titre-lien { min-height: 44px; font-size: 16px; letter-spacing: 0; text-transform: none; opacity: 1; }
+.menu-lateral .ml-titre svg { width: 18px; height: 18px; }
+.menu-lateral button.ml-titre-lien svg { width: 22px; height: 22px; }
+.menu-lateral button.ml-item { min-height: 44px; padding-left: 42px; font-weight: 500; font-size: 15px; }
 @media (max-width: 359px) { .bar .aide-btn { width: 40px; } }
 @media (min-width: 700px) and (max-width: 899px) { .nav-entete button { padding: 0 8px; } .bar { gap: 8px; } }   /* iPad portrait : le nom de l'app reste entier */
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }

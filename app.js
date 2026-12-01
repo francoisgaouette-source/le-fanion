@@ -774,20 +774,29 @@
     seances: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 10h17M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
     rotations: '<path d="M20 11a8 8 0 0 0-14.3-4.8M4 13a8 8 0 0 0 14.3 4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M5.2 2.8v3.6h3.6M18.8 21.2v-3.6h-3.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
     lieux: '<path d="M4 20V8l8-4 8 4v12M9 20v-6h6v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>',
+    banques: '<path d="M3 9.5 12 4l9 5.5M5 10v8M9.7 10v8M14.3 10v8M19 10v8M3 20h18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+    trophee: '<path d="M7 4h10v4a5 5 0 0 1-10 0V4zM7 6H4v1.5a3 3 0 0 0 3 3M17 6h3v1.5a3 3 0 0 1-3 3M12 13v4M8.5 20h7M10 17h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
     compte: '<circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c1-4.4 4.2-6.5 8-6.5s7 2.1 8 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   };
   const icone = k => `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">${ICONES[k] || ''}</svg>`;
   const ongletDe = view => (MODULE.onglets || []).find(o => (o.vues || [o.vue]).includes(view));
-  let gabaritPret = false;
+  let gabaritPret = false, menuActions = [];
+  // Menu en sections (ordinateur) : [{ titre, icone, actif?, action?, items: [{ texte, actif, action }] }]
+  function menuSections() {
+    const el = $('#mlSections'); if (!el || !MODULE.menu) return;
+    menuActions = [];
+    const bouton = (x, cls) => { menuActions.push(x.action); return `<button type="button" class="${cls}${x.actif ? ' actif' : ''}" data-menu="${menuActions.length - 1}"${x.actif ? ' aria-current="page"' : ''}>${x.icone ? icone(x.icone) : ''}<span>${esc(x.texte)}</span></button>`; };
+    el.innerHTML = MODULE.menu().map(s => `<div class="ml-section">${s.action ? bouton({ ...s, texte: s.titre }, 'ml-titre ml-titre-lien') : `<div class="ml-titre">${icone(s.icone)}<span>${esc(s.titre)}</span></div>`}
+      ${(s.items || []).map(x => bouton(x, 'ml-item')).join('')}</div>`).join('');
+  }
   function gabaritMenus() {
     if (gabaritPret) return;   // une seule fois (démarrage, puis premier rendu)
     const ong = MODULE.onglets || [];
     const lien = (o, i) => `<button type="button" data-onglet="${i}">${icone(o.icone)}<span>${esc(o.texte)}</span></button>`;
     const compte = `<button type="button" data-hai-porte data-onglet-compte aria-label="Mon compte">${icone('compte')}<span>Compte</span></button>`;
-    $('#menuLateral').innerHTML = `<div class="ml-marque"><img class="ent-visage" src="samuel.webp" alt="" width="40" height="40"><span class="ml-nom"><b>${esc(MARQUE.nomApp)}</b><i>Fait à L’Établi</i></span></div>
-      ${ong.map((o, i) => `<button type="button" data-onglet="${i}">${icone(o.icone)}<span>${esc(o.long || o.texte)}</span></button>`).join('')}
-      <div class="ml-aide"><button type="button" class="aide-btn" data-aide="idee" aria-label="Une idée?" title="Une idée?"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="aide-btn" data-aide="question" aria-label="Questions et pépins" title="Questions et pépins"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.4-2.7 4.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.2" fill="currentColor"/></svg></button></div>
-      <button type="button" class="ml-compte" data-hai-porte aria-label="Mon compte">${icone('compte')}<span>Mon compte</span></button>`;
+    // Ordinateur : le module peut donner un menu en sections (MODULE.menu, refait à chaque rendu), sinon les onglets
+    $('#menuLateral').innerHTML = `<button type="button" class="ml-marque" data-menu-accueil aria-label="${esc(MARQUE.nomApp)}, accueil"><img class="ent-visage" src="samuel.webp" alt="" width="40" height="40"><span class="ml-nom"><b>${esc(MARQUE.nomApp)}</b><i>Fait à L’Établi</i></span></button>
+      ${MODULE.menu ? '<div class="ml-sections" id="mlSections"></div>' : ong.map((o, i) => `<button type="button" data-onglet="${i}">${icone(o.icone)}<span>${esc(o.long || o.texte)}</span></button>`).join('')}`;   // « Mon compte », l'ampoule et le point d'interrogation restent en haut à droite (demande de Francois, 1er décembre 2026)
     $('#ongletsBas').innerHTML = ong.map(lien).join('') + compte;
     // iPad : les onglets en texte dans l'en-tête, avant « Mon compte »
     const ne = document.createElement('nav'); ne.className = 'nav-entete'; ne.setAttribute('aria-label', 'Menu');
@@ -795,7 +804,10 @@
     const mc = document.querySelector('.bar .mon-compte'); if (mc) mc.before(ne);
     $('#ongletsBas').style.setProperty('--n', ong.length + 1);
     document.addEventListener('click', e => {
-      const b = e.target.closest && e.target.closest('[data-onglet]'); if (!b) return;
+      if (!e.target.closest) return;
+      if (e.target.closest('[data-menu-accueil]')) { go('home'); return; }
+      const m = e.target.closest('[data-menu]'); if (m) { const f = menuActions[+m.dataset.menu]; if (f) f(); return; }
+      const b = e.target.closest('[data-onglet]'); if (!b) return;
       const o = ong[+b.dataset.onglet]; if (!o) return;
       if (o.action) o.action(); else go(o.vue);
     });
@@ -826,6 +838,7 @@
     $('#detail').innerHTML = det; b.toggle('avec-detail', !!det);
     const lst = connecte && MODULE.liste ? MODULE.liste(S.view) || '' : '';
     $('#listeGauche').innerHTML = lst; b.toggle('avec-liste', !!lst);
+    if (connecte) menuSections();
   }
   // Première visite : le guide en grand, la promesse, un seul bouton orange et la carte du résultat d'exemple.
   // Sur téléphone, la promesse et le bouton passent avant le portrait (styles.css).
@@ -4765,6 +4778,35 @@ ${SPORT.bienvenueVous}</ul></section>
       <button class="btn small" type="button" data-typepartie>Créer une partie</button>`;
   }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-liste-partie]'); if (b) openGame(b.dataset.listePartie); });
+  // Menu de gauche sur ordinateur (demande de Francois, 1er décembre 2026) : Banques, Groupes, Parties, Compétitions, Résultats
+  async function changerGroupe(g) {
+    if (g.gid === Store.gid) { go('home'); return; }
+    try { await Store.switchGroup(g); ls.set('pelland.lastGame', null); location.href = location.pathname; } catch (e) { toast(e.message); }
+  }
+  function menuGolf() {
+    const v = S.view, hist = S.histTab || 'parties';
+    const groupes = (S.myPlayers || []).filter(x => !x.archived && !x.deleted);
+    if (!groupes.some(x => x.gid === Store.gid)) groupes.unshift({ gid: Store.gid, name: groupName() });
+    return [
+      { titre: 'Banques', icone: 'banques', items: [
+        { texte: 'Joueurs', actif: v === 'players', action: () => go('players', { pMode: 'banque' }) },
+        { texte: 'Terrains', actif: ['courses', 'course', 'clubs'].includes(v), action: () => go('courses') },
+        { texte: 'Jeux', actif: ['jeux', 'jeuEdit'].includes(v), action: () => go('jeux') },
+        { texte: 'Compétitions', actif: (v === 'comps' && !S.compLive) || v === 'compEdit', action: () => go('comps', { compLive: false }) },
+      ] },
+      { titre: 'Groupes', icone: 'joueurs', items: groupes.map(g => ({ texte: g.name || g.gid, actif: g.gid === Store.gid && v === 'home', action: () => changerGroupe(g) }))
+        .concat([{ texte: '+ Ajouter un groupe', action: () => Store.groupeGratuit().then(g => g ? deuxiemeGroupeSheet(g) : newGroupSheet()).catch(() => newGroupSheet()) }]) },
+      { titre: 'Parties', icone: 'parties', items: [
+        { texte: 'Organiser', actif: v === 'quatuors', action: () => go('quatuors') },
+      ] },
+      { titre: 'Compétitions', icone: 'trophee', actif: (v === 'comps' && !!S.compLive) || v === 'comp', action: () => go('comps', { compLive: true }) },
+      { titre: 'Résultats', icone: 'stats', items: [
+        { texte: 'Parties en cours', actif: v === 'live' || v === 'game', action: () => go('live') },
+        { texte: 'Parties terminées', actif: v === 'history' && hist === 'parties', action: () => go('history', { histTab: 'parties' }) },
+        { texte: 'Compétitions terminées', actif: v === 'history' && hist === 'comps', action: () => go('history', { histTab: 'comps' }) },
+      ] },
+    ];
+  }
   // ==== src/golf/module.js ====
   // =====================================================================
   // Le module golf, vu du tronc commun : écrans, navigation, données au démarrage, liens d'ouverture
@@ -4774,7 +4816,7 @@ ${SPORT.bienvenueVous}</ul></section>
     // Première visite sans compte : une phrase devient une partie, des invitations et une carte de pointage (essai.js)
     essai: essaiGolf,
     // L'app selon l'appareil (appareil.js) : onglets, liste des parties (iPad paysage), détails de la partie (ordinateur)
-    onglets: ONGLETS_GOLF, liste: listeGolf, detail: detailGolf,
+    onglets: ONGLETS_GOLF, liste: listeGolf, detail: detailGolf, menu: menuGolf,
     // Avant de changer d'écran : on arrête de suivre en direct ce qu'on quitte
     quitter(view) {
       if (S.unwatch && view !== 'game') { S.unwatch(); S.unwatch = null; S.game = null; }

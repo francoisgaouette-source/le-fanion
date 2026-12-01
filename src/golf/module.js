@@ -6,7 +6,7 @@
     // Première visite sans compte : une phrase devient une partie, des invitations et une carte de pointage (essai.js)
     essai: essaiGolf,
     // L'app selon l'appareil (appareil.js) : onglets, liste des parties (iPad paysage), détails de la partie (ordinateur)
-    onglets: ONGLETS_GOLF, liste: listeGolf, detail: detailGolf,
+    onglets: ONGLETS_GOLF, liste: listeGolf, detail: detailGolf, menu: menuGolf,
     // Avant de changer d'écran : on arrête de suivre en direct ce qu'on quitte
     quitter(view) {
       if (S.unwatch && view !== 'game') { S.unwatch(); S.unwatch = null; S.game = null; }

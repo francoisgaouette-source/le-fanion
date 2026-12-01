@@ -40,3 +40,32 @@
       <button class="btn small" type="button" data-typepartie>Créer une partie</button>`;
   }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-liste-partie]'); if (b) openGame(b.dataset.listePartie); });
+  // Menu de gauche sur ordinateur (demande de Francois, 1er décembre 2026) : Banques, Groupes, Parties, Compétitions, Résultats
+  async function changerGroupe(g) {
+    if (g.gid === Store.gid) { go('home'); return; }
+    try { await Store.switchGroup(g); ls.set('pelland.lastGame', null); location.href = location.pathname; } catch (e) { toast(e.message); }
+  }
+  function menuGolf() {
+    const v = S.view, hist = S.histTab || 'parties';
+    const groupes = (S.myPlayers || []).filter(x => !x.archived && !x.deleted);
+    if (!groupes.some(x => x.gid === Store.gid)) groupes.unshift({ gid: Store.gid, name: groupName() });
+    return [
+      { titre: 'Banques', icone: 'banques', items: [
+        { texte: 'Joueurs', actif: v === 'players', action: () => go('players', { pMode: 'banque' }) },
+        { texte: 'Terrains', actif: ['courses', 'course', 'clubs'].includes(v), action: () => go('courses') },
+        { texte: 'Jeux', actif: ['jeux', 'jeuEdit'].includes(v), action: () => go('jeux') },
+        { texte: 'Compétitions', actif: (v === 'comps' && !S.compLive) || v === 'compEdit', action: () => go('comps', { compLive: false }) },
+      ] },
+      { titre: 'Groupes', icone: 'joueurs', items: groupes.map(g => ({ texte: g.name || g.gid, actif: g.gid === Store.gid && v === 'home', action: () => changerGroupe(g) }))
+        .concat([{ texte: '+ Ajouter un groupe', action: () => Store.groupeGratuit().then(g => g ? deuxiemeGroupeSheet(g) : newGroupSheet()).catch(() => newGroupSheet()) }]) },
+      { titre: 'Parties', icone: 'parties', items: [
+        { texte: 'Organiser', actif: v === 'quatuors', action: () => go('quatuors') },
+      ] },
+      { titre: 'Compétitions', icone: 'trophee', actif: (v === 'comps' && !!S.compLive) || v === 'comp', action: () => go('comps', { compLive: true }) },
+      { titre: 'Résultats', icone: 'stats', items: [
+        { texte: 'Parties en cours', actif: v === 'live' || v === 'game', action: () => go('live') },
+        { texte: 'Parties terminées', actif: v === 'history' && hist === 'parties', action: () => go('history', { histTab: 'parties' }) },
+        { texte: 'Compétitions terminées', actif: v === 'history' && hist === 'comps', action: () => go('history', { histTab: 'comps' }) },
+      ] },
+    ];
+  }
