@@ -36,16 +36,18 @@
     },
     async decideProposal(id, yes, course, photos) {
       const ch = { statut: yes ? 'approuve' : 'refuse', decideLe: Date.now(), decideUid: this.uid || '' };
+      let c = null;
       if (yes) {
-        const c = await this.saveCourse({ ...course, verifieLe: Date.now(), ...(photos && photos.length ? { photosCarte: photos.length } : {}) }); ch.courseId = c.id;
+        c = await this.saveCourse({ ...course, verifieLe: Date.now(), ...(photos && photos.length ? { photosCarte: photos.length } : {}) }); ch.courseId = c.id;
         // Photos de la carte gardées à part (lues seulement quand on ouvre le terrain)
         if (photos && photos.length) { if (this.mode === 'cloud') ok(await this.sb.from('cartes_terrains').upsert({ course_id: c.id, photos, cree: Date.now() })); else ls.set('pelland.carte.' + c.id, photos); }
       }
       if (this.mode === 'cloud') {
         const cur = ok(await this.sb.from('terrains_proposes').select('data').eq('id', id).maybeSingle());
-        ok(await this.sb.from('terrains_proposes').update({ statut: ch.statut, data: { ...((cur && cur.data) || {}), ...ch } }).eq('id', id)); return;
+        ok(await this.sb.from('terrains_proposes').update({ statut: ch.statut, data: { ...((cur && cur.data) || {}), ...ch } }).eq('id', id)); return c;
       }
       ls.set('pelland.terrainsProposes', ls.get('pelland.terrainsProposes', []).map(p => p.id === id ? { ...p, ...ch } : p));
+      return c;
     },
     async cartePhotos(courseId) {
       if (this.mode !== 'cloud') return ls.get('pelland.carte.' + courseId, []);

@@ -325,6 +325,27 @@ Réponds par : {"name":"…","city":"…","holes":[{"par":4,"si":7}, … 18 trou
   return { name: String(data.name || nom).slice(0, 90), city: String(data.city || ville || '').slice(0, 60), holes, tees, carte, cartePage: page, confiance: ['haute', 'moyenne', 'basse'].includes(data.confiance) ? data.confiance : 'basse', notes: String(data.notes || '').slice(0, 600), alertes, sources: urls.slice(0, 6) };
 }
 
+// Fiche d'un terrain approuvé : un petit descriptif et une photo du parcours, avec leur source. Rien ne s'affiche
+// avant que l'équipe du Fanion accepte (app : Terrains).
+async function ficheClub(env, { nom, ville, site }) {
+  const qui = `${nom}${ville ? ' (' + ville + ')' : ''}${site ? ', site : ' + site : ''}`;
+  const { data, urls } = await claudeWeb(env, {
+    model: env.TERRAINS_MODEL_CARTE || 'claude-sonnet-5-5', system: TERRAINS_SYS, search: 4, fetchMax: 4, maxTokens: 2000,
+    prompt: `Prépare la fiche du terrain de golf : ${qui}. Ouvre le site officiel du club, puis au besoin une autre source fiable.
+1. "descriptif" : deux phrases au plus, 300 caractères au plus, en français du Québec, ton chaleureux et factuel. Seulement ce que tu as lu : type de parcours (boisé, links, vallonné, au bord de l'eau…), paysage, nombre de trous, ce qui le distingue. Pas de prix, pas de superlatif inventé.
+2. "photo_fichier" : l'adresse exacte d'une image (.jpg, .png, .webp) qui montre le parcours lui-même (allée, vert, paysage), vue dans les pages ouvertes, de préférence sur le site officiel du club. Pas de logo, pas de carte de pointage, pas de personne en gros plan. "photo_page" : la page où elle paraît. "photo_credit" : le photographe ou le titulaire s'il est indiqué. N'invente jamais une adresse : null si tu ne l'as pas vue.
+Réponds par : {"descriptif":"…","photo_fichier":"https://…","photo_page":"https://…","photo_credit":null,"notes":"ce qui manque ou semble douteux"}`
+  });
+  const http = u => (typeof u === 'string' && /^https?:\/\/[^\s]+$/i.test(u) && u.length < 600 ? u : null);
+  let photo = null;
+  const f = http(data.photo_fichier);
+  if (f && await typeCarte(f) === 'image') {
+    const page = http(data.photo_page) || f;
+    photo = { url: f, page, domaine: page.replace(/^https?:\/\/(www\.)?/i, '').split('/')[0], credit: data.photo_credit ? String(data.photo_credit).slice(0, 80) : '' };
+  }
+  const descriptif = String(data.descriptif || '').replace(/\s+/g, ' ').trim().slice(0, 400);
+  return { descriptif, photo, notes: String(data.notes || '').slice(0, 400), sources: urls.slice(0, 6) };
+}
 
 // Service worker de déménagement, servi seulement sur app.fanion.ai (voir fetch plus bas).
 const NOUVELLE_APP = 'https://app.lefanion.ai/';
@@ -413,17 +434,20 @@ export default {
       let data; try { data = await req.json(); } catch (e) { return json({ error: 'requête invalide' }, 400, origin); }
       // Région : une des 17 régions du Québec, ou un lieu libre ailleurs (« Guanacaste, Costa Rica ») trouvé d'après la position du joueur ou tapé
       data.region = String(data.region || '').replace(/[\u0000-\u001f<>{}]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
-      const cle = data.action === 'region' ? 'region:' + data.region.toLowerCase() : 'carte:' + [data.nom, data.parcours, data.ville, data.region].map(x => String(x || '').trim().toLowerCase()).join('|');
+      const cle = data.action === 'region' ? 'region:' + data.region.toLowerCase() : (data.action === 'fiche' ? 'fiche:' : 'carte:') + [data.nom, data.parcours, data.ville, data.region].map(x => String(x || '').trim().toLowerCase()).join('|');
       if (data.action === 'region' && data.region.length < 2) return json({ error: 'Région manquante.' }, 400, origin);
-      if (data.action === 'carte' && String(data.nom || '').trim().length < 3) return json({ error: 'Nom du club manquant.' }, 400, origin);
-      if (!['region', 'carte'].includes(data.action)) return json({ error: 'Action inconnue.' }, 400, origin);
+      if (['carte', 'fiche'].includes(data.action) && String(data.nom || '').trim().length < 3) return json({ error: 'Nom du club manquant.' }, 400, origin);
+      if (!['region', 'carte', 'fiche'].includes(data.action)) return json({ error: 'Action inconnue.' }, 400, origin);
+      // La fiche (photo et descriptif) est préparée pour l'équipe du Fanion seulement
+      if (data.action === 'fiche') { let adm = []; try { adm = await sbGet(tk, 'admins?select=uid&uid=eq.' + encodeURIComponent(who.user_id || who.sub)); } catch (e) { } if (!adm.length) return json({ error: 'Réservé à l’équipe du Fanion.' }, 403, origin); }
       // Mémoire de 14 jours : la même région ou la même carte ne relance pas la recherche
       const cache = caches.default, ck = new Request('https://lefanion.ai/__terrains/' + encodeURIComponent(cle.slice(0, 200)));
       if (!data.frais) { const hit = await cache.match(ck); if (hit) return json(await hit.json(), 200, origin); }
       if (tooMany('terrains:' + (who.user_id || who.sub))) return json({ error: 'Beaucoup de recherches d’un coup : réessayez dans quelques minutes.' }, 429, origin);
       try {
-        const out = data.action === 'region' ? await clubsRegion(env, data.region) : await carteClub(env, { nom: String(data.nom).slice(0, 90), ville: String(data.ville || '').slice(0, 60), parcours: String(data.parcours || '').slice(0, 60), region: data.region });
+        const out = data.action === 'region' ? await clubsRegion(env, data.region) : data.action === 'fiche' ? await ficheClub(env, { nom: String(data.nom).slice(0, 90), ville: String(data.ville || '').slice(0, 60), site: String(data.site || '').replace(/[\s<>]/g, '').slice(0, 120) }) : await carteClub(env, { nom: String(data.nom).slice(0, 90), ville: String(data.ville || '').slice(0, 60), parcours: String(data.parcours || '').slice(0, 60), region: data.region });
         if (out.carte) out.carte.vue = await carteVue(env, out.carte.url);
+        if (out.photo) out.photo.vue = await carteVue(env, out.photo.url);
         if (ctx) ctx.waitUntil(cache.put(ck, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=1209600' } })));
         return json(out, 200, origin);
       } catch (e) { return json({ error: 'Recherche impossible pour l’instant (' + e.message + ').' }, 502, origin); }

@@ -461,16 +461,18 @@
     },
     async decideProposal(id, yes, course, photos) {
       const ch = { statut: yes ? 'approuve' : 'refuse', decideLe: Date.now(), decideUid: this.uid || '' };
+      let c = null;
       if (yes) {
-        const c = await this.saveCourse({ ...course, verifieLe: Date.now(), ...(photos && photos.length ? { photosCarte: photos.length } : {}) }); ch.courseId = c.id;
+        c = await this.saveCourse({ ...course, verifieLe: Date.now(), ...(photos && photos.length ? { photosCarte: photos.length } : {}) }); ch.courseId = c.id;
         // Photos de la carte gardées à part (lues seulement quand on ouvre le terrain)
         if (photos && photos.length) { if (this.mode === 'cloud') ok(await this.sb.from('cartes_terrains').upsert({ course_id: c.id, photos, cree: Date.now() })); else ls.set('pelland.carte.' + c.id, photos); }
       }
       if (this.mode === 'cloud') {
         const cur = ok(await this.sb.from('terrains_proposes').select('data').eq('id', id).maybeSingle());
-        ok(await this.sb.from('terrains_proposes').update({ statut: ch.statut, data: { ...((cur && cur.data) || {}), ...ch } }).eq('id', id)); return;
+        ok(await this.sb.from('terrains_proposes').update({ statut: ch.statut, data: { ...((cur && cur.data) || {}), ...ch } }).eq('id', id)); return c;
       }
       ls.set('pelland.terrainsProposes', ls.get('pelland.terrainsProposes', []).map(p => p.id === id ? { ...p, ...ch } : p));
+      return c;
     },
     async cartePhotos(courseId) {
       if (this.mode !== 'cloud') return ls.get('pelland.carte.' + courseId, []);
@@ -2424,6 +2426,8 @@ ${SPORT.bienvenueVous}</ul></section>
         ${c.photo ? `<img class="terr-photo" src="${c.photo}" alt="${esc(c.name)}" loading="lazy">` : `<div class="terr-photo terr-photo-vide" aria-hidden="true"><svg viewBox="${MARQUE.logoVue}" width="44" height="44">${MARQUE.logo}</svg></div>`}
         <div class="terr-haut"><h3>${esc(c.name)}</h3><span class="note">${esc([c.city, c.region].filter(Boolean).join(' · ') || 'Québec')}</span></div>
         ${c.descriptif ? `<p class="terr-desc">${esc(c.descriptif)}</p>` : ''}
+        ${c.photo && c.photoSource && c.photoSource.page ? `<a class="terr-credit" href="${esc(c.photoSource.page)}" target="_blank" rel="noopener">Photo : ${esc(c.photoSource.credit || c.photoSource.domaine)}</a>` : ''}
+        ${P.admin ? ficheProposee(c) : ''}
         <div class="terr-chiffres"><span><b>${n || '–'}</b> trous</span><span><b>${par || '–'}</b> normale</span><span><b>${tees.length || '–'}</b> tertre${tees.length > 1 ? 's' : ''}</span></div>
         ${tees.length ? `<div class="terr-tertres">${tees.map(x => `<span class="chip alt">${esc(x.name)}${x.rating ? ` · ${esc(String(x.rating).replace('.', ','))}/${esc(x.slope || '')}` : ''}</span>`).join('')}</div>` : ''}
         <div class="terr-tags">${c.sim ? '<span class="tag">Simulateur</span>' : ''}${c.catalog ? '<span class="tag">Catalogue Québec</span>' : ''}${c.source === 'web' ? '<span class="tag">Carte trouvée sur le web</span>' : ''}${quand ? `<span class="tag ok">Vérifié ${esc(ilya(quand))}</span>` : ''}</div>
@@ -2470,6 +2474,17 @@ ${SPORT.bienvenueVous}</ul></section>
       };
     });
   }
+  // Équipe du Fanion : la photo et le descriptif préparés par Samuel, à accepter avant qu'ils s'affichent
+  function ficheProposee(c) {
+    const fp = c.ficheProposee;
+    if (!fp) return c.photo && c.descriptif ? '' : `<button class="btn ghost small fiche-prep" data-fiche-prep="${esc(c.id)}" type="button">Samuel prépare ${!c.photo && !c.descriptif ? 'la photo et le descriptif' : !c.photo ? 'la photo' : 'le descriptif'}</button>`;
+    return `<div class="fiche-prop"><b>Proposé par Samuel · à vérifier</b>
+      ${fp.photo ? `<img src="${esc(fp.photo.vue)}" alt="Photo proposée pour ${esc(c.name)}" loading="lazy"><small>Source : <a href="${esc(fp.photo.page)}" target="_blank" rel="noopener">${esc(fp.photo.domaine)}</a>${fp.photo.credit ? ' · ' + esc(fp.photo.credit) : ''}. Vérifiez qu’elle montre bien ce terrain et qu’on a le droit de l’utiliser.</small>` : ''}
+      ${fp.descriptif ? `<p>${esc(fp.descriptif)}</p>` : ''}
+      ${fp.notes ? `<small>${esc(fp.notes)}</small>` : ''}
+      <div class="row"><button class="btn small" data-fiche-ok="${esc(c.id)}" type="button">Accepter</button><button class="btn ghost small" data-fiche-non="${esc(c.id)}" type="button">Refuser</button></div>
+      <small>Ensuite, « Voir la carte » permet de corriger le texte ou de changer la photo.</small></div>`;
+  }
   // Photo d'un terrain, réduite pour la banque (environ 800 px, JPEG)
   async function photoTerrain(url) {
     try {
@@ -2489,6 +2504,20 @@ ${SPORT.bienvenueVous}</ul></section>
     const tok = Store.mode === 'cloud' && await Store.token(); if (!tok) throw new Error('Connexion requise.');
     const r = await fetch(TERRAINS_API, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify(body) });
     const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Erreur ' + r.status); return d;
+  }
+  // Après l'approbation d'un terrain : Samuel prépare un petit descriptif et une photo du parcours, avec leur source.
+  // Ils attendent dans « ficheProposee » : rien ne s'affiche pour les joueurs avant que l'équipe accepte (Terrains).
+  async function preparerFiche(c, demande) {
+    if (!P.admin || !c || (c.photo && c.descriptif)) return;
+    try {
+      const f = await terrainsApi({ action: 'fiche', nom: c.name, ville: c.city || '', site: c.site || '' });
+      const fp = { descriptif: c.descriptif ? '' : f.descriptif || '', photo: c.photo ? null : f.photo || null, sources: f.sources || [], notes: f.notes || '', cree: Date.now() };
+      const cur = S.courses.find(x => x.id === c.id) || c;
+      if (!fp.descriptif && !fp.photo) { if (demande) { toast(`Samuel n’a rien trouvé de fiable pour « ${c.name} ».`); render(); } return; }
+      await Store.saveCourse({ ...cur, ficheProposee: fp }); S.courses = await Store.listCourses();
+      toast(`Samuel propose ${fp.photo && fp.descriptif ? 'une photo et un descriptif' : fp.photo ? 'une photo' : 'un descriptif'} pour « ${c.name} » : à accepter dans Terrains.`);
+      if (S.view === 'courses') render();
+    } catch (e) { if (demande) { toast('Samuel n’a pas pu préparer la fiche : ' + e.message); render(); } }
   }
   // Région du joueur d'après sa position : point de repère le plus proche (villes principales de chaque région)
   const REPERES = {
@@ -3114,6 +3143,19 @@ ${SPORT.bienvenueVous}</ul></section>
         go('course', { editCourse: JSON.parse(JSON.stringify(co)), confirmRetire: null });
         if (co.photosCarte) { const ph = await Store.cartePhotos(co.id); if (ph.length && S.view === 'course' && S.editCourse && S.editCourse.id === co.id && !(S.cardImgs || []).length) { S.cardImgs = ph; S.cardStatus = 'Photos de la carte jointes à ce terrain.'; render(); } }
       });
+      // Photo et descriptif préparés par Samuel : l'équipe accepte (la photo est copiée, réduite, avec sa source) ou refuse
+      v.querySelectorAll('[data-fiche-prep]').forEach(b => b.onclick = () => { const c = S.courses.find(x => x.id === b.dataset.fichePrep); if (c) { b.disabled = true; b.textContent = 'Samuel cherche…'; preparerFiche(c, true); } });
+      v.querySelectorAll('[data-fiche-ok], [data-fiche-non]').forEach(b => b.onclick = async () => {
+        const oui = 'ficheOk' in b.dataset, c = S.courses.find(x => x.id === (b.dataset.ficheOk || b.dataset.ficheNon)); if (!c || !c.ficheProposee) return;
+        b.disabled = true;
+        const { ficheProposee: fp, ...co } = JSON.parse(JSON.stringify(c));
+        if (oui) {
+          if (fp.descriptif && !co.descriptif) co.descriptif = fp.descriptif;
+          if (fp.photo && !co.photo) { const img = await photoTerrain(fp.photo.vue); if (img) { co.photo = img; co.photoSource = { page: fp.photo.page, domaine: fp.photo.domaine, credit: fp.photo.credit || '' }; } else toast('La photo n’a pas pu être copiée : le descriptif est gardé.'); }
+        }
+        try { await Store.saveCourse(co); S.courses = await Store.listCourses(); toast(oui ? 'Photo et descriptif ajoutés au terrain.' : 'Proposition de Samuel refusée.'); render(); }
+        catch (e) { b.disabled = false; toast('Impossible : ' + e.message); }
+      });
       v.querySelectorAll('[data-unretire]').forEach(b => b.onclick = async () => {
         b.disabled = true;
         try { await Store.setCourseRetired(b.dataset.unretire, false); S.courses = await Store.listCourses(); toast('Terrain remis dans la banque.'); render(); }
@@ -3196,7 +3238,7 @@ ${SPORT.bienvenueVous}</ul></section>
         if (sis !== Array.from({ length: 18 }, (_, i) => i + 1).join(',')) return toast('Les handicaps doivent utiliser 1 à 18, une fois chacun.');
         if (!out.tees.length || out.tees.some(t => !(t.rating > 50 && t.rating < 90) || !(t.slope >= 55 && t.slope <= 155))) return toast('Vérifiez l\'évaluation (ex. 70,7) et le slope (55 à 155) des tertres.');
         if (proposition) {
-          try { await Store.decideProposal(proposition.id, true, out, (P.todo.find(x => x.id === proposition.id) || {}).photos); P.todo = P.todo.filter(p => p.id !== proposition.id); S.courses = await Store.listCourses(); toast('Terrain approuvé : il est dans la banque.'); go('courses', { editCourse: null }); chargerPropositions(); }
+          try { const nc = await Store.decideProposal(proposition.id, true, out, (P.todo.find(x => x.id === proposition.id) || {}).photos); P.todo = P.todo.filter(p => p.id !== proposition.id); S.courses = await Store.listCourses(); toast('Terrain approuvé : il est dans la banque.'); go('courses', { editCourse: null }); chargerPropositions(); if (nc) preparerFiche(nc); }
           catch (e) { toast('Approbation impossible : ' + e.message); }
           return;
         }
@@ -3207,7 +3249,7 @@ ${SPORT.bienvenueVous}</ul></section>
           catch (e) { toast('Envoi impossible : ' + e.message); }
           return;
         }
-        try { await Store.saveCourse(out); S.courses = await Store.listCourses(); toast(web ? 'Terrain approuvé et ajouté à la banque.' : 'Terrain enregistré.'); go(S.draft ? 'setup' : 'courses', { editCourse: null }); }
+        try { const nc = await Store.saveCourse(out); S.courses = await Store.listCourses(); toast(web ? 'Terrain approuvé et ajouté à la banque.' : 'Terrain enregistré.'); go(S.draft ? 'setup' : 'courses', { editCourse: null }); if (web) preparerFiche(nc); }
         catch (e) { toast('Enregistrement impossible : ' + e.message); }
       };
     },

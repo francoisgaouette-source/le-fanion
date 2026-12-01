@@ -27,6 +27,8 @@
         ${c.photo ? `<img class="terr-photo" src="${c.photo}" alt="${esc(c.name)}" loading="lazy">` : `<div class="terr-photo terr-photo-vide" aria-hidden="true"><svg viewBox="${MARQUE.logoVue}" width="44" height="44">${MARQUE.logo}</svg></div>`}
         <div class="terr-haut"><h3>${esc(c.name)}</h3><span class="note">${esc([c.city, c.region].filter(Boolean).join(' · ') || 'Québec')}</span></div>
         ${c.descriptif ? `<p class="terr-desc">${esc(c.descriptif)}</p>` : ''}
+        ${c.photo && c.photoSource && c.photoSource.page ? `<a class="terr-credit" href="${esc(c.photoSource.page)}" target="_blank" rel="noopener">Photo : ${esc(c.photoSource.credit || c.photoSource.domaine)}</a>` : ''}
+        ${P.admin ? ficheProposee(c) : ''}
         <div class="terr-chiffres"><span><b>${n || '–'}</b> trous</span><span><b>${par || '–'}</b> normale</span><span><b>${tees.length || '–'}</b> tertre${tees.length > 1 ? 's' : ''}</span></div>
         ${tees.length ? `<div class="terr-tertres">${tees.map(x => `<span class="chip alt">${esc(x.name)}${x.rating ? ` · ${esc(String(x.rating).replace('.', ','))}/${esc(x.slope || '')}` : ''}</span>`).join('')}</div>` : ''}
         <div class="terr-tags">${c.sim ? '<span class="tag">Simulateur</span>' : ''}${c.catalog ? '<span class="tag">Catalogue Québec</span>' : ''}${c.source === 'web' ? '<span class="tag">Carte trouvée sur le web</span>' : ''}${quand ? `<span class="tag ok">Vérifié ${esc(ilya(quand))}</span>` : ''}</div>
@@ -72,6 +74,17 @@
         } catch (e) { b.disabled = false; b.textContent = 'Envoyer la demande'; toast('Envoi impossible : ' + e.message); }
       };
     });
+  }
+  // Équipe du Fanion : la photo et le descriptif préparés par Samuel, à accepter avant qu'ils s'affichent
+  function ficheProposee(c) {
+    const fp = c.ficheProposee;
+    if (!fp) return c.photo && c.descriptif ? '' : `<button class="btn ghost small fiche-prep" data-fiche-prep="${esc(c.id)}" type="button">Samuel prépare ${!c.photo && !c.descriptif ? 'la photo et le descriptif' : !c.photo ? 'la photo' : 'le descriptif'}</button>`;
+    return `<div class="fiche-prop"><b>Proposé par Samuel · à vérifier</b>
+      ${fp.photo ? `<img src="${esc(fp.photo.vue)}" alt="Photo proposée pour ${esc(c.name)}" loading="lazy"><small>Source : <a href="${esc(fp.photo.page)}" target="_blank" rel="noopener">${esc(fp.photo.domaine)}</a>${fp.photo.credit ? ' · ' + esc(fp.photo.credit) : ''}. Vérifiez qu’elle montre bien ce terrain et qu’on a le droit de l’utiliser.</small>` : ''}
+      ${fp.descriptif ? `<p>${esc(fp.descriptif)}</p>` : ''}
+      ${fp.notes ? `<small>${esc(fp.notes)}</small>` : ''}
+      <div class="row"><button class="btn small" data-fiche-ok="${esc(c.id)}" type="button">Accepter</button><button class="btn ghost small" data-fiche-non="${esc(c.id)}" type="button">Refuser</button></div>
+      <small>Ensuite, « Voir la carte » permet de corriger le texte ou de changer la photo.</small></div>`;
   }
   // Photo d'un terrain, réduite pour la banque (environ 800 px, JPEG)
   async function photoTerrain(url) {

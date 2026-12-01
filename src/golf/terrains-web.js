@@ -8,6 +8,20 @@
     const r = await fetch(TERRAINS_API, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify(body) });
     const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Erreur ' + r.status); return d;
   }
+  // Après l'approbation d'un terrain : Samuel prépare un petit descriptif et une photo du parcours, avec leur source.
+  // Ils attendent dans « ficheProposee » : rien ne s'affiche pour les joueurs avant que l'équipe accepte (Terrains).
+  async function preparerFiche(c, demande) {
+    if (!P.admin || !c || (c.photo && c.descriptif)) return;
+    try {
+      const f = await terrainsApi({ action: 'fiche', nom: c.name, ville: c.city || '', site: c.site || '' });
+      const fp = { descriptif: c.descriptif ? '' : f.descriptif || '', photo: c.photo ? null : f.photo || null, sources: f.sources || [], notes: f.notes || '', cree: Date.now() };
+      const cur = S.courses.find(x => x.id === c.id) || c;
+      if (!fp.descriptif && !fp.photo) { if (demande) { toast(`Samuel n’a rien trouvé de fiable pour « ${c.name} ».`); render(); } return; }
+      await Store.saveCourse({ ...cur, ficheProposee: fp }); S.courses = await Store.listCourses();
+      toast(`Samuel propose ${fp.photo && fp.descriptif ? 'une photo et un descriptif' : fp.photo ? 'une photo' : 'un descriptif'} pour « ${c.name} » : à accepter dans Terrains.`);
+      if (S.view === 'courses') render();
+    } catch (e) { if (demande) { toast('Samuel n’a pas pu préparer la fiche : ' + e.message); render(); } }
+  }
   // Région du joueur d'après sa position : point de repère le plus proche (villes principales de chaque région)
   const REPERES = {
     'Montréal': [[45.50, -73.57], [45.45, -73.75], [45.60, -73.56], [45.46, -73.84], [45.56, -73.66]],

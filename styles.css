@@ -1434,6 +1434,10 @@ body.tache .bar > .ent-symbole, .bar-back:not([hidden]) ~ .ent-symbole { display
 /* Terrains : photo et descriptif */
 .terr-carte { padding-top: 0; overflow: hidden; } .terr-photo { display: block; width: calc(100% + 32px); margin: 0 -16px 2px; height: 140px; object-fit: cover; }
 .terr-photo-vide { display: grid; place-items: center; background: var(--douce); }
+.terr-credit { display: block; margin: -4px 0 0; font-size: 12px; color: var(--muted, #6b665e); }
+.fiche-prop { display: grid; gap: 8px; padding: 12px; border: 1px dashed var(--line); border-radius: 12px; background: var(--surface, #fff); }
+.fiche-prop img { width: 100%; height: 140px; object-fit: cover; border-radius: 8px; } .fiche-prop p { margin: 0; font-size: 14.5px; line-height: 1.4; }
+.fiche-prop small { color: var(--muted, #6b665e); font-size: 12.5px; line-height: 1.35; } .fiche-prop .row { gap: 8px; } .fiche-prep { justify-self: start; width: auto; }
 .terr-desc { margin: 0; color: var(--ink); font-size: 14.5px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .terr-photo-edit { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .terr-photo-edit img { width: 140px; height: 90px; object-fit: cover; border-radius: 10px; } .terr-photo-edit .btn { width: auto; }
 
