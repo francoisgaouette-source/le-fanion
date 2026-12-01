@@ -4866,9 +4866,9 @@ ${SPORT.bienvenueVous}</ul></section>
   function vRegles() {
     $('#barTitle').textContent = 'Règles de golf';
     return `<div class="essai-sam regles-sam"><img class="essai-av" src="samuel.webp" alt="" width="56" height="56"><div>
-        <p><b>Salut, c’est ${esc(MARQUE.personnage)}. Quelle règle te pose problème ?</b> Dis-moi la situation, je t’explique la règle : l’idée, ce qui se passe étape par étape, les pièges et un exemple.</p>
-        <form class="regles-q" id="reglesQ"><label class="sr-only" for="reglesQIn">Ta question sur une règle</label>
-          <input id="reglesQIn" type="text" autocomplete="off" placeholder="Ex. : ma balle est dans l’eau" enterkeyhint="send"><button class="btn small" type="submit">Demander</button></form>
+        <p><b>Salut, c’est ${esc(MARQUE.personnage)}.</b> Je te présente les 20 règles les plus utilisées. Si tu te poses d’autres questions, le lien vers le livre des règlements est <a href="https://www.golfcanada.ca/rules-of-golf/" target="_blank" rel="noopener">ici</a>. Donne-moi le numéro de la règle et je vais l’ajouter.</p>
+        <form class="regles-q" id="reglesQ"><label class="sr-only" for="reglesQIn">Le numéro de la règle (ou ta question)</label>
+          <input id="reglesQIn" type="text" autocomplete="off" placeholder="Numéro de la règle, ex. : 8.1" enterkeyhint="send"><button class="btn small" type="submit">Envoyer</button></form>
         <div class="chips regles-chips">${QUESTIONS_REGLES.map(q => `<button class="chip alt" type="button" data-regleq="${esc(q)}">${esc(q)}</button>`).join('')}</div>
       </div></div>
       <section class="card regles-intro"><h2>Les règles en vigueur au Canada</h2>
@@ -4884,7 +4884,20 @@ ${SPORT.bienvenueVous}</ul></section>
   // La question part à Samuel, dans sa fenêtre (src/commun/caddie.js)
   const demanderRegle = q => { q = String(q || '').trim(); if (q) openCaddie('Règle de golf : ' + q); };
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-regleq]'); if (b) { e.preventDefault(); demanderRegle(b.dataset.regleq); } });
-  document.addEventListener('submit', e => { if (e.target && e.target.id === 'reglesQ') { e.preventDefault(); const i = $('#reglesQIn'); demanderRegle(i.value); i.value = ''; } });
+  // Un numéro de règle : Samuel l'explique tout de suite ; s'il n'est pas dans les 20, la demande d'ajout part aussi
+  // dans la console de L'Établi (décision de Francois). Une phrase : c'est une question à Samuel, comme avant.
+  function envoyerRegle(v) {
+    v = String(v || '').trim(); if (!v) return;
+    const m = v.match(/^(?:r[eè]gles*)?(d{1,2}(?:.d{1,2})?[a-z]?)$/i);
+    if (!m) { demanderRegle(v); return; }
+    const n = m[1], principal = n.split('.')[0];
+    const connue = REGLES_CANADA.some(r => r.n === n || (!n.includes('.') && r.n.split('.')[0] === principal));
+    openCaddie('Règle de golf : explique-moi la règle ' + n);
+    if (!connue && Store.mode === 'cloud' && Store.uid) demanderAjout('Règle de golf', 'Règle ' + n, `Groupe : ${groupName()}
+À ajouter aux règles les plus utilisées (résumé et animation).`)
+      .then(() => toast(`C’est noté : je fais ajouter la règle ${n} à la liste.`)).catch(() => { });
+  }
+  document.addEventListener('submit', e => { if (e.target && e.target.id === 'reglesQ') { e.preventDefault(); const i = $('#reglesQIn'); envoyerRegle(i.value); i.value = ''; } });
 
   // Le texte officiel de chaque règle, chez le R&A (en français) ; E-5 est une règle locale type (Procédures du comité, section 8)
   const lienRegle = n => n === 'E-5' ? 'https://www.randa.org/fr-FR/rog/committee-procedures/sections/8' : 'https://www.randa.org/fr-FR/rog/the-rules-of-golf/rule-' + String(n).split('.')[0];
