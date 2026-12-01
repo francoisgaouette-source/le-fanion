@@ -115,6 +115,11 @@
           if (dep.erreur) toast(dep.erreur.message);
           // Hors ligne sur le terrain avec un jeton expiré : on garde le compte connu (le jeton sera renouvelé au retour du réseau)
           if (!dep.session && navigator.onLine === false) { try { const j = JSON.parse(localStorage.getItem('hai.jetons') || 'null'), c = j && j.access && JSON.parse(decodeURIComponent(escape(atob(j.access.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))))); if (c && c.sub) dep.session = { uid: c.sub, phone: c.phone || '', email: c.email || '', nom: (c.user_metadata || {}).nom || '' }; } catch (e) { } }
+          // « Se connecter » sur le site (app.<domaine>/?connexion=1) : sans session, droit au compte de L'Établi,
+          // sans passer par l'exemple ni l'essai (sur téléphone, d'abord l'écran d'accueil, comme pour garder son groupe).
+          const q = new URLSearchParams(location.search);
+          if (q.has('connexion')) { q.delete('connexion'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
+            if (!dep.session && await commencer('connexion')) { this.redirecting = true; return; } }
           if (dep.session) this.setUser(dep.session); else this.needLogin = true;
         } catch (e) { console.error(e); this.mode = 'local'; this.error = 'Base injoignable : ' + (e.message || e); toast('Base partagée injoignable : mode local.'); }
       }
@@ -2195,12 +2200,14 @@ ${SPORT.bienvenueVous}</ul></section>
   const lienInvite = () => ['joueur', 'partie', 'code', 'offre', 'soiree'].some(k => new URLSearchParams(location.search).has(k));
   // « Résultat d'abord » : garder (créer son groupe) demande le compte ; sur téléphone, d'abord l'écran d'accueil,
   // puis la connexion depuis l'icône (l'iPhone ne partage pas la connexion faite dans Safari).
-  // pour : « groupe » (Créer mon groupe) ou « samuel » (poser une question à Samuel : sa fenêtre s'ouvre une fois connecté)
+  // pour : « groupe » (Créer mon groupe), « samuel » (poser une question à Samuel : sa fenêtre s'ouvre une fois connecté)
+  // ou « connexion » (« Se connecter » du site : ?connexion=1)
   async function commencer(pour) {
     const samuel = pour === 'samuel';
     if (samuel) ls.set('etabli.apresConnexion', 'samuel');
     if (window.Installer && !lienInvite() && !Installer.demander({ ...reglagesInstaller(),
-      raison: samuel ? `Pour poser tes questions à ${MARQUE.personnage}, mets d’abord ${MARQUE.nomApp} sur ton écran d’accueil ; tu créeras ton compte en l’ouvrant.`
+      raison: pour === 'connexion' ? `Pour te connecter, mets d’abord ${MARQUE.nomApp} sur ton écran d’accueil ; tu retrouveras ton compte en l’ouvrant.`
+        : samuel ? `Pour poser tes questions à ${MARQUE.personnage}, mets d’abord ${MARQUE.nomApp} sur ton écran d’accueil ; tu créeras ton compte en l’ouvrant.`
         : `Pour garder ton groupe, mets d’abord ${MARQUE.nomApp} sur ton écran d’accueil ; tu créeras ton compte en l’ouvrant.` })) return false;
     await HoldingAI.connecter(); return true;
   }

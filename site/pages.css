@@ -70,3 +70,11 @@ table.bill { width: 100%; border-collapse: collapse; margin: 8px 0 20px; font-va
 }
 .box .founder { background: #f8e4d6; border-radius: 10px; padding: 8px 12px; font-size: 15px; line-height: 1.35; margin: -10px 0 16px; }
 @media (max-width: 520px) { .top nav a { font-size: 14px; white-space: nowrap; } .top nav { display: flex; gap: 12px; } }
+
+/* Les deux boutons du haut (règle de L’Établi) : « Se connecter » et « Commencer gratuitement », visibles aussi sur téléphone */
+.top nav { display: flex; align-items: center; gap: 12px; }
+.top nav a.login, .top nav a.try { white-space: nowrap; border-radius: 10px; padding: 8px 14px; font-weight: 600; }
+.top nav a.login { color: #FAF3E6; border: 1.5px solid #D9662F; } .top nav a.try { background: #C4511B; color: #fff; font-weight: 700; }
+@media (max-width: 640px) { .top nav a.questions { display: none; } .top nav a.login, .top nav a.try { padding: 7px 10px; font-size: 14px; } .top nav { gap: 8px; } }
+@media (max-width: 480px) { .top .wrap { height: auto; min-height: 68px; flex-wrap: wrap; row-gap: 8px; padding-top: 10px; padding-bottom: 10px; } .top nav { margin-left: auto; gap: 6px; } .top nav a.login, .top nav a.try { padding: 6px 9px; font-size: 13.5px; } }
+@media (max-width: 420px) { .top .mark { font-size: 0 !important; gap: 0; } }

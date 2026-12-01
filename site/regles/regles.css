@@ -10,7 +10,9 @@
 .cta h2 { color: var(--white); margin: 0 0 8px; } .cta p { margin: 0 0 16px; }
 .cta a.btn { display: inline-block; background: var(--flag); color: var(--pine); font-weight: 700; text-decoration: none; padding: 12px 20px; border-radius: 10px; }
 .cta a.sec { color: #dfe7e1; margin-left: 14px; white-space: nowrap; display: inline-block; margin-top: 10px; }
-.rnav a { margin-left: 18px; } @media (max-width: 520px) { .rnav .login { display: none; } .mark { font-size: 26px; } }
+.rnav a { margin-left: 18px; } @media (max-width: 520px) { .mark { font-size: 26px; } }
+/* Les deux boutons du haut (règle de L’Établi) : leur style est dans ../pages.css; sur téléphone, on garde seulement ces deux-là */
+@media (max-width: 640px) { .rnav a[href="index.html"], .rnav a[href="competitions.html"] { display: none; } .rnav a { margin-left: 0; } }
 .faq details { background: var(--white); border: 1.5px solid var(--line); border-radius: 10px; padding: 12px 16px; margin: 8px 0; }
 .faq summary { font-weight: 600; cursor: pointer; } .faq p { margin: 8px 0 0; }
 .games { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin: 18px 0 0; }

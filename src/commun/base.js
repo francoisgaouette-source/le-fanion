@@ -29,6 +29,11 @@
           if (dep.erreur) toast(dep.erreur.message);
           // Hors ligne sur le terrain avec un jeton expiré : on garde le compte connu (le jeton sera renouvelé au retour du réseau)
           if (!dep.session && navigator.onLine === false) { try { const j = JSON.parse(localStorage.getItem('hai.jetons') || 'null'), c = j && j.access && JSON.parse(decodeURIComponent(escape(atob(j.access.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))))); if (c && c.sub) dep.session = { uid: c.sub, phone: c.phone || '', email: c.email || '', nom: (c.user_metadata || {}).nom || '' }; } catch (e) { } }
+          // « Se connecter » sur le site (app.<domaine>/?connexion=1) : sans session, droit au compte de L'Établi,
+          // sans passer par l'exemple ni l'essai (sur téléphone, d'abord l'écran d'accueil, comme pour garder son groupe).
+          const q = new URLSearchParams(location.search);
+          if (q.has('connexion')) { q.delete('connexion'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
+            if (!dep.session && await commencer('connexion')) { this.redirecting = true; return; } }
           if (dep.session) this.setUser(dep.session); else this.needLogin = true;
         } catch (e) { console.error(e); this.mode = 'local'; this.error = 'Base injoignable : ' + (e.message || e); toast('Base partagée injoignable : mode local.'); }
       }
