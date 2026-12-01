@@ -4,6 +4,13 @@ Faite avec la compétence `etabli-revue-produit`, en local (app servie telle que
 http://127.0.0.1:8817), à l’ordinateur (1280 px) et au téléphone (375 px). Rien n’a été modifié dans l’application.
 Version revue : `main` (`ee470cc`). L’Échange (app sœur des sports de raquette, même dépôt) n’a pas été revue.
 
+> **Mise à jour (1er décembre 2026)** : les deux P0 et les constats 3 et 4 sont déjà réglés sur la branche
+> `claude/app-selon-appareil` (16 commits, envoyée sur GitHub mais pas encore fusionnée dans `main`) : essai sans compte ni
+> installation (« Du premier départ au dernier dollar », exemple de partie au Versant), nom « Le Fanion », maquettes (site et
+> app), app selon l’appareil. L’app y tutoie déjà; le **site, lui, vouvoie encore** (« Votre gang de golf »). Vérifié dans le
+> navigateur au téléphone. Petit détail vu dans l’exemple : « au Le Versant » (au lieu de « au Versant »). La fusion dans
+> `main` se fait sans conflit; elle publiera le site et l’app en ligne au prochain envoi.
+
 ## En bref
 
 Le site du Fanion vend bien l’idée (« Votre gang de golf, organisée. Fini les 40 textos du jeudi soir »), avec une offre claire
