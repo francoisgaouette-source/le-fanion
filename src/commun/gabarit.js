@@ -17,6 +17,7 @@
     lieux: '<path d="M4 20V8l8-4 8 4v12M9 20v-6h6v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>',
     banques: '<path d="M3 9.5 12 4l9 5.5M5 10v8M9.7 10v8M14.3 10v8M19 10v8M3 20h18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
     trophee: '<path d="M7 4h10v4a5 5 0 0 1-10 0V4zM7 6H4v1.5a3 3 0 0 0 3 3M17 6h3v1.5a3 3 0 0 1-3 3M12 13v4M8.5 20h7M10 17h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+    regles: '<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5zM5 19.5A1.5 1.5 0 0 0 6.5 21H19" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8h6M9 11.5h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
     compte: '<circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c1-4.4 4.2-6.5 8-6.5s7 2.1 8 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   };
   const icone = k => `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">${ICONES[k] || ''}</svg>`;
@@ -27,8 +28,11 @@
     const el = $('#mlSections'); if (!el || !MODULE.menu) return;
     menuActions = [];
     const bouton = (x, cls) => { menuActions.push(x.action); return `<button type="button" class="${cls}${x.actif ? ' actif' : ''}" data-menu="${menuActions.length - 1}"${x.actif ? ' aria-current="page"' : ''}>${x.icone ? icone(x.icone) : ''}<span>${esc(x.texte)}</span></button>`; };
-    el.innerHTML = MODULE.menu().map(s => `<div class="ml-section">${s.action ? bouton({ ...s, texte: s.titre }, 'ml-titre ml-titre-lien') : `<div class="ml-titre">${icone(s.icone)}<span>${esc(s.titre)}</span></div>`}
-      ${(s.items || []).map(x => bouton(x, 'ml-item')).join('')}</div>`).join('');
+    const sections = MODULE.menu(), haut = sections.filter(s => !s.bas), bas = sections.filter(s => s.bas);
+    const section = s => `<div class="ml-section">${s.action ? bouton({ ...s, texte: s.titre }, 'ml-titre ml-titre-lien') : `<div class="ml-titre">${icone(s.icone)}<span>${esc(s.titre)}</span></div>`}
+      ${(s.items || []).map(x => bouton(x, 'ml-item')).join('')}</div>`;
+    // Les sections du haut défilent au besoin ; celles du bas (ex. Règles) restent toujours visibles en bas à gauche
+    el.innerHTML = `<div class="ml-defile">${haut.map(section).join('')}</div>${bas.length ? `<div class="ml-bas">${bas.map(section).join('')}</div>` : ''}`;
   }
   function gabaritMenus() {
     if (gabaritPret) return;   // une seule fois (démarrage, puis premier rendu)

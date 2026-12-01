@@ -1138,6 +1138,20 @@ body.essai main { max-width: 1040px; }
 .essai-samuel img { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; flex: none; }
 .essai-samuel p { margin: 0; flex: 1 1 200px; }
 .essai-samuel .btn { flex: none; min-height: 44px; width: auto; }
+/* Règles : Samuel demande la règle qui pose problème, puis les règles en vigueur au Canada */
+.regles-sam > div { flex: 1; min-width: 0; display: grid; gap: 10px; }
+.regles-sam > div > p { margin: 0; background: var(--douce); color: #1d1b18; border-radius: 16px 16px 16px 4px; padding: 12px 14px; }
+.regles-q { display: flex; gap: 8px; } .regles-q input { flex: 1; min-width: 0; min-height: 44px; } .regles-q .btn { width: auto; min-height: 44px; }
+.regles-chips .chip { min-height: 36px; cursor: pointer; font-size: 14px; }
+.regles-liste { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.regle { gap: 6px; } .regle h3 { font-size: 19px; } .regle p { margin: 0; }
+.regle-n { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--orange-fonce); }
+.regle .linkbtn { justify-self: start; min-height: 44px; }
+.regles-sources .row { flex-wrap: wrap; }
+.ml-sections { display: flex; flex-direction: column; flex: 1; min-height: 0; padding-bottom: 0; }
+.ml-defile { flex: 1; min-height: 0; overflow-y: auto; display: grid; gap: 14px; align-content: start; padding-bottom: 10px; }
+.ml-bas { border-top: 1px solid rgba(250, 243, 230, .2); padding-top: 8px; }
+@media (min-width: 1100px) { body.connecte .menu-lateral { overflow: hidden; } }
 /* Téléphone */
 @media (max-width: 699px) {
   body.connecte { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
@@ -1203,7 +1217,7 @@ body.essai main { max-width: 1040px; }
 /* Menu de gauche en sections (ordinateur) : Banques, Groupes, Parties, Compétitions, Résultats */
 .menu-lateral { overflow-y: auto; }
 .menu-lateral .ml-marque { border: 0; background: none; color: inherit; text-align: left; cursor: pointer; min-height: 52px; }
-.ml-sections { display: grid; gap: 14px; padding-bottom: 20px; }
+.ml-sections { gap: 0; }
 .ml-section { display: grid; gap: 2px; }
 .menu-lateral .ml-titre { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 14px; font-size: 12.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .75; }
 .menu-lateral button.ml-titre-lien { min-height: 44px; font-size: 16px; letter-spacing: 0; text-transform: none; opacity: 1; }

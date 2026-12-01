@@ -65,6 +65,7 @@
       { titre: 'Compétitions', icone: 'trophee', actif: (v === 'comps' && !!S.compLive) || v === 'comp', action: () => go('comps', { compLive: true }), items: [
         { texte: 'Organiser', actif: v === 'compEdit' && !(S.compDraft || {}).id, action: () => isProprio() ? go('compEdit', { compDraft: newCompDraft('match') }) : toast('Seul le propriétaire du groupe peut organiser une compétition.') },
       ] },
+      { titre: 'Règles', icone: 'regles', bas: true, actif: v === 'regles', action: () => go('regles') },
       { titre: 'Résultats', icone: 'stats', items: [
         { texte: 'Parties en cours', actif: v === 'live' || v === 'game', action: () => go('live') },
         { texte: 'Parties terminées', actif: v === 'history' && hist === 'parties', action: () => go('history', { histTab: 'parties' }) },

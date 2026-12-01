@@ -75,6 +75,7 @@
     "commun/leo.js",
     "golf/pointage.js",
     "golf/essai.js",
+    "golf/regles.js",
     "golf/appareil.js",
     "golf/module.js",
     "commun/demarrage.js"
