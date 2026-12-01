@@ -48,7 +48,25 @@
         <h3>Règles</h3><ul>${x.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
         <h3>Le classement</h3><ul>${x.score.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
         ${x.ready && isProprio() ? `<button class="btn small" data-compnew="${x.f}" type="button">Créer dans ce format</button>` : ''}</details>`).join('')}</div>
+      ${canOrganize() ? '<button class="btn ghost" data-fmtnew type="button">Demander un nouveau format</button><p class="note">Un nouveau format de compétition est approuvé par l’équipe du Fanion avant d’apparaître ici.</p>' : ''}
       <h2 class="jeux-h">Compétitions du groupe</h2>
       <div class="list">${S.compList.map(compItem).join('') || '<p class="note">Aucune compétition pour l’instant.</p>'}</div>
       ${isProprio() ? '<button class="btn" data-compnew="match" type="button">Nouvelle compétition</button>' : canOrganize() ? '<p class="note">Seul le propriétaire du groupe peut créer ou effacer une compétition.</p>' : ''}`;
   }
+  // Nouveau format de compétition : une demande, approuvée par l'équipe du Fanion dans la console de L'Établi
+  function demanderFormat() {
+    openSheet(`<h3>Demander un nouveau format</h3>
+      <label>Nom du format<input id="nfName" type="text" placeholder="ex. Chapman, Shamble, Cayenne"></label>
+      <label>Comment ça se joue et comment on compte<textarea id="nfTxt" rows="6" placeholder="Équipes de combien ? Qui frappe, quelle balle compte ? Comment on classe ?"></textarea></label>
+      <p class="note">L’équipe du Fanion vérifie le format, l’approuve et l’ajoute ; la réponse s’affiche dans l’app.</p>
+      <div class="row"><button class="btn small" id="nfSend" type="button">Envoyer la demande</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
+      sh.querySelector('[data-close]').onclick = closeSheet;
+      sh.querySelector('#nfSend').onclick = async () => {
+        const n = sh.querySelector('#nfName').value.trim(), t = sh.querySelector('#nfTxt').value.trim();
+        if (!n) return toast('Donnez le nom du format.'); if (t.length < 20) return toast('Expliquez le format en quelques phrases.');
+        try { await demanderAjout('Format de compétition', n, `Groupe : ${groupName()}\nExplication :\n${t}`); } catch (e) { return toast('Envoi impossible : ' + e.message); }
+        closeSheet(); toast('Demande envoyée à l’équipe du Fanion. La réponse s’affichera dans l’app.');
+      };
+    });
+  }
+  document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-fmtnew]'); if (t) { e.preventDefault(); demanderFormat(); } });

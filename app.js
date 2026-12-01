@@ -958,7 +958,7 @@ ${SPORT.bienvenueVous}</ul></section>
       <h3 class="home-h home-h-first">Les banques</h3>
       ${lockTiles(`<div class="tiles banks">
         <button class="tile" data-go="players"><span class="pin" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><circle cx="9" cy="8" r="3.2" fill="currentColor"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5" fill="currentColor"/><circle cx="17" cy="9" r="2.4" fill="currentColor" opacity=".7"/><path d="M15.5 13.6c3 .2 5.5 2.1 5.5 5.4h-4.3" fill="currentColor" opacity=".7"/></svg></span><div><strong>Banque de joueurs</strong><span>Tous les joueurs du groupe : ajouter, renommer, retirer, importer d’Excel</span></div></button>
-        <button class="tile" data-go="courses"><span class="pin">⛳</span><div><strong>Banque de terrains</strong><span>Consultez les terrains ou ajoutez-en un</span></div></button>
+        <button class="tile" data-go="courses"><span class="pin">⛳</span><div><strong>Banque de terrains</strong><span>Consultez les terrains ou demandez-en un nouveau</span></div></button>
         <button class="tile" data-go="jeux"><span class="pin" style="font-family:var(--display);font-weight:700">$</span><div><strong>Banque de jeux</strong><span>Les règles et l’argent de chaque jeu ; ajoutez les vôtres</span></div></button>
         <button class="tile" data-go="comps"><span class="pin"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M7 4h10v3a5 5 0 0 1-10 0V4z" fill="currentColor"/><path d="M7 5H4v2a3 3 0 0 0 3 3M17 5h3v2a3 3 0 0 1-3 3" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M12 12v4M8 20h8l-1-4H9z" fill="currentColor" stroke="currentColor" stroke-width="1.2"/></svg></span><div><strong>Banque de compétitions</strong><span>Membre-membre : équipes de 2, classes et classement en direct</span></div></button>
       </div>`)}
@@ -1319,6 +1319,10 @@ ${SPORT.bienvenueVous}</ul></section>
       <div class="sheet-actions"><button class="btn" data-refshare type="button">Partager mon lien</button><button class="btn ghost" data-close type="button">Plus tard</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; sh.querySelector('[data-refshare]').addEventListener('click', () => setTimeout(closeSheet, 300)); });
     else toast('Merci ! Votre réponse est bien reçue. L’équipe la lit.');
   }
+  // Demande d'ajout (terrain, jeu, format de compétition) : part dans la console de L'Établi pour approbation
+  function demanderAjout(quoi, titre, details) {
+    return envoyerIdee({ type: 'autre', texte: `Demande d’ajout · ${quoi} : ${titre}${details ? '\n' + details : ''}`.slice(0, 1900), contact: true, source: 'demande-ajout' });
+  }
   async function envoyerIdee({ type, texte, contact, source }) {
     const me = (S.players || []).find(p => p.id === meId());
     const d = await retourApi({ action: 'idee', type, texte, contact: !!contact, source, prenom: firstName((me && me.name) || ls.get('pelland.me', '')), groupe: groupName(), ecran: S.view, appareil: navigator.userAgent.slice(0, 160) });
@@ -1507,25 +1511,25 @@ ${SPORT.bienvenueVous}</ul></section>
       <div class="jeux">${(S.jeux || []).map(j => `<details class="card jeu"><summary><b>${esc(j.name)}</b><span>${j.mode === 'equipes' ? '4 joueurs, en équipes de deux' : '3 ou 4 joueurs, chacun pour soi'}</span></summary>
         <ul>${persoLines(j).map(r => `<li>${esc(r)}</li>`).join('')}<li>${esc(gainRule({ format: 'perso', custom: j, players: [], perPoint: j.pp }))}.</li></ul>
         ${canOrganize() ? `<div class="row" style="margin-top:10px"><button class="btn small" data-jedit="${esc(j.id)}" type="button">Modifier</button><button class="btn ghost small" data-jdel="${esc(j.id)}" type="button">${S.confirmDelJ === j.id ? 'Confirmer' : 'Retirer'}</button></div>` : ''}</details>`).join('') || '<p class="note">Aucun jeu maison pour l’instant.</p>'}</div>
-      ${canOrganize() ? '<button class="btn" data-jnew type="button">Ajouter un jeu</button>' : ''}`;
+      ${canOrganize() ? `<button class="btn" data-jnew type="button">${P.admin ? 'Ajouter un jeu' : 'Demander un nouveau jeu'}</button><p class="note">Un nouveau jeu est vérifié et approuvé par l’équipe du Fanion avant d’apparaître ici.</p>` : ''}`;
   }
   // Ajouter un jeu : on demande d'abord si les règles sont sur le web (adresse) ; sinon, on demande de l'expliquer
   function askNewGame() {
     const st = { web: null };
     const draw = sh => {
-      sh.innerHTML = `<h3>Ajouter un jeu</h3>
+      sh.innerHTML = `<h3>Demander un nouveau jeu</h3>
         <label>Nom du jeu<input id="ngName" type="text" placeholder="ex. Le Bingo Bango Bongo" value="${esc(st.name || '')}"></label>
         <p style="margin:10px 0 6px"><b>Les explications de ce jeu sont-elles sur le web ?</b></p>
         <div class="seg"><button type="button" data-web="1" aria-pressed="${st.web === true}"><b>Oui</b><small>Je donne l’adresse</small></button><button type="button" data-web="0" aria-pressed="${st.web === false}"><b>Non</b><small>Je l’explique</small></button></div>
         ${st.web === true ? `<label>Où ? Adresse de la page (lien)<input id="ngUrl" type="url" inputmode="url" placeholder="https://…" value="${esc(st.url || '')}"></label>` : ''}
         ${st.web === false ? `<label>Expliquez le jeu que vous voulez créer<textarea id="ngTxt" rows="7" placeholder="Combien de joueurs ? En équipes ou chacun pour soi ? Comment on gagne des points à chaque trou ? Comment l’argent se compte ?">${esc(st.txt || '')}</textarea></label>` : ''}
-        ${st.web != null ? '<p class="note">Nous ajoutons le jeu au Fanion et vous avisons dès qu’il est prêt.</p>' : ''}
+        ${st.web != null ? '<p class="note">L’équipe du Fanion vérifie le jeu, l’approuve et l’ajoute à la banque ; la réponse s’affiche dans l’app.</p>' : ''}
         <div class="row"><button class="btn small" id="ngSend" type="button" ${st.web == null ? 'disabled' : ''}>Envoyer</button><button class="btn ghost small" data-close type="button">Annuler</button></div>
-        <p class="note" style="margin-top:10px">Vous savez déjà comment le compter ? <button class="linkbtn" id="ngSelf" type="button">Le créer moi-même</button></p>`;
+        ${P.admin ? '<p class="note" style="margin-top:10px">Équipe du Fanion : <button class="linkbtn" id="ngSelf" type="button">le créer directement</button></p>' : ''}`;
       const keep = () => { const n = sh.querySelector('#ngName'), u = sh.querySelector('#ngUrl'), t = sh.querySelector('#ngTxt'); if (n) st.name = n.value; if (u) st.url = u.value; if (t) st.txt = t.value; };
       sh.querySelectorAll('[data-web]').forEach(b => b.onclick = () => { keep(); st.web = b.dataset.web === '1'; draw(sh); const f = sh.querySelector(st.web ? '#ngUrl' : '#ngTxt'); if (f) f.focus(); });
       sh.querySelector('[data-close]').onclick = closeSheet;
-      sh.querySelector('#ngSelf').onclick = () => { closeSheet(); go('jeuEdit', { editJeu: null }); };
+      const self = sh.querySelector('#ngSelf'); if (self) self.onclick = () => { closeSheet(); go('jeuEdit', { editJeu: null }); };
       sh.querySelector('#ngSend').onclick = async () => {
         keep();
         if (!String(st.name || '').trim()) return toast('Donnez le nom du jeu.');
@@ -1533,9 +1537,9 @@ ${SPORT.bienvenueVous}</ul></section>
         if (!st.web && String(st.txt || '').trim().length < 20) return toast('Expliquez le jeu en quelques phrases.');
         const req = { name: st.name.trim(), url: st.web ? st.url.trim() : '', text: st.web ? '' : st.txt.trim(), group: groupName(), groupId: Store.gid, by: ls.get('pelland.me', '') || '', at: Date.now() };
         try { await Store.saveGameRequest(req); } catch (e) { }
-        const body = `Nouveau jeu demandé pour Le Fanion\n\nGroupe : ${req.group}\nDemandé par : ${req.by}\nJeu : ${req.name}\n` + (req.url ? `Règles sur le web : ${req.url}\n` : `Explication :\n${req.text}\n`);
-        closeSheet(); toast('Demande envoyée. Merci !');
-        location.href = 'mailto:bonjour@fanion.ai?subject=' + encodeURIComponent('Le Fanion – Ajouter un jeu : ' + req.name) + '&body=' + encodeURIComponent(body);
+        try { await demanderAjout('Jeu', req.name, `Groupe : ${req.group}\nDemandé par : ${req.by}\n` + (req.url ? `Règles sur le web : ${req.url}` : `Explication :\n${req.text}`)); }
+        catch (e) { return toast('Envoi impossible : ' + e.message); }
+        closeSheet(); toast('Demande envoyée à l’équipe du Fanion. La réponse s’affichera dans l’app.');
       };
     };
     openSheet('', sh => draw(sh));
@@ -1759,7 +1763,7 @@ ${SPORT.bienvenueVous}</ul></section>
   function missingList(d) {
     const out = [], idx = filledIdx(d);
     if (useOffres(d) && !d.offre) return ['la date de la partie'];
-    if (!S.courses.find(x => x.id === d.courseId) && !S.courses[0]) return ['un terrain (ajoutez-en un dans Terrains)'];
+    if (!S.courses.find(x => x.id === d.courseId) && !S.courses[0]) return ['un terrain (demandez-en un dans Terrains)'];
     if (idx.length < 2) d.players.forEach((p, i) => { if (i < 2 && !String(p.name || '').trim()) out.push(`le nom du joueur ${i + 1}`); });
     idx.forEach(i => { const p = d.players[i];
       if (!String(p.index).trim()) out.push(`l'index de ${p.name.trim()}`);
@@ -1806,7 +1810,7 @@ ${SPORT.bienvenueVous}</ul></section>
       <section class="card">
         <div class="step">1 · Terrain</div>
         ${fromOffre ? `<p class="fixed-course"><b>${esc(fromOffre.name)}</b><span class="note">Choisi dans Parties à préparer</span></p>` : !S.courses.length ? `<p class="note">Aucun terrain dans la banque pour l’instant.</p><button class="btn" data-go="courses" type="button">Ajouter un terrain</button>` : `<select id="course">${S.courses.map(x => `<option value="${esc(x.id)}" ${x.id === d.courseId ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
-        <p class="note">Le terrain n'est pas dans la liste ? Ajoutez-le d'abord dans <b>Terrains</b>, à l'accueil.</p>`}
+        <p class="note">Le terrain n’est pas dans la liste ? Demandez-le dans <b>Terrains</b> : l’équipe du Fanion l’approuve et l’ajoute.</p>`}
       </section>
       <section class="card">
         <div class="step">2 à 5 · Joueurs, responsable, index, tertre</div>
@@ -2328,7 +2332,7 @@ ${SPORT.bienvenueVous}</ul></section>
     const nAtt = aApprouver.filter(p => p.statut === 'propose').length;
     return `<section class="card terr-etape"><h3><span class="terr-n">1</span> Terrain à ajouter</h3>
         <p class="note">Samuel cherche les clubs de votre région sur le web et prépare la carte de pointage ; vous pouvez aussi photographier la carte ou l’entrer à la main.</p>
-        ${isProprio() ? '<button class="btn" data-addcourse type="button">Ajouter un terrain</button>' : '<p class="note"><b>Seul le propriétaire du groupe peut ajouter ou effacer un terrain.</b></p>'}</section>
+        ${isProprio() ? `<button class="btn" data-addcourse type="button">${P.admin ? 'Ajouter un terrain' : 'Demander un nouveau terrain'}</button>` : '<p class="note"><b>Seul le propriétaire du groupe peut ajouter ou effacer un terrain.</b></p>'}</section>
       <section class="card terr-etape${nAtt && P.admin ? ' approve-card' : ''}"><h3><span class="terr-n">2</span> Terrains à approuver${nAtt ? ' (' + nAtt + ')' : ''}</h3>
         <p class="note">${P.admin ? 'Vérifiez chaque terrain avec sa carte de pointage, puis approuvez-le ou effacez-le.' : 'Chaque nouveau terrain est vérifié par l’équipe du Fanion, qui l’approuve ou l’efface.'}</p>
         ${aApprouver.length ? `<div class="list">${aApprouver.map(ligneProp).join('')}</div>` : '<p class="note vide">Aucun terrain en attente.</p>'}</section>
@@ -2586,9 +2590,9 @@ ${SPORT.bienvenueVous}</ul></section>
         ${c.holes.map((h, i) => `<span class="hh">${i + 1}</span><input data-hole="${i}:par" type="text" inputmode="numeric" value="${esc(h.par)}"><input data-hole="${i}:si" type="text" inputmode="numeric" value="${esc(h.si)}">`).join('')}</div>
       </section>
       ${prop || (w && admin) ? `<div class="row web-actions"><button class="btn" id="saveCourse" type="button">Approuver et ajouter à la banque</button><button class="btn ghost danger-txt" id="refuseCourse" type="button">${prop ? 'Effacer' : 'Refuser'}</button></div>`
-        : w ? `<div class="row web-actions"><button class="btn" id="saveCourse" type="button">Envoyer pour approbation</button><button class="btn ghost danger-txt" id="refuseCourse" type="button">Refuser</button></div>
+        : w ? `<div class="row web-actions"><button class="btn" id="saveCourse" type="button">Demander l’ajout</button><button class="btn ghost danger-txt" id="refuseCourse" type="button">Refuser</button></div>
           <p class="note">L’équipe du Fanion vérifie chaque nouveau terrain avant de l’ajouter à la banque. Vous le verrez dans Terrains dès qu’il est approuvé.</p>`
-        : !c.id && !admin ? `<button class="btn" id="saveCourse" type="button">Envoyer pour approbation</button><p class="note">L’équipe du Fanion vérifie chaque nouveau terrain avant de l’ajouter à la banque.</p>`
+        : !c.id && !admin ? `<button class="btn" id="saveCourse" type="button">Demander l’ajout</button><p class="note">L’équipe du Fanion vérifie chaque nouveau terrain avant de l’ajouter à la banque.</p>`
         : `<button class="btn" id="saveCourse" type="button">Enregistrer le terrain</button>`}
       ${!prop && c.id && S.courses.some(x => x.id === c.id) ? `<section class="card verif-card"><h3>Carte à jour ?</h3><p class="note">${derniereVerif(c) ? 'Dernière vérification : ' + new Date(derniereVerif(c)).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long', year: 'numeric' }) + '.' : 'Jamais vérifiée sur le web.'} Samuel revérifie chaque terrain environ une fois par saison ; si la carte du club a changé, la mise à jour passe par l’approbation.</p>
         <button class="btn ghost small" id="verifCarte" type="button">🔄 Vérifier maintenant</button><div id="verifEtat" class="note"></div></section>` : ''}
@@ -3058,7 +3062,7 @@ ${SPORT.bienvenueVous}</ul></section>
         if (!c.id && !P.admin) {
           const g = curGroup(), moi = (S.players.find(p => p.id === meId()) || {}).name || ls.get('pelland.me', '') || '';
           const photos = await photosPourVerif(S.cardImgs || []);
-          try { const p = await Store.proposeCourse({ ...out, ...(web ? { web } : {}) }, { proposePar: moi, groupeNom: g.name || '', ...(photos.length ? { photos } : {}) }); P.mine.push(p); toast('Envoyé pour approbation. Merci !'); go(S.draft ? 'setup' : 'courses', { editCourse: null }); }
+          try { const p = await Store.proposeCourse({ ...out, ...(web ? { web } : {}) }, { proposePar: moi, groupeNom: g.name || '', ...(photos.length ? { photos } : {}) }); P.mine.push(p); demanderAjout('Terrain', out.name, `${out.city || ''}\nGroupe : ${g.name || ''}\nDemandé par : ${moi}\nLa carte proposée attend dans l’app (Terrains, à approuver).`).catch(() => { }); toast('Demande envoyée à l’équipe du Fanion. Merci !'); go(S.draft ? 'setup' : 'courses', { editCourse: null }); }
           catch (e) { toast('Envoi impossible : ' + e.message); }
           return;
         }
@@ -3869,10 +3873,28 @@ ${SPORT.bienvenueVous}</ul></section>
         <h3>Règles</h3><ul>${x.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
         <h3>Le classement</h3><ul>${x.score.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
         ${x.ready && isProprio() ? `<button class="btn small" data-compnew="${x.f}" type="button">Créer dans ce format</button>` : ''}</details>`).join('')}</div>
+      ${canOrganize() ? '<button class="btn ghost" data-fmtnew type="button">Demander un nouveau format</button><p class="note">Un nouveau format de compétition est approuvé par l’équipe du Fanion avant d’apparaître ici.</p>' : ''}
       <h2 class="jeux-h">Compétitions du groupe</h2>
       <div class="list">${S.compList.map(compItem).join('') || '<p class="note">Aucune compétition pour l’instant.</p>'}</div>
       ${isProprio() ? '<button class="btn" data-compnew="match" type="button">Nouvelle compétition</button>' : canOrganize() ? '<p class="note">Seul le propriétaire du groupe peut créer ou effacer une compétition.</p>' : ''}`;
   }
+  // Nouveau format de compétition : une demande, approuvée par l'équipe du Fanion dans la console de L'Établi
+  function demanderFormat() {
+    openSheet(`<h3>Demander un nouveau format</h3>
+      <label>Nom du format<input id="nfName" type="text" placeholder="ex. Chapman, Shamble, Cayenne"></label>
+      <label>Comment ça se joue et comment on compte<textarea id="nfTxt" rows="6" placeholder="Équipes de combien ? Qui frappe, quelle balle compte ? Comment on classe ?"></textarea></label>
+      <p class="note">L’équipe du Fanion vérifie le format, l’approuve et l’ajoute ; la réponse s’affiche dans l’app.</p>
+      <div class="row"><button class="btn small" id="nfSend" type="button">Envoyer la demande</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
+      sh.querySelector('[data-close]').onclick = closeSheet;
+      sh.querySelector('#nfSend').onclick = async () => {
+        const n = sh.querySelector('#nfName').value.trim(), t = sh.querySelector('#nfTxt').value.trim();
+        if (!n) return toast('Donnez le nom du format.'); if (t.length < 20) return toast('Expliquez le format en quelques phrases.');
+        try { await demanderAjout('Format de compétition', n, `Groupe : ${groupName()}\nExplication :\n${t}`); } catch (e) { return toast('Envoi impossible : ' + e.message); }
+        closeSheet(); toast('Demande envoyée à l’équipe du Fanion. La réponse s’affichera dans l’app.');
+      };
+    });
+  }
+  document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-fmtnew]'); if (t) { e.preventDefault(); demanderFormat(); } });
   // ==== src/golf/competition-edition.js ====
   // ---------- Création et modification ----------
   const blankTeam = n => ({ id: uid6(), dep: '', p: Array.from({ length: n }, () => ({ name: '', index: '' })) });
@@ -3894,7 +3916,7 @@ ${SPORT.bienvenueVous}</ul></section>
   const pRow = (pre, id, p, ph) => `<div class="cm-p"><input data-${pre}n="${id}" type="text" list="cmNames" placeholder="${esc(ph)}" value="${esc(p.name)}" autocapitalize="words"><input data-${pre}i="${id}" type="text" inputmode="decimal" placeholder="Index" value="${esc(p.index)}"></div>`;
   function vCompEdit() {
     const d = S.compDraft; $('#barTitle').textContent = d.id ? 'Modifier la compétition' : 'Nouvelle compétition';
-    if (!S.courses.length) return `<p class="note">Ajoutez d’abord un terrain dans la banque de terrains.</p><button class="btn" data-go="courses" type="button">Ajouter un terrain</button>`;
+    if (!S.courses.length) return `<p class="note">Il faut d’abord un terrain dans la banque de terrains.</p><button class="btn" data-go="courses" type="button">Ajouter un terrain</button>`;
     const f = d.format, stroke = ['coups', 'stableford', 'texas', 'scramble'].includes(f) || f === 'invite' && d.jeu !== 'match';
     const fmtSel = `<select id="cmFmt">${COMP_INFO.map(x => `<option value="${x.f}" ${x.f === f ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`;
     const base = `<section class="card"><h2>La compétition</h2>
