@@ -69,6 +69,7 @@
       { titre: 'Règles', icone: 'regles', bas: true, actif: v === 'regles', action: () => go('regles') },
       { titre: 'Résultats', icone: 'stats', items: [
         { texte: 'Parties en cours', actif: v === 'live' || v === 'game', action: () => go('live') },
+        { texte: 'Compétitions en cours', actif: (v === 'comps' && !!S.compLive) || v === 'comp', action: () => go('comps', { compLive: true }) },
         { texte: 'Parties terminées', actif: v === 'history' && hist === 'parties', action: () => go('history', { histTab: 'parties' }) },
         { texte: 'Compétitions terminées', actif: v === 'history' && hist === 'comps', action: () => go('history', { histTab: 'comps' }) },
       ] },
