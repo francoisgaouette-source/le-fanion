@@ -17,7 +17,12 @@
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="raquette.css">
 </head>
-<body>
+<body class="no-dock">
+<script>
+/* Pas de clignotement au démarrage : la mise en page « connecté » (menu latéral, onglets du bas) de la dernière visite
+   est posée avant le premier affichage ; gabarit.js la corrige ensuite si l'état a changé. */
+try { if (localStorage.getItem('etabli.gabarit') === 'connecte') document.body.classList.add('connecte'); } catch (e) { }
+</script>
 <!-- L'app selon l'appareil (gabarit commun de L'Établi) : menu latéral (ordinateur), liste à gauche (iPad paysage),
      espace de travail, détail à droite (ordinateur), barre d'onglets en bas (téléphone). Menus remplis par src/commun/gabarit.js. -->
 <div class="cadre">

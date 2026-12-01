@@ -21,6 +21,7 @@
   })();
   (async function start() {
     $('#view').innerHTML = '<p class="note">Démarrage…</p>';
+    gabaritMenus();   // menu latéral et onglets remplis tout de suite, avant que le compte réponde
     // Retour de connexion (compte.letabli.ai) : à noter avant Store.init, qui enlève le code de l'adresse
     const retour = !!(window.HoldingAI && HoldingAI.estRetour && HoldingAI.estRetour());
     await Store.init();

@@ -21,6 +21,7 @@
   const ongletDe = view => (MODULE.onglets || []).find(o => (o.vues || [o.vue]).includes(view));
   let gabaritPret = false;
   function gabaritMenus() {
+    if (gabaritPret) return;   // une seule fois (démarrage, puis premier rendu)
     const ong = MODULE.onglets || [];
     const lien = (o, i) => `<button type="button" data-onglet="${i}">${icone(o.icone)}<span>${esc(o.texte)}</span></button>`;
     const compte = `<button type="button" data-hai-porte data-onglet-compte aria-label="Mon compte">${icone('compte')}<span>Compte</span></button>`;
@@ -58,6 +59,7 @@
     const racine = !!o && !o.action && o.vue === S.view;   // un onglet qui ouvre une tâche (Rotations) reste une tâche
     const b = document.body.classList;
     b.toggle('connecte', connecte);
+    try { localStorage.setItem('etabli.gabarit', connecte ? 'connecte' : ''); } catch (e) { }   // pour le premier affichage (index.html)
     b.toggle('essai', S.view === 'login' && !Store.uid);
     b.toggle('tache', connecte && !racine);
     document.querySelectorAll('[data-onglet]').forEach(x => { const actif = connecte && o && (MODULE.onglets || [])[+x.dataset.onglet] === o; x.classList.toggle('actif', !!actif); if (actif) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
