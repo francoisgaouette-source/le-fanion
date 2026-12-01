@@ -962,7 +962,6 @@ ${SPORT.bienvenueVous}</ul></section>
   // Accueil « Mes parties » (demande de Francois, 1er décembre 2026) : on arrive sur ses parties, pas sur la liste
   // de toutes les fonctions (elles sont dans le menu). En cours, à préparer, dernières jouées ; un gros bouton.
   function vHome() {
-    $('#barTitle').textContent = APP;   // la promesse est sous le nom, dans l'en-tête
     if (!Store.needLogin) {
       // Les parties et les dates offertes, rafraîchies en arrière-plan (au plus aux 20 secondes)
       if (!S.accueilCharge && (S.historyList == null || Date.now() - (S.accueilT || 0) > 20000)) {
@@ -981,6 +980,16 @@ ${SPORT.bienvenueVous}</ul></section>
       return `<button class="mp-partie" type="button" data-go="quatuors"><span class="mp-quand">${past ? 'Réponses fermées' : 'Réponses avant le ' + esc(new Date(o.deadline).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' }))}</span><b>${esc(court(o.course))}</b><small>${(o.dates || []).length} date${(o.dates || []).length > 1 ? 's' : ''} offerte${(o.dates || []).length > 1 ? 's' : ''} · ${reps} réponse${reps > 1 ? 's' : ''}</small><span class="mp-aller" aria-hidden="true">›</span></button>`; };
     const autres = (S.myPlayers || []).filter(x => !x.archived && !x.deleted && (x.gid || x.groupId) !== Store.gid).length;
     const charge = S.historyList == null;
+    // En-tête : au téléphone, le nom de l'app (la promesse est dessous). À l'ordinateur, le menu de gauche montre déjà le nom :
+    // Samuel dit plutôt bonjour et donne la prochaine chose utile, tirée des vraies données (règle de marque, 1er décembre 2026).
+    const prenom = firstName(Store.nom || ''), quat = (S.quatuors || []).length;
+    const prochaine = offres.flatMap(o => (o.dates || []).filter(d => new Date(d).getTime() > Date.now()).map(d => ({ d: new Date(d).getTime(), o }))).sort((a, b) => a.d - b.d)[0];
+    const suite = Store.needLogin || charge ? ''
+      : enCours.length ? `Ta partie est en cours : ${court(enCours[0].course.name)}.`
+      : prochaine ? `Prochaine date offerte : ${jour(prochaine.d)}, ${court(prochaine.o.course)}.`
+      : quat ? `${quat} quatuor${quat > 1 ? 's' : ''} prêt${quat > 1 ? 's' : ''} à jouer.`
+      : 'Aucune partie de prévue. On en monte une?';
+    $('#barTitle').innerHTML = `<span class="titre-app">${esc(APP)}</span><span class="titre-salut">${esc([prenom ? `Salut ${prenom}.` : 'Salut!', suite].filter(Boolean).join(' '))}</span>`;
     return `
       <div class="mp-tete"><div><span class="hero-k">Groupe</span><h1>${esc(groupName())}</h1></div>${!Store.needLogin && autres ? `<button class="btn ghost small" id="switchGroup" type="button">Changer de groupe</button>` : ''}</div>
       ${!Store.needLogin && Store.mode === 'cloud' && S.players && S.players.length && !meId() ? `<div class="warn">Vous êtes dans la banque de joueurs de ce groupe, mais pas encore membre : l’organisateur vous ajoutera au groupe quand il y aura une place.</div>` : ''}

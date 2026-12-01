@@ -1090,6 +1090,7 @@ body.tv-mode main, body.tv-mode #view { max-width: none; padding: 0; }
 .mon-compte img { width: 20px; height: 20px; }
 .bar-back { min-width: 44px; min-height: 44px; }
 body.tache .ent-promesse, body.tache .bar > .ent-visage:not(.ent-visage-tache) { display: none; }
+.bar-title .titre-salut { display: none; }
 .btn-principal { min-height: 56px; font-size: 20px; display: flex; align-items: center; justify-content: center; gap: 10px; }
 .hole-card .saisir-score { margin-top: 12px; background: var(--orange-fonce); color: #fff; }   /* sur le vert du trou, l'action principale en orange (planche) */
 .ronde-suivante { margin-top: 4px; }
@@ -1203,6 +1204,10 @@ body.essai main { max-width: 1040px; }
   body.connecte .bar .bar-back { color: var(--ink); }
   body.connecte .bar > .ent-visage, body.connecte .ent-promesse { display: none !important; }
   body.connecte .ent-id .bar-title { font-size: 26px; }
+  /* Accueil : le nom est déjà dans le menu de gauche ; Samuel (portrait officiel) dit bonjour à la place */
+  body.connecte .bar-title .titre-app { display: none; }
+  body.connecte .bar-title .titre-salut { display: inline; font-size: 22px; }
+  body.connecte .bar:has(.titre-salut) > .ent-visage.ent-visage-tache { display: block !important; order: -1; border-color: var(--line); }
   body.connecte .espace-in { display: grid; grid-template-columns: minmax(0, 1fr); }
   body.connecte.avec-detail .espace-in { grid-template-columns: minmax(0, 1fr) 360px; }
   body.connecte main { max-width: 820px; width: 100%; margin: 0 auto; padding: 28px 36px 60px; }
