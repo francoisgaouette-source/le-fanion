@@ -776,6 +776,7 @@
     lieux: '<path d="M4 20V8l8-4 8 4v12M9 20v-6h6v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>',
     banques: '<path d="M3 9.5 12 4l9 5.5M5 10v8M9.7 10v8M14.3 10v8M19 10v8M3 20h18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
     trophee: '<path d="M7 4h10v4a5 5 0 0 1-10 0V4zM7 6H4v1.5a3 3 0 0 0 3 3M17 6h3v1.5a3 3 0 0 1-3 3M12 13v4M8.5 20h7M10 17h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+    regles: '<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5zM5 19.5A1.5 1.5 0 0 0 6.5 21H19" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8h6M9 11.5h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
     compte: '<circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c1-4.4 4.2-6.5 8-6.5s7 2.1 8 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   };
   const icone = k => `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">${ICONES[k] || ''}</svg>`;
@@ -786,8 +787,11 @@
     const el = $('#mlSections'); if (!el || !MODULE.menu) return;
     menuActions = [];
     const bouton = (x, cls) => { menuActions.push(x.action); return `<button type="button" class="${cls}${x.actif ? ' actif' : ''}" data-menu="${menuActions.length - 1}"${x.actif ? ' aria-current="page"' : ''}>${x.icone ? icone(x.icone) : ''}<span>${esc(x.texte)}</span></button>`; };
-    el.innerHTML = MODULE.menu().map(s => `<div class="ml-section">${s.action ? bouton({ ...s, texte: s.titre }, 'ml-titre ml-titre-lien') : `<div class="ml-titre">${icone(s.icone)}<span>${esc(s.titre)}</span></div>`}
-      ${(s.items || []).map(x => bouton(x, 'ml-item')).join('')}</div>`).join('');
+    const sections = MODULE.menu(), haut = sections.filter(s => !s.bas), bas = sections.filter(s => s.bas);
+    const section = s => `<div class="ml-section">${s.action ? bouton({ ...s, texte: s.titre }, 'ml-titre ml-titre-lien') : `<div class="ml-titre">${icone(s.icone)}<span>${esc(s.titre)}</span></div>`}
+      ${(s.items || []).map(x => bouton(x, 'ml-item')).join('')}</div>`;
+    // Les sections du haut défilent au besoin ; celles du bas (ex. Règles) restent toujours visibles en bas à gauche
+    el.innerHTML = `<div class="ml-defile">${haut.map(section).join('')}</div>${bas.length ? `<div class="ml-bas">${bas.map(section).join('')}</div>` : ''}`;
   }
   function gabaritMenus() {
     if (gabaritPret) return;   // une seule fois (démarrage, puis premier rendu)
@@ -978,6 +982,7 @@ ${SPORT.bienvenueVous}</ul></section>
       ${avisCard('home')}
       ${referralCard()}
       ${Store.needLogin ? '' : `<button class="caddie-tile" data-caddie type="button"><span class="cad-ico" aria-hidden="true">${window.CaddieGuide ? CaddieGuide.avatar() : '?'}</span><span><b>Une question ?</b><small>Demandez à Samuel, votre caddie : l’app, les règles des jeux, les forfaits.</small></span></button>`}
+      <button class="tile regles-tile" data-go="regles" type="button"><span class="pin" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5zM5 19.5A1.5 1.5 0 0 0 6.5 21H19" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><div><strong>Règles de golf</strong><span>Les règles en vigueur au Canada ; ${esc(MARQUE.personnage)} t’explique celle qui te pose problème</span></div></button>
       ${viralCard('home')}
       <p class="note">${Store.mode === 'cloud' ? 'Base partagée active : les autres joueurs suivent la partie en direct dans Parties en cours.' : 'Mode local : les parties restent sur ce téléphone.'}</p>
       ${Store.mode === 'local' && Store.error ? `<div class="warn"><b>Pourquoi le mode local :</b> ${esc(Store.error)}</div>` : ''}`;
@@ -4422,7 +4427,8 @@ ${SPORT.bienvenueVous}</ul></section>
     const html = esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
     return `<div class="cad-msg ${m.role === 'assistant' ? 'bot' : 'me'}">${html}${go && m.role === 'assistant' ? `<button class="btn small cad-go" data-cadgo="${go}" type="button">Aller à : ${SCREENS[go]}</button>` : ''}</div>`;
   }
-  async function openCaddie() {
+  // q (facultatif) : une question envoyée tout de suite (ex. l’écran Règles)
+  async function openCaddie(q) {
     S.caddie = S.caddie || [{ role: 'assistant', content: `Bonjour${firstName(ls.get('pelland.me', '')) ? ' ' + firstName(ls.get('pelland.me', '')) : ''} ! Moi, c’est ${MARQUE.personnage}, ${MARQUE.role}. ${SPORT.leoAccueil}` }];
     const ready = Store.mode === 'cloud' && await caddieStatus();
     const draw = sh => {
@@ -4451,7 +4457,7 @@ ${SPORT.bienvenueVous}</ul></section>
       } catch (e) { S.caddie.push({ role: 'assistant', content: 'Pas de réseau pour l’instant. Réessayez dans un moment.' }); }
       S.caddieBusy = false; if (!$('#sheetWrap').hidden) draw(sh);
     };
-    openSheet('', sh => draw(sh));
+    openSheet('', sh => { draw(sh); if (q && ready && !S.caddieBusy) ask(String(q).slice(0, 400), sh); });
   }
   function caddieMail() {
     const conv = (S.caddie || []).slice(1).map(m => (m.role === 'user' ? 'Moi : ' : MARQUE.personnage + ' : ') + m.content.replace(/\[\[ecran:[a-z]+\]\]/g, '')).join('\n\n');
@@ -4755,6 +4761,44 @@ ${SPORT.bienvenueVous}</ul></section>
       </section>
       </div>`;
   }
+  // ==== src/golf/regles.js ====
+  // =====================================================================
+  // Règles (demande de Francois, 1er décembre 2026) : les Règles de golf en vigueur au Canada, résumées dans nos mots,
+  // avec les liens officiels. Samuel demande quelle règle pose problème, puis l'explique selon la structure de la fiche
+  // visuelle (l'idée, le but, étape par étape, les pièges, « Et si… ? », une question pour vérifier) : voir worker.js.
+  // On ne recopie pas le livre des règles (texte protégé) : un résumé et le numéro de la règle.
+  // =====================================================================
+  const REGLES_CANADA = [
+    { n: '18.2', titre: 'Balle perdue ou hors limites', texte: 'Tu as 3 minutes pour chercher ta balle. Perdue ou hors limites (piquets blancs) : 1 coup de pénalité, et tu rejoues de l’endroit du coup précédent.' },
+    { n: '18.3', titre: 'Balle provisoire', texte: 'Si ta balle risque d’être perdue ou hors limites, annonce-le et joue une balle provisoire tout de suite : tu évites de revenir en arrière.' },
+    { n: '17', titre: 'Zones à pénalité (eau)', texte: 'Piquets jaunes ou rouges : tu peux jouer la balle comme elle est, ou te dégager avec 1 coup de pénalité. Les zones rouges permettent aussi un dégagement latéral.' },
+    { n: '19', titre: 'Balle injouable', texte: 'Partout sauf dans une zone à pénalité, tu peux déclarer ta balle injouable : 1 coup de pénalité et trois façons de te dégager.' },
+    { n: '12', titre: 'Fosses de sable', texte: 'Ne touche pas le sable avec ton bâton juste devant ou derrière la balle, ni pendant ton élan arrière.' },
+    { n: '13', titre: 'Sur le vert', texte: 'Tu peux marquer et nettoyer ta balle, et réparer les marques d’impact. Le drapeau peut rester dans le trou pendant ton coup roulé.' },
+    { n: '14.3', titre: 'Se dégager', texte: 'Quand une règle te permet de te dégager, tu laisses tomber la balle de la hauteur du genou, dans la zone permise.' },
+    { n: '4.1', titre: 'Tes bâtons', texte: '14 bâtons au maximum dans ton sac pendant la partie.' },
+  ];
+  const QUESTIONS_REGLES = ['Ma balle est dans l’eau', 'Balle perdue : que faire ?', 'Quand jouer une balle provisoire ?', 'Ma balle est injouable', 'Ce qui est permis dans le sable'];
+  function vRegles() {
+    $('#barTitle').textContent = 'Règles de golf';
+    return `<div class="essai-sam regles-sam"><img class="essai-av" src="samuel.webp" alt="" width="56" height="56"><div>
+        <p><b>Salut, c’est ${esc(MARQUE.personnage)}. Quelle règle te pose problème ?</b> Dis-moi la situation, je t’explique la règle : l’idée, ce qui se passe étape par étape, les pièges et un exemple.</p>
+        <form class="regles-q" id="reglesQ"><label class="sr-only" for="reglesQIn">Ta question sur une règle</label>
+          <input id="reglesQIn" type="text" autocomplete="off" placeholder="Ex. : ma balle est dans l’eau" enterkeyhint="send"><button class="btn small" type="submit">Demander</button></form>
+        <div class="chips regles-chips">${QUESTIONS_REGLES.map(q => `<button class="chip alt" type="button" data-regleq="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+      </div></div>
+      <section class="card regles-intro"><h2>Les règles en vigueur au Canada</h2>
+        <p>Au Canada, on joue selon les <b>Règles de golf</b> du R&amp;A et de l’USGA, adoptées par <b>Golf Canada</b>. L’édition en vigueur date de 2023. Voici les règles qui reviennent le plus souvent, dans nos mots.</p></section>
+      <div class="regles-liste">${REGLES_CANADA.map(r => `<section class="card regle"><span class="regle-n">Règle ${esc(r.n)}</span><h3>${esc(r.titre)}</h3><p>${esc(r.texte)}</p>
+        <button class="linkbtn" type="button" data-regleq="${esc('Explique-moi la règle ' + r.n + ' : ' + r.titre.toLowerCase())}">Demander à ${esc(MARQUE.personnage)}</button></section>`).join('')}</div>
+      <section class="card regles-sources"><h3>Les textes officiels</h3>
+        <p class="note">Les règles complètes et leurs interprétations : en cas de doute, c’est le texte officiel qui compte. Ton club peut aussi avoir des règles locales.</p>
+        <div class="row"><a class="btn ghost small" href="https://www.golfcanada.ca" target="_blank" rel="noopener">Golf Canada</a><a class="btn ghost small" href="https://www.randa.org/rules" target="_blank" rel="noopener">Règles de golf (R&amp;A)</a></div></section>`;
+  }
+  // La question part à Samuel, dans sa fenêtre (src/commun/caddie.js)
+  const demanderRegle = q => { q = String(q || '').trim(); if (q) openCaddie('Règle de golf : ' + q); };
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-regleq]'); if (b) { e.preventDefault(); demanderRegle(b.dataset.regleq); } });
+  document.addEventListener('submit', e => { if (e.target && e.target.id === 'reglesQ') { e.preventDefault(); const i = $('#reglesQIn'); demanderRegle(i.value); i.value = ''; } });
   // ==== src/golf/appareil.js ====
   // =====================================================================
   // Le Fanion selon l'appareil (gabarit commun, src/commun/gabarit.js) : les onglets, la liste des parties (iPad paysage)
@@ -4823,6 +4867,7 @@ ${SPORT.bienvenueVous}</ul></section>
       { titre: 'Compétitions', icone: 'trophee', actif: (v === 'comps' && !!S.compLive) || v === 'comp', action: () => go('comps', { compLive: true }), items: [
         { texte: 'Organiser', actif: v === 'compEdit' && !(S.compDraft || {}).id, action: () => isProprio() ? go('compEdit', { compDraft: newCompDraft('match') }) : toast('Seul le propriétaire du groupe peut organiser une compétition.') },
       ] },
+      { titre: 'Règles', icone: 'regles', bas: true, actif: v === 'regles', action: () => go('regles') },
       { titre: 'Résultats', icone: 'stats', items: [
         { texte: 'Parties en cours', actif: v === 'live' || v === 'game', action: () => go('live') },
         { texte: 'Parties terminées', actif: v === 'history' && hist === 'parties', action: () => go('history', { histTab: 'parties' }) },
@@ -4835,7 +4880,7 @@ ${SPORT.bienvenueVous}</ul></section>
   // Le module golf, vu du tronc commun : écrans, navigation, données au démarrage, liens d'ouverture
   // =====================================================================
   const MODULE = {
-    vues: { home: vHome, jeux: vJeux, jeuEdit: vJeuEdit, quatuors: vQuatuors, setup: vSetup, game: vGame, join: vJoin, history: vHistory, live: vHistory, courses: vCourses, course: vCourse, clubs: vClubs, comps: vComps, compEdit: vCompEdit, comp: vComp, compTv: vCompTv },
+    vues: { home: vHome, jeux: vJeux, jeuEdit: vJeuEdit, quatuors: vQuatuors, setup: vSetup, game: vGame, join: vJoin, history: vHistory, live: vHistory, courses: vCourses, course: vCourse, clubs: vClubs, comps: vComps, compEdit: vCompEdit, comp: vComp, compTv: vCompTv, regles: vRegles },
     // Première visite sans compte : une phrase devient une partie, des invitations et une carte de pointage (essai.js)
     essai: essaiGolf,
     // L'app selon l'appareil (appareil.js) : onglets, liste des parties (iPad paysage), détails de la partie (ordinateur)

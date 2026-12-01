@@ -13,7 +13,8 @@
     const html = esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
     return `<div class="cad-msg ${m.role === 'assistant' ? 'bot' : 'me'}">${html}${go && m.role === 'assistant' ? `<button class="btn small cad-go" data-cadgo="${go}" type="button">Aller à : ${SCREENS[go]}</button>` : ''}</div>`;
   }
-  async function openCaddie() {
+  // q (facultatif) : une question envoyée tout de suite (ex. l’écran Règles)
+  async function openCaddie(q) {
     S.caddie = S.caddie || [{ role: 'assistant', content: `Bonjour${firstName(ls.get('pelland.me', '')) ? ' ' + firstName(ls.get('pelland.me', '')) : ''} ! Moi, c’est ${MARQUE.personnage}, ${MARQUE.role}. ${SPORT.leoAccueil}` }];
     const ready = Store.mode === 'cloud' && await caddieStatus();
     const draw = sh => {
@@ -42,7 +43,7 @@
       } catch (e) { S.caddie.push({ role: 'assistant', content: 'Pas de réseau pour l’instant. Réessayez dans un moment.' }); }
       S.caddieBusy = false; if (!$('#sheetWrap').hidden) draw(sh);
     };
-    openSheet('', sh => draw(sh));
+    openSheet('', sh => { draw(sh); if (q && ready && !S.caddieBusy) ask(String(q).slice(0, 400), sh); });
   }
   function caddieMail() {
     const conv = (S.caddie || []).slice(1).map(m => (m.role === 'user' ? 'Moi : ' : MARQUE.personnage + ' : ') + m.content.replace(/\[\[ecran:[a-z]+\]\]/g, '')).join('\n\n');
