@@ -31,6 +31,8 @@
     if (Store.mode === 'cloud' && Store.uid && window.Installer && !Installer.verifier({ ...reglagesInstaller(), exception: retour || lienInvite() })) {
       $('#view').innerHTML = ''; return;
     }
+    // Question à Samuel demandée avant d'avoir un compte (essai) : sa fenêtre s'ouvre dès que la personne est connectée
+    if (Store.uid && Store.mode === 'cloud' && ls.get('etabli.apresConnexion', '') === 'samuel') { ls.set('etabli.apresConnexion', ''); setTimeout(() => openCaddie(), 1200); }
     // Menu de Philippe (compte HoldingAI), en haut à droite, comme dans toutes les apps HoldingAI
     if (Store.mode === 'cloud') {
       // Sans compte : pas de barrière, l'essai reste visible (le menu offre seulement de se connecter)

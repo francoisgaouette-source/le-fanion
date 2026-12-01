@@ -9,9 +9,13 @@
   const lienInvite = () => ['joueur', 'partie', 'code', 'offre', 'soiree'].some(k => new URLSearchParams(location.search).has(k));
   // « Résultat d'abord » : garder (créer son groupe) demande le compte ; sur téléphone, d'abord l'écran d'accueil,
   // puis la connexion depuis l'icône (l'iPhone ne partage pas la connexion faite dans Safari).
-  async function commencer() {
+  // pour : « groupe » (Créer mon groupe) ou « samuel » (poser une question à Samuel : sa fenêtre s'ouvre une fois connecté)
+  async function commencer(pour) {
+    const samuel = pour === 'samuel';
+    if (samuel) ls.set('etabli.apresConnexion', 'samuel');
     if (window.Installer && !lienInvite() && !Installer.demander({ ...reglagesInstaller(),
-      raison: `Pour garder ton groupe, mets d’abord ${MARQUE.nomApp} sur ton écran d’accueil ; tu créeras ton compte en l’ouvrant.` })) return false;
+      raison: samuel ? `Pour poser tes questions à ${MARQUE.personnage}, mets d’abord ${MARQUE.nomApp} sur ton écran d’accueil ; tu créeras ton compte en l’ouvrant.`
+        : `Pour garder ton groupe, mets d’abord ${MARQUE.nomApp} sur ton écran d’accueil ; tu créeras ton compte en l’ouvrant.` })) return false;
     await HoldingAI.connecter(); return true;
   }
 

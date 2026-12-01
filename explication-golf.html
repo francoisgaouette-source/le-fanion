@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Le golf</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#FAF3E6,#0b1326);--card:light-dark(#fffdf8,#121c33);--stage:light-dark(#fbf8ef,#0f1830);
+--ink:light-dark(#1d1b18,#f3eee4);--soft:light-dark(#5f5a52,#a9b1c4);--line:light-dark(#e6ded2,#26324d);
+--bleu:light-dark(#0A3179,#7fa2e8);--bleuBg:light-dark(#e3e9f5,#17264a);
+--corail:light-dark(#C4511B,#e0773f);--corailBg:light-dark(#f6e0d3,#3a2116);
+--vert:light-dark(#1d7a4c,#6fd3a0);--vertBg:light-dark(#e2f5ea,#16301f);
+--or:light-dark(#b8860b,#e9b949);--orBg:light-dark(#f7ecd0,#3a3116);
+--ciel:light-dark(#3f7fd9,#8fb6f0);--gris:light-dark(#8a8378,#6d7690)}
+:root[data-theme="light"]{color-scheme:light}:root[data-theme="dark"]{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 "Nunito Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;margin:0;line-height:1.1;text-wrap:balance;letter-spacing:-.01em}
+p{margin:0;text-wrap:pretty}
+.page{max-width:1080px;margin:0 auto;padding-block:40px 64px;padding-left:max(22px,env(safe-area-inset-left,0px));padding-right:max(22px,env(safe-area-inset-right,0px))}
+.parcours>*,.hero>*,.grille2>*{min-width:0}
+.kicker{font-weight:800;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--corail)}
+section{margin-top:56px}
+.h2{display:flex;align-items:baseline;gap:12px;margin-bottom:18px}
+.h2 h2{font-size:clamp(24px,3vw,30px)}
+.h2 .num{font-family:Fraunces,serif;font-weight:800;color:var(--corail);font-size:15px}
+
+/* En-tête */
+.hero{display:grid;grid-template-columns:1.25fr .9fr;gap:34px;align-items:center}
+.hero h1{font-size:clamp(38px,6vw,64px);font-weight:800;margin:10px 0 18px}
+.concept{font-family:Fraunces,serif;font-weight:600;font-size:clamp(21px,2.4vw,26px);line-height:1.3;color:var(--bleu)}
+.analogie{margin-top:18px;padding:14px 16px;border-left:4px solid var(--or);background:var(--orBg);border-radius:0 12px 12px 0;color:var(--ink)}
+.analogie b{font-family:Fraunces,serif}
+.chiffres{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+@media (min-width:821px){.chiffres.c3{grid-template-columns:1fr}}
+.chiffre{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 16px 14px}
+.chiffre .v{font-family:Fraunces,serif;font-weight:800;font-size:34px;line-height:1;color:var(--bleu)}
+.chiffre .l{font-size:14px;color:var(--soft);margin-top:6px;line-height:1.35}
+
+/* Trois piliers */
+.piliers{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.pilier{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px;position:relative;overflow:hidden}
+.pilier::before{content:"";position:absolute;inset:0 0 auto 0;height:5px;background:var(--acc)}
+.pilier .ico{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--accBg);color:var(--acc);margin-bottom:14px}
+.pilier h3{font-size:21px;margin-bottom:8px}
+.pilier .q{font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--acc);margin-bottom:4px}
+
+/* Comment on y arrive */
+.parcours{display:grid;grid-template-columns:1.15fr 1fr;gap:22px;align-items:start}
+.scene{background:var(--stage);border:1px solid var(--line);border-radius:24px;padding:14px;position:sticky;top:16px}
+.scene svg{width:100%;height:auto;display:block}
+.scene .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 6px 0}
+.points{display:flex;gap:6px}
+.points i{width:9px;height:9px;border-radius:9px;background:var(--line);transition:.3s}
+.points i.on{background:var(--corail);width:22px}
+button{font:inherit;cursor:pointer}
+.btn{border:0;border-radius:999px;padding:10px 18px;font-weight:800;background:var(--bleu);color:light-dark(#FAF3E6,#0b1326)}
+.btn:focus-visible,.etape:focus-visible,.choix:focus-visible,.sicarte:focus-visible{outline:3px solid var(--corail);outline-offset:2px}
+.etapes{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
+.etape{display:grid;grid-template-columns:38px 1fr;gap:12px;text-align:left;width:100%;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;color:inherit;transition:.25s;opacity:.62}
+.etape .n{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-family:Fraunces,serif;font-weight:800;background:var(--bleuBg);color:var(--bleu)}
+.etape h3{font-size:18px;margin-bottom:4px}
+.etape p{font-size:15.5px;color:var(--soft)}
+.etape.vue{opacity:1}
+.etape.actif{opacity:1;border-color:var(--corail);box-shadow:0 6px 22px -12px var(--corail)}
+.etape.actif .n{background:var(--corail);color:#fff}
+
+/* Calques du schéma */
+.calque{opacity:0;transform:translateY(6px);transition:opacity .5s,transform .5s}
+.calque.vu{opacity:.38;transform:none}
+.calque.actif{opacity:1;transform:none}
+.lab{font:800 12.5px "Nunito Sans",sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--stage);stroke-width:4px;stroke-linejoin:round}
+.lab.petit{font-size:11px;font-weight:700;fill:var(--soft)}
+.lab.gros{font:800 16px Fraunces,serif}
+.s-encre{stroke:var(--ink)}.s-bleu{stroke:var(--bleu)}.s-corail{stroke:var(--corail)}.s-vert{stroke:var(--vert)}.s-or{stroke:var(--or)}.s-ciel{stroke:var(--ciel)}.s-gris{stroke:var(--gris)}
+.f-encre{fill:var(--ink)}.f-bleu{fill:var(--bleu)}.f-corail{fill:var(--corail)}.f-vert{fill:var(--vert)}.f-or{fill:var(--or)}.f-ciel{fill:var(--ciel)}.f-gris{fill:var(--gris)}
+.f-bleuBg{fill:var(--bleuBg)}.f-corailBg{fill:var(--corailBg)}.f-vertBg{fill:var(--vertBg)}.f-orBg{fill:var(--orBg)}.f-carte{fill:var(--card)}.f-aucun{fill:none}
+.t{stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.t-fin{stroke-width:1.4}.t-epais{stroke-width:3.6}.pointille{stroke-dasharray:5 6}
+.ombre{filter:drop-shadow(0 3px 4px rgb(0 0 0 / .12))}
+
+/* Règles, pièges, lexique */
+.grille2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.liste{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:8px 20px}
+.item{display:grid;grid-template-columns:28px 1fr;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.item .pt{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font-weight:800;font-size:14px}
+.item b{display:block;margin-bottom:2px}
+.item span{color:var(--soft);font-size:15.5px}
+.regles .pt{background:var(--vertBg);color:var(--vert)}
+.pieges .pt{background:var(--corailBg);color:var(--corail)}
+.lexique{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.mot{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.mot b{font-family:Fraunces,serif;font-size:18px;color:var(--bleu);display:block;margin-bottom:3px}
+.mot span{font-size:15px;color:var(--soft)}
+
+/* Et si… ? */
+.etsi{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.sicarte{text-align:left;background:var(--card);border:1px dashed var(--or);border-radius:20px;padding:18px;color:inherit;min-height:120px;transition:.25s}
+.sicarte .q{font-family:Fraunces,serif;font-weight:600;font-size:18px}
+.sicarte .r{display:none;margin-top:10px;color:var(--soft);font-size:15.5px}
+.sicarte .aide{margin-top:10px;font-size:13px;font-weight:800;color:var(--or)}
+.sicarte.ouvert{border-style:solid;background:var(--orBg)}
+.sicarte.ouvert .r{display:block;color:var(--ink)}
+.sicarte.ouvert .aide{display:none}
+
+/* Vérifie-toi */
+.quiz{background:var(--bleu);color:light-dark(#FAF3E6,#0b1326);border-radius:26px;padding:28px}
+.quiz h3{font-size:clamp(21px,2.6vw,26px);margin-bottom:18px}
+.choix-liste{display:grid;gap:10px}
+.choix{text-align:left;border:2px solid rgb(255 255 255 / .25);background:rgb(255 255 255 / .08);color:inherit;border-radius:16px;padding:13px 16px;font-weight:700}
+.choix:hover{background:rgb(255 255 255 / .16)}
+.choix.bon{background:var(--vertBg);border-color:var(--vert);color:var(--vert)}
+.choix.faux{background:var(--corailBg);border-color:var(--corail);color:var(--corail)}
+.expl{margin-top:16px;display:none;font-size:16px}
+.expl.on{display:block}
+.sources{margin-top:56px;font-size:13.5px;color:var(--soft);border-top:1px solid var(--line);padding-top:18px}
+.sources a{color:var(--soft)}
+
+@media (max-width:820px){
+ .hero,.parcours,.grille2{grid-template-columns:1fr}
+ .piliers{grid-template-columns:1fr}
+ .scene{position:static}
+ .page{padding-block-start:26px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+ section{margin-top:44px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="page" id="app"></main>
+
+<!-- ============ DONNÉES : seule partie à remplacer ============ -->
+<script>
+const FICHE = {
+  categorie: "Sport",
+  titre: "Le golf",
+  concept: "On frappe une petite balle avec un bâton, du départ jusqu’à un trou, en faisant le moins de coups possible.",
+  analogie: "une course contre ton propre compteur : chaque coup s’ajoute, et tu cherches à en accumuler le moins possible.",
+  chiffres: [
+    { valeur: "18", libelle: "trous sur un parcours complet" },
+    { valeur: "14", libelle: "bâtons au maximum dans ton sac" },
+    { valeur: "≈ 72", libelle: "coups : le par habituel d’un parcours" },
+    { valeur: "3 min", libelle: "pour chercher une balle perdue" }
+  ],
+  but: "Se mesurer à un parcours et à soi-même, en plein air. Grâce au handicap, un débutant peut jouer une partie équitable contre un expert.",
+  objectif: "Mettre la balle dans chacun des 18 trous en faisant le moins de coups possible. Le plus petit total gagne.",
+  moyen: "À chaque trou : un long coup de départ, des approches vers le vert, puis des coups roulés jusqu’au trou, avec le bon bâton.",
+  etapes: [
+    { titre: "Le coup de départ", texte: "Tu poses la balle sur un té, dans la zone de départ, et tu frappes loin vers l’allée, la bande d’herbe courte." },
+    { titre: "Les approches", texte: "De là où la balle s’est arrêtée, tu la rapproches du vert en évitant l’eau, le sable et l’herbe longue." },
+    { titre: "Les coups roulés", texte: "Sur le vert, l’herbe est rase : tu fais rouler la balle doucement jusqu’au trou, marqué par le drapeau." },
+    { titre: "Compter tes coups", texte: "Chaque trou a un par : le nombre de coups attendu d’un bon joueur. Ici, 3 coups sur un par 4 : un oiselet." },
+    { titre: "Additionner", texte: "Tu répètes sur les 18 trous et tu additionnes. Le plus petit total gagne, après handicap s’il y a lieu." }
+  ],
+  schema: {
+    viewBox: "0 0 400 260",
+    fond: `
+      <rect x="0" y="0" width="400" height="260" rx="18" class="f-vertBg" opacity=".55"/>
+      <path d="M44 226 C 90 200, 120 150, 190 132 S 290 96, 322 70" class="s-vert f-aucun" stroke-width="40" stroke-linecap="round" opacity=".28"/>
+      <ellipse cx="215" cy="214" rx="38" ry="16" class="f-ciel s-ciel t-fin" opacity=".55"/>
+      <text class="lab petit" x="215" y="218" text-anchor="middle">Eau</text>
+      <ellipse cx="285" cy="114" rx="16" ry="8" class="f-orBg s-or t-fin"/>
+      <text class="lab petit" x="285" y="136" text-anchor="middle">Fosse de sable</text>
+      <ellipse cx="345" cy="56" rx="38" ry="24" class="f-vert s-vert t-fin" opacity=".4"/>
+      <text class="lab petit" x="303" y="28" text-anchor="end">Vert</text>
+      <circle cx="352" cy="54" r="3" class="f-encre"/>
+      <line x1="352" y1="54" x2="352" y2="20" class="s-encre t-fin"/>
+      <path d="M352 20 L372 26 L352 32 Z" class="f-corail"/>
+      <rect x="38" y="218" width="28" height="12" rx="4" class="f-carte s-gris t-fin"/>
+      <text class="lab petit" x="52" y="248" text-anchor="middle">Départ</text>
+      <text class="lab petit" x="128" y="186" text-anchor="middle">Allée</text>`,
+    calques: [
+      `<path d="M52 218 Q 90 120 165 138" class="s-corail t f-aucun pointille" marker-end="url(#fl-corail)"/>
+       <circle cx="52" cy="218" r="4" class="f-carte s-encre t-fin"/>
+       <circle cx="168" cy="139" r="4" class="f-carte s-encre t-fin"/>
+       <text class="lab" x="84" y="122" text-anchor="middle">1 · Départ</text>`,
+      `<path d="M168 136 Q 230 40 314 66" class="s-corail t f-aucun pointille" marker-end="url(#fl-corail)"/>
+       <circle cx="318" cy="68" r="4" class="f-carte s-encre t-fin"/>
+       <text class="lab" x="232" y="56" text-anchor="middle">2 · Approche</text>`,
+      `<line x1="321" y1="66" x2="346" y2="56" class="s-corail t" marker-end="url(#fl-corail)"/>
+       <text class="lab" x="332" y="100" text-anchor="middle">3 · Roulé</text>`,
+      `<rect x="290" y="164" width="96" height="78" rx="12" class="f-carte s-gris t-fin ombre"/>
+       <text class="lab petit" x="338" y="184" text-anchor="middle">Trou 1 · Par 4</text>
+       <text class="lab gros" x="338" y="210" text-anchor="middle">3 coups</text>
+       <text class="lab petit" x="338" y="230" text-anchor="middle">Oiselet : −1</text>`,
+      `<rect x="14" y="14" width="168" height="50" rx="12" class="f-orBg s-or t-fin"/>
+       <text class="lab gros" x="26" y="38">× 18 trous</text>
+       <text class="lab petit" x="26" y="55">Le plus petit total gagne</text>`
+    ]
+  },
+  regles: [
+    { titre: "Joue la balle là où elle est", texte: "Tu ne la déplaces pas et tu n’améliores pas sa position, sauf quand une règle te le permet." },
+    { titre: "Balle perdue ou hors limites", texte: "1 coup de pénalité et tu rejoues de l’endroit du coup précédent (sauf règle locale du club)." },
+    { titre: "L’eau, ça coûte un coup", texte: "Dans une zone à pénalité, tu peux jouer la balle telle quelle ou te dégager en ajoutant 1 coup." },
+    { titre: "14 bâtons au maximum", texte: "Bois pour la distance, fers pour la précision, cocheurs pour les approches, fer droit pour rouler." },
+    { titre: "Sur le vert", texte: "Tu peux marquer, nettoyer et replacer ta balle. Le drapeau peut rester dans le trou pendant ton roulé." }
+  ],
+  pieges: [
+    { titre: "Frapper fort partout", texte: "On choisit le bâton selon la distance, pas la force. Un coup contrôlé vaut mieux qu’un coup long dans le bois." },
+    { titre: "Oublier un élan raté", texte: "Si tu voulais frapper la balle et que tu l’as manquée, ça compte comme un coup." },
+    { titre: "Négliger les roulés", texte: "Une grande partie des coups d’une partie se jouent sur le vert. C’est là qu’on gagne des points." },
+    { titre: "Jouer trop lentement", texte: "Pratique le « jeu prêt » : joue dès que tu es prêt et que c’est sécuritaire." }
+  ],
+  lexique: [
+    { mot: "Par", def: "Nombre de coups prévu pour un trou (3, 4 ou 5) ou pour tout le parcours." },
+    { mot: "Oiselet", def: "Un coup de moins que le par (birdie). Deux de moins : un aigle." },
+    { mot: "Boguey", def: "Un coup de plus que le par. Deux de plus : un double boguey." },
+    { mot: "Allée", def: "Bande d’herbe tondue courte entre le départ et le vert (fairway)." },
+    { mot: "Herbe longue", def: "Herbe haute qui borde l’allée, d’où il est plus dur de frapper (rough)." },
+    { mot: "Vert", def: "Surface d’herbe très rase autour du trou (green)." },
+    { mot: "Té", def: "Petite cheville sur laquelle on pose la balle pour le coup de départ." },
+    { mot: "Handicap", def: "Ton niveau en chiffres : il ajuste ton score pour jouer à égalité avec n’importe qui." }
+  ],
+  etSi: [
+    { q: "Et si ma balle s’arrête collée contre un arbre ?", r: "Tu la joues telle quelle, ou tu la déclares injouable : 1 coup de pénalité, puis tu rejoues de l’endroit précédent, tu la laisses tomber à deux longueurs de bâton (pas plus près du trou) ou tu recules en ligne droite." },
+    { q: "Et si ma balle frappe le drapeau ?", r: "Aucune pénalité, même sur le vert : depuis 2019, on peut rouler avec le drapeau dans le trou." },
+    { q: "Et si je fais un élan de pratique et que je touche la balle sans faire exprès ?", r: "Ce n’est pas un coup, puisque tu ne voulais pas la frapper. Si elle a bougé sur l’allée, tu la replaces avec 1 coup de pénalité (sans pénalité sur le vert)." },
+    { q: "Et si je fais 10 coups sur un seul trou ?", r: "Pour le handicap, le score d’un trou est plafonné (double boguey net). Entre amis, on ramasse souvent sa balle pour garder le rythme." }
+  ],
+  quiz: {
+    question: "Sur un par 4, tu mets la balle dans le trou en 5 coups. Comment s’appelle ton score ?",
+    choix: ["Un oiselet", "Un boguey", "Le par", "Un aigle"],
+    bonne: 1,
+    explication: "5 coups sur un par 4, c’est un coup de plus que prévu : un boguey."
+  },
+  sources: [
+    { nom: "Règles de golf — R&A", url: "https://www.randa.org/rules" },
+    { nom: "Règles de golf — USGA", url: "https://www.usga.org/rules" },
+    { nom: "Golf Québec", url: "https://www.golfquebec.org" }
+  ]
+};
+</script>
+<!-- ============ FIN DES DONNÉES ============ -->
+
+<script>
+(function(){
+const F = FICHE, $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const ico = {
+  concept:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>',
+  but:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>',
+  objectif:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg>',
+  moyen:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19c4 0 4-6 8-6s4-6 8-6"/><path d="m17 5 3 2-2 3"/></svg>'
+};
+const pilier = (k, q, h, txt, acc) =>
+  `<article class="pilier" style="--acc:var(--${acc});--accBg:var(--${acc}Bg)"><div class="ico">${ico[k]}</div><div class="q">${q}</div><h3>${h}</h3><p>${esc(txt)}</p></article>`;
+const couleurs = ["encre","bleu","corail","vert","or","ciel","gris"];
+const marqueurs = couleurs.map(c => `<marker id="fl-${c}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" class="f-${c}"/></marker>`).join("");
+const sch = F.schema || {};
+const calques = (sch.calques || []).map((c,i) => `<g class="calque" data-i="${i}">${c}</g>`).join("");
+const n = F.etapes.length;
+
+let h = `
+<header class="hero">
+  <div>
+    <div class="kicker">${esc(F.categorie)} · Comprendre en une minute</div>
+    <h1>${esc(F.titre)}</h1>
+    <p class="concept">${esc(F.concept)}</p>
+    ${F.analogie ? `<p class="analogie"><b>Imagine :</b> ${esc(F.analogie)}</p>` : ""}
+  </div>
+  ${F.chiffres?.length ? `<div class="chiffres${F.chiffres.length % 2 ? " c3" : ""}">${F.chiffres.map(c => `<div class="chiffre"><div class="v">${esc(c.valeur)}</div><div class="l">${esc(c.libelle)}</div></div>`).join("")}</div>` : ""}
+</header>
+
+<section>
+  <div class="h2"><span class="num">01</span><h2>L’essentiel en trois idées</h2></div>
+  <div class="piliers">
+    ${pilier("but","Le but","Pourquoi on fait ça",F.but,"bleu")}
+    ${pilier("objectif","L’objectif","Ce qu’on vise",F.objectif,"corail")}
+    ${pilier("moyen","Le moyen","Comment on y arrive",F.moyen,"vert")}
+  </div>
+</section>
+
+<section>
+  <div class="h2"><span class="num">02</span><h2>Comment on y arrive, pas à pas</h2></div>
+  <div class="parcours">
+    <figure class="scene" style="margin:0">
+      <svg viewBox="${esc(sch.viewBox || "0 0 400 260")}" role="img" aria-label="Schéma : ${esc(F.titre)}">
+        <defs>${marqueurs}</defs>${sch.fond || ""}${calques}
+      </svg>
+      <div class="bar"><div class="points">${F.etapes.map(() => "<i></i>").join("")}</div><button class="btn" id="suivant">Commencer</button></div>
+    </figure>
+    <ol class="etapes">${F.etapes.map((e,i) => `<li><button class="etape" data-i="${i}"><span class="n">${i+1}</span><span><h3>${esc(e.titre)}</h3><p>${esc(e.texte)}</p></span></button></li>`).join("")}</ol>
+  </div>
+</section>`;
+
+let num = 3;
+const sec = (titre, corps) => `<section><div class="h2"><span class="num">${String(num++).padStart(2,"0")}</span><h2>${titre}</h2></div>${corps}</section>`;
+const liste = (cls, arr, pt) => `<div class="liste ${cls}">${arr.map((r,i) => `<div class="item"><span class="pt">${pt(i)}</span><div><b>${esc(r.titre)}</b><span>${esc(r.texte)}</span></div></div>`).join("")}</div>`;
+
+if (F.regles?.length || F.pieges?.length) {
+  h += sec("Les règles qui comptent et les pièges", `<div class="grille2">
+    ${F.regles?.length ? `<div><h3 style="font-size:19px;margin:0 0 10px">À retenir</h3>${liste("regles", F.regles, () => "✓")}</div>` : ""}
+    ${F.pieges?.length ? `<div><h3 style="font-size:19px;margin:0 0 10px">Erreurs de débutant</h3>${liste("pieges", F.pieges, () => "!")}</div>` : ""}
+  </div>`);
+}
+if (F.lexique?.length) h += sec("Les mots à connaître", `<div class="lexique">${F.lexique.map(m => `<div class="mot"><b>${esc(m.mot)}</b><span>${esc(m.def)}</span></div>`).join("")}</div>`);
+if (F.etSi?.length) h += sec("Et si… ?", `<div class="etsi">${F.etSi.map(s => `<button class="sicarte" aria-expanded="false"><div class="q">${esc(s.q)}</div><div class="aide">Toucher pour la réponse</div><div class="r">${esc(s.r)}</div></button>`).join("")}</div>`);
+if (F.quiz) h += sec("Vérifie-toi", `<div class="quiz"><h3>${esc(F.quiz.question)}</h3><div class="choix-liste">${F.quiz.choix.map((c,i) => `<button class="choix" data-i="${i}">${esc(c)}</button>`).join("")}</div><p class="expl">${esc(F.quiz.explication)}</p></div>`);
+if (F.sources?.length) h += `<footer class="sources">Sources : ${F.sources.map(s => s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.nom)}</a>` : esc(s.nom)).join(" · ")}</footer>`;
+
+$("#app").innerHTML = h;
+
+// Pas à pas
+let cur = -1;
+const btn = $("#suivant");
+function aller(i){
+  cur = i;
+  document.querySelectorAll(".calque").forEach(g => { const k = +g.dataset.i; g.classList.toggle("actif", k === i); g.classList.toggle("vu", k < i); });
+  document.querySelectorAll(".etape").forEach(e => { const k = +e.dataset.i; e.classList.toggle("actif", k === i); e.classList.toggle("vue", k < i); });
+  document.querySelectorAll(".points i").forEach((p,k) => p.classList.toggle("on", k === i));
+  btn.textContent = i < 0 ? "Commencer" : i >= n - 1 ? "Recommencer" : "Étape suivante";
+}
+btn.onclick = () => aller(cur >= n - 1 ? 0 : cur + 1);
+document.querySelectorAll(".etape").forEach(e => e.onclick = () => aller(+e.dataset.i));
+aller(-1);
+// Le fond seul au départ ne dit rien : montrer la première étape après un court instant.
+setTimeout(() => { if (cur < 0) aller(0); }, 700);
+
+document.querySelectorAll(".sicarte").forEach(c => c.onclick = () => { const o = c.classList.toggle("ouvert"); c.setAttribute("aria-expanded", o); });
+document.querySelectorAll(".choix").forEach(c => c.onclick = () => {
+  const bon = F.quiz.bonne;
+  document.querySelectorAll(".choix").forEach(x => { const k = +x.dataset.i; x.classList.toggle("bon", k === bon); x.classList.toggle("faux", k === +c.dataset.i && k !== bon); });
+  $(".expl").classList.add("on");
+  $(".expl").textContent = (+c.dataset.i === bon ? "Exact ! " : "Pas tout à fait. ") + F.quiz.explication;
+});
+})();
+</script>
+</body>
+</html>

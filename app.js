@@ -840,6 +840,15 @@
     $('#listeGauche').innerHTML = lst; b.toggle('avec-liste', !!lst);
     if (connecte) menuSections();
   }
+  // Une fiche dans un cadre (ex. explication-golf.html) prend la hauteur de son contenu, sans barre de défilement
+  function ajusterFiche(f) {
+    try {
+      const d = f.contentDocument; if (!d || !d.body) return;
+      const h = () => { const cs = getComputedStyle(d.body); f.style.height = Math.ceil(d.body.offsetHeight + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom)) + 'px'; }; h();   // la hauteur du contenu (peut aussi rapetisser)
+      if (!f._obs && window.ResizeObserver) { f._obs = new ResizeObserver(h); f._obs.observe(d.body); }
+    } catch (e) { }
+  }
+  document.addEventListener('load', e => { if (e.target.matches && e.target.matches('iframe[data-fiche-auto]')) ajusterFiche(e.target); }, true);
   // Première visite : le guide en grand, la promesse, un seul bouton orange et la carte du résultat d'exemple.
   // Sur téléphone, la promesse et le bouton passent avant le portrait (styles.css).
   function essaiHaut({ bouton, carteTitre, carteLignes }) {
@@ -2121,9 +2130,13 @@ ${SPORT.bienvenueVous}</ul></section>
   const lienInvite = () => ['joueur', 'partie', 'code', 'offre', 'soiree'].some(k => new URLSearchParams(location.search).has(k));
   // « Résultat d'abord » : garder (créer son groupe) demande le compte ; sur téléphone, d'abord l'écran d'accueil,
   // puis la connexion depuis l'icône (l'iPhone ne partage pas la connexion faite dans Safari).
-  async function commencer() {
+  // pour : « groupe » (Créer mon groupe) ou « samuel » (poser une question à Samuel : sa fenêtre s'ouvre une fois connecté)
+  async function commencer(pour) {
+    const samuel = pour === 'samuel';
+    if (samuel) ls.set('etabli.apresConnexion', 'samuel');
     if (window.Installer && !lienInvite() && !Installer.demander({ ...reglagesInstaller(),
-      raison: `Pour garder ton groupe, mets d’abord ${MARQUE.nomApp} sur ton écran d’accueil ; tu créeras ton compte en l’ouvrant.` })) return false;
+      raison: samuel ? `Pour poser tes questions à ${MARQUE.personnage}, mets d’abord ${MARQUE.nomApp} sur ton écran d’accueil ; tu créeras ton compte en l’ouvrant.`
+        : `Pour garder ton groupe, mets d’abord ${MARQUE.nomApp} sur ton écran d’accueil ; tu créeras ton compte en l’ouvrant.` })) return false;
     await HoldingAI.connecter(); return true;
   }
 
@@ -2656,9 +2669,9 @@ ${SPORT.bienvenueVous}</ul></section>
       const say = t => { const m = $('#acMsg') || $('#loginMsg'); if (m) m.textContent = t; };
       const go = $('#haiGo'); if (go) go.onclick = async () => { go.disabled = true; say('Connexion…'); try { await HoldingAI.connecter(); } catch (e) { go.disabled = false; say(e.message); } };
       // Essai sans compte : « Créer mon groupe » (écran d'accueil sur téléphone, puis le compte)
-      v.querySelectorAll('[data-act="commencer"]').forEach(b => b.onclick = async () => {
+      v.querySelectorAll('[data-act="commencer"], [data-act="samuel"]').forEach(b => b.onclick = async () => {
         b.disabled = true;
-        try { await commencer(); } catch (e) { toast(e.message); }
+        try { await commencer(b.dataset.act === 'samuel' ? 'samuel' : 'groupe'); } catch (e) { toast(e.message); }
         b.disabled = false;
       });
       const out = $('#haiOut'); if (out) out.onclick = () => Store.logout();
@@ -4704,6 +4717,13 @@ ${SPORT.bienvenueVous}</ul></section>
     const lieu = E.terrain.replace(/^Centre de golf /, '').replace(/^Le /, 'au ').replace(/^La /, 'à la ').replace(/^Les /, 'aux ').replace(/^(?!au |à la |aux )/, 'au ');
     const invitation = `Samedi 7 h 30 ${lieu}, à ${E.ville}. On joue un Nassau à 2 $. Tu es là ? Réponds ici : app.lefanion.ai`;
     return essaiHaut({ bouton: 'Créer une partie', carteTitre: 'Une invitation prête à partager', carteLignes: ['Samedi 7 h 30 · Le Versant', 'Marc, Julie et Simon, par texto'] }) + `
+      <section class="essai-fiche" aria-labelledby="essai-fiche-titre">
+        <h2 id="essai-fiche-titre">Le golf en une minute</h2>
+        <iframe class="fiche-golf" src="explication-golf.html" title="Le golf en une minute : la fiche d’explication" data-fiche-auto></iframe>
+        <div class="essai-samuel"><img src="samuel.webp" alt="" width="48" height="48"><p><b>Une question sur les règles ?</b> Demande à ${esc(MARQUE.personnage)} : il t’explique un coup, un mot ou un jeu.</p>
+          <button class="btn small" type="button" data-act="samuel">Demander à ${esc(MARQUE.personnage)}</button></div>
+        <p class="note">Tu créeras ton compte pour lui écrire : c’est gratuit.</p>
+      </section>
       <div class="essai-exemple" id="essai-exemple">
       <div class="essai-sam">${visage}<p><b>Salut, c’est ${esc(MARQUE.personnage)}, ton caddie.</b> Écris-moi une phrase, je m’occupe du reste. Regarde ce que donne celle-ci :</p></div>
       <p class="essai-phrase">« ${esc(E.phrase)} »</p>
@@ -4908,6 +4928,8 @@ ${SPORT.bienvenueVous}</ul></section>
     if (Store.mode === 'cloud' && Store.uid && window.Installer && !Installer.verifier({ ...reglagesInstaller(), exception: retour || lienInvite() })) {
       $('#view').innerHTML = ''; return;
     }
+    // Question à Samuel demandée avant d'avoir un compte (essai) : sa fenêtre s'ouvre dès que la personne est connectée
+    if (Store.uid && Store.mode === 'cloud' && ls.get('etabli.apresConnexion', '') === 'samuel') { ls.set('etabli.apresConnexion', ''); setTimeout(() => openCaddie(), 1200); }
     // Menu de Philippe (compte HoldingAI), en haut à droite, comme dans toutes les apps HoldingAI
     if (Store.mode === 'cloud') {
       // Sans compte : pas de barrière, l'essai reste visible (le menu offre seulement de se connecter)

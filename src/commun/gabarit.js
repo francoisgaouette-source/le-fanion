@@ -81,6 +81,15 @@
     $('#listeGauche').innerHTML = lst; b.toggle('avec-liste', !!lst);
     if (connecte) menuSections();
   }
+  // Une fiche dans un cadre (ex. explication-golf.html) prend la hauteur de son contenu, sans barre de défilement
+  function ajusterFiche(f) {
+    try {
+      const d = f.contentDocument; if (!d || !d.body) return;
+      const h = () => { const cs = getComputedStyle(d.body); f.style.height = Math.ceil(d.body.offsetHeight + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom)) + 'px'; }; h();   // la hauteur du contenu (peut aussi rapetisser)
+      if (!f._obs && window.ResizeObserver) { f._obs = new ResizeObserver(h); f._obs.observe(d.body); }
+    } catch (e) { }
+  }
+  document.addEventListener('load', e => { if (e.target.matches && e.target.matches('iframe[data-fiche-auto]')) ajusterFiche(e.target); }, true);
   // Première visite : le guide en grand, la promesse, un seul bouton orange et la carte du résultat d'exemple.
   // Sur téléphone, la promesse et le bouton passent avant le portrait (styles.css).
   function essaiHaut({ bouton, carteTitre, carteLignes }) {

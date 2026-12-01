@@ -5,9 +5,9 @@
       const say = t => { const m = $('#acMsg') || $('#loginMsg'); if (m) m.textContent = t; };
       const go = $('#haiGo'); if (go) go.onclick = async () => { go.disabled = true; say('Connexion…'); try { await HoldingAI.connecter(); } catch (e) { go.disabled = false; say(e.message); } };
       // Essai sans compte : « Créer mon groupe » (écran d'accueil sur téléphone, puis le compte)
-      v.querySelectorAll('[data-act="commencer"]').forEach(b => b.onclick = async () => {
+      v.querySelectorAll('[data-act="commencer"], [data-act="samuel"]').forEach(b => b.onclick = async () => {
         b.disabled = true;
-        try { await commencer(); } catch (e) { toast(e.message); }
+        try { await commencer(b.dataset.act === 'samuel' ? 'samuel' : 'groupe'); } catch (e) { toast(e.message); }
         b.disabled = false;
       });
       const out = $('#haiOut'); if (out) out.onclick = () => Store.logout();
