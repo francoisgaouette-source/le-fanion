@@ -237,8 +237,10 @@
 
   // L'animation joue toute seule, comme une vidéo (demande de Francois) : chaque étape reste à l'écran le temps de lire
   // son texte, puis la suivante arrive. Un seul bouton : Pause / Lecture, et « Revoir » à la fin.
-  function animRegle(i) {
-    const a = ANIMS_REGLES[i]; if (!a) return;
+  const animRegle = i => { if (ANIMS_REGLES[i]) animer(ANIMS_REGLES[i]); };
+  // Le lecteur : une animation { titre, vue, fond, etapes } jouée toute seule (règles, jeux, formats de compétition)
+  function animer(a) {
+    if (!a) return;
     let k = 0, lecture = true, minuterie = null;
     const duree = j => Math.max(3500, 1800 + a.etapes[j].texte.length * 45);   // le temps de lire l'étape
     const arreter = () => { clearTimeout(minuterie); minuterie = null; };
@@ -292,3 +294,145 @@
       ${CHANGEMENTS.map(x => `<div class="chg"><span class="chg-quand">${esc(x.quand)}</span><h3>${esc(x.titre)}</h3><ul>${x.points.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`).join('')}
       <p class="note">Sources : <a href="https://www.usga.org/content/usga/home-page/rules-hub/rules-modernization/major-changes/major-changes.html" target="_blank" rel="noopener">USGA, changements de 2019</a> · <a href="https://www.randa.org/articles/r-a-and-usga-announce-2023-rules-of-golf-update" target="_blank" rel="noopener">R&amp;A, édition 2023</a> · <a href="https://www.randa.org/for-app-about-the-rules-of-golf" target="_blank" rel="noopener">R&amp;A, prochaine édition</a></p></section>`;
   }
+  // =====================================================================
+  // Animations des jeux et des formats de compétition (demande de Francois, 1er décembre 2026) : comme pour les règles,
+  // une petite vidéo qui se construit toute seule, étape par étape. Exemples de calcul faits à la main, fidèles aux
+  // règles du jeu (les vrais calculs restent dans logic.js).
+  // =====================================================================
+  const AJ_FOND = '<rect x="0" y="0" width="400" height="230" rx="16" class="an-herbe"/>';
+  // Un joueur : nom et score net (eq : 0 rouges, 1 bleus, 2 neutre)
+  const AJ = (x, y, nom, val, eq = 2) => `<g><rect x="${x - 38}" y="${y - 24}" width="76" height="48" rx="10" class="aj-j aj-e${eq}"/><text class="an-lab petit" x="${x}" y="${y - 7}" text-anchor="middle">${nom}</text><text class="aj-val" x="${x}" y="${y + 16}" text-anchor="middle">${val}</text></g>`;
+  const AT = (x, y, t, cls = '') => `<text class="an-lab ${cls}" x="${x}" y="${y}" text-anchor="middle">${t}</text>`;
+  const ABOX = (x, y, w, h, t, cls = 'aj-boite') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" class="${cls}"/><text class="an-lab" x="${x + w / 2}" y="${y + h / 2 + 5}" text-anchor="middle">${t}</text>`;
+  const ACERC = (x, y, r = 30) => `<circle cx="${x}" cy="${y}" r="${r}" class="an-repere"/>`;
+  const AEQ = `${AT(100, 30, 'Rouges', 'aj-rouges')}${AT(300, 30, 'Bleus', 'aj-bleus')}`;
+  const ANIMS_JEUX = {
+    pelland: { titre: 'La game à Pelland', vue: '0 0 400 230', fond: AJ_FOND + AEQ,
+      etapes: [
+        { texte: 'Deux équipes de deux. Sur le trou, chacun a son score net (avec ses coups de handicap).', svg: AJ(60, 80, 'Marc', 4, 0) + AJ(140, 80, 'Julie', 5, 0) + AJ(260, 80, 'Toi', 3, 1) + AJ(340, 80, 'Simon', 6, 1) },
+        { texte: 'Le plus bas net du trou (toi, 3) rapporte 2 points à son équipe.', svg: ACERC(260, 80) + AT(300, 150, '+2 Bleus', 'gros') },
+        { texte: 'Le plus haut net (Simon, 6) donne 2 points à l’équipe adverse.', svg: ACERC(340, 80) + AT(100, 150, '+2 Rouges', 'gros') },
+        { texte: 'Ici : 2 à 2, le trou est égal. Skins, oiselets et press s’ajoutent ; à la fin, l’équipe qui mène gagne la game, et chaque revirement vaut un montant.', svg: ABOX(130, 175, 140, 40, 'Trou : 2 à 2') },
+      ] },
+    neuf: { titre: 'Le 9 points', vue: '0 0 400 230', fond: AJ_FOND,
+      etapes: [
+        { texte: 'Trois joueurs, chacun pour soi. Sur chaque trou, 9 points se partagent.', svg: AJ(80, 70, 'Marc', 4) + AJ(200, 70, 'Julie', 5) + AJ(320, 70, 'Toi', 6) },
+        { texte: 'Meilleur net : 5 points. Deuxième : 3. Troisième : 1.', svg: AT(80, 130, '5 pts', 'gros') + AT(200, 130, '3 pts', 'gros') + AT(320, 130, '1 pt', 'gros') },
+        { texte: 'Égalité : on partage. Deux premiers à égalité : 4 et 4, le troisième 1.', svg: AT(200, 172, 'Égalité en tête : 4 – 4 – 1') },
+        { texte: 'À la fin, chacun gagne ou paie la différence de points avec chaque autre joueur, fois le montant par point.', svg: ABOX(90, 186, 220, 36, 'Écart de points × montant') },
+      ] },
+    bestball: { titre: 'Best Ball', vue: '0 0 400 230', fond: AJ_FOND + AEQ,
+      etapes: [
+        { texte: 'Deux équipes de deux. Chacun joue sa balle.', svg: AJ(60, 80, 'Marc', 4, 0) + AJ(140, 80, 'Julie', 5, 0) + AJ(260, 80, 'Toi', 3, 1) + AJ(340, 80, 'Simon', 6, 1) },
+        { texte: 'Seul le meilleur net de chaque équipe compte : 4 pour les Rouges, 3 pour les Bleus.', svg: ACERC(60, 80) + ACERC(260, 80) },
+        { texte: 'Le plus bas gagne le trou : les Bleus. Égalité : trou partagé.', svg: AT(300, 150, 'Trou aux Bleus', 'gros') },
+        { texte: 'À la fin : l’écart de trous gagnés, fois le montant par trou, pour chaque joueur.', svg: ABOX(110, 178, 180, 38, 'Écart de trous × montant') },
+      ] },
+    match: { titre: 'Match play', vue: '0 0 400 230', fond: AJ_FOND,
+      etapes: [
+        { texte: 'Un contre un, au net. On compte les trous gagnés, pas les coups.', svg: AJ(120, 70, 'Toi', 4, 1) + AJ(280, 70, 'Marc', 5, 0) },
+        { texte: 'Le plus bas score gagne le trou : tu prends « 1 d’avance ».', svg: ACERC(120, 70) + AT(200, 140, '1 d’avance', 'gros') },
+        { texte: 'Égalité : le trou est partagé, l’avance ne bouge pas.', svg: AT(200, 172, 'Trou partagé') },
+        { texte: 'Dès que ton avance dépasse le nombre de trous qui restent, c’est gagné : « 3 et 2 ».', svg: ABOX(120, 186, 160, 36, '3 et 2 : gagné') },
+      ] },
+    vegas: { titre: 'Vegas', vue: '0 0 400 230', fond: AJ_FOND + AEQ,
+      etapes: [
+        { texte: 'Deux équipes de deux, au net.', svg: AJ(60, 80, 'Marc', 4, 0) + AJ(140, 80, 'Julie', 5, 0) + AJ(260, 80, 'Toi', 3, 1) + AJ(340, 80, 'Simon', 6, 1) },
+        { texte: 'Les deux scores forment un nombre, le plus bas d’abord : Rouges 45, Bleus 36.', svg: ABOX(60, 120, 80, 40, '45', 'aj-boite aj-e0') + ABOX(260, 120, 80, 40, '36', 'aj-boite aj-e1') },
+        { texte: 'L’écart (45 − 36 = 9 points) va aux Bleus.', svg: AT(200, 196, '9 points aux Bleus', 'gros') },
+        { texte: 'Un oiselet (au brut) renverse le nombre de l’autre équipe : 45 devient 54. Les points montent vite : on joue souvent à quelques sous le point.', svg: AT(100, 178, '45 → 54') },
+      ] },
+    nassau: { titre: 'Nassau', vue: '0 0 400 230', fond: AJ_FOND,
+      etapes: [
+        { texte: 'Trois paris en Best Ball, à deux contre deux.', svg: ABOX(20, 40, 110, 50, 'L’aller (1-9)') + ABOX(145, 40, 110, 50, 'Le retour (10-18)') + ABOX(270, 40, 110, 50, 'Le total (18)') },
+        { texte: 'Sur chaque trou, le meilleur net de l’équipe gagne le trou.', svg: AT(200, 120, 'Meilleur net = trou gagné') },
+        { texte: 'L’équipe qui gagne le plus de trous gagne le pari ; égalité dans un pari : personne ne gagne.', svg: AT(75, 112, '✓') + AT(325, 112, '✓') },
+        { texte: 'Chaque pari gagné vaut la mise. Au maximum : 3 fois la mise par joueur.', svg: ABOX(110, 168, 180, 40, '3 paris × la mise') },
+      ] },
+    wolf: { titre: 'Wolf (le loup)', vue: '0 0 400 230', fond: AJ_FOND,
+      etapes: [
+        { texte: 'Quatre joueurs. Le loup change à chaque trou : joueur 1 au trou 1, joueur 2 au trou 2…', svg: AJ(60, 70, 'Loup', '★') + AJ(160, 70, 'Julie', '') + AJ(250, 70, 'Simon', '') + AJ(340, 70, 'Marc', '') },
+        { texte: 'Le loup choisit un partenaire : à deux contre deux, chaque gagnant fait +1, chaque perdant −1.', svg: `<line x1="98" y1="70" x2="122" y2="70" class="an-mesure"/>` + AT(110, 130, 'Loup + Julie') },
+        { texte: 'Ou il joue seul contre les trois : 2 points par adversaire, gagnés ou perdus.', svg: AT(290, 130, 'Seul : ×2', 'gros') },
+        { texte: 'À la fin : les points, fois le montant par point.', svg: ABOX(120, 170, 160, 40, 'Points × montant') },
+      ] },
+    sixes: { titre: 'Sixes', vue: '0 0 400 230', fond: AJ_FOND,
+      etapes: [
+        { texte: 'Quatre joueurs ; les équipes changent tous les 6 trous.', svg: ABOX(20, 40, 110, 50, 'Trous 1-6') + ABOX(145, 40, 110, 50, 'Trous 7-12') + ABOX(270, 40, 110, 50, 'Trous 13-18') },
+        { texte: 'Les partenaires : 1+2 contre 3+4, puis 1+3 contre 2+4, puis 1+4 contre 2+3.', svg: AT(75, 115, '1+2 / 3+4') + AT(200, 115, '1+3 / 2+4') + AT(325, 115, '1+4 / 2+3') },
+        { texte: 'Dans chaque tranche : Best Ball, 1 point par trou gagné.', svg: AT(200, 150, '1 point par trou gagné') },
+        { texte: 'La tranche gagnée vaut la mise ; perdue, moins la mise.', svg: ABOX(120, 172, 160, 40, 'Tranche = la mise') },
+      ] },
+    skins: { titre: 'Skins', vue: '0 0 400 230', fond: AJ_FOND,
+      etapes: [
+        { texte: 'Chacun pour soi. Chaque trou met un skin en jeu.', svg: AJ(70, 70, 'Marc', 4) + AJ(160, 70, 'Julie', 4) + AJ(250, 70, 'Toi', 5) + AJ(340, 70, 'Simon', 6) },
+        { texte: 'Le seul meilleur net gagne le skin. Ici, Marc et Julie sont à égalité à 4 : personne ne le gagne.', svg: ACERC(70, 70) + ACERC(160, 70) },
+        { texte: 'Le skin est reporté : le trou suivant en vaut deux.', svg: ABOX(130, 120, 140, 40, 'Prochain trou : 2 skins') },
+        { texte: 'Le gagnant d’un skin reçoit le montant de chaque autre joueur.', svg: AT(200, 196, 'Chacun paie le gagnant', 'gros') },
+      ] },
+  };
+  const ANIMS_COMPS = {
+    match: { titre: 'Membre-membre en match play', vue: '0 0 400 230', fond: AJ_FOND,
+      etapes: [
+        { texte: 'Des équipes de deux, réparties en classes selon le handicap d’équipe.', svg: ABOX(20, 30, 170, 40, 'Classe A') + ABOX(210, 30, 170, 40, 'Classe B') },
+        { texte: 'Dans sa classe, chaque équipe affronte toutes les autres, en meilleure balle nette sur 18 trous.', svg: AT(105, 100, 'Éq. 1 contre 2, 3, 4…') },
+        { texte: 'Match gagné : 1 point ; nul : ½ ; perdu : 0.', svg: AT(200, 140, '1 · ½ · 0', 'gros') },
+        { texte: 'Le classement de chaque classe se met à jour en direct ; égalité : on départage aux trous gagnés.', svg: ABOX(110, 172, 180, 40, 'Classement en direct') },
+      ] },
+    stableford: { titre: 'Membre-membre Stableford', vue: '0 0 400 230', fond: AJ_FOND,
+      etapes: [
+        { texte: 'À chaque trou, le meilleur score net de l’équipe compte.', svg: AJ(120, 60, 'Toi', 4, 1) + AJ(280, 60, 'Julie', 5, 1) + ACERC(120, 60) },
+        { texte: 'Il rapporte des points : normale nette 2, oiselet 3, aigle 4, boguey 1, double boguey ou plus 0.', svg: ABOX(10, 110, 70, 36, 'Aigle 4') + ABOX(88, 110, 70, 36, 'Oiselet 3') + ABOX(166, 110, 70, 36, 'Norm. 2') + ABOX(244, 110, 70, 36, 'Bog. 1') + ABOX(322, 110, 70, 36, '2+ : 0') },
+        { texte: 'Un mauvais trou ne coûte que 0 point : idéal pour les handicaps élevés.', svg: AT(200, 176, 'Mauvais trou = 0, pas de dégât') },
+        { texte: 'Le plus de points gagne la classe.', svg: AT(200, 210, 'Le plus de points gagne', 'gros') },
+      ] },
+    coups: { titre: 'Membre-membre en coups', vue: '0 0 400 230', fond: AJ_FOND,
+      etapes: [
+        { texte: 'À chaque trou, le meilleur score net de l’équipe compte.', svg: AJ(120, 60, 'Toi', 4, 1) + AJ(280, 60, 'Julie', 5, 1) + ACERC(120, 60) },
+        { texte: 'On additionne les trous.', svg: ABOX(110, 110, 180, 40, '4 + 3 + 5 + …') },
+        { texte: 'Le total se lit par rapport à la normale : −5, Par, +2.', svg: AT(200, 182, '−5 · Par · +2', 'gros') },
+        { texte: 'Le plus bas total net gagne la classe.', svg: AT(200, 214, 'Le plus bas gagne') },
+      ] },
+    invite: { titre: 'Membre-invité', vue: '0 0 400 230', fond: AJ_FOND,
+      etapes: [
+        { texte: 'Chaque équipe : un membre du groupe et son invité.', svg: AJ(140, 60, 'Membre', '') + AJ(260, 60, 'Invité', '') },
+        { texte: 'Comme le membre-membre, en classes selon le handicap d’équipe.', svg: ABOX(110, 104, 180, 36, 'Classes') },
+        { texte: 'Au choix : match play, Stableford ou en coups.', svg: AT(200, 172, 'Match · Stableford · Coups', 'gros') },
+        { texte: 'Le classement de chaque classe désigne le gagnant.', svg: AT(200, 210, 'Classement en direct') },
+      ] },
+    texas: { titre: 'Texas scramble', vue: '0 0 400 230', fond: AJ_FOND,
+      etapes: [
+        { texte: 'L’équipe (souvent 4) frappe ; chacun joue son coup de départ.', svg: [50, 130, 210, 290].map((x, k) => `<circle cx="${x + 30}" cy="${70 + (k % 2) * 30}" r="6" class="an-balle"/>`).join('') },
+        { texte: 'On choisit la meilleure balle…', svg: ACERC(160, 70, 16) },
+        { texte: '… et tout le monde rejoue de là, jusqu’au trou. Un seul score par équipe.', svg: `<path d="M160 76 C 220 150, 300 160, 350 130" class="an-vol"/>` + AT(260, 200, 'Un score par équipe') },
+        { texte: 'Chaque joueur doit fournir un nombre minimum de coups de départ ; le plus bas total net gagne.', svg: ABOX(30, 180, 150, 36, 'Départs minimums') },
+      ] },
+    scramble: { titre: 'Scramble à 4', vue: '0 0 400 230', fond: AJ_FOND,
+      etapes: [
+        { texte: 'Les quatre joueurs frappent.', svg: [50, 130, 210, 290].map((x, k) => `<circle cx="${x + 30}" cy="${70 + (k % 2) * 30}" r="6" class="an-balle"/>`).join('') },
+        { texte: 'L’équipe choisit la meilleure balle, et tout le monde rejoue de là.', svg: ACERC(160, 70, 16) + `<path d="M160 76 C 220 150, 300 160, 350 130" class="an-vol"/>` },
+        { texte: 'Aucun minimum de coups de départ par joueur.', svg: AT(200, 180, 'Pas de minimum') },
+        { texte: 'Un seul score par équipe ; le plus bas total net gagne.', svg: AT(200, 212, 'Le plus bas gagne', 'gros') },
+      ] },
+    ryder: { titre: 'Coupe Ryder du groupe', vue: '0 0 400 230', fond: AJ_FOND + AEQ,
+      etapes: [
+        { texte: 'Deux camps : les Rouges contre les Bleus.', svg: ABOX(40, 50, 120, 44, 'Rouges', 'aj-boite aj-e0') + ABOX(240, 50, 120, 44, 'Bleus', 'aj-boite aj-e1') },
+        { texte: 'Plusieurs sessions de matchs : quatre balles, coups alternés, puis simples.', svg: AT(200, 130, '4 balles · Coups alternés · Simples') },
+        { texte: 'Chaque match se joue en match play : gagné, 1 point pour son camp ; nul, ½.', svg: AT(200, 166, '1 point par match', 'gros') },
+        { texte: 'Le premier camp à dépasser la moitié des points gagne la coupe.', svg: ABOX(100, 182, 200, 38, 'Plus de la moitié = la coupe') },
+      ] },
+    tableau: { titre: 'Tableau à élimination', vue: '0 0 400 230', fond: AJ_FOND,
+      etapes: [
+        { texte: 'Des matchs un contre un, en match play. Les têtes de série sont placées selon l’index.', svg: ABOX(10, 30, 90, 30, 'No 1') + ABOX(10, 70, 90, 30, 'No 8') + ABOX(10, 130, 90, 30, 'No 4') + ABOX(10, 170, 90, 30, 'No 5') },
+        { texte: 'Le gagnant de chaque match passe au tour suivant.', svg: `<path d="M100 45 H130 V85 H100 M130 65 H160" class="an-trait-epais"/><path d="M100 145 H130 V185 H100 M130 165 H160" class="an-trait-epais"/>` + ABOX(160, 50, 90, 30, 'No 1') + ABOX(160, 150, 90, 30, 'No 5') },
+        { texte: 'Le perdant est éliminé (un tableau de consolation est possible).', svg: AT(205, 120, 'Perdant : éliminé') },
+        { texte: 'Le dernier debout est champion.', svg: `<path d="M250 65 H280 V165 H250 M280 115 H300" class="an-trait-epais"/>` + ABOX(300, 98, 90, 34, 'Champion') },
+      ] },
+  };
+  const animJeu = f => { if (ANIMS_JEUX[f]) animer(ANIMS_JEUX[f]); };
+  const animComp = f => { if (ANIMS_COMPS[f]) animer(ANIMS_COMPS[f]); };
+  document.addEventListener('click', e => {
+    if (!e.target.closest) return;
+    const j = e.target.closest('[data-jeu-anim]'); if (j) { e.preventDefault(); e.stopPropagation(); animJeu(j.dataset.jeuAnim); return; }
+    const c = e.target.closest('[data-comp-anim]'); if (c) { e.preventDefault(); e.stopPropagation(); animComp(c.dataset.compAnim); }
+  }, true);

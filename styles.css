@@ -1436,3 +1436,11 @@ body.tache .bar > .ent-symbole, .bar-back:not([hidden]) ~ .ent-symbole { display
 .terr-photo-vide { display: grid; place-items: center; background: var(--douce); }
 .terr-desc { margin: 0; color: var(--ink); font-size: 14.5px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .terr-photo-edit { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .terr-photo-edit img { width: 140px; height: 90px; object-fit: cover; border-radius: 10px; } .terr-photo-edit .btn { width: auto; }
+
+/* Animations des jeux et des compétitions */
+.jeu-anim { justify-self: start; width: auto; min-height: 40px; margin-top: 8px; font-size: 15px; }
+.aj-j { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; } .aj-e0 { stroke: var(--team0); stroke-width: 2.5; } .aj-e1 { stroke: var(--team1); stroke-width: 2.5; }
+.aj-val { font: 800 20px var(--titre); fill: var(--ink); }
+.aj-boite { fill: var(--surface); stroke: var(--marque); stroke-width: 1.5; } .aj-boite.aj-e0 { stroke: var(--team0); } .aj-boite.aj-e1 { stroke: var(--team1); }
+.an-lab.aj-rouges { fill: var(--team0); font-weight: 800; } .an-lab.aj-bleus { fill: var(--team1); font-weight: 800; }
+.an-trait-epais { fill: none; stroke: var(--ink); stroke-width: 2; }

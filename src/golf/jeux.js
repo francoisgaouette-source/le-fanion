@@ -29,10 +29,9 @@
   function vJeux() {
     $('#barTitle').textContent = 'Les jeux';
     return `<section class="card banque-tete"><div><h2>Les jeux</h2><p class="note">${GAMES_INFO.length + (S.jeux || []).length} jeux : pour combien de joueurs, comment on compte, comment l’argent se règle.</p></div>
-        ${canOrganize() ? `<button class="btn" data-jnew type="button">${P.admin ? 'Ajouter un jeu' : 'Demander un jeu'}</button>` : ''}</section>
+        ${canOrganize() ? '<button class="btn" data-jnew type="button">Demander un jeu</button>' : ''}</section>
 <p class="note">Le jeu se choisit en créant la partie. Tout se compte au net, avec les coups de handicap de chacun.</p>
-      ${comprendreBloc('jeux', 'Comprendre en une minute', 'Comment un trou se compte, pas à pas')}
-      <div class="jeux jeux-grille">${GAMES_INFO.map(x => `<details class="card jeu"><summary><b>${esc(L.FORMATS[x.f])}</b><span>${esc(x.who)}</span><small class="jeu-bref">${esc(x.rules[0])}</small></summary>
+      <div class="jeux jeux-grille">${GAMES_INFO.map(x => `<details class="card jeu"><summary><b>${esc(L.FORMATS[x.f])}</b><span>${esc(x.who)}</span><small class="jeu-bref">${esc(x.rules[0])}</small>${ANIMS_JEUX[x.f] ? `<button class="btn small jeu-anim" type="button" data-jeu-anim="${x.f}"><span aria-hidden="true">▶</span> Regarder l’animation</button>` : ''}</summary>
         <h3>Règles</h3><ul>${x.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
         <h3>L’argent</h3><ul>${x.money.map(r => `<li>${esc(r)}</li>`).join('')}</ul></details>`).join('')}</div>
       <h2 class="jeux-h">Jeux maison du groupe</h2>
@@ -42,35 +41,31 @@
       ${canOrganize() ? '<p class="note">Un jeu manque ? « Demander un jeu » : l’équipe du Fanion l’ajoute à la banque.</p>' : ''}`;
   }
   // Ajouter un jeu : on demande d'abord si les règles sont sur le web (adresse) ; sinon, on demande de l'expliquer
+  // Demander un jeu (tout le monde, l'équipe comprise) : le nom, et un site web et/ou des explications ; la demande va
+  // dans la console de L'Établi, et l'équipe du Fanion ajoute le jeu à la banque (décision de Francois, 1er décembre 2026)
   function askNewGame() {
-    const st = { web: null };
-    const draw = sh => {
-      sh.innerHTML = `<h3>Demander un nouveau jeu</h3>
-        <label>Nom du jeu<input id="ngName" type="text" placeholder="ex. Le Bingo Bango Bongo" value="${esc(st.name || '')}"></label>
-        <p style="margin:10px 0 6px"><b>Les explications de ce jeu sont-elles sur le web ?</b></p>
-        <div class="seg"><button type="button" data-web="1" aria-pressed="${st.web === true}"><b>Oui</b><small>Je donne l’adresse</small></button><button type="button" data-web="0" aria-pressed="${st.web === false}"><b>Non</b><small>Je l’explique</small></button></div>
-        ${st.web === true ? `<label>Où ? Adresse de la page (lien)<input id="ngUrl" type="url" inputmode="url" placeholder="https://…" value="${esc(st.url || '')}"></label>` : ''}
-        ${st.web === false ? `<label>Expliquez le jeu que vous voulez créer<textarea id="ngTxt" rows="7" placeholder="Combien de joueurs ? En équipes ou chacun pour soi ? Comment on gagne des points à chaque trou ? Comment l’argent se compte ?">${esc(st.txt || '')}</textarea></label>` : ''}
-        ${st.web != null ? '<p class="note">L’équipe du Fanion ajoute le jeu à la banque ; la réponse s’affiche dans l’app.</p>' : ''}
-        <div class="row"><button class="btn small" id="ngSend" type="button" ${st.web == null ? 'disabled' : ''}>Envoyer</button><button class="btn ghost small" data-close type="button">Annuler</button></div>
-        ${P.admin ? '<p class="note" style="margin-top:10px">Équipe du Fanion : <button class="linkbtn" id="ngSelf" type="button">le créer directement</button></p>' : ''}`;
-      const keep = () => { const n = sh.querySelector('#ngName'), u = sh.querySelector('#ngUrl'), t = sh.querySelector('#ngTxt'); if (n) st.name = n.value; if (u) st.url = u.value; if (t) st.txt = t.value; };
-      sh.querySelectorAll('[data-web]').forEach(b => b.onclick = () => { keep(); st.web = b.dataset.web === '1'; draw(sh); const f = sh.querySelector(st.web ? '#ngUrl' : '#ngTxt'); if (f) f.focus(); });
-      sh.querySelector('[data-close]').onclick = closeSheet;
-      const self = sh.querySelector('#ngSelf'); if (self) self.onclick = () => { closeSheet(); go('jeuEdit', { editJeu: null }); };
-      sh.querySelector('#ngSend').onclick = async () => {
-        keep();
-        if (!String(st.name || '').trim()) return toast('Donnez le nom du jeu.');
-        if (st.web && !/^\S+\.\S+/.test(String(st.url || '').trim())) return toast('Entrez l’adresse de la page.');
-        if (!st.web && String(st.txt || '').trim().length < 20) return toast('Expliquez le jeu en quelques phrases.');
-        const req = { name: st.name.trim(), url: st.web ? st.url.trim() : '', text: st.web ? '' : st.txt.trim(), group: groupName(), groupId: Store.gid, by: ls.get('pelland.me', '') || '', at: Date.now() };
+    openSheet(`<h3>Demander un jeu</h3>
+      <p class="note">Donne le site web où les règles sont expliquées, ou explique le jeu toi-même (ou les deux). L’équipe du Fanion l’ajoute à la banque ; la réponse s’affiche dans l’app.</p>
+      <label>Nom du jeu<input id="ngName" type="text" placeholder="ex. Le Bingo Bango Bongo"></label>
+      <label>Site web avec les règles<input id="ngUrl" type="url" inputmode="url" placeholder="https://…"></label>
+      <label>Explications<textarea id="ngTxt" rows="6" placeholder="Combien de joueurs ? En équipes ou chacun pour soi ? Comment on gagne des points à chaque trou ? Comment l’argent se règle ?"></textarea></label>
+      <div class="row"><button class="btn small" id="ngSend" type="button">Envoyer la demande</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
+      const q = s => sh.querySelector(s);
+      q('[data-close]').onclick = closeSheet;
+      q('#ngSend').onclick = async () => {
+        const name = q('#ngName').value.trim(), url = q('#ngUrl').value.trim(), text = q('#ngTxt').value.trim();
+        if (!name) return toast('Donne le nom du jeu.');
+        const urlOk = /^\S+\.\S{2,}/.test(url.replace(/^https?:\/\//i, ''));
+        if (url && !urlOk) return toast('Vérifie l’adresse du site.');
+        if (!urlOk && text.length < 20) return toast('Donne un site web ou explique le jeu en quelques phrases.');
+        const req = { name, url: urlOk ? url : '', text, group: groupName(), groupId: Store.gid, by: ls.get('pelland.me', '') || '', at: Date.now() };
         try { await Store.saveGameRequest(req); } catch (e) { }
-        try { await demanderAjout('Jeu', req.name, `Groupe : ${req.group}\nDemandé par : ${req.by}\n` + (req.url ? `Règles sur le web : ${req.url}` : `Explication :\n${req.text}`)); }
-        catch (e) { return toast('Envoi impossible : ' + e.message); }
+        const b = q('#ngSend'); b.disabled = true;
+        try { await demanderAjout('Jeu', name, `Groupe : ${req.group}\nDemandé par : ${req.by}` + (req.url ? `\nRègles sur le web : ${req.url}` : '') + (text ? `\nExplications :\n${text}` : '')); }
+        catch (e) { b.disabled = false; return toast('Envoi impossible : ' + e.message); }
         closeSheet(); toast('Demande envoyée à l’équipe du Fanion. La réponse s’affichera dans l’app.');
       };
-    };
-    openSheet('', sh => draw(sh));
+    });
   }
   function vJeuEdit() {
     const j = S.editJeu || (S.editJeu = { name: '', mode: 'equipes', low: 2, high: 2, team: 0, birdie: 0, stake: 0, ranks: '5, 3, 1, 0', skin: 0, pp: 1 });

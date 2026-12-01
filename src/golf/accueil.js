@@ -65,8 +65,6 @@
       ${jouees.length ? `<section class="mp-bloc"><h2>Dernières parties</h2><div class="mp-liste">${jouees.map(partie).join('')}</div>
         <button class="linkbtn" data-go="history" type="button">Voir tous les résultats</button></section>` : ''}
       ${retourCarte()}
-      <nav class="mp-liens" aria-label="Raccourcis"><button class="linkbtn" data-go="quatuors" type="button">Organiser</button><button class="linkbtn" data-go="history" type="button">Résultats</button><button class="linkbtn" data-go="regles" type="button">Règles</button></nav>
-      <button class="mp-samuel" type="button" data-caddie><img src="samuel.webp" alt="" width="44" height="44"><span><b>Une question ?</b> ${esc(MARQUE.personnage)} t’aide : l’app, les jeux, les règles.</span><span class="mp-aller" aria-hidden="true">›</span></button>
       ${Store.mode === 'local' && Store.error ? `<div class="warn"><b>Pourquoi le mode local :</b> ${esc(Store.error)}</div>` : ''}`;
   }
   document.addEventListener('click', e => { if (!e.target.closest) return; const o = e.target.closest('[data-accueil-offre]'); if (o) { go('offre', { offreId: o.dataset.accueilOffre }); return; } const c = e.target.closest('[data-accueil-comp]'); if (c) openComp(c.dataset.accueilComp); });
