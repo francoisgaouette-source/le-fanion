@@ -124,7 +124,7 @@
     },
     courses(v) {
       commonNav(v);
-      const ac = v.querySelector('[data-addcourse]'); if (ac) ac.onclick = ajoutTerrainSheet;
+      const ac = v.querySelector('[data-addcourse]'); if (ac) ac.onclick = P.admin ? ajoutTerrainSheet : demanderTerrainSheet;   // équipe : ajout ; groupes : demande avec la carte
       v.querySelectorAll('[data-delprop]').forEach(b => b.onclick = () => { S.confirmDelProp = b.dataset.delprop; render(); });
       v.querySelectorAll('[data-delprop-no]').forEach(b => b.onclick = () => { S.confirmDelProp = null; render(); });
       v.querySelectorAll('[data-delprop-ok]').forEach(b => b.onclick = async () => {

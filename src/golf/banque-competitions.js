@@ -43,13 +43,14 @@
         <div class="list">${l.map(c => compItem(c).replace('</b>', c.date === today ? ' <span class="live-tag">Aujourd’hui</span></b>' : '</b>')).join('') || `<p class="note">Aucune compétition en cours.</p>`}</div>
         <button class="btn ghost" data-go="comps" type="button">Voir la Banque de compétitions</button>`;
     }
-    return `<p class="note">Les formats de compétition, leurs règles et leur pointage. Tout se compte au net, avec le handicap de chacun.</p>
+    return `<section class="card banque-tete"><div><h2>Les compétitions</h2><p class="note">${COMP_INFO.length} formats : qui joue, les règles et le classement. Tout se compte au net.</p></div>
+        ${canOrganize() ? '<button class="btn" data-fmtnew type="button">Demander un format</button>' : ''}</section>
+<p class="note">Les formats de compétition, leurs règles et leur pointage. Tout se compte au net, avec le handicap de chacun.</p>
       ${comprendreBloc('competitions', 'Comprendre en une minute', 'Comment se déroule une compétition, pas à pas')}
-      <div class="jeux">${COMP_INFO.map(x => `<details class="card jeu"><summary><b>${esc(x.name)}${x.ready ? '' : ' <span class="soon-tag">Bientôt</span>'}</b><span>${esc(x.who)}</span></summary>
+      <div class="jeux jeux-grille">${COMP_INFO.map(x => `<details class="card jeu"><summary><b>${esc(x.name)}${x.ready ? '' : ' <span class="soon-tag">Bientôt</span>'}</b><span>${esc(x.who)}</span><small class="jeu-bref">${esc(x.rules[0])}</small></summary>
         <h3>Règles</h3><ul>${x.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
         <h3>Le classement</h3><ul>${x.score.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
         ${x.ready && isProprio() ? `<button class="btn small" data-compnew="${x.f}" type="button">Créer dans ce format</button>` : ''}</details>`).join('')}</div>
-      ${canOrganize() ? '<button class="btn ghost" data-fmtnew type="button">Demander un nouveau format</button><p class="note">Un nouveau format de compétition est approuvé par l’équipe du Fanion avant d’apparaître ici.</p>' : ''}
       <h2 class="jeux-h">Compétitions du groupe</h2>
       <div class="list">${S.compList.map(compItem).join('') || '<p class="note">Aucune compétition pour l’instant.</p>'}</div>
       ${isProprio() ? '<button class="btn" data-compnew="match" type="button">Nouvelle compétition</button>' : canOrganize() ? '<p class="note">Seul le propriétaire du groupe peut créer ou effacer une compétition.</p>' : ''}`;
@@ -59,7 +60,7 @@
     openSheet(`<h3>Demander un nouveau format</h3>
       <label>Nom du format<input id="nfName" type="text" placeholder="ex. Chapman, Shamble, Cayenne"></label>
       <label>Comment ça se joue et comment on compte<textarea id="nfTxt" rows="6" placeholder="Équipes de combien ? Qui frappe, quelle balle compte ? Comment on classe ?"></textarea></label>
-      <p class="note">L’équipe du Fanion vérifie le format, l’approuve et l’ajoute ; la réponse s’affiche dans l’app.</p>
+      <p class="note">L’équipe du Fanion ajoute le format ; la réponse s’affiche dans l’app.</p>
       <div class="row"><button class="btn small" id="nfSend" type="button">Envoyer la demande</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
       sh.querySelector('[data-close]').onclick = closeSheet;
       sh.querySelector('#nfSend').onclick = async () => {

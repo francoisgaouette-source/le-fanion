@@ -1587,16 +1587,18 @@ ${SPORT.bienvenueVous}</ul></section>
   ];
   function vJeux() {
     $('#barTitle').textContent = 'Les jeux';
-    return `<p class="note">Le jeu se choisit en créant la partie. Tout se compte au net, avec les coups de handicap de chacun.</p>
+    return `<section class="card banque-tete"><div><h2>Les jeux</h2><p class="note">${GAMES_INFO.length + (S.jeux || []).length} jeux : pour combien de joueurs, comment on compte, comment l’argent se règle.</p></div>
+        ${canOrganize() ? `<button class="btn" data-jnew type="button">${P.admin ? 'Ajouter un jeu' : 'Demander un jeu'}</button>` : ''}</section>
+<p class="note">Le jeu se choisit en créant la partie. Tout se compte au net, avec les coups de handicap de chacun.</p>
       ${comprendreBloc('jeux', 'Comprendre en une minute', 'Comment un trou se compte, pas à pas')}
-      <div class="jeux">${GAMES_INFO.map(x => `<details class="card jeu"><summary><b>${esc(L.FORMATS[x.f])}</b><span>${esc(x.who)}</span></summary>
+      <div class="jeux jeux-grille">${GAMES_INFO.map(x => `<details class="card jeu"><summary><b>${esc(L.FORMATS[x.f])}</b><span>${esc(x.who)}</span><small class="jeu-bref">${esc(x.rules[0])}</small></summary>
         <h3>Règles</h3><ul>${x.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
         <h3>L’argent</h3><ul>${x.money.map(r => `<li>${esc(r)}</li>`).join('')}</ul></details>`).join('')}</div>
       <h2 class="jeux-h">Jeux maison du groupe</h2>
-      <div class="jeux">${(S.jeux || []).map(j => `<details class="card jeu"><summary><b>${esc(j.name)}</b><span>${j.mode === 'equipes' ? '4 joueurs, en équipes de deux' : '3 ou 4 joueurs, chacun pour soi'}</span></summary>
+      <div class="jeux jeux-grille">${(S.jeux || []).map(j => `<details class="card jeu"><summary><b>${esc(j.name)}</b><span>${j.mode === 'equipes' ? '4 joueurs, en équipes de deux' : '3 ou 4 joueurs, chacun pour soi'}</span></summary>
         <ul>${persoLines(j).map(r => `<li>${esc(r)}</li>`).join('')}<li>${esc(gainRule({ format: 'perso', custom: j, players: [], perPoint: j.pp }))}.</li></ul>
         ${canOrganize() ? `<div class="row" style="margin-top:10px"><button class="btn small" data-jedit="${esc(j.id)}" type="button">Modifier</button><button class="btn ghost small" data-jdel="${esc(j.id)}" type="button">${S.confirmDelJ === j.id ? 'Confirmer' : 'Retirer'}</button></div>` : ''}</details>`).join('') || '<p class="note">Aucun jeu maison pour l’instant.</p>'}</div>
-      ${canOrganize() ? `<button class="btn" data-jnew type="button">${P.admin ? 'Ajouter un jeu' : 'Demander un nouveau jeu'}</button><p class="note">Un nouveau jeu est vérifié et approuvé par l’équipe du Fanion avant d’apparaître ici.</p>` : ''}`;
+      ${canOrganize() ? '<p class="note">Un jeu manque ? « Demander un jeu » : l’équipe du Fanion l’ajoute à la banque.</p>' : ''}`;
   }
   // Ajouter un jeu : on demande d'abord si les règles sont sur le web (adresse) ; sinon, on demande de l'expliquer
   function askNewGame() {
@@ -1608,7 +1610,7 @@ ${SPORT.bienvenueVous}</ul></section>
         <div class="seg"><button type="button" data-web="1" aria-pressed="${st.web === true}"><b>Oui</b><small>Je donne l’adresse</small></button><button type="button" data-web="0" aria-pressed="${st.web === false}"><b>Non</b><small>Je l’explique</small></button></div>
         ${st.web === true ? `<label>Où ? Adresse de la page (lien)<input id="ngUrl" type="url" inputmode="url" placeholder="https://…" value="${esc(st.url || '')}"></label>` : ''}
         ${st.web === false ? `<label>Expliquez le jeu que vous voulez créer<textarea id="ngTxt" rows="7" placeholder="Combien de joueurs ? En équipes ou chacun pour soi ? Comment on gagne des points à chaque trou ? Comment l’argent se compte ?">${esc(st.txt || '')}</textarea></label>` : ''}
-        ${st.web != null ? '<p class="note">L’équipe du Fanion vérifie le jeu, l’approuve et l’ajoute à la banque ; la réponse s’affiche dans l’app.</p>' : ''}
+        ${st.web != null ? '<p class="note">L’équipe du Fanion ajoute le jeu à la banque ; la réponse s’affiche dans l’app.</p>' : ''}
         <div class="row"><button class="btn small" id="ngSend" type="button" ${st.web == null ? 'disabled' : ''}>Envoyer</button><button class="btn ghost small" data-close type="button">Annuler</button></div>
         ${P.admin ? '<p class="note" style="margin-top:10px">Équipe du Fanion : <button class="linkbtn" id="ngSelf" type="button">le créer directement</button></p>' : ''}`;
       const keep = () => { const n = sh.querySelector('#ngName'), u = sh.querySelector('#ngUrl'), t = sh.querySelector('#ngTxt'); if (n) st.name = n.value; if (u) st.url = u.value; if (t) st.txt = t.value; };
@@ -2416,20 +2418,59 @@ ${SPORT.bienvenueVous}</ul></section>
         : `<div class="row prop-actions">${P.admin ? `<button class="btn small" data-prop="${esc(p.id)}" type="button">Vérifier et approuver</button>` : ''}<button class="btn ghost small danger-txt" data-delprop="${esc(p.id)}" type="button">Effacer</button></div>`;
       return `<div class="prop-row">${P.admin && attente ? `<button class="item" data-prop="${esc(p.id)}" type="button">` : '<div class="item">'}<b>${esc(p.course.name)}</b><span>${etat}${p.type === 'maj' ? ' <span class="pl-st maj">Mise à jour</span>' : ''} · ${infos}</span>${p.type === 'maj' && (p.changes || []).length ? `<span class="maj-resume">${esc(p.changes.slice(0, 3).join(' · '))}${p.changes.length > 3 ? ` · et ${p.changes.length - 3} autre${p.changes.length > 4 ? 's' : ''}` : ''}</span>` : ''}${P.admin && attente ? '</button>' : '</div>'}${actions}</div>`;
     };
+    // La banque de terrains (1er décembre 2026) : des cartes avec l'essentiel de chaque terrain ; on demande un nouveau
+    // terrain en envoyant la carte de pointage (console de L'Établi). Plus de section « à approuver » ; l'équipe du Fanion
+    // voit seule les demandes reçues, pour créer le terrain à partir des photos.
     const nAtt = aApprouver.filter(p => p.statut === 'propose').length;
-    return `<section class="card terr-etape"><h3><span class="terr-n">1</span> Terrain à ajouter</h3>
-        <p class="note">Samuel cherche les clubs de votre région sur le web et prépare la carte de pointage ; vous pouvez aussi photographier la carte ou l’entrer à la main.</p>
-        ${isProprio() ? `<button class="btn" data-addcourse type="button">${P.admin ? 'Ajouter un terrain' : 'Demander un nouveau terrain'}</button>` : '<p class="note"><b>Seul le propriétaire du groupe peut ajouter ou effacer un terrain.</b></p>'}</section>
-      <section class="card terr-etape${nAtt && P.admin ? ' approve-card' : ''}"><h3><span class="terr-n">2</span> Terrains à approuver${nAtt ? ' (' + nAtt + ')' : ''}</h3>
-        <p class="note">${P.admin ? 'Vérifiez chaque terrain avec sa carte de pointage, puis approuvez-le ou effacez-le.' : 'Chaque nouveau terrain est vérifié par l’équipe du Fanion, qui l’approuve ou l’efface.'}</p>
-        ${aApprouver.length ? `<div class="list">${aApprouver.map(ligneProp).join('')}</div>` : '<p class="note vide">Aucun terrain en attente.</p>'}</section>
-      <section class="card terr-etape"><h3><span class="terr-n">3</span> Terrains disponibles (${S.courses.length})</h3>
-        <p class="note">Ceux marqués « Catalogue Québec » viennent de cartes publiques : vérifiez-les avec la carte du club et corrigez au besoin. « Effacer » enlève le terrain de la banque de votre groupe ; les parties jouées le gardent.</p>
-        <div class="list">${S.courses.map(c => `<div class="course-row"><button class="item" data-edit="${esc(c.id)}"><b>${esc(c.name)}</b><span>${c.sim ? 'Simulateur · ' : ''}${c.catalog ? 'Catalogue Québec · ' : ''}${c.source === 'web' ? 'Trouvé sur le web · ' : ''}Normale ${L.teePar(c, c.tees[0])} · ${c.tees.length} tertres${c.city ? ' · ' + esc(c.city) : ''}</span></button>
-        ${S.confirmDelCourse === c.id ? `<div class="row del-confirm"><span class="note">Effacer « ${esc(c.name)} » ?</span><button class="btn small" data-delcourse-ok="${esc(c.id)}" type="button" style="background:var(--red)">Effacer</button><button class="btn ghost small" data-delcourse-no type="button">Annuler</button></div>`
-          : isProprio() ? `<button class="btn ghost small danger-txt course-del" data-delcourse="${esc(c.id)}" type="button" aria-label="Effacer ${esc(c.name)}">Effacer</button>` : ''}</div>`).join('')}</div></section>
+    const parTotal = c => (c.holes || []).reduce((s, h) => s + (Number(h.par) || 0), 0);
+    const carte = c => {
+      const n = (c.holes || []).length, par = parTotal(c), tees = (c.tees || []).filter(x => x && x.name);
+      const quand = c.verifieLe || c.approuveLe;
+      return `<article class="terr-carte">
+        <div class="terr-haut"><h3>${esc(c.name)}</h3><span class="note">${esc([c.city, c.region].filter(Boolean).join(' · ') || 'Québec')}</span></div>
+        <div class="terr-chiffres"><span><b>${n || '–'}</b> trous</span><span><b>${par || '–'}</b> normale</span><span><b>${tees.length || '–'}</b> tertre${tees.length > 1 ? 's' : ''}</span></div>
+        ${tees.length ? `<div class="terr-tertres">${tees.map(x => `<span class="chip alt">${esc(x.name)}${x.rating ? ` · ${esc(String(x.rating).replace('.', ','))}/${esc(x.slope || '')}` : ''}</span>`).join('')}</div>` : ''}
+        <div class="terr-tags">${c.sim ? '<span class="tag">Simulateur</span>' : ''}${c.catalog ? '<span class="tag">Catalogue Québec</span>' : ''}${c.source === 'web' ? '<span class="tag">Carte trouvée sur le web</span>' : ''}${quand ? `<span class="tag ok">Vérifié ${esc(ilya(quand))}</span>` : ''}</div>
+        <div class="terr-actions"><button class="btn small" data-edit="${esc(c.id)}" type="button">Voir la carte</button>
+          ${S.confirmDelCourse === c.id ? `<span class="note">Effacer « ${esc(c.name)} » ?</span><button class="btn small" data-delcourse-ok="${esc(c.id)}" type="button" style="background:var(--red)">Effacer</button><button class="btn ghost small" data-delcourse-no type="button">Annuler</button>`
+            : isProprio() ? `<button class="btn ghost small danger-txt" data-delcourse="${esc(c.id)}" type="button" aria-label="Effacer ${esc(c.name)}">Effacer</button>` : ''}</div>
+      </article>`;
+    };
+    const tri = S.courses.slice().sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+    return `<section class="card banque-tete"><div><h2>Les terrains</h2><p class="note">${S.courses.length} terrain${S.courses.length > 1 ? 's' : ''} dans la banque du groupe : trous, normale, tertres (évaluation/slope).</p></div>
+        ${isProprio() ? `<button class="btn" data-addcourse type="button">${P.admin ? 'Ajouter un terrain' : 'Demander un terrain'}</button>` : ''}</section>
+      ${P.admin && aApprouver.length ? `<section class="card"><h3>Demandes reçues${nAtt ? ' (' + nAtt + ')' : ''}</h3><p class="note">Équipe du Fanion : créez le terrain à partir de la carte de pointage envoyée.</p><div class="list">${aApprouver.map(ligneProp).join('')}</div></section>` : ''}
+      <div class="terr-grille">${tri.map(carte).join('') || '<p class="note">Aucun terrain pour l’instant.</p>'}</div>
       ${(Store.retired || []).length ? `<section class="card"><h3>Terrains effacés</h3><p class="note">Ils n’apparaissent plus dans la banque ni dans Nouvelle partie. Les parties déjà jouées gardent leur terrain.</p>
         <div class="list">${Store.retired.map(c => `<div class="item"><b>${esc(c.name)}</b>${isProprio() ? `<button class="btn ghost small" data-unretire="${esc(c.id)}" type="button">Remettre</button>` : ''}</div>`).join('')}</div></section>` : ''}`;
+  }
+  // Demander un terrain : le nom, la ville et la carte de pointage (photos). La demande va dans la console de L'Établi ;
+  // les photos sont gardées avec la demande pour que l'équipe crée le terrain.
+  function demanderTerrainSheet() {
+    let photos = [];
+    openSheet(`<h3>Demander un terrain</h3>
+      <p class="note">Envoie la carte de pointage du terrain : l’équipe du Fanion l’ajoute à la banque.</p>
+      <label>Nom du club et du parcours<input id="dtNom" type="text" placeholder="ex. Club de golf Royal Laval, parcours Rivière"></label>
+      <label>Ville<input id="dtVille" type="text" placeholder="ex. Laval"></label>
+      <label class="dt-photo">Photos de la carte de pointage (recto et verso)<input id="dtPhotos" type="file" accept="image/*" capture="environment" multiple></label>
+      <div class="dt-apercus" id="dtApercus"></div>
+      <div class="row"><button class="btn small" id="dtEnvoyer" type="button">Envoyer la demande</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
+      const q = s => sh.querySelector(s);
+      q('[data-close]').onclick = closeSheet;
+      q('#dtPhotos').onchange = e => { photos = [...e.target.files].slice(0, 3).map(f => URL.createObjectURL(f)); q('#dtApercus').innerHTML = photos.map(u => `<img src="${u}" alt="Carte de pointage">`).join(''); };
+      q('#dtEnvoyer').onclick = async () => {
+        const nom = q('#dtNom').value.trim(), ville = q('#dtVille').value.trim();
+        if (!nom) return toast('Donne le nom du terrain.'); if (!photos.length) return toast('Ajoute une photo de la carte de pointage.');
+        const b = q('#dtEnvoyer'); b.disabled = true; b.textContent = 'Envoi…';
+        try {
+          const ph = await photosPourVerif(photos), moi = (S.players.find(x => x.id === meId()) || {}).name || ls.get('pelland.me', '') || '';
+          const prop = await Store.proposeCourse({ name: nom, city: ville, holes: [], tees: [], demande: true }, { proposePar: moi, groupeNom: groupName(), photos: ph });
+          P.mine.push(prop);
+          await demanderAjout('Terrain', nom, `${ville}\nGroupe : ${groupName()}\nDemandé par : ${moi}\nCarte de pointage : ${ph.length} photo${ph.length > 1 ? 's' : ''}, dans l’app (Terrains, Demandes reçues).`).catch(() => { });
+          closeSheet(); toast('Demande envoyée à l’équipe du Fanion. Merci !');
+        } catch (e) { b.disabled = false; b.textContent = 'Envoyer la demande'; toast('Envoi impossible : ' + e.message); }
+      };
+    });
   }
   // ==== src/golf/terrains-web.js ====
   // ---------------- Terrains trouvés sur le web : région → clubs → carte préparée → révision et approbation ----------------
@@ -3033,7 +3074,7 @@ ${SPORT.bienvenueVous}</ul></section>
     },
     courses(v) {
       commonNav(v);
-      const ac = v.querySelector('[data-addcourse]'); if (ac) ac.onclick = ajoutTerrainSheet;
+      const ac = v.querySelector('[data-addcourse]'); if (ac) ac.onclick = P.admin ? ajoutTerrainSheet : demanderTerrainSheet;   // équipe : ajout ; groupes : demande avec la carte
       v.querySelectorAll('[data-delprop]').forEach(b => b.onclick = () => { S.confirmDelProp = b.dataset.delprop; render(); });
       v.querySelectorAll('[data-delprop-no]').forEach(b => b.onclick = () => { S.confirmDelProp = null; render(); });
       v.querySelectorAll('[data-delprop-ok]').forEach(b => b.onclick = async () => {
@@ -3955,13 +3996,14 @@ ${SPORT.bienvenueVous}</ul></section>
         <div class="list">${l.map(c => compItem(c).replace('</b>', c.date === today ? ' <span class="live-tag">Aujourd’hui</span></b>' : '</b>')).join('') || `<p class="note">Aucune compétition en cours.</p>`}</div>
         <button class="btn ghost" data-go="comps" type="button">Voir la Banque de compétitions</button>`;
     }
-    return `<p class="note">Les formats de compétition, leurs règles et leur pointage. Tout se compte au net, avec le handicap de chacun.</p>
+    return `<section class="card banque-tete"><div><h2>Les compétitions</h2><p class="note">${COMP_INFO.length} formats : qui joue, les règles et le classement. Tout se compte au net.</p></div>
+        ${canOrganize() ? '<button class="btn" data-fmtnew type="button">Demander un format</button>' : ''}</section>
+<p class="note">Les formats de compétition, leurs règles et leur pointage. Tout se compte au net, avec le handicap de chacun.</p>
       ${comprendreBloc('competitions', 'Comprendre en une minute', 'Comment se déroule une compétition, pas à pas')}
-      <div class="jeux">${COMP_INFO.map(x => `<details class="card jeu"><summary><b>${esc(x.name)}${x.ready ? '' : ' <span class="soon-tag">Bientôt</span>'}</b><span>${esc(x.who)}</span></summary>
+      <div class="jeux jeux-grille">${COMP_INFO.map(x => `<details class="card jeu"><summary><b>${esc(x.name)}${x.ready ? '' : ' <span class="soon-tag">Bientôt</span>'}</b><span>${esc(x.who)}</span><small class="jeu-bref">${esc(x.rules[0])}</small></summary>
         <h3>Règles</h3><ul>${x.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
         <h3>Le classement</h3><ul>${x.score.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
         ${x.ready && isProprio() ? `<button class="btn small" data-compnew="${x.f}" type="button">Créer dans ce format</button>` : ''}</details>`).join('')}</div>
-      ${canOrganize() ? '<button class="btn ghost" data-fmtnew type="button">Demander un nouveau format</button><p class="note">Un nouveau format de compétition est approuvé par l’équipe du Fanion avant d’apparaître ici.</p>' : ''}
       <h2 class="jeux-h">Compétitions du groupe</h2>
       <div class="list">${S.compList.map(compItem).join('') || '<p class="note">Aucune compétition pour l’instant.</p>'}</div>
       ${isProprio() ? '<button class="btn" data-compnew="match" type="button">Nouvelle compétition</button>' : canOrganize() ? '<p class="note">Seul le propriétaire du groupe peut créer ou effacer une compétition.</p>' : ''}`;
@@ -3971,7 +4013,7 @@ ${SPORT.bienvenueVous}</ul></section>
     openSheet(`<h3>Demander un nouveau format</h3>
       <label>Nom du format<input id="nfName" type="text" placeholder="ex. Chapman, Shamble, Cayenne"></label>
       <label>Comment ça se joue et comment on compte<textarea id="nfTxt" rows="6" placeholder="Équipes de combien ? Qui frappe, quelle balle compte ? Comment on classe ?"></textarea></label>
-      <p class="note">L’équipe du Fanion vérifie le format, l’approuve et l’ajoute ; la réponse s’affiche dans l’app.</p>
+      <p class="note">L’équipe du Fanion ajoute le format ; la réponse s’affiche dans l’app.</p>
       <div class="row"><button class="btn small" id="nfSend" type="button">Envoyer la demande</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
       sh.querySelector('[data-close]').onclick = closeSheet;
       sh.querySelector('#nfSend').onclick = async () => {

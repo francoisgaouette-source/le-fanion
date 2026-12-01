@@ -1415,3 +1415,18 @@ body.tache .bar > .ent-symbole, .bar-back:not([hidden]) ~ .ent-symbole { display
 .mp-neuf-ic { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--douce); color: var(--marque); }
 .mp-neuf small { display: block; font-size: 12.5px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--orange-fonce); }
 .mp-neuf b { display: block; font-size: 16.5px; }
+
+/* Banques (terrains, jeux, compétitions) : en-tête avec le bouton de demande, cartes en grille */
+.banque-tete { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.banque-tete h2 { font-size: 26px; } .banque-tete .note { margin: 4px 0 0; } .banque-tete .btn { width: auto; }
+.terr-grille { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.terr-carte { display: grid; gap: 10px; align-content: start; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; }
+.terr-haut h3 { font-size: 19px; margin: 0; } .terr-haut .note { margin: 2px 0 0; display: block; }
+.terr-chiffres { display: flex; gap: 8px; } .terr-chiffres span { flex: 1; background: var(--douce); color: #1d1b18; border-radius: 10px; padding: 6px 8px; text-align: center; font-size: 13px; }
+.terr-chiffres b { display: block; font: 800 20px var(--titre); color: var(--marque); }
+.terr-tertres, .terr-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag { font-size: 12.5px; font-weight: 600; padding: 3px 9px; border-radius: 99px; background: color-mix(in srgb, var(--muted) 14%, transparent); color: var(--muted); } .tag.ok { background: color-mix(in srgb, var(--marque) 14%, transparent); color: var(--marque); }
+.terr-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .terr-actions .btn { width: auto; min-height: 44px; }
+.dt-apercus { display: flex; gap: 8px; flex-wrap: wrap; } .dt-apercus img { width: 96px; height: 96px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
+.jeux-grille { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); align-items: start; }
+.jeu-bref { color: var(--ink); font-size: 14px; line-height: 1.35; margin-top: 4px; }
