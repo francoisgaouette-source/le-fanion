@@ -1430,3 +1430,9 @@ body.tache .bar > .ent-symbole, .bar-back:not([hidden]) ~ .ent-symbole { display
 .dt-apercus { display: flex; gap: 8px; flex-wrap: wrap; } .dt-apercus img { width: 96px; height: 96px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
 .jeux-grille { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); align-items: start; }
 .jeu-bref { color: var(--ink); font-size: 14px; line-height: 1.35; margin-top: 4px; }
+
+/* Terrains : photo et descriptif */
+.terr-carte { padding-top: 0; overflow: hidden; } .terr-photo { display: block; width: calc(100% + 32px); margin: 0 -16px 2px; height: 140px; object-fit: cover; }
+.terr-photo-vide { display: grid; place-items: center; background: var(--douce); }
+.terr-desc { margin: 0; color: var(--ink); font-size: 14.5px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.terr-photo-edit { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .terr-photo-edit img { width: 140px; height: 90px; object-fit: cover; border-radius: 10px; } .terr-photo-edit .btn { width: auto; }

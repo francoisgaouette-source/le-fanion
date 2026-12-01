@@ -124,7 +124,7 @@
     },
     courses(v) {
       commonNav(v);
-      const ac = v.querySelector('[data-addcourse]'); if (ac) ac.onclick = P.admin ? ajoutTerrainSheet : demanderTerrainSheet;   // équipe : ajout ; groupes : demande avec la carte
+      const ac = v.querySelector('[data-addcourse]'); if (ac) ac.onclick = demanderTerrainSheet;   // tout le monde demande : site web du club et carte de pointage
       v.querySelectorAll('[data-delprop]').forEach(b => b.onclick = () => { S.confirmDelProp = b.dataset.delprop; render(); });
       v.querySelectorAll('[data-delprop-no]').forEach(b => b.onclick = () => { S.confirmDelProp = null; render(); });
       v.querySelectorAll('[data-delprop-ok]').forEach(b => b.onclick = async () => {
@@ -164,9 +164,12 @@
       const c = S.editCourse;
       const sync = () => {
         c.name = $('#cname').value; c.city = $('#ccity').value; c.sim = $('#csim').checked;
+        const si = $('#csite'), de = $('#cdesc'); if (si) c.site = si.value.trim(); if (de) c.descriptif = de.value.trim();
         v.querySelectorAll('[data-tee]').forEach(i => { const [k, f] = i.dataset.tee.split(':'); c.tees[k][f] = i.value; });
         v.querySelectorAll('[data-hole]').forEach(i => { const [k, f] = i.dataset.hole.split(':'); c.holes[k][f] = i.value; });
       };
+      const cp = $('#cphoto'); if (cp) cp.onchange = async e => { const f = e.target.files[0]; if (!f) return; sync(); c.photo = await photoTerrain(URL.createObjectURL(f)); render(); };
+      const cx = $('#cphotoX'); if (cx) cx.onclick = () => { sync(); delete c.photo; render(); };
       $('#cardFile').onchange = async e => {
         const files = [...e.target.files]; e.target.value = ''; if (!files.length) return;
         sync();

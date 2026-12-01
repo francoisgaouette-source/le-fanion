@@ -2426,19 +2426,22 @@ ${SPORT.bienvenueVous}</ul></section>
     const carte = c => {
       const n = (c.holes || []).length, par = parTotal(c), tees = (c.tees || []).filter(x => x && x.name);
       const quand = c.verifieLe || c.approuveLe;
+      const lien = c.site ? (/^https?:/i.test(c.site) ? c.site : 'https://' + c.site) : '';
       return `<article class="terr-carte">
+        ${c.photo ? `<img class="terr-photo" src="${c.photo}" alt="${esc(c.name)}" loading="lazy">` : `<div class="terr-photo terr-photo-vide" aria-hidden="true"><svg viewBox="${MARQUE.logoVue}" width="44" height="44">${MARQUE.logo}</svg></div>`}
         <div class="terr-haut"><h3>${esc(c.name)}</h3><span class="note">${esc([c.city, c.region].filter(Boolean).join(' · ') || 'Québec')}</span></div>
+        ${c.descriptif ? `<p class="terr-desc">${esc(c.descriptif)}</p>` : ''}
         <div class="terr-chiffres"><span><b>${n || '–'}</b> trous</span><span><b>${par || '–'}</b> normale</span><span><b>${tees.length || '–'}</b> tertre${tees.length > 1 ? 's' : ''}</span></div>
         ${tees.length ? `<div class="terr-tertres">${tees.map(x => `<span class="chip alt">${esc(x.name)}${x.rating ? ` · ${esc(String(x.rating).replace('.', ','))}/${esc(x.slope || '')}` : ''}</span>`).join('')}</div>` : ''}
         <div class="terr-tags">${c.sim ? '<span class="tag">Simulateur</span>' : ''}${c.catalog ? '<span class="tag">Catalogue Québec</span>' : ''}${c.source === 'web' ? '<span class="tag">Carte trouvée sur le web</span>' : ''}${quand ? `<span class="tag ok">Vérifié ${esc(ilya(quand))}</span>` : ''}</div>
-        <div class="terr-actions"><button class="btn small" data-edit="${esc(c.id)}" type="button">Voir la carte</button>
+        <div class="terr-actions"><button class="btn small" data-edit="${esc(c.id)}" type="button">Voir la carte</button>${lien ? `<a class="btn ghost small" href="${esc(lien)}" target="_blank" rel="noopener">Site du club</a>` : ''}
           ${S.confirmDelCourse === c.id ? `<span class="note">Effacer « ${esc(c.name)} » ?</span><button class="btn small" data-delcourse-ok="${esc(c.id)}" type="button" style="background:var(--red)">Effacer</button><button class="btn ghost small" data-delcourse-no type="button">Annuler</button>`
             : isProprio() ? `<button class="btn ghost small danger-txt" data-delcourse="${esc(c.id)}" type="button" aria-label="Effacer ${esc(c.name)}">Effacer</button>` : ''}</div>
       </article>`;
     };
     const tri = S.courses.slice().sort((a, b) => a.name.localeCompare(b.name, 'fr'));
     return `<section class="card banque-tete"><div><h2>Les terrains</h2><p class="note">${S.courses.length} terrain${S.courses.length > 1 ? 's' : ''} dans la banque du groupe : trous, normale, tertres (évaluation/slope).</p></div>
-        ${isProprio() ? `<button class="btn" data-addcourse type="button">${P.admin ? 'Ajouter un terrain' : 'Demander un terrain'}</button>` : ''}</section>
+        ${isProprio() ? '<button class="btn" data-addcourse type="button">Demander l’ajout d’un nouveau terrain</button>' : ''}</section>
       ${P.admin && aApprouver.length ? `<section class="card"><h3>Demandes reçues${nAtt ? ' (' + nAtt + ')' : ''}</h3><p class="note">Équipe du Fanion : créez le terrain à partir de la carte de pointage envoyée.</p><div class="list">${aApprouver.map(ligneProp).join('')}</div></section>` : ''}
       <div class="terr-grille">${tri.map(carte).join('') || '<p class="note">Aucun terrain pour l’instant.</p>'}</div>
       ${(Store.retired || []).length ? `<section class="card"><h3>Terrains effacés</h3><p class="note">Ils n’apparaissent plus dans la banque ni dans Nouvelle partie. Les parties déjà jouées gardent leur terrain.</p>
@@ -2448,29 +2451,44 @@ ${SPORT.bienvenueVous}</ul></section>
   // les photos sont gardées avec la demande pour que l'équipe crée le terrain.
   function demanderTerrainSheet() {
     let photos = [];
-    openSheet(`<h3>Demander un terrain</h3>
-      <p class="note">Envoie la carte de pointage du terrain : l’équipe du Fanion l’ajoute à la banque.</p>
+    openSheet(`<h3>Demander l’ajout d’un nouveau terrain</h3>
+      <p class="note">Il faut le site web du club et la carte de pointage. Une photo du terrain et quelques mots, c’est un plus.</p>
       <label>Nom du club et du parcours<input id="dtNom" type="text" placeholder="ex. Club de golf Royal Laval, parcours Rivière"></label>
       <label>Ville<input id="dtVille" type="text" placeholder="ex. Laval"></label>
+      <label>Site web du club<input id="dtSite" type="url" inputmode="url" placeholder="ex. golfroyallaval.com"></label>
       <label class="dt-photo">Photos de la carte de pointage (recto et verso)<input id="dtPhotos" type="file" accept="image/*" capture="environment" multiple></label>
       <div class="dt-apercus" id="dtApercus"></div>
+      <label class="dt-photo">Une photo du terrain (facultatif)<input id="dtVue" type="file" accept="image/*"></label>
+      <label>Petit descriptif (facultatif)<textarea id="dtDesc" rows="3" maxlength="400" placeholder="ex. Parcours vallonné le long de la rivière, verts rapides, belle terrasse."></textarea></label>
       <div class="row"><button class="btn small" id="dtEnvoyer" type="button">Envoyer la demande</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
       const q = s => sh.querySelector(s);
       q('[data-close]').onclick = closeSheet;
       q('#dtPhotos').onchange = e => { photos = [...e.target.files].slice(0, 3).map(f => URL.createObjectURL(f)); q('#dtApercus').innerHTML = photos.map(u => `<img src="${u}" alt="Carte de pointage">`).join(''); };
       q('#dtEnvoyer').onclick = async () => {
-        const nom = q('#dtNom').value.trim(), ville = q('#dtVille').value.trim();
-        if (!nom) return toast('Donne le nom du terrain.'); if (!photos.length) return toast('Ajoute une photo de la carte de pointage.');
+        const nom = q('#dtNom').value.trim(), ville = q('#dtVille').value.trim(), site = q('#dtSite').value.trim(), desc = q('#dtDesc').value.trim(), vue = q('#dtVue').files[0];
+        if (!nom) return toast('Donne le nom du terrain.');
+        if (!/^\S+\.\S{2,}/.test(site.replace(/^https?:\/\//i, ''))) return toast('Donne le site web du club.');
+        if (!photos.length) return toast('Ajoute une photo de la carte de pointage.');
         const b = q('#dtEnvoyer'); b.disabled = true; b.textContent = 'Envoi…';
         try {
           const ph = await photosPourVerif(photos), moi = (S.players.find(x => x.id === meId()) || {}).name || ls.get('pelland.me', '') || '';
-          const prop = await Store.proposeCourse({ name: nom, city: ville, holes: [], tees: [], demande: true }, { proposePar: moi, groupeNom: groupName(), photos: ph });
+          const photo = vue ? (await photoTerrain(URL.createObjectURL(vue))) : '';
+          const prop = await Store.proposeCourse({ name: nom, city: ville, site, descriptif: desc, ...(photo ? { photo } : {}), holes: [], tees: [], demande: true }, { proposePar: moi, groupeNom: groupName(), photos: ph });
           P.mine.push(prop);
-          await demanderAjout('Terrain', nom, `${ville}\nGroupe : ${groupName()}\nDemandé par : ${moi}\nCarte de pointage : ${ph.length} photo${ph.length > 1 ? 's' : ''}, dans l’app (Terrains, Demandes reçues).`).catch(() => { });
+          await demanderAjout('Terrain', nom, `${ville}\nSite web : ${site}\nGroupe : ${groupName()}\nDemandé par : ${moi}\nCarte de pointage : ${ph.length} photo${ph.length > 1 ? 's' : ''}, dans l’app (Terrains, Demandes reçues).`).catch(() => { });
           closeSheet(); toast('Demande envoyée à l’équipe du Fanion. Merci !');
         } catch (e) { b.disabled = false; b.textContent = 'Envoyer la demande'; toast('Envoi impossible : ' + e.message); }
       };
     });
+  }
+  // Photo d'un terrain, réduite pour la banque (environ 800 px, JPEG)
+  async function photoTerrain(url) {
+    try {
+      const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = url; });
+      const k = Math.min(1, 800 / Math.max(img.naturalWidth, img.naturalHeight)), cv = document.createElement('canvas');
+      cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      return cv.toDataURL('image/jpeg', .6);
+    } catch (e) { return ''; }
   }
   // ==== src/golf/terrains-web.js ====
   // ---------------- Terrains trouvés sur le web : région → clubs → carte préparée → révision et approbation ----------------
@@ -2702,6 +2720,9 @@ ${SPORT.bienvenueVous}</ul></section>
         <label>Nom du terrain<input id="cname" type="text" value="${esc(c.name)}" placeholder="Club de golf …"></label>
         <label>Ville<input id="ccity" type="text" value="${esc(c.city || '')}"></label>
         <label class="check"><input id="csim" type="checkbox" ${c.sim ? 'checked' : ''}> Terrain virtuel (simulateur)</label>
+        <label>Site web du club<input id="csite" type="url" inputmode="url" value="${esc(c.site || '')}" placeholder="ex. golfroyallaval.com"></label>
+        <label>Petit descriptif<textarea id="cdesc" rows="3" maxlength="400" placeholder="Ce qui rend ce terrain unique, en quelques mots.">${esc(c.descriptif || '')}</textarea></label>
+        <div class="terr-photo-edit">${c.photo ? `<img src="${c.photo}" alt="Photo du terrain">` : ''}<label class="btn ghost small" for="cphoto">${c.photo ? 'Changer la photo' : 'Ajouter une photo du terrain'}</label><input id="cphoto" type="file" accept="image/*" hidden>${c.photo ? '<button class="btn ghost small" id="cphotoX" type="button">Retirer la photo</button>' : ''}</div>
       </section>
       <section class="card">
         <h2>Tertres</h2><p class="note">Évaluation et slope, inscrits au verso de la carte de pointage.</p>
@@ -3074,7 +3095,7 @@ ${SPORT.bienvenueVous}</ul></section>
     },
     courses(v) {
       commonNav(v);
-      const ac = v.querySelector('[data-addcourse]'); if (ac) ac.onclick = P.admin ? ajoutTerrainSheet : demanderTerrainSheet;   // équipe : ajout ; groupes : demande avec la carte
+      const ac = v.querySelector('[data-addcourse]'); if (ac) ac.onclick = demanderTerrainSheet;   // tout le monde demande : site web du club et carte de pointage
       v.querySelectorAll('[data-delprop]').forEach(b => b.onclick = () => { S.confirmDelProp = b.dataset.delprop; render(); });
       v.querySelectorAll('[data-delprop-no]').forEach(b => b.onclick = () => { S.confirmDelProp = null; render(); });
       v.querySelectorAll('[data-delprop-ok]').forEach(b => b.onclick = async () => {
@@ -3114,9 +3135,12 @@ ${SPORT.bienvenueVous}</ul></section>
       const c = S.editCourse;
       const sync = () => {
         c.name = $('#cname').value; c.city = $('#ccity').value; c.sim = $('#csim').checked;
+        const si = $('#csite'), de = $('#cdesc'); if (si) c.site = si.value.trim(); if (de) c.descriptif = de.value.trim();
         v.querySelectorAll('[data-tee]').forEach(i => { const [k, f] = i.dataset.tee.split(':'); c.tees[k][f] = i.value; });
         v.querySelectorAll('[data-hole]').forEach(i => { const [k, f] = i.dataset.hole.split(':'); c.holes[k][f] = i.value; });
       };
+      const cp = $('#cphoto'); if (cp) cp.onchange = async e => { const f = e.target.files[0]; if (!f) return; sync(); c.photo = await photoTerrain(URL.createObjectURL(f)); render(); };
+      const cx = $('#cphotoX'); if (cx) cx.onclick = () => { sync(); delete c.photo; render(); };
       $('#cardFile').onchange = async e => {
         const files = [...e.target.files]; e.target.value = ''; if (!files.length) return;
         sync();

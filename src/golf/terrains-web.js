@@ -227,6 +227,9 @@
         <label>Nom du terrain<input id="cname" type="text" value="${esc(c.name)}" placeholder="Club de golf …"></label>
         <label>Ville<input id="ccity" type="text" value="${esc(c.city || '')}"></label>
         <label class="check"><input id="csim" type="checkbox" ${c.sim ? 'checked' : ''}> Terrain virtuel (simulateur)</label>
+        <label>Site web du club<input id="csite" type="url" inputmode="url" value="${esc(c.site || '')}" placeholder="ex. golfroyallaval.com"></label>
+        <label>Petit descriptif<textarea id="cdesc" rows="3" maxlength="400" placeholder="Ce qui rend ce terrain unique, en quelques mots.">${esc(c.descriptif || '')}</textarea></label>
+        <div class="terr-photo-edit">${c.photo ? `<img src="${c.photo}" alt="Photo du terrain">` : ''}<label class="btn ghost small" for="cphoto">${c.photo ? 'Changer la photo' : 'Ajouter une photo du terrain'}</label><input id="cphoto" type="file" accept="image/*" hidden>${c.photo ? '<button class="btn ghost small" id="cphotoX" type="button">Retirer la photo</button>' : ''}</div>
       </section>
       <section class="card">
         <h2>Tertres</h2><p class="note">Évaluation et slope, inscrits au verso de la carte de pointage.</p>
