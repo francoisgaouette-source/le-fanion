@@ -36,25 +36,25 @@
       <div class="jeux">${(S.jeux || []).map(j => `<details class="card jeu"><summary><b>${esc(j.name)}</b><span>${j.mode === 'equipes' ? '4 joueurs, en équipes de deux' : '3 ou 4 joueurs, chacun pour soi'}</span></summary>
         <ul>${persoLines(j).map(r => `<li>${esc(r)}</li>`).join('')}<li>${esc(gainRule({ format: 'perso', custom: j, players: [], perPoint: j.pp }))}.</li></ul>
         ${canOrganize() ? `<div class="row" style="margin-top:10px"><button class="btn small" data-jedit="${esc(j.id)}" type="button">Modifier</button><button class="btn ghost small" data-jdel="${esc(j.id)}" type="button">${S.confirmDelJ === j.id ? 'Confirmer' : 'Retirer'}</button></div>` : ''}</details>`).join('') || '<p class="note">Aucun jeu maison pour l’instant.</p>'}</div>
-      ${canOrganize() ? '<button class="btn" data-jnew type="button">Ajouter un jeu</button>' : ''}`;
+      ${canOrganize() ? `<button class="btn" data-jnew type="button">${P.admin ? 'Ajouter un jeu' : 'Demander un nouveau jeu'}</button><p class="note">Un nouveau jeu est vérifié et approuvé par l’équipe du Fanion avant d’apparaître ici.</p>` : ''}`;
   }
   // Ajouter un jeu : on demande d'abord si les règles sont sur le web (adresse) ; sinon, on demande de l'expliquer
   function askNewGame() {
     const st = { web: null };
     const draw = sh => {
-      sh.innerHTML = `<h3>Ajouter un jeu</h3>
+      sh.innerHTML = `<h3>Demander un nouveau jeu</h3>
         <label>Nom du jeu<input id="ngName" type="text" placeholder="ex. Le Bingo Bango Bongo" value="${esc(st.name || '')}"></label>
         <p style="margin:10px 0 6px"><b>Les explications de ce jeu sont-elles sur le web ?</b></p>
         <div class="seg"><button type="button" data-web="1" aria-pressed="${st.web === true}"><b>Oui</b><small>Je donne l’adresse</small></button><button type="button" data-web="0" aria-pressed="${st.web === false}"><b>Non</b><small>Je l’explique</small></button></div>
         ${st.web === true ? `<label>Où ? Adresse de la page (lien)<input id="ngUrl" type="url" inputmode="url" placeholder="https://…" value="${esc(st.url || '')}"></label>` : ''}
         ${st.web === false ? `<label>Expliquez le jeu que vous voulez créer<textarea id="ngTxt" rows="7" placeholder="Combien de joueurs ? En équipes ou chacun pour soi ? Comment on gagne des points à chaque trou ? Comment l’argent se compte ?">${esc(st.txt || '')}</textarea></label>` : ''}
-        ${st.web != null ? '<p class="note">Nous ajoutons le jeu au Fanion et vous avisons dès qu’il est prêt.</p>' : ''}
+        ${st.web != null ? '<p class="note">L’équipe du Fanion vérifie le jeu, l’approuve et l’ajoute à la banque ; la réponse s’affiche dans l’app.</p>' : ''}
         <div class="row"><button class="btn small" id="ngSend" type="button" ${st.web == null ? 'disabled' : ''}>Envoyer</button><button class="btn ghost small" data-close type="button">Annuler</button></div>
-        <p class="note" style="margin-top:10px">Vous savez déjà comment le compter ? <button class="linkbtn" id="ngSelf" type="button">Le créer moi-même</button></p>`;
+        ${P.admin ? '<p class="note" style="margin-top:10px">Équipe du Fanion : <button class="linkbtn" id="ngSelf" type="button">le créer directement</button></p>' : ''}`;
       const keep = () => { const n = sh.querySelector('#ngName'), u = sh.querySelector('#ngUrl'), t = sh.querySelector('#ngTxt'); if (n) st.name = n.value; if (u) st.url = u.value; if (t) st.txt = t.value; };
       sh.querySelectorAll('[data-web]').forEach(b => b.onclick = () => { keep(); st.web = b.dataset.web === '1'; draw(sh); const f = sh.querySelector(st.web ? '#ngUrl' : '#ngTxt'); if (f) f.focus(); });
       sh.querySelector('[data-close]').onclick = closeSheet;
-      sh.querySelector('#ngSelf').onclick = () => { closeSheet(); go('jeuEdit', { editJeu: null }); };
+      const self = sh.querySelector('#ngSelf'); if (self) self.onclick = () => { closeSheet(); go('jeuEdit', { editJeu: null }); };
       sh.querySelector('#ngSend').onclick = async () => {
         keep();
         if (!String(st.name || '').trim()) return toast('Donnez le nom du jeu.');
@@ -62,9 +62,9 @@
         if (!st.web && String(st.txt || '').trim().length < 20) return toast('Expliquez le jeu en quelques phrases.');
         const req = { name: st.name.trim(), url: st.web ? st.url.trim() : '', text: st.web ? '' : st.txt.trim(), group: groupName(), groupId: Store.gid, by: ls.get('pelland.me', '') || '', at: Date.now() };
         try { await Store.saveGameRequest(req); } catch (e) { }
-        const body = `Nouveau jeu demandé pour Le Fanion\n\nGroupe : ${req.group}\nDemandé par : ${req.by}\nJeu : ${req.name}\n` + (req.url ? `Règles sur le web : ${req.url}\n` : `Explication :\n${req.text}\n`);
-        closeSheet(); toast('Demande envoyée. Merci !');
-        location.href = 'mailto:bonjour@fanion.ai?subject=' + encodeURIComponent('Le Fanion – Ajouter un jeu : ' + req.name) + '&body=' + encodeURIComponent(body);
+        try { await demanderAjout('Jeu', req.name, `Groupe : ${req.group}\nDemandé par : ${req.by}\n` + (req.url ? `Règles sur le web : ${req.url}` : `Explication :\n${req.text}`)); }
+        catch (e) { return toast('Envoi impossible : ' + e.message); }
+        closeSheet(); toast('Demande envoyée à l’équipe du Fanion. La réponse s’affichera dans l’app.');
       };
     };
     openSheet('', sh => draw(sh));

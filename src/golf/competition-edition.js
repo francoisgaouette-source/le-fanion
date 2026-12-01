@@ -18,7 +18,7 @@
   const pRow = (pre, id, p, ph) => `<div class="cm-p"><input data-${pre}n="${id}" type="text" list="cmNames" placeholder="${esc(ph)}" value="${esc(p.name)}" autocapitalize="words"><input data-${pre}i="${id}" type="text" inputmode="decimal" placeholder="Index" value="${esc(p.index)}"></div>`;
   function vCompEdit() {
     const d = S.compDraft; $('#barTitle').textContent = d.id ? 'Modifier la compétition' : 'Nouvelle compétition';
-    if (!S.courses.length) return `<p class="note">Ajoutez d’abord un terrain dans la banque de terrains.</p><button class="btn" data-go="courses" type="button">Ajouter un terrain</button>`;
+    if (!S.courses.length) return `<p class="note">Il faut d’abord un terrain dans la banque de terrains.</p><button class="btn" data-go="courses" type="button">Ajouter un terrain</button>`;
     const f = d.format, stroke = ['coups', 'stableford', 'texas', 'scramble'].includes(f) || f === 'invite' && d.jeu !== 'match';
     const fmtSel = `<select id="cmFmt">${COMP_INFO.map(x => `<option value="${x.f}" ${x.f === f ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`;
     const base = `<section class="card"><h2>La compétition</h2>

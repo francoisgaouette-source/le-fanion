@@ -67,6 +67,10 @@
       <div class="sheet-actions"><button class="btn" data-refshare type="button">Partager mon lien</button><button class="btn ghost" data-close type="button">Plus tard</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; sh.querySelector('[data-refshare]').addEventListener('click', () => setTimeout(closeSheet, 300)); });
     else toast('Merci ! Votre réponse est bien reçue. L’équipe la lit.');
   }
+  // Demande d'ajout (terrain, jeu, format de compétition) : part dans la console de L'Établi pour approbation
+  function demanderAjout(quoi, titre, details) {
+    return envoyerIdee({ type: 'autre', texte: `Demande d’ajout · ${quoi} : ${titre}${details ? '\n' + details : ''}`.slice(0, 1900), contact: true, source: 'demande-ajout' });
+  }
   async function envoyerIdee({ type, texte, contact, source }) {
     const me = (S.players || []).find(p => p.id === meId());
     const d = await retourApi({ action: 'idee', type, texte, contact: !!contact, source, prenom: firstName((me && me.name) || ls.get('pelland.me', '')), groupe: groupName(), ecran: S.view, appareil: navigator.userAgent.slice(0, 160) });

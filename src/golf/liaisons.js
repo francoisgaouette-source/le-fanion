@@ -240,7 +240,7 @@
         if (!c.id && !P.admin) {
           const g = curGroup(), moi = (S.players.find(p => p.id === meId()) || {}).name || ls.get('pelland.me', '') || '';
           const photos = await photosPourVerif(S.cardImgs || []);
-          try { const p = await Store.proposeCourse({ ...out, ...(web ? { web } : {}) }, { proposePar: moi, groupeNom: g.name || '', ...(photos.length ? { photos } : {}) }); P.mine.push(p); toast('Envoyé pour approbation. Merci !'); go(S.draft ? 'setup' : 'courses', { editCourse: null }); }
+          try { const p = await Store.proposeCourse({ ...out, ...(web ? { web } : {}) }, { proposePar: moi, groupeNom: g.name || '', ...(photos.length ? { photos } : {}) }); P.mine.push(p); demanderAjout('Terrain', out.name, `${out.city || ''}\nGroupe : ${g.name || ''}\nDemandé par : ${moi}\nLa carte proposée attend dans l’app (Terrains, à approuver).`).catch(() => { }); toast('Demande envoyée à l’équipe du Fanion. Merci !'); go(S.draft ? 'setup' : 'courses', { editCourse: null }); }
           catch (e) { toast('Envoi impossible : ' + e.message); }
           return;
         }

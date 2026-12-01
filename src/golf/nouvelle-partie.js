@@ -25,7 +25,7 @@
   function missingList(d) {
     const out = [], idx = filledIdx(d);
     if (useOffres(d) && !d.offre) return ['la date de la partie'];
-    if (!S.courses.find(x => x.id === d.courseId) && !S.courses[0]) return ['un terrain (ajoutez-en un dans Terrains)'];
+    if (!S.courses.find(x => x.id === d.courseId) && !S.courses[0]) return ['un terrain (demandez-en un dans Terrains)'];
     if (idx.length < 2) d.players.forEach((p, i) => { if (i < 2 && !String(p.name || '').trim()) out.push(`le nom du joueur ${i + 1}`); });
     idx.forEach(i => { const p = d.players[i];
       if (!String(p.index).trim()) out.push(`l'index de ${p.name.trim()}`);
@@ -72,7 +72,7 @@
       <section class="card">
         <div class="step">1 · Terrain</div>
         ${fromOffre ? `<p class="fixed-course"><b>${esc(fromOffre.name)}</b><span class="note">Choisi dans Parties à préparer</span></p>` : !S.courses.length ? `<p class="note">Aucun terrain dans la banque pour l’instant.</p><button class="btn" data-go="courses" type="button">Ajouter un terrain</button>` : `<select id="course">${S.courses.map(x => `<option value="${esc(x.id)}" ${x.id === d.courseId ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
-        <p class="note">Le terrain n'est pas dans la liste ? Ajoutez-le d'abord dans <b>Terrains</b>, à l'accueil.</p>`}
+        <p class="note">Le terrain n’est pas dans la liste ? Demandez-le dans <b>Terrains</b> : l’équipe du Fanion l’approuve et l’ajoute.</p>`}
       </section>
       <section class="card">
         <div class="step">2 à 5 · Joueurs, responsable, index, tertre</div>
