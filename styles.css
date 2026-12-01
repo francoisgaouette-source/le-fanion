@@ -1380,3 +1380,10 @@ body.essai main { max-width: 1040px; }
 .an-balle-pale { fill: #fff; stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 2 2; opacity: .8; }
 .an-bulle { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; }
 .an-sac { fill: color-mix(in srgb, var(--marque) 70%, var(--surface)); } .an-baton-ligne { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; } .an-baton-trop { stroke: #c8372d; stroke-width: 4; stroke-linecap: round; }
+
+/* Animation qui joue toute seule : barre de progression par étape, texte de l'étape en cours */
+.an-progres { display: flex; gap: 4px; margin-top: 8px; } .an-progres span { flex: 1; height: 4px; border-radius: 2px; background: var(--line); position: relative; overflow: hidden; }
+.an-progres span.fait { background: var(--orange); }
+.an-progres span.en-cours::after { content: ''; position: absolute; inset: 0; background: var(--orange); transform-origin: left; animation: an-avance var(--d) linear forwards; }
+@keyframes an-avance { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.an-texte { margin: 4px 0 12px; font-size: 17px; line-height: 1.45; min-height: 3em; }

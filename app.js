@@ -4874,7 +4874,7 @@ ${SPORT.bienvenueVous}</ul></section>
       <section class="card regles-intro"><h2>Les règles en vigueur au Canada</h2>
         <p>Au Canada, on joue selon les <b>Règles de golf</b> du R&amp;A et de l’USGA, adoptées par <b>Golf Canada</b>. L’édition en vigueur date de 2023. Voici les 20 règles qu’on utilise le plus, dans nos mots. La <b>pénalité générale</b>, c’est 2 coups en partie par coups (la perte du trou en partie par trous).</p></section>
       <div class="regles-liste">${REGLES_CANADA.map((r, i) => `<section class="card regle"><span class="regle-n">${r.n === 'E-5' ? 'Règle locale E-5' : 'Règle ' + esc(r.n)}</span><h3>${esc(r.titre)}</h3><p>${esc(r.texte)}</p>
-        ${ANIMS_REGLES[i] ? `<button class="btn small regle-anim" type="button" data-regle-anim="${i}"><span aria-hidden="true">▶</span> Voir l’animation</button>` : ''}
+        ${ANIMS_REGLES[i] ? `<button class="btn small regle-anim" type="button" data-regle-anim="${i}"><span aria-hidden="true">▶</span> Regarder l’animation</button>` : ''}
         <div class="regle-liens"><a class="linkbtn" href="${lienRegle(r.n)}" target="_blank" rel="noopener">Lire la règle ${esc(r.n)} (R&amp;A)</a><button class="linkbtn" type="button" data-regleq="${esc('Explique-moi ' + (r.n === 'E-5' ? 'la règle locale E-5' : 'la règle ' + r.n) + ' : ' + r.titre.toLowerCase())}">Demander à ${esc(MARQUE.personnage)}</button></div></section>`).join('')}</div>
       ${changementsHtml()}
       <section class="card regles-sources"><h3>Les textes officiels</h3>
@@ -5056,15 +5056,29 @@ ${SPORT.bienvenueVous}</ul></section>
       ] },
   });
 
+  // L'animation joue toute seule, comme une vidéo (demande de Francois) : chaque étape reste à l'écran le temps de lire
+  // son texte, puis la suivante arrive. Un seul bouton : Pause / Lecture, et « Revoir » à la fin.
   function animRegle(i) {
-    const a = ANIMS_REGLES[i]; if (!a) return; let k = 0;
+    const a = ANIMS_REGLES[i]; if (!a) return;
+    let k = 0, lecture = true, minuterie = null;
+    const duree = j => Math.max(3500, 1800 + a.etapes[j].texte.length * 45);   // le temps de lire l'étape
+    const arreter = () => { clearTimeout(minuterie); minuterie = null; };
+    const programmer = sh => {
+      arreter(); if (!lecture || k >= a.etapes.length - 1) return;
+      minuterie = setTimeout(() => { if (!document.body.contains(sh) || $('#sheetWrap').hidden) return arreter(); k++; draw(sh); }, duree(k));
+    };
     const draw = sh => {
+      const fin = k >= a.etapes.length - 1;
+      if (fin) lecture = false;
       sh.innerHTML = `<h3>${esc(a.titre)}</h3>
-        <figure class="an-cadre"><svg viewBox="${a.vue}" role="img" aria-label="${esc(a.titre)} : étape ${k + 1} sur ${a.etapes.length}">${a.fond}${a.etapes.slice(0, k + 1).map((e, j) => `<g class="an-couche${j === k ? ' an-active' : ''}">${e.svg}</g>`).join('')}</svg></figure>
-        <ol class="an-etapes">${a.etapes.map((e, j) => `<li class="${j === k ? 'actif' : j < k ? 'fait' : ''}">${esc(e.texte)}</li>`).join('')}</ol>
-        <div class="row an-boutons"><button class="btn ghost small" type="button" data-an="-1" ${k === 0 ? 'disabled' : ''}>‹ Précédente</button>${k < a.etapes.length - 1 ? '<button class="btn small" type="button" data-an="1">Étape suivante ›</button>' : '<button class="btn small" type="button" data-an="0">Revoir depuis le début</button>'}<button class="btn ghost small" type="button" data-close>Fermer</button></div>`;
-      sh.querySelectorAll('[data-an]').forEach(b => b.onclick = () => { const d = +b.dataset.an; k = d === 0 ? 0 : Math.max(0, Math.min(a.etapes.length - 1, k + d)); draw(sh); });
-      sh.querySelector('[data-close]').onclick = closeSheet;
+        <figure class="an-cadre"><svg viewBox="${a.vue}" role="img" aria-label="${esc(a.titre)} : étape ${k + 1} sur ${a.etapes.length}">${a.fond}${a.etapes.slice(0, k + 1).map((e, j) => `<g class="an-couche${j === k ? ' an-active' : ''}">${e.svg}</g>`).join('')}</svg>
+          <div class="an-progres" aria-hidden="true">${a.etapes.map((e, j) => `<span class="${j < k ? 'fait' : j === k ? (lecture ? 'en-cours' : 'fait') : ''}" style="--d:${duree(j)}ms"></span>`).join('')}</div></figure>
+        <p class="an-texte" aria-live="polite"><b>${k + 1}.</b> ${esc(a.etapes[k].texte)}</p>
+        <div class="row an-boutons">${fin ? '<button class="btn small" type="button" data-an="revoir">↺ Revoir</button>' : `<button class="btn small" type="button" data-an="pause">${lecture ? '❚❚ Pause' : '▶ Lecture'}</button>`}<button class="btn ghost small" type="button" data-close>Fermer</button></div>`;
+      const bt = sh.querySelector('[data-an]');
+      bt.onclick = () => { if (bt.dataset.an === 'revoir') { k = 0; lecture = true; } else lecture = !lecture; draw(sh); };
+      sh.querySelector('[data-close]').onclick = () => { arreter(); closeSheet(); };
+      programmer(sh);
     };
     openSheet('', sh => draw(sh));
   }
