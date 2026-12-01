@@ -66,6 +66,28 @@ honnête (5 $ de rabais quand un groupe passe au forfait grâce à vous); rien n
 - **P1** : nom « Le Fanion » partout dans l’app; maquettes et app selon l’appareil; carte de fin de partie.
 - **P2** : phrase de l’écran d’accueil; bouton « Continuer »; bulle de Samuel au téléphone; saison du groupe; météo.
 
+### À faire : la valeur pour les joueurs (ordre retenu par François, 1er décembre 2026)
+
+Tiré de la recommandation « Le Fanion et la valeur pour les joueurs ». But : que le même groupe joue une **deuxième ronde
+ensemble dans les 30 jours**.
+
+1. **Résumé de partie à partager + bouton « Revanche »** : une carte avec le résultat et un fait marquant (« François et Daniel
+   gagnent 2 et 1. Le match se décide au 17. Revanche dimanche? »). Le bouton ouvre une nouvelle invitation qui reprend les
+   réglages de la partie; seule la date change. À fusionner avec la nouveauté « Rejouer avec la même gang » déjà annoncée
+   sur le site. Rejoint la « carte de fin de partie » (P1) ci-dessus.
+2. **Équipes équilibrées dans une partie ordinaire** : en deux contre deux, l’app propose les équipes selon les handicaps et
+   montre les coups reçus par trou. L’équilibrage existe déjà dans les compétitions. Samuel explique le calcul avant le
+   premier trou (« Tu reçois un coup au trou 4. Un 5 pour toi compte comme un 4 dans le match. »).
+3. **Mini-Coupe de la saison** : classement, duels et résultats du groupe; formule des cinq meilleures rondes de l’été pour
+   rester dans la course malgré quelques absences. Le classement et la saison existent déjà dans les compétitions. Rejoint
+   la « saison du groupe » (P2) ci-dessus.
+4. **« J’ai le goût de jouer »** (en dernier) : un joueur indique un moment, une distance et un budget; si trois amis sont
+   compatibles, Le Fanion propose une partie. À faire seulement après « Un créneau commun » et les disponibilités habituelles,
+   qui fourniront ces disponibilités. Il faudra aussi des données sur les terrains (distance, prix).
+
+**Mesure** : noter dans l’app les parties jouées par un même groupe, les parties nées d’une Revanche et celles confirmées à
+partir d’une suggestion, pour suivre la proportion de groupes qui rejouent dans les 30 jours.
+
 **Décision pour François** : faire passer Le Fanion et La Donne aux règles communes (résultat d’abord, maquettes) en même temps,
 puisque les deux ont le même retard?
 
