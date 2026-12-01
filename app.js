@@ -2101,8 +2101,7 @@ ${SPORT.bienvenueVous}</ul></section>
   // ---------- Écran d'accueil et compte (règles communes de L'Établi, installer.js) ----------
   // Réglages de l'écran « Mets l'app sur ton écran d'accueil » : couleurs de l'app, Samuel qui tutoie
   function reglagesInstaller() {
-    let portrait = '';
-    try { if (window.CaddieGuide) portrait = 'data:image/svg+xml,' + encodeURIComponent(CaddieGuide.avatar().replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')); } catch (e) { }
+    const portrait = new URL('samuel.webp', location.href).href;   // portrait officiel de Samuel
     return { nom: MARQUE.nomApp, personnage: MARQUE.personnage, portrait, marque: MARQUE.couleur, douce: MARQUE.douce, tu: true };
   }
   // Liens reçus par des invités (partie, invitation, dates, soirée) : utilisables dans le navigateur du téléphone
