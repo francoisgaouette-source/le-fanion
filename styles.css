@@ -1237,3 +1237,19 @@ body.essai main { max-width: 1040px; }
 .ml-section.ouvert { background: rgba(250, 243, 230, .06); border-radius: 10px; padding-bottom: 4px; }
 .menu-lateral button.ml-item { min-height: 44px; padding-left: 46px; }
 @media (prefers-reduced-motion: reduce) { .ml-fleche { transition: none; } }
+
+/* Accueil « Mes parties » : en cours, à préparer, dernières jouées */
+.mp-tete { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.mp-tete h1 { font-size: 28px; margin-top: 2px; }
+.mp-creer { margin: 4px 0; }
+.mp-bloc { display: grid; gap: 8px; }
+.mp-bloc h2 { font-size: 22px; }
+.mp-liste { display: grid; gap: 8px; }
+.mp-partie { display: grid; grid-template-columns: 1fr auto; grid-template-areas: 'quand aller' 'titre aller' 'qui aller'; align-items: center; gap: 2px 12px; text-align: left; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 16px; min-height: 64px; cursor: pointer; }
+.mp-partie:hover { border-color: var(--marque); }
+.mp-quand { grid-area: quand; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--orange-fonce); }
+.mp-partie b { grid-area: titre; font-size: 18px; } .mp-partie small { grid-area: qui; color: var(--muted); font-size: 14px; }
+.mp-aller { grid-area: aller; font-size: 26px; color: var(--muted); }
+.mp-vide { margin: 0; }
+.mp-liens { display: flex; flex-wrap: wrap; gap: 4px 18px; border-top: 1px solid var(--line); padding-top: 12px; }
+.mp-liens .linkbtn { min-height: 44px; }
