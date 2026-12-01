@@ -1401,3 +1401,9 @@ body.tache .bar > .ent-symbole, .bar-back:not([hidden]) ~ .ent-symbole { display
 /* Le menu de gauche ne glisse jamais de côté (le contenu ne déborde pas, les noms longs sont coupés) */
 .menu-lateral { overflow-x: clip; } .menu-lateral > *, .ml-sections, .ml-defile, .ml-section { min-width: 0; max-width: 100%; }
 .ml-nom { min-width: 0; } .ml-nom b, .menu-lateral button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Accueil enrichi : à répondre en évidence, Samuel en petit */
+.mp-urgent { border-color: var(--orange); box-shadow: inset 4px 0 0 var(--orange); }
+.mp-samuel { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--douce); color: #1d1b18; border: 0; border-radius: var(--r); padding: 10px 14px; min-height: 64px; cursor: pointer; }
+.mp-samuel img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex: none; }
+.mp-samuel span:not(.mp-aller) { flex: 1; } .mp-samuel .mp-aller { color: #5b5a4f; }

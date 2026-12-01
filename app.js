@@ -772,6 +772,7 @@
   // La mise en page est faite par styles.css ; ici, seulement les menus et les classes du <body>.
   // =====================================================================
   const ICONES = {
+    accueil: '<path d="M3 11.5 12 4l9 7.5M6 10v10h12V10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
     parties: '<path d="M6 21V3.5M6.8 4l11 4-11 4.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="9" cy="20.5" rx="6" ry="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/>',
     parcours: '<path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/>',
     joueurs: '<circle cx="9" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="9" r="2.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 19c.6-3.4 3-5 6-5s5.4 1.6 6 5M15 14.3c2.6-.4 5 .9 5.6 3.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
@@ -971,7 +972,7 @@ ${SPORT.bienvenueVous}</ul></section>
       // Les parties et les dates offertes, rafraîchies en arrière-plan (au plus aux 20 secondes)
       if (!S.accueilCharge && (S.historyList == null || Date.now() - (S.accueilT || 0) > 20000)) {
         S.accueilCharge = true;
-        Promise.all([Store.listGames(), Store.listOffres()]).then(([l, o]) => { S.historyList = l; S.offres = o; S.accueilT = Date.now(); S.accueilCharge = false; if (S.view === 'home') render(); })
+        Promise.all([Store.listGames(), Store.listOffres(), Store.listComps().catch(() => S.compList || [])]).then(([l, o, cp]) => { S.historyList = l; S.offres = o; S.compList = cp; S.accueilT = Date.now(); S.accueilCharge = false; if (S.view === 'home') render(); })
           .catch(() => { S.accueilCharge = false; S.accueilT = Date.now(); if (S.historyList == null) S.historyList = []; if (S.offres == null) S.offres = []; if (S.view === 'home') render(); });
       }
     }
@@ -983,6 +984,15 @@ ${SPORT.bienvenueVous}</ul></section>
     const partie = g => `<button class="mp-partie" type="button" data-liste-partie="${esc(g.id)}"><span class="mp-quand">${esc(jour(g.createdAt))}</span><b>${esc(court(g.course.name))}</b><small>${g.players.map(p => esc(p.name.split(' ')[0])).join(', ')}${g.status !== 'terminée' ? ` · ${trous(g)} trou${trous(g) > 1 ? 's' : ''} joué${trous(g) > 1 ? 's' : ''}` : ''}</small><span class="mp-aller" aria-hidden="true">›</span></button>`;
     const offre = o => { const reps = offreReps(o).length, past = Date.now() > o.deadline;
       return `<button class="mp-partie" type="button" data-go="quatuors"><span class="mp-quand">${past ? 'Réponses fermées' : 'Réponses avant le ' + esc(new Date(o.deadline).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' }))}</span><b>${esc(court(o.course))}</b><small>${(o.dates || []).length} date${(o.dates || []).length > 1 ? 's' : ''} offerte${(o.dates || []).length > 1 ? 's' : ''} · ${reps} réponse${reps > 1 ? 's' : ''}</small><span class="mp-aller" aria-hidden="true">›</span></button>`; };
+    // Dates offertes où je n'ai pas encore répondu (avant la date butoir)
+    const moi = L.norm(ls.get('pelland.me', '') || '');
+    const aRepondre = moi ? (S.offres || []).filter(o => Date.now() <= o.deadline && !offreReps(o).some(r => L.norm(r.name || '') === moi)) : [];
+    const repondre = o => `<button class="mp-partie mp-urgent" type="button" data-accueil-offre="${esc(o.id)}"><span class="mp-quand">Réponds avant le ${esc(new Date(o.deadline).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' }))}</span><b>${esc(court(o.course))}</b><small>${(o.dates || []).length} date${(o.dates || []).length > 1 ? 's' : ''} offerte${(o.dates || []).length > 1 ? 's' : ''} : dis lesquelles te conviennent</small><span class="mp-aller" aria-hidden="true">›</span></button>`;
+    // Compétitions en cours : aujourd'hui, à venir, ou d'hier (pour finir d'entrer les scores)
+    const hier = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+    const finComp = c => [c.date, ...(c.rounds || []).map(r => r.date)].filter(Boolean).sort().pop() || '';
+    const comps = (S.compList || []).filter(c => finComp(c) >= hier).sort((a, b) => (a.date || '').localeCompare(b.date || '')).slice(0, 4);
+    const comp = c => `<button class="mp-partie" type="button" data-accueil-comp="${esc(c.id)}"><span class="mp-quand">${esc(c.date ? jour(new Date(c.date + 'T12:00').getTime()) : '')}</span><b>${esc(c.name)}</b><small>${esc(court((c.course || {}).name))} · classement en direct</small><span class="mp-aller" aria-hidden="true">›</span></button>`;
     const autres = (S.myPlayers || []).filter(x => !x.archived && !x.deleted && (x.gid || x.groupId) !== Store.gid).length;
     const charge = S.historyList == null;
     // En-tête : au téléphone, le nom de l'app (la promesse est dessous). À l'ordinateur, le menu de gauche montre déjà le nom :
@@ -1001,17 +1011,21 @@ ${SPORT.bienvenueVous}</ul></section>
       ${P.admin && P.todo.length ? `<button class="warn approve-band" data-go="courses" type="button">🏌️ ${P.todo.length} terrain${P.todo.length > 1 ? 's' : ''} à approuver pour la banque · Voir</button>` : ''}
       ${curGroup().archived ? `<div class="warn archived-band">Ce groupe est archivé.${meId() && meId() === ownerId() ? ' <button class="linkbtn" data-go="compte" type="button">Le rétablir dans Mon compte</button>' : ' Son propriétaire peut le rétablir.'}</div>` : ''}
       <button class="btn btn-principal mp-creer" data-typepartie type="button">Créer une partie <span aria-hidden="true">→</span></button>
+      ${aRepondre.length ? `<section class="mp-bloc"><h2>À répondre</h2><div class="mp-liste">${aRepondre.map(repondre).join('')}</div></section>` : ''}
       <section class="mp-bloc"><h2>En cours</h2>
         ${charge ? '<p class="note">Chargement…</p>' : enCours.length ? `<div class="mp-liste">${enCours.map(partie).join('')}</div>` : '<p class="note mp-vide">Aucune partie en cours. Crée-en une avec le bouton ci-dessus.</p>'}</section>
       <section class="mp-bloc"><h2>À préparer</h2>
         ${offres.length || (S.quatuors || []).length ? `<div class="mp-liste">${offres.map(offre).join('')}${(S.quatuors || []).length ? `<button class="mp-partie" type="button" data-go="quatuors"><span class="mp-quand">Quatuors prêts</span><b>${(S.quatuors || []).length} quatuor${(S.quatuors || []).length > 1 ? 's' : ''} à jouer</b><small>Touchez « Jouer » pour créer la partie</small><span class="mp-aller" aria-hidden="true">›</span></button>` : ''}</div>`
           : `<p class="note mp-vide">Rien à préparer.${canOrganize() ? ' <button class="linkbtn" data-go="quatuors" type="button">Offrir des dates aux joueurs</button>' : ''}</p>`}</section>
+      ${comps.length ? `<section class="mp-bloc"><h2>Compétitions en cours</h2><div class="mp-liste">${comps.map(comp).join('')}</div></section>` : ''}
       ${jouees.length ? `<section class="mp-bloc"><h2>Dernières parties</h2><div class="mp-liste">${jouees.map(partie).join('')}</div>
         <button class="linkbtn" data-go="history" type="button">Voir tous les résultats</button></section>` : ''}
       ${retourCarte()}
-      <nav class="mp-liens" aria-label="Raccourcis"><button class="linkbtn" data-go="quatuors" type="button">Organiser</button><button class="linkbtn" data-go="history" type="button">Résultats</button><button class="linkbtn" data-go="regles" type="button">Règles</button><button class="linkbtn" data-caddie type="button">Une question à ${esc(MARQUE.personnage)}</button></nav>
+      <nav class="mp-liens" aria-label="Raccourcis"><button class="linkbtn" data-go="quatuors" type="button">Organiser</button><button class="linkbtn" data-go="history" type="button">Résultats</button><button class="linkbtn" data-go="regles" type="button">Règles</button></nav>
+      <button class="mp-samuel" type="button" data-caddie><img src="samuel.webp" alt="" width="44" height="44"><span><b>Une question ?</b> ${esc(MARQUE.personnage)} t’aide : l’app, les jeux, les règles.</span><span class="mp-aller" aria-hidden="true">›</span></button>
       ${Store.mode === 'local' && Store.error ? `<div class="warn"><b>Pourquoi le mode local :</b> ${esc(Store.error)}</div>` : ''}`;
   }
+  document.addEventListener('click', e => { if (!e.target.closest) return; const o = e.target.closest('[data-accueil-offre]'); if (o) { go('offre', { offreId: o.dataset.accueilOffre }); return; } const c = e.target.closest('[data-accueil-comp]'); if (c) openComp(c.dataset.accueilComp); });
   // ==== src/commun/forfait.js ====
   // ---------------- Propriétaire et forfait du groupe ----------------
   // Forfait gardé dans players/_groupe_<g> : plan = 'groupe' (16 joueurs, payé) et paidUntil (ms). Sans forfait : Gratuit, 4 joueurs.
@@ -5148,7 +5162,7 @@ ${SPORT.bienvenueVous}</ul></section>
   // et les détails de la partie (colonne de droite sur ordinateur). Aucun calcul ici : tout vient de logic.js.
   // =====================================================================
   const ONGLETS_GOLF = [
-    { texte: 'Parties', vue: 'home', icone: 'parties', vues: ['home', 'live', 'history', 'game', 'setup', 'quatuors', 'join', 'offre'] },
+    { texte: 'Accueil', vue: 'home', icone: 'accueil', vues: ['home', 'live', 'history', 'game', 'setup', 'quatuors', 'join', 'offre'] },
     { texte: 'Parcours', vue: 'courses', icone: 'parcours', vues: ['courses', 'course', 'clubs'] },
     { texte: 'Joueurs', vue: 'players', icone: 'joueurs', vues: ['players'] },
     { texte: 'Stats', long: 'Statistiques', vue: 'comps', icone: 'stats', vues: ['comps', 'comp', 'compEdit', 'jeux', 'jeuEdit'] },
@@ -5195,6 +5209,7 @@ ${SPORT.bienvenueVous}</ul></section>
     const groupes = (S.myPlayers || []).filter(x => !x.archived && !x.deleted);
     if (!groupes.some(x => x.gid === Store.gid)) groupes.unshift({ gid: Store.gid, name: groupName() });
     return [
+      { titre: 'Accueil', icone: 'accueil', actif: v === 'home', action: () => go('home') },
       { titre: 'Banques', icone: 'banques', items: [
         { texte: 'Joueurs', actif: v === 'players', action: () => go('players', { pMode: 'banque' }) },
         { texte: 'Terrains', actif: ['courses', 'course', 'clubs'].includes(v), action: () => go('courses') },

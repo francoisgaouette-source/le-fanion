@@ -8,6 +8,7 @@
   // La mise en page est faite par styles.css ; ici, seulement les menus et les classes du <body>.
   // =====================================================================
   const ICONES = {
+    accueil: '<path d="M3 11.5 12 4l9 7.5M6 10v10h12V10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
     parties: '<path d="M6 21V3.5M6.8 4l11 4-11 4.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="9" cy="20.5" rx="6" ry="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/>',
     parcours: '<path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/>',
     joueurs: '<circle cx="9" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="9" r="2.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 19c.6-3.4 3-5 6-5s5.4 1.6 6 5M15 14.3c2.6-.4 5 .9 5.6 3.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',

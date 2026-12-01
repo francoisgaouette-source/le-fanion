@@ -3,7 +3,7 @@
   // et les détails de la partie (colonne de droite sur ordinateur). Aucun calcul ici : tout vient de logic.js.
   // =====================================================================
   const ONGLETS_GOLF = [
-    { texte: 'Parties', vue: 'home', icone: 'parties', vues: ['home', 'live', 'history', 'game', 'setup', 'quatuors', 'join', 'offre'] },
+    { texte: 'Accueil', vue: 'home', icone: 'accueil', vues: ['home', 'live', 'history', 'game', 'setup', 'quatuors', 'join', 'offre'] },
     { texte: 'Parcours', vue: 'courses', icone: 'parcours', vues: ['courses', 'course', 'clubs'] },
     { texte: 'Joueurs', vue: 'players', icone: 'joueurs', vues: ['players'] },
     { texte: 'Stats', long: 'Statistiques', vue: 'comps', icone: 'stats', vues: ['comps', 'comp', 'compEdit', 'jeux', 'jeuEdit'] },
@@ -50,6 +50,7 @@
     const groupes = (S.myPlayers || []).filter(x => !x.archived && !x.deleted);
     if (!groupes.some(x => x.gid === Store.gid)) groupes.unshift({ gid: Store.gid, name: groupName() });
     return [
+      { titre: 'Accueil', icone: 'accueil', actif: v === 'home', action: () => go('home') },
       { titre: 'Banques', icone: 'banques', items: [
         { texte: 'Joueurs', actif: v === 'players', action: () => go('players', { pMode: 'banque' }) },
         { texte: 'Terrains', actif: ['courses', 'course', 'clubs'].includes(v), action: () => go('courses') },
