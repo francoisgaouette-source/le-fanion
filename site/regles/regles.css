@@ -19,3 +19,13 @@
 .games b { display: block; font-family: var(--display); font-size: 26px; line-height: 1.1; margin-bottom: 4px; }
 .games span { color: var(--pencil); font-size: 16px; }
 .games small { display: block; color: var(--fairway); font-weight: 600; margin-top: 8px; font-size: 14px; }
+
+/* Comprendre en une minute : le schéma déborde de la colonne de texte sur grand écran */
+.prose .pas, .prose .pas-piliers { width: min(992px, calc(100vw - 64px)); margin-left: calc(50% - min(496px, 50vw - 32px)); }
+.prose > .concept { font-family: var(--display); font-weight: 700; font-size: 23px; line-height: 1.3; color: var(--fairway); margin: 0 0 8px; max-width: 680px; }
+.games em { display: block; font-style: normal; color: var(--pencil); font-size: 14.5px; margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.games .carte { display: block; background: var(--white); border: 1.5px solid var(--line); border-radius: 14px; padding: 18px 20px; color: var(--ink); }
+.games .carte b { display: block; font-family: var(--display); font-size: 23px; line-height: 1.1; margin-bottom: 4px; }
+.games .carte small { display: block; color: var(--fairway); font-weight: 600; margin: 0 0 8px; font-size: 14px; }
+.games .carte span { color: var(--ink); font-size: 16px; }
+@media (max-width: 460px) { .rnav a[href="competitions.html"] { display: none; } }

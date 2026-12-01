@@ -29,6 +29,7 @@
   function vJeux() {
     $('#barTitle').textContent = 'Les jeux';
     return `<p class="note">Le jeu se choisit en créant la partie. Tout se compte au net, avec les coups de handicap de chacun.</p>
+      ${comprendreBloc('jeux', 'Comprendre en une minute', 'Comment un trou se compte, pas à pas')}
       <div class="jeux">${GAMES_INFO.map(x => `<details class="card jeu"><summary><b>${esc(L.FORMATS[x.f])}</b><span>${esc(x.who)}</span></summary>
         <h3>Règles</h3><ul>${x.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
         <h3>L’argent</h3><ul>${x.money.map(r => `<li>${esc(r)}</li>`).join('')}</ul></details>`).join('')}</div>

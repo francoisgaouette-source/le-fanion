@@ -44,6 +44,7 @@
         <button class="btn ghost" data-go="comps" type="button">Voir la Banque de compétitions</button>`;
     }
     return `<p class="note">Les formats de compétition, leurs règles et leur pointage. Tout se compte au net, avec le handicap de chacun.</p>
+      ${comprendreBloc('competitions', 'Comprendre en une minute', 'Comment se déroule une compétition, pas à pas')}
       <div class="jeux">${COMP_INFO.map(x => `<details class="card jeu"><summary><b>${esc(x.name)}${x.ready ? '' : ' <span class="soon-tag">Bientôt</span>'}</b><span>${esc(x.who)}</span></summary>
         <h3>Règles</h3><ul>${x.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
         <h3>Le classement</h3><ul>${x.score.map(r => `<li>${esc(r)}</li>`).join('')}</ul>

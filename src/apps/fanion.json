@@ -43,6 +43,7 @@
     "commun/parrainage.js",
     "commun/viral.js",
     "golf/aide.js",
+    "golf/comprendre.js",
     "golf/jeux.js",
     "golf/quatuors.js",
     "commun/offres.js",

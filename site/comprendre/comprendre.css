@@ -1,0 +1,71 @@
+/* « Comprendre en une minute » : schéma pas à pas, piliers, lexique, quiz. Même fichier pour le site et l’app. */
+.pas, .pas-piliers, .pas-quiz, .pas-lexique, .pas-deux {
+  --p-encre: #1d1b18; --p-doux: #6b665e; --p-ligne: #e6ded2; --p-carte: #ffffff; --p-scene: #fbf8ef;
+  --p-bleu: #2D562B; --p-bleuBg: #e6efe9; --p-corail: #D9662F; --p-corailBg: #fbeee3;
+  --p-vert: #3f8f4a; --p-vertBg: #e3f0e1; --p-or: #a87908; --p-orBg: #f7ecd0;
+  --p-ciel: #1f5fbf; --p-cielBg: #e2eaf7; --p-rouge: #c62828; --p-rougeBg: #f8e1df; --p-gris: #8a8378;
+}
+.pas { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; align-items: start; margin: 18px 0 8px; }
+.pas > * { min-width: 0; }
+.pas-scene { margin: 0; background: var(--p-scene); border: 1.5px solid var(--p-ligne); border-radius: 18px; padding: 12px; position: sticky; top: 16px; }
+.pas-scene svg { width: 100%; height: auto; display: block; }
+.pas-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 4px 0; }
+.pas-points { display: flex; gap: 6px; }
+.pas-points i { width: 9px; height: 9px; border-radius: 9px; background: var(--p-ligne); transition: .3s; }
+.pas-points i.on { background: var(--p-corail); width: 22px; }
+.pas-btn { font: inherit; font-weight: 700; border: 0; border-radius: 10px; padding: 9px 16px; background: var(--p-bleu); color: #fff; cursor: pointer; }
+.pas-etapes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.pas-etape { font: inherit; color: inherit; text-align: left; width: 100%; display: grid; grid-template-columns: 34px 1fr; gap: 12px; background: var(--p-carte); border: 1.5px solid var(--p-ligne); border-radius: 14px; padding: 12px 14px; cursor: pointer; opacity: .7; transition: .25s; }
+.pas-etape .n { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-weight: 800; background: var(--p-bleuBg); color: var(--p-bleu); font-variant-numeric: tabular-nums; }
+.pas-etape b { display: block; font-family: Fraunces, Georgia, serif; font-size: 18px; line-height: 1.2; margin-bottom: 2px; }
+.pas-etape b + span { display: block; color: var(--p-doux); font-size: 15.5px; line-height: 1.45; }
+.pas-etape.vue { opacity: 1; }
+.pas-etape.actif { opacity: 1; border-color: var(--p-corail); box-shadow: 0 6px 20px -12px var(--p-corail); }
+.pas-etape.actif .n { background: var(--p-corail); color: #fff; }
+.pas-btn:focus-visible, .pas-etape:focus-visible, .pas-quiz button:focus-visible { outline: 3px solid var(--p-corail); outline-offset: 2px; }
+.pas .calque { opacity: 0; transition: opacity .5s; }
+.pas .calque.vu { opacity: .55; }
+.pas .calque.actif { opacity: 1; }
+.pas .lab { font: 700 12.5px Barlow, system-ui, sans-serif; fill: var(--p-encre); paint-order: stroke; stroke: var(--p-scene); stroke-width: 4px; stroke-linejoin: round; }
+.pas .lab.petit { font-size: 11px; font-weight: 600; fill: var(--p-doux); }
+.pas .lab.gros { font: 800 16px Fraunces, Georgia, serif; }
+.pas .s-encre { stroke: var(--p-encre); } .pas .f-encre { fill: var(--p-encre); }
+.pas .s-bleu { stroke: var(--p-bleu); } .pas .f-bleu { fill: var(--p-bleu); }
+.pas .s-corail { stroke: var(--p-corail); } .pas .f-corail { fill: var(--p-corail); }
+.pas .s-vert { stroke: var(--p-vert); } .pas .f-vert { fill: var(--p-vert); }
+.pas .s-or { stroke: var(--p-or); } .pas .f-or { fill: var(--p-or); }
+.pas .s-ciel { stroke: var(--p-ciel); } .pas .f-ciel { fill: var(--p-ciel); }
+.pas .s-gris { stroke: var(--p-gris); } .pas .f-gris { fill: var(--p-gris); }
+.pas .s-rouge { stroke: var(--p-rouge); } .pas .f-rouge { fill: var(--p-rouge); }
+.pas .f-bleuBg { fill: var(--p-bleuBg); } .pas .f-corailBg { fill: var(--p-corailBg); } .pas .f-vertBg { fill: var(--p-vertBg); } .pas .f-orBg { fill: var(--p-orBg); } .pas .f-cielBg { fill: var(--p-cielBg); } .pas .f-rougeBg { fill: var(--p-rougeBg); }
+.pas .f-carte { fill: var(--p-carte); } .pas .f-aucun { fill: none; }
+.pas .t { stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; } .pas .t-fin { stroke-width: 1.4; } .pas .t-epais { stroke-width: 3.6; stroke-linecap: round; }
+.pas .pointille { stroke-dasharray: 5 6; } .pas .ombre { filter: drop-shadow(0 3px 4px rgb(0 0 0 / .12)); }
+.pas-piliers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 18px 0; }
+.pas-pilier { background: var(--p-carte); border: 1.5px solid var(--p-ligne); border-top: 5px solid var(--p-bleu); border-radius: 14px; padding: 16px 18px; }
+.pas-pilier.o { border-top-color: var(--p-corail); } .pas-pilier.m { border-top-color: var(--p-or); }
+.pas-pilier span { display: block; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--p-doux); }
+.pas-pilier b { display: block; font-family: Fraunces, Georgia, serif; font-size: 20px; margin: 2px 0 6px; }
+.pas-pilier p { margin: 0; font-size: 16px; line-height: 1.5; }
+.pas-lexique { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin: 14px 0; }
+.pas-lexique div { background: var(--p-carte); border: 1.5px solid var(--p-ligne); border-radius: 12px; padding: 12px 14px; }
+.pas-lexique dt { font-family: Fraunces, Georgia, serif; font-weight: 700; font-size: 18px; color: var(--p-bleu); }
+.pas-lexique dd { margin: 2px 0 0; font-size: 15.5px; color: var(--p-doux); }
+.pas-deux { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.pas-deux h3 { font-family: Fraunces, Georgia, serif; font-size: 20px; margin: 10px 0 6px; }
+.pas-liste { list-style: none; margin: 0; padding: 0; }
+.pas-liste li { background: var(--p-carte); border: 1.5px solid var(--p-ligne); border-left: 5px solid var(--p-vert); border-radius: 10px; padding: 10px 14px; margin: 0 0 8px; font-size: 16px; }
+.pas-liste.att li { border-left-color: var(--p-corail); }
+.pas-liste b { display: block; }
+.pas-quiz { background: var(--p-bleu); color: #fff; border-radius: 16px; padding: 22px 24px; margin: 14px 0; }
+.pas-quiz .q { font-family: Fraunces, Georgia, serif; font-size: 21px; font-weight: 700; margin: 0 0 14px; }
+.pas-quiz .choix { display: grid; gap: 8px; }
+.pas-quiz button { font: inherit; font-weight: 600; text-align: left; color: inherit; background: rgb(255 255 255 / .1); border: 2px solid rgb(255 255 255 / .28); border-radius: 12px; padding: 11px 14px; cursor: pointer; }
+.pas-quiz button.bon { background: var(--p-vertBg); border-color: var(--p-vert); color: #1e5a27; }
+.pas-quiz button.faux { background: var(--p-corailBg); border-color: var(--p-corail); color: #8a3410; }
+.pas-quiz .expl { margin: 14px 0 0; }
+@media (max-width: 760px) {
+  .pas, .pas-piliers, .pas-deux { grid-template-columns: 1fr; }
+  .pas-scene { position: static; }
+}
+@media (prefers-reduced-motion: reduce) { .pas *, .pas-etape { transition: none !important; } }

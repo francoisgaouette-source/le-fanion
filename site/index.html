@@ -12,6 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;0,9..144,800;1,9..144,500&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="comprendre/comprendre.css">
 <style>
 :root {
   --pine: #0C2416;
@@ -316,6 +317,12 @@ details p { margin: 0 0 20px; color: var(--pencil); max-width: 40em; }
 .foot .sig-nom { font-family: var(--display); font-weight: 800; font-size: 26px; color: var(--white); line-height: 1.1; }
 .foot .sig-etabli { display: flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #c9c7b0; }
 .foot .copy { flex-basis: 100%; font-size: 14px; color: #a6ab92; }
+/* Le parcours « de la gang au 19e trou » (composant dans comprendre/) */
+.parcours-bloc { padding: 8px 0 44px; }
+.parcours-bloc h3 { font-family: var(--display); font-weight: 800; font-size: clamp(26px, 3vw, 32px); margin: 0 0 6px; }
+.parcours-bloc .parcours-intro { color: var(--pencil); max-width: 720px; margin: 0 0 4px; }
+.parcours-bloc .parcours-liens { margin: 14px 0 0; }
+.parcours-bloc .parcours-liens a { font-weight: 600; margin-right: 18px; }
 </style>
 </head>
 <body>
@@ -389,13 +396,62 @@ details p { margin: 0 0 20px; color: var(--pencil); max-width: 40em; }
       <li><b>3</b><div><h3>Règle au 19e</h3><p>Chacun sait ce qu’il doit ou ce qu’il gagne. L’app ne touche jamais à l’argent.</p></div></li>
     </ol>
   </div>
-<div class="strip">
-  <div class="wrap strip-head"><p class="strip-title">De l’invitation au 19e, en 10 trous</p></div>
-  <div class="wrap" role="tablist" aria-label="Les 10 étapes">
-    <button type="button" data-step="0" aria-expanded="false"><b>1</b>Terrain</button><button type="button" data-step="1" aria-expanded="false"><b>2</b>Dates</button><button type="button" data-step="2" aria-expanded="false"><b>3</b>Dispos</button><button type="button" data-step="3" aria-expanded="false"><b>4</b>Quatuors</button><button type="button" data-step="4" aria-expanded="false"><b>5</b>Départ</button><button type="button" data-step="5" aria-expanded="false"><b>6</b>Scores</button><button type="button" data-step="6" aria-expanded="false"><b>7</b>Points</button><button type="button" data-step="7" aria-expanded="false"><b>8</b>Skins</button><button type="button" data-step="8" aria-expanded="false"><b>9</b>Revirements</button><button type="button" data-step="9" aria-expanded="false"><b>10</b>Qui doit quoi</button>
-  </div>
+<div class="parcours-bloc"><div class="wrap">
+  <h3>De la gang au 19e trou, pas à pas</h3>
+  <p class="parcours-intro">L’app de ta gang de golf : on réunit les joueurs, on choisit un lieu et une date, l’app forme les quatuors, compte les points du jeu choisi et dit qui doit quoi au 19e. Les banques du groupe nourrissent chaque étape : touche une étape ou « Étape suivante ».</p>
+  <div class="pas" id="pas-fanion">
+  <figure class="pas-scene">
+    <svg viewBox="0 0 400 260" role="img" aria-label="Le parcours du Fanion, de la gang au 19e trou, avec les banques du groupe"><defs><marker id="fanion-encre" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" class="f-encre"/></marker><marker id="fanion-bleu" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" class="f-bleu"/></marker><marker id="fanion-corail" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" class="f-corail"/></marker><marker id="fanion-vert" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" class="f-vert"/></marker><marker id="fanion-or" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" class="f-or"/></marker><marker id="fanion-ciel" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" class="f-ciel"/></marker><marker id="fanion-gris" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" class="f-gris"/></marker><marker id="fanion-rouge" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" class="f-rouge"/></marker></defs>
+  <rect x="0" y="0" width="400" height="260" rx="18" class="f-vertBg" opacity=".55"/>
+  <path d="M 28 200 C 31.0 201.0, 29.0 203.7, 46 206 C 63.0 208.3, 101.7 215.0, 130 214 C 158.3 213.0, 185.7 206.0, 216 200 C 246.3 194.0, 292.3 193.7, 312 178 C 331.7 162.3, 346.0 124.3, 334 106 C 322.0 87.7, 274.3 74.0, 240 68 C 205.7 62.0, 155.3 69.3, 128 70 C 100.7 70.7, 84.7 71.7, 76 72" class="s-vert f-aucun" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" opacity=".28"/>
+  <path d="M 28 200 C 31.0 201.0, 29.0 203.7, 46 206 C 63.0 208.3, 101.7 215.0, 130 214 C 158.3 213.0, 185.7 206.0, 216 200 C 246.3 194.0, 292.3 193.7, 312 178 C 331.7 162.3, 346.0 124.3, 334 106 C 322.0 87.7, 274.3 74.0, 240 68 C 205.7 62.0, 155.3 69.3, 128 70 C 100.7 70.7, 84.7 71.7, 76 72" class="s-gris t-fin f-aucun pointille"/>
+  <circle cx="46" cy="206" r="10" class="f-carte s-gris t-fin"/><circle cx="130" cy="214" r="10" class="f-carte s-gris t-fin"/><circle cx="216" cy="200" r="10" class="f-carte s-gris t-fin"/><circle cx="312" cy="178" r="10" class="f-carte s-gris t-fin"/><circle cx="334" cy="106" r="10" class="f-carte s-gris t-fin"/><circle cx="240" cy="68" r="10" class="f-carte s-gris t-fin"/><circle cx="128" cy="70" r="10" class="f-carte s-gris t-fin"/>
+  <rect x="22" y="60" width="44" height="30" rx="3" class="f-carte s-gris t-fin"/>
+  <path d="M16 62 L44 42 L72 62 Z" class="f-carte s-gris t-fin"/>
+  <rect x="104" y="88" width="160" height="80" rx="12" class="f-carte s-gris t-fin"/>
+    <text class="lab" x="184" y="103" text-anchor="middle">Les banques du groupe</text>
+    <rect x="110" y="109" width="72" height="17" rx="8.5" class="f-carte s-gris t-fin"/><text class="lab petit" x="146" y="121.5" text-anchor="middle">Jeux</text><rect x="186" y="109" width="72" height="17" rx="8.5" class="f-carte s-gris t-fin"/><text class="lab petit" x="222" y="121.5" text-anchor="middle">Compétitions</text><rect x="110" y="129" width="72" height="17" rx="8.5" class="f-carte s-gris t-fin"/><text class="lab petit" x="146" y="141.5" text-anchor="middle">Joueurs</text><rect x="186" y="129" width="72" height="17" rx="8.5" class="f-carte s-gris t-fin"/><text class="lab petit" x="222" y="141.5" text-anchor="middle">Terrains</text><rect x="110" y="149" width="148" height="17" rx="8.5" class="f-carte s-gris t-fin"/><text class="lab petit" x="184" y="161.5" text-anchor="middle">Parties jouées · classements</text><g class="calque actif" data-i="0"><path d="M 28 200 C 31.0 201.0, 29.0 203.7, 46 206" class="s-corail t-epais f-aucun"/><rect x="110" y="129" width="72" height="17" rx="8.5" class="f-corailBg s-corail t-fin"/><text class="lab petit" x="146" y="141.5" text-anchor="middle">Joueurs</text><line x1="112" y1="170" x2="58" y2="197" class="s-corail t-epais" marker-end="url(#fanion-corail)"/><line x1="46" y1="206" x2="46" y2="176" class="s-encre t-fin"/>
+    <path d="M46 176 L64 181 L46 186 Z" class="f-corail"/>
+    <circle cx="46" cy="206" r="10" class="f-bleu"/>
+    <text x="46" y="210" text-anchor="middle" style="font:800 11.5px 'Nunito Sans',sans-serif;fill:#fff">1</text>
+    <text class="lab" x="46" y="240" text-anchor="middle">La gang</text></g><g class="calque" data-i="1"><path d="M 46 206 C 63.0 208.3, 101.7 215.0, 130 214" class="s-corail t-epais f-aucun"/><rect x="186" y="129" width="72" height="17" rx="8.5" class="f-corailBg s-corail t-fin"/><text class="lab petit" x="222" y="141.5" text-anchor="middle">Terrains</text><line x1="184" y1="170" x2="142" y2="201" class="s-corail t-epais" marker-end="url(#fanion-corail)"/><line x1="130" y1="214" x2="130" y2="184" class="s-encre t-fin"/>
+    <path d="M130 184 L148 189 L130 194 Z" class="f-corail"/>
+    <circle cx="130" cy="214" r="10" class="f-bleu"/>
+    <text x="130" y="218" text-anchor="middle" style="font:800 11.5px 'Nunito Sans',sans-serif;fill:#fff">2</text>
+    <text class="lab" x="130" y="248" text-anchor="middle">Lieu et date</text></g><g class="calque" data-i="2"><path d="M 130 214 C 158.3 213.0, 185.7 206.0, 216 200" class="s-corail t-epais f-aucun"/><line x1="216" y1="200" x2="216" y2="170" class="s-encre t-fin"/>
+    <path d="M216 170 L234 175 L216 180 Z" class="f-corail"/>
+    <circle cx="216" cy="200" r="10" class="f-bleu"/>
+    <text x="216" y="204" text-anchor="middle" style="font:800 11.5px 'Nunito Sans',sans-serif;fill:#fff">3</text>
+    <text class="lab" x="216" y="234" text-anchor="middle">Les quatuors</text></g><g class="calque" data-i="3"><path d="M 216 200 C 246.3 194.0, 292.3 193.7, 312 178" class="s-corail t-epais f-aucun"/><rect x="110" y="109" width="72" height="17" rx="8.5" class="f-corailBg s-corail t-fin"/><text class="lab petit" x="146" y="121.5" text-anchor="middle">Jeux</text><rect x="186" y="109" width="72" height="17" rx="8.5" class="f-corailBg s-corail t-fin"/><text class="lab petit" x="222" y="121.5" text-anchor="middle">Compétitions</text><line x1="266" y1="122" x2="302" y2="166" class="s-corail t-epais" marker-end="url(#fanion-corail)"/><line x1="312" y1="178" x2="312" y2="148" class="s-encre t-fin"/>
+    <path d="M312 148 L330 153 L312 158 Z" class="f-corail"/>
+    <circle cx="312" cy="178" r="10" class="f-bleu"/>
+    <text x="312" y="182" text-anchor="middle" style="font:800 11.5px 'Nunito Sans',sans-serif;fill:#fff">4</text>
+    <text class="lab" x="312" y="212" text-anchor="middle">La partie</text></g><g class="calque" data-i="4"><path d="M 312 178 C 331.7 162.3, 346.0 124.3, 334 106" class="s-corail t-epais f-aucun"/><line x1="334" y1="106" x2="334" y2="76" class="s-encre t-fin"/>
+    <path d="M334 76 L352 81 L334 86 Z" class="f-corail"/>
+    <circle cx="334" cy="106" r="10" class="f-bleu"/>
+    <text x="334" y="110" text-anchor="middle" style="font:800 11.5px 'Nunito Sans',sans-serif;fill:#fff">5</text>
+    <text class="lab" x="334" y="68" text-anchor="middle">Le pointage</text></g><g class="calque" data-i="5"><path d="M 334 106 C 322.0 87.7, 274.3 74.0, 240 68" class="s-corail t-epais f-aucun"/><line x1="240" y1="68" x2="240" y2="38" class="s-encre t-fin"/>
+    <path d="M240 38 L258 43 L240 48 Z" class="f-corail"/>
+    <circle cx="240" cy="68" r="10" class="f-bleu"/>
+    <text x="240" y="72" text-anchor="middle" style="font:800 11.5px 'Nunito Sans',sans-serif;fill:#fff">6</text>
+    <text class="lab" x="240" y="28" text-anchor="middle">Le classement</text></g><g class="calque" data-i="6"><path d="M 240 68 C 205.7 62.0, 155.3 69.3, 128 70" class="s-corail t-epais f-aucun"/><path d="M 128 70 C 100.7 70.7, 84.7 71.7, 76 72" class="s-corail t-epais f-aucun"/>
+    <rect x="22" y="60" width="44" height="30" rx="3" class="f-carte s-bleu t"/>
+    <path d="M16 62 L44 42 L72 62 Z" class="f-bleu"/>
+    <rect x="38" y="74" width="12" height="16" rx="2" class="f-or"/>
+    <text class="lab petit" x="44" y="106" text-anchor="middle">qui doit quoi</text><line x1="128" y1="70" x2="128" y2="40" class="s-encre t-fin"/>
+    <path d="M128 40 L146 45 L128 50 Z" class="f-corail"/>
+    <circle cx="128" cy="70" r="10" class="f-bleu"/>
+    <text x="128" y="74" text-anchor="middle" style="font:800 11.5px 'Nunito Sans',sans-serif;fill:#fff">7</text>
+    <text class="lab" x="128" y="30" text-anchor="middle">Le 19e trou</text></g><g class="calque" data-i="7"><rect x="104" y="88" width="160" height="80" rx="12" class="f-carte s-bleu t"/>
+    <text class="lab" x="184" y="103" text-anchor="middle">Tout s’accumule</text>
+    <rect x="110" y="109" width="72" height="17" rx="8.5" class="f-bleuBg s-bleu t-fin"/><text class="lab petit" x="146" y="121.5" text-anchor="middle">Jeux</text><rect x="186" y="109" width="72" height="17" rx="8.5" class="f-bleuBg s-bleu t-fin"/><text class="lab petit" x="222" y="121.5" text-anchor="middle">Compétitions</text><rect x="110" y="129" width="72" height="17" rx="8.5" class="f-bleuBg s-bleu t-fin"/><text class="lab petit" x="146" y="141.5" text-anchor="middle">Joueurs</text><rect x="186" y="129" width="72" height="17" rx="8.5" class="f-bleuBg s-bleu t-fin"/><text class="lab petit" x="222" y="141.5" text-anchor="middle">Terrains</text><rect x="110" y="149" width="148" height="17" rx="8.5" class="f-bleuBg s-bleu t-fin"/><text class="lab petit" x="184" y="161.5" text-anchor="middle">Parties jouées · classements</text>
+  <line x1="74" y1="84" x2="99" y2="101" class="s-corail t-epais" marker-end="url(#fanion-corail)"/></g></svg>
+    <div class="pas-bar"><div class="pas-points"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><button class="pas-btn" type="button">Étape suivante</button></div>
+  </figure>
+  <ol class="pas-etapes"><li><button type="button" class="pas-etape actif" data-i="0"><span class="n">1</span><span><b>La gang</b><span>Tout part des joueurs, tirés de la banque de joueurs du groupe (nom et cellulaire). Chacun reçoit son invitation par texto et a son rôle : propriétaire, organisateur ou participant.</span></span></button></li><li><button type="button" class="pas-etape" data-i="1"><span class="n">2</span><span><b>Le lieu et la date</b><span>L’organisateur prend un terrain dans la banque de terrains (un terrain du Québec ou de simulateur ; il en manque un ? on l’ajoute sur demande) et offre quelques dates, avec une date butoir. Chacun coche celles où il est libre.</span></span></button></li><li><button type="button" class="pas-etape" data-i="2"><span class="n">3</span><span><b>Les quatuors</b><span>À la date butoir, l’app forme les groupes en séparant ceux qui ont souvent joué ensemble. Au hasard ou à la main, si on préfère.</span></span></button></li><li><button type="button" class="pas-etape" data-i="3"><span class="n">4</span><span><b>La partie</b><span>On crée la partie avec un jeu de la banque de jeux (game à Pelland, Nassau, Vegas, skins, Wolf…) ou une compétition de la banque de compétitions, avec les équipes et les montants. Le handicap de parcours se calcule tout seul.</span></span></button></li><li><button type="button" class="pas-etape" data-i="4"><span class="n">5</span><span><b>Le pointage</b><span>Un joueur par quatuor entre les scores, trou par trou ; les autres suivent en direct, même sans réseau. En compétition, chaque équipe entre les siens.</span></span></button></li><li><button type="button" class="pas-etape" data-i="5"><span class="n">6</span><span><b>Le classement</b><span>Les points se comptent au net, à chaque trou : on voit en direct qui mène, les revirements, ou le classement de chaque classe en compétition.</span></span></button></li><li><button type="button" class="pas-etape" data-i="6"><span class="n">7</span><span><b>Le 19e trou</b><span>L’app fait le compte par joueur : la game, les revirements, les points et les normales 3. Chacun règle entre amis : l’app ne touche jamais à l’argent.</span></span></button></li><li><button type="button" class="pas-etape" data-i="7"><span class="n">8</span><span><b>Tout s’accumule</b><span>Chaque partie reste dans l’historique avec sa carte de pointage, chaque compétition avec son classement final. Les banques gardent joueurs, terrains, jeux et compétitions pour la prochaine fois, et l’historique aide à varier les prochains quatuors.</span></span></button></li></ol>
 </div>
-<div class="step-panels"><div class="wrap"><p class="step-hint" id="stepHint">Touche une étape pour voir comment ça marche.</p><div class="step-panel" id="step0" hidden><div class="sp-text"><h3><span>1</span>Le terrain</h3><p>Choisis parmi les terrains du Québec déjà dans l’app ou un terrain virtuel de simulateur. Ton terrain n’y est pas ? Demande-le-nous : on l’ajoute après vérification.</p><ul class="sp-pts"><li>Chaque terrain garde ses tertres, avec leur normale et la difficulté de chaque trou.</li><li>Corrige une valeur à la main en tout temps ; ta version remplace celle du catalogue.</li><li>Chaque nouveau terrain est vérifié et approuvé par notre équipe avant d’apparaître dans l’app.</li></ul></div><img class="sp-shot" src="img/etapes/etape1.jpg" alt="La liste des terrains du Québec dans Le Fanion" loading="lazy" width="390" height="844"></div><div class="step-panel" id="step1" hidden><div class="sp-text"><h3><span>2</span>Les dates offertes</h3><p>L’organisateur choisit le terrain, quelques dates et une date butoir pour répondre.</p><ul class="sp-pts"><li>Le lien part par texto, du téléphone de l’organisateur, en un seul envoi au groupe.</li><li>Ceux qui ont activé les notifications sont avertis aussi dans l’app.</li><li>Réponses ouvertes jusqu’à la date butoir, puis fermées.</li></ul></div><img class="sp-shot" src="img/etapes/etape2.jpg" alt="Le formulaire pour offrir des dates de parties" loading="lazy" width="390" height="844"></div><div class="step-panel" id="step2" hidden><div class="sp-text"><h3><span>3</span>Les disponibilités</h3><p>Chacun touche le lien et coche les dates où il est libre. Ça prend dix secondes.</p><ul class="sp-pts"><li>L’organisateur voit, date par date, qui est libre et combien de quatuors ça donne.</li><li>Un joueur peut changer ses réponses tant que la date butoir n’est pas passée.</li><li>Un rappel à ceux qui n’ont pas encore répondu, en un toucher.</li></ul></div><img class="sp-shot" src="img/etapes/etape3.jpg" alt="Un joueur coche ses disponibilités" loading="lazy" width="390" height="844"></div><div class="step-panel" id="step3" hidden><div class="sp-text"><h3><span>4</span>Les quatuors</h3><p>À la date butoir, l’app forme les groupes en évitant de remettre ensemble ceux qui ont souvent joué ensemble.</p><ul class="sp-pts"><li>Des groupes de 3 quand le compte n’est pas rond.</li><li>Ou au hasard, en un toucher ; on peut aussi les faire à la main.</li><li>Le nombre de quatuors possibles s’affiche pour chaque date, avant même de les former.</li></ul></div><img class="sp-shot" src="img/etapes/etape4.jpg" alt="Quatuors formés automatiquement" loading="lazy" width="390" height="844"></div><div class="step-panel" id="step4" hidden><div class="sp-text"><h3><span>5</span>Le départ</h3><p>L’organisateur crée la partie : terrain, tertres, joueurs, équipes, jeu et montants.</p><ul class="sp-pts"><li>Le handicap de parcours se calcule à partir de l’index et du tertre de chacun.</li><li>Les coups reçus sont placés sur les trous les plus difficiles.</li><li>Les équipes se font seules (le meilleur avec le moins bon, les deux du milieu ensemble) ou à la main.</li></ul></div><img class="sp-shot" src="img/etapes/etape5.jpg" alt="Les coups de chaque joueur et les équipes" loading="lazy" width="390" height="844"></div><div class="step-panel" id="step5" hidden><div class="sp-text"><h3><span>6</span>Les scores</h3><p>Un seul joueur entre les scores, trou par trou ; les autres suivent la partie en direct sur leur téléphone.</p><ul class="sp-pts"><li>Sans réseau sur le terrain ? Les scores sont gardés et envoyés au retour du signal.</li><li>Une erreur ? On revient en arrière et on corrige le trou.</li><li>9 ou 18 trous, au choix.</li></ul></div><img class="sp-shot" src="img/etapes/etape6.jpg" alt="La saisie des scores d’un trou et de la skin" loading="lazy" width="390" height="844"></div><div class="step-panel" id="step6" hidden><div class="sp-text"><h3><span>7</span>Les points</h3><p>Chaque trou se compte selon ton jeu, au net, avec les coups de chacun.</p><ul class="sp-pts"><li>La game à Pelland, le 9 points, Best Ball, Nassau, Vegas, Wolf, Sixes et Skins sont prêts à jouer.</li><li>Un autre jeu ? Demande-le-nous : on l’ajoute après approbation.</li><li>Le détail de chaque trou montre d’où viennent les points.</li></ul></div><img class="sp-shot" src="img/etapes/etape7.jpg" alt="La carte de pointage avec le calcul de chaque trou" loading="lazy" width="390" height="844"></div><div class="step-panel" id="step7" hidden><div class="sp-text"><h3><span>8</span>Les skins</h3><p>La skin va au joueur qui la gagne ; s’il ne fait pas la normale au brut, le point va à l’autre équipe.</p><ul class="sp-pts"><li>Press : l’équipe en déficit fait compter le trou double, skin et oiselets compris.</li><li>Reroll : l’autre équipe répond, et le trou compte quatre fois.</li><li>Oiselets et cabane sont comptés automatiquement.</li></ul></div><img class="sp-shot" src="img/etapes/etape8.jpg" alt="Le détail d’un trou avec la skin" loading="lazy" width="390" height="844"></div><div class="step-panel" id="step8" hidden><div class="sp-text"><h3><span>9</span>Les revirements</h3><p>Chaque fois que l’équipe qui mène perd son avance, la game monte du montant convenu.</p><ul class="sp-pts"><li>Un retour à égalité compte comme un revirement.</li><li>Le gain de chacun, revirements compris, se met à jour à chaque trou.</li><li>Le montant par revirement se choisit au départ, comme celui de la game.</li></ul></div><img class="sp-shot" src="img/etapes/etape9.jpg" alt="Les montants : la game, les revirements et les normales 3" loading="lazy" width="390" height="844"></div><div class="step-panel" id="step9" hidden><div class="sp-text"><h3><span>10</span>Qui doit quoi</h3><p>À la fin, l’app fait le compte par joueur : la game, les revirements, l’écart de points et les normales 3.</p><ul class="sp-pts"><li>Une normale 3 non gagnée est reportée à la suivante.</li><li>Les parties jouées restent dans l’historique, avec la carte de pointage.</li><li>L’app ne touche jamais à l’argent : chacun règle au 19e.</li></ul></div><img class="sp-shot" src="img/etapes/etape10.jpg" alt="Le meneur et le gain par joueur" loading="lazy" width="390" height="844"></div></div></div>
+  <p class="parcours-liens"><a href="regles/">Les jeux expliqués →</a><a href="regles/competitions.html">Les compétitions expliquées →</a></p>
+</div></div>
 </section>
 
 <section id="app" class="app-bloc">
@@ -507,7 +563,7 @@ details p { margin: 0 0 20px; color: var(--pencil); max-width: 40em; }
         <div class="fmt"><h3>Membre-membre Stableford</h3><p class="who">Équipes de 2 · 85 % du handicap</p><p>Meilleure balle nette, en points : normale nette 2, oiselet 3, boguey 1. Le plus de points gagne.</p></div>
         <div class="fmt"><h3>Membre-membre en coups</h3><p class="who">Équipes de 2 · 85 % du handicap</p><p>Le plus bas total de la meilleure balle nette, par rapport à la normale.</p></div>
         <div class="fmt"><h3>Texas scramble</h3><p class="who">Équipes de 2 à 4 · handicap d’équipe</p><p>Une seule balle par équipe, un minimum de départs par joueur, et le handicap d’équipe à 25-20-15-10 %.</p></div>
-        <div class="fmt soon"><h3>Bientôt</h3><p>Membre-invité, scramble à la Floride, coupe Ryder entre deux clans.</p></div>
+        <div class="fmt soon"><h3>Et aussi</h3><p>Membre-invité, scramble à 4, coupe Ryder du groupe et tableau à élimination. <a href="regles/competitions.html">Tous les formats expliqués →</a></p></div>
       </div>
       <ul class="checks">
         <li>Les équipes réparties en classes A, B, C selon leur handicap.</li>
@@ -672,18 +728,6 @@ details p { margin: 0 0 20px; color: var(--pencil); max-width: 40em; }
 
 <script>
 (function () {
-  var btns = document.querySelectorAll('.strip [data-step]');
-  btns.forEach(function (b) { b.addEventListener('click', function () {
-    var i = b.getAttribute('data-step'), open = b.getAttribute('aria-expanded') === 'true';
-    btns.forEach(function (x) { x.setAttribute('aria-expanded', 'false'); });
-    document.querySelectorAll('.step-panel').forEach(function (p) { p.hidden = true; });
-    if (!open) { b.setAttribute('aria-expanded', 'true'); document.getElementById('step' + i).hidden = false; }
-    document.getElementById('stepHint').hidden = !open;
-  }); });
-})();
-</script>
-<script>
-(function () {
   fetch('/api/avis').then(function (r) { return r.ok ? r.json() : []; }).then(function (list) {
     if (!Array.isArray(list) || !list.length) return;
     var ul = document.getElementById('avisList');
@@ -698,6 +742,7 @@ details p { margin: 0 0 20px; color: var(--pencil); max-width: 40em; }
   }).catch(function () {});
 })();
 </script>
+<script src="comprendre/comprendre.js"></script>
 <script src="caddie-guide.js?v=20261128samuel"></script>
 <script>
 (function () {
