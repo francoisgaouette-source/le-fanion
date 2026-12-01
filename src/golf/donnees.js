@@ -53,7 +53,7 @@
     },
     async saveCourse(c) {
       c = JSON.parse(JSON.stringify(c));
-      if (!c.id) c.id = slug(c.name) + '-' + Math.random().toString(36).slice(2, 6);
+      if (!c.id) { c.id = slug(c.name) + '-' + Math.random().toString(36).slice(2, 6); c.createdAt = c.createdAt || Date.now(); }
       c.updatedAt = Date.now();
       if (this.mode === 'cloud') {
         const u = ok(await this.sb.from('terrains').update({ data: c }).eq('id', c.id).select('id'));

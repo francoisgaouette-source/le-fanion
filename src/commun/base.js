@@ -230,7 +230,7 @@
     },
     // Ajout à la banque de joueurs (le compteur du groupe est tenu par la base : 64 au plus)
     async savePlayer(name, count, membre = false) {
-      const p = { id: slug(name) + '-' + Math.random().toString(36).slice(2, 6), name: name.trim(), groupId: this.gid, membre: !!membre, updatedAt: Date.now() };
+      const p = { id: slug(name) + '-' + Math.random().toString(36).slice(2, 6), name: name.trim(), groupId: this.gid, membre: !!membre, createdAt: Date.now(), updatedAt: Date.now() };
       if (this.mode === 'cloud') {
         const r = await this.sb.from('joueurs').insert({ id: p.id, group_id: this.gid, data: p });
         if (r.error) throw /64|maximum/i.test(r.error.message) ? new Error('La banque du groupe est pleine (64 joueurs).') : /row-level|violates/i.test(r.error.message) ? new Error('Seul le propriétaire du groupe ajoute des joueurs.') : new Error(r.error.message);
