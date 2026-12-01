@@ -159,7 +159,7 @@ body:has(.cd-fond) .cd-lanceur,body:has(#welcome) .cd-lanceur{display:none}
     style();
     if (active) return active;
     const box = document.createElement('div'); box.className = 'cd-lanceur';
-    box.innerHTML = `<div class="cd-dit" role="status" hidden></div><button type="button" class="cd-mini" aria-label="${esc(opts.label || 'Parler à ' + NOM + ', votre caddie')}">${AVATAR}</button>`;
+    box.innerHTML = `<div class="cd-dit" role="status" hidden></div><button type="button" class="cd-mini" aria-label="${esc(opts.label || 'Parler à ' + NOM + ', ton caddie')}">${AVATAR}</button>`;
     document.body.appendChild(box);
     const dit = box.querySelector('.cd-dit'), mini = box.querySelector('.cd-mini');
     let minuterie = null;

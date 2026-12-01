@@ -19,7 +19,9 @@
     const visage = '<img class="essai-av" src="samuel.webp" alt="" width="56" height="56">';
     const coup = (c, p) => `<td class="${c < p ? 'essai-moins' : c > p + 1 ? 'essai-plus' : ''}">${c}</td>`;
     const tot = E.joueurs.map(j => som(j.coups)), meilleur = Math.min(...tot), chef = E.joueurs[tot.indexOf(meilleur)].nom;
-    const invitation = `Samedi 7 h 30 au ${E.terrain.replace(/^Centre de golf /, '')}, à ${E.ville}. On joue un Nassau à 2 $. Tu es là ? Réponds ici : app.lefanion.ai`;
+    // « Le Versant » → « au Versant » (pas « au Le Versant »); « La Vallée » → « à la Vallée »; « Les Cèdres » → « aux Cèdres ».
+    const lieu = E.terrain.replace(/^Centre de golf /, '').replace(/^Le /, 'au ').replace(/^La /, 'à la ').replace(/^Les /, 'aux ').replace(/^(?!au |à la |aux )/, 'au ');
+    const invitation = `Samedi 7 h 30 ${lieu}, à ${E.ville}. On joue un Nassau à 2 $. Tu es là ? Réponds ici : app.lefanion.ai`;
     return essaiHaut({ bouton: 'Créer une partie', carteTitre: 'Une invitation prête à partager', carteLignes: ['Samedi 7 h 30 · Le Versant', 'Marc, Julie et Simon, par texto'] }) + `
       <div class="essai-exemple" id="essai-exemple">
       <div class="essai-sam">${visage}<p><b>Salut, c’est ${esc(MARQUE.personnage)}, ton caddie.</b> Écris-moi une phrase, je m’occupe du reste. Regarde ce que donne celle-ci :</p></div>

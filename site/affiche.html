@@ -61,23 +61,23 @@ h1 em { font-style: normal; color: var(--flag); }
 <div class="poster" id="poster">
   <div class="band">
     <div class="brand"><svg class="symb" width="38" height="38" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#FAF3E6"/><g transform="translate(5 3) scale(.84)"><ellipse cx="32" cy="54" rx="22" ry="6" fill="#2D562B"/><ellipse cx="32" cy="53.5" rx="4" ry="1.6" fill="#FAF3E6"/><rect x="29.5" y="10" width="3" height="44" rx="1.5" fill="#2D562B"/><circle cx="31" cy="9" r="2.6" fill="#2D562B"/><path d="M32.5 11c6 0 10 3 18 3-4 3-6 5-6 7-5-1-8-2-12-2z" fill="#2D562B"/></g></svg>Le Fanion</div>
-    <h1>Votre gang de golf,<br><em>organisée en 2 minutes.</em></h1>
+    <h1>Ta gang de golf,<br><em>organisée en 2 minutes.</em></h1>
     <p>Fini les textos à n’en plus finir et la calculatrice au bar. Le Fanion s’occupe de tout, cet hiver au simulateur comme cet été sur le terrain.</p>
   </div>
   <div class="body">
     <ul class="points">
-      <li><span class="num">1</span><span><b>Les dates et les quatuors</b>Vos joueurs répondent par texto, l’app forme les groupes de 4.</span></li>
+      <li><span class="num">1</span><span><b>Les dates et les quatuors</b>Tes joueurs répondent par texto, l’app forme les groupes de 4.</span></li>
       <li><span class="num">2</span><span><b>Le pointage en direct</b>Au net, avec les coups de handicap de chacun.</span></li>
       <li><span class="num">3</span><span><b>Les gageures calculées</b>Game à Pelland, Nassau, skins, Wolf… et qui doit quoi à qui.</span></li>
     </ul>
     <div class="qrbox">
       <div class="qr" id="qr"></div>
-      <strong>Scannez pour créer votre groupe</strong>
-      <span>Avec l’appareil photo de votre téléphone</span>
+      <strong>Scanne pour créer ton groupe</strong>
+      <span>Avec l’appareil photo de ton téléphone</span>
       <div class="free">Gratuit pour un quatuor</div>
     </div>
   </div>
-  <div class="foot"><span id="offer">Offert par <b id="lieu">votre centre</b></span><span><b>lefanion.ai</b></span></div>
+  <div class="foot"><span id="offer">Offert par <b id="lieu">ton centre</b></span><span><b>lefanion.ai</b></span></div>
 </div>
 
 <script>
@@ -90,7 +90,7 @@ h1 em { font-style: normal; color: var(--flag); }
   function draw() {
     var ref = clean(fRef.value), url = APP + (ref ? '?ref=' + encodeURIComponent(ref) : '');
     var lieu = fLieu.value.trim();
-    document.getElementById('lieu').textContent = lieu || 'votre centre';
+    document.getElementById('lieu').textContent = lieu || 'ton centre';
     document.getElementById('offer').style.visibility = lieu ? 'visible' : 'hidden';
     var box = document.getElementById('qr');
     if (window.qrcode) { var q = qrcode(0, 'M'); q.addData(url); q.make(); box.innerHTML = q.createSvgTag({ cellSize: 8, margin: 0, scalable: true }); }
