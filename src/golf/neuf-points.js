@@ -127,6 +127,7 @@
         <div class="team-blocks"><div class="team-block neuf"><div class="tb-grid two">${ph.join('')}</div></div></div>
       </section>
       ${leader}
+      ${extrasHtml(g, h, owner)}
       ${handoffBtn(g, owner)}
       <div class="card-scroll"><table class="sc neuf">
         <thead><tr><th>Trou</th><th>Norm.</th><th>Hcp</th>${g.players.map((p, i) => `<th class="pc" title="${esc(p.name)}">${esc(ini[i])}</th>`).join('')}</tr></thead>

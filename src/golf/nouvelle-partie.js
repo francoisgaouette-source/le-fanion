@@ -125,6 +125,11 @@
         </div>`}
       </section>
       <section class="card">
+        <div class="step">${stepNo()} · Extras, en plus du jeu</div>
+        <p class="note step-for">Facultatif : ils se jouent par-dessus le jeu choisi.</p>
+        <div class="extras-choix">${[['snake', 'Snake', 'Celui qui fait 3 roulés prend le serpent ; à la fin, il paie chaque joueur.'], ['junk', 'Junk', 'Oiselet, sandy, greenie, chippy, poley, barkie : chacun reçoit le montant de chaque joueur.']].map(([k, nom, txt]) => `<label class="extra-ligne"><input type="checkbox" data-extra-on="${k}" ${d['x' + k] ? 'checked' : ''}><span><b>${nom}</b><small>${txt}</small></span><span class="money-in"><input type="text" inputmode="decimal" data-extra-val="${k}" placeholder="1" value="${esc(fmtIn(d['x' + k + 'V'] || ''))}"><i>$</i></span></label>`).join('')}</div>
+      </section>
+      <section class="card">
         <div class="step">${stepNo()} · ${teamsUsed ? 'Coups et équipes' : 'Coups'}</div>
         <div id="pv" class="preview">${previewHtml(d)}</div>
         <p class="note" id="missingNote">${missingList(d).length ? 'Il manque ' + esc(missingList(d).join(', ')) + '.' : ''}</p>

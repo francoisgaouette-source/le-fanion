@@ -625,6 +625,13 @@
         if (holeInfo(g, a.hole, 0).par !== 3) { say.push(`Attention, le trou ${a.hole} n'est pas un par 3.`); return; }
         ev(a.hole).par3Winner = a.player; say.push(a.player == null ? `Personne au par 3 du ${a.hole}.` : `${g.players[a.player].name} gagne le par 3 du ${a.hole}.`);
       }
+      // Extras : roulés (Snake) et exploits (Junk) d'un joueur sur un trou
+      if (a.type === 'extra') {
+        const e = ev(a.hole), n = g.players.length;
+        if (a.putts !== undefined) { e.putts = (e.putts || []).slice(0, n); while (e.putts.length < n) e.putts.push(null); e.putts[a.player] = a.putts == null ? null : Math.max(0, Math.min(9, Number(a.putts) || 0)); }
+        if (a.junk) { e.junk = e.junk || {}; const l = (e.junk[a.player] || []).filter(k => k !== a.junk); if (a.on) l.push(a.junk); e.junk[a.player] = l; }
+        return;
+      }
       if (a.type === 'skin') {
         const e = ev(a.hole); e.skinTeam = a.team; e.skins = []; e.skinPlayer = a.player != null ? a.player : null;
         say.push(a.team === -1 ? `Pas de skin au trou ${a.hole}.` : a.player != null ? `Skin au trou ${a.hole} pour ${g.players[a.player].name}, ${tl(a.team)}. 1 point.` : `Skin au trou ${a.hole} pour ${tl(a.team)}, ${teamName(g, a.team)}. 1 point.`);
@@ -1041,6 +1048,41 @@
       return { name, from: x, to: y, pts, played, done: played === y - x + 1 }; }).filter(s => s.played);
   }
 
-  const api = { PINEGROVE, teePar, holePar, courseHandicap, allocateStrokes, strokesOnHole, buildPlayers, TEAMS, teamFromText, makeTeams, orderTeams, getTeams, teamName, netScore, holeMultiplier, holePoints, teamPoints, describeHolePoints, skinTeam, holeTotal, describeSkin, cabaneTeam, cabanes, birdiesByTeam, skinLost, skinPointTeam, calcText, par3Results, describePar3, holeInfo, getScore, totals, norm, matchPlayer, afterWake, parse, answer, apply, parseSetup, resolveName, nextPrompt, trailingTeam, pressTeamOf, initials, leadChanges, totalText, holeNetText, parseCardText, neufPoints, neufTotals, FORMATS, formatOf, altHoles, altTotals, altGains, matchStatus, nassauBets, sixesTeams, wolfOf, holeRange };
+  // ---------- Extras, joués en plus du jeu principal ----------
+  // Snake : celui qui fait 3 roulés ou plus prend le serpent et le garde jusqu'à ce qu'un autre en fasse 3. Sur un même
+  // trou, celui qui en a fait le plus le prend (égalité : le premier sur la carte). À la fin, il paie le montant à chacun.
+  // Junk : chaque exploit vaut le montant, payé par chaque autre joueur. L'oiselet (ou mieux) au brut se compte tout seul ;
+  // sandy, greenie (normales 3 seulement), chippy, poley et barkie se cochent.
+  const JUNK = { sandy: 'Sandy', greenie: 'Greenie', chippy: 'Chippy', poley: 'Poley', barkie: 'Barkie' };
+  function snakeState(g) {
+    const [a, b] = holeRange(g); let holder = null, passes = 0, last = null;
+    for (let h = a; h <= b; h++) {
+      const pu = ((g.events || {})[h] || {}).putts; if (!pu) continue;
+      let best = -1, max = 2; pu.forEach((v, i) => { if (v != null && v > max) { max = v; best = i; } });
+      if (best >= 0) { if (holder !== best) passes++; holder = best; last = h; }
+    }
+    return { holder, passes, hole: last };
+  }
+  function junkCounts(g) {
+    const [a, b] = holeRange(g), out = g.players.map(() => ({ total: 0, oiselet: 0 }));
+    for (let h = a; h <= b; h++) {
+      const s = (g.scores || {})[h] || [], j = ((g.events || {})[h] || {}).junk || {};
+      g.players.forEach((p, i) => {
+        if (s[i] != null && s[i] < holeInfo(g, h, i).par) { out[i].oiselet++; out[i].total++; }
+        (j[i] || []).forEach(k => { if (JUNK[k] && (k !== 'greenie' || holeInfo(g, h, i).par === 3)) { out[i][k] = (out[i][k] || 0) + 1; out[i].total++; } });
+      });
+    }
+    return out;
+  }
+  // Argent des extras, par joueur (la somme fait zéro)
+  function extrasGains(g) {
+    const n = g.players.length, x = g.extras || {}, out = g.players.map(() => ({ snake: 0, junk: 0, total: 0 }));
+    if (x.snake) { const s = snakeState(g); if (s.holder != null) out.forEach((o, i) => { o.snake = i === s.holder ? -x.snake * (n - 1) : x.snake; }); }
+    if (x.junk) { const c = junkCounts(g), sum = c.reduce((t, k) => t + k.total, 0); out.forEach((o, i) => { o.junk = x.junk * (c[i].total * (n - 1) - (sum - c[i].total)); }); }
+    out.forEach(o => { o.snake = Math.round(o.snake * 100) / 100; o.junk = Math.round(o.junk * 100) / 100; o.total = Math.round((o.snake + o.junk) * 100) / 100; });
+    return out;
+  }
+
+  const api = { JUNK, snakeState, junkCounts, extrasGains, PINEGROVE, teePar, holePar, courseHandicap, allocateStrokes, strokesOnHole, buildPlayers, TEAMS, teamFromText, makeTeams, orderTeams, getTeams, teamName, netScore, holeMultiplier, holePoints, teamPoints, describeHolePoints, skinTeam, holeTotal, describeSkin, cabaneTeam, cabanes, birdiesByTeam, skinLost, skinPointTeam, calcText, par3Results, describePar3, holeInfo, getScore, totals, norm, matchPlayer, afterWake, parse, answer, apply, parseSetup, resolveName, nextPrompt, trailingTeam, pressTeamOf, initials, leadChanges, totalText, holeNetText, parseCardText, neufPoints, neufTotals, FORMATS, formatOf, altHoles, altTotals, altGains, matchStatus, nassauBets, sixesTeams, wolfOf, holeRange };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PellandLogic = api;
 })(this);

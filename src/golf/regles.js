@@ -385,6 +385,26 @@
         { texte: 'Le gagnant d’un skin reçoit le montant de chaque autre joueur.', svg: AT(200, 196, 'Chacun paie le gagnant', 'gros') },
       ] },
   };
+  // Snake et Junk : joués en plus du jeu principal
+  Object.assign(ANIMS_JEUX, {
+    snake: { titre: 'Snake', vue: '0 0 400 230', seul: true, fond: AJ_FOND + AJ(60, 60, 'Marc', '') + AJ(160, 60, 'Julie', '') + AJ(250, 60, 'Toi', '') + AJ(340, 60, 'Simon', ''),
+      etapes: [
+        { texte: 'Le Snake se joue en plus du jeu choisi. Sur chaque vert, on compte les roulés de chacun.', svg: AT(200, 150, 'On compte les roulés') },
+        { texte: 'Trou 3 : Julie fait 3 roulés. Elle prend le serpent.', svg: ACERC(160, 60) + ABOX(110, 130, 180, 40, 'Julie : 3 roulés 🐍') },
+        { texte: 'Elle le garde jusqu’à ce qu’un autre fasse 3 roulés. Trou 8 : Simon en fait 3, le serpent passe à Simon.', svg: ACERC(340, 60) + ABOX(110, 130, 180, 40, 'Simon : 3 roulés 🐍') },
+        { texte: 'Si deux joueurs font 3 roulés sur le même trou, celui qui en a fait le plus prend le serpent.', svg: ABOX(60, 130, 280, 40, '4 roulés bat 3 roulés') },
+        { texte: 'À la fin de la partie, celui qui a le serpent paie le montant à chaque autre joueur. Simon l’a : à 2 $, il paie 6 $.', svg: AT(200, 150, 'Simon paie 2 $ à chacun', 'gros') + AT(200, 190, 'Simon −6 $ · les autres +2 $') },
+      ] },
+    junk: { titre: 'Junk (les extras)', vue: '0 0 400 230', seul: true, fond: AJ_FOND,
+      etapes: [
+        { texte: 'Le Junk se joue en plus du jeu choisi : chaque exploit rapporte le montant, payé par chaque autre joueur.', svg: AT(200, 110, 'Un exploit = le montant de chacun', 'gros') },
+        { texte: 'Oiselet (ou mieux) au brut : l’app le compte toute seule.', svg: ABOX(120, 90, 160, 44, 'Oiselet') },
+        { texte: 'Sandy : la normale après être passé par une fosse de sable. Chippy : la balle entre d’à côté du vert.', svg: ABOX(40, 90, 150, 44, 'Sandy') + ABOX(210, 90, 150, 44, 'Chippy') },
+        { texte: 'Greenie : sur une normale 3, le plus près du drapeau sur le vert, et la normale. Poley : un roulé réussi plus long que le drapeau.', svg: ABOX(40, 90, 150, 44, 'Greenie') + ABOX(210, 90, 150, 44, 'Poley') },
+        { texte: 'Barkie : la balle touche un arbre, et on fait quand même la normale.', svg: ABOX(120, 90, 160, 44, 'Barkie') },
+        { texte: 'Exemple à 1 $, à quatre : tu as 3 exploits, les autres 1 chacun. Tu reçois 3 × 3 $ = 9 $, et tu paies 3 $ : +6 $.', svg: AJ(60, 170, 'Toi', 3) + AJ(160, 170, 'Julie', 1) + AJ(250, 170, 'Simon', 1) + AJ(340, 170, 'Marc', 1) + AT(200, 90, 'Toi : +6 $', 'gros') },
+      ] },
+  });
   const ANIMS_COMPS = {
     match: { titre: 'Membre-membre en match play', vue: '0 0 400 230', fond: AJ_FOND,
       etapes: [

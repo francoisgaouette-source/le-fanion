@@ -1448,3 +1448,14 @@ body.tache .bar > .ent-symbole, .bar-back:not([hidden]) ~ .ent-symbole { display
 .aj-boite { fill: var(--surface); stroke: var(--marque); stroke-width: 1.5; } .aj-boite.aj-e0 { stroke: var(--team0); } .aj-boite.aj-e1 { stroke: var(--team1); }
 .an-lab.aj-rouges { fill: var(--team0); font-weight: 800; } .an-lab.aj-bleus { fill: var(--team1); font-weight: 800; }
 .an-trait-epais { fill: none; stroke: var(--ink); stroke-width: 2; }
+
+/* Extras (Snake et Junk) : choix à la création, trou en cours, bilan */
+.extras-choix { display: grid; gap: 8px; }
+.extra-ligne { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.extra-ligne small { display: block; color: var(--muted); font-size: 13px; } .extra-ligne input[type=checkbox] { width: 22px; height: 22px; }
+.extra-ligne .money-in { width: 92px; }
+.extras-carte h3 { margin: 0; } .ex-joueurs { display: grid; gap: 10px; }
+.ex-joueur { display: grid; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); }
+.ex-roules { display: inline-flex; align-items: center; gap: 10px; } .ex-roules button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); font-size: 22px; }
+.ex-junk { display: flex; flex-wrap: wrap; gap: 6px; } .ex-junk .chip { min-height: 36px; cursor: pointer; font-size: 14px; }
+.ex-bilan p { margin: 4px 0; } .ex-serpent { font-size: 18px; }

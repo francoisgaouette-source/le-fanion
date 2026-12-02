@@ -25,13 +25,17 @@
       money: ['La tranche gagnée vaut la mise ; perdue, −la mise.'] },
     { f: 'skins', who: '3 ou 4 joueurs, chacun pour soi', rules: ['Le seul meilleur net du trou gagne le skin.', 'Égalité : le skin est reporté et s’ajoute au trou suivant.'],
       money: ['Chaque autre joueur paie le montant par skin au gagnant.'] },
+    { f: 'snake', nom: 'Snake', extra: true, who: '2 à 4 joueurs, avec n’importe quel jeu', rules: ['Celui qui fait 3 roulés (ou plus) sur un vert prend le serpent.', 'Il le garde jusqu’à ce qu’un autre joueur fasse 3 roulés.', 'Sur un même trou, celui qui en a fait le plus le prend ; égalité : le premier sur la carte.', 'Dans l’app : on entre les roulés de chacun sur le trou en cours.'],
+      money: ['Celui qui a le serpent à la fin paie le montant à chaque autre joueur.'] },
+    { f: 'junk', nom: 'Junk (les extras)', extra: true, who: '2 à 4 joueurs, avec n’importe quel jeu', rules: ['Oiselet (ou mieux) au brut : compté tout seul par l’app.', 'Sandy : la normale après être passé par une fosse de sable.', 'Greenie : sur une normale 3, le plus près du drapeau sur le vert, et la normale.', 'Chippy : la balle entre d’à côté du vert.', 'Poley : un roulé réussi plus long que le drapeau.', 'Barkie : la balle touche un arbre, et on fait quand même la normale.', 'Dans l’app : on coche les exploits de chacun sur le trou en cours.'],
+      money: ['Chaque exploit vaut le montant, payé par chaque autre joueur.'] },
   ];
   function vJeux() {
     $('#barTitle').textContent = 'Les jeux';
     return `<section class="card banque-tete"><div><h2>Les jeux</h2><p class="note">${GAMES_INFO.length + (S.jeux || []).length} jeux : pour combien de joueurs, comment on compte, comment l’argent se règle.</p></div>
         ${canOrganize() ? '<button class="btn" data-jnew type="button">Demander un jeu</button>' : ''}</section>
 <p class="note">Le jeu se choisit en créant la partie. Tout se compte au net, avec les coups de handicap de chacun.</p>
-      <div class="jeux jeux-grille">${GAMES_INFO.map(x => `<details class="card jeu"><summary><b>${esc(L.FORMATS[x.f])}</b><span>${esc(x.who)}</span><small class="jeu-bref">${esc(x.rules[0])}</small>${ANIMS_JEUX[x.f] ? `<button class="btn small jeu-anim" type="button" data-jeu-anim="${x.f}"><span aria-hidden="true">▶</span> Regarder l’animation</button>` : ''}</summary>
+      <div class="jeux jeux-grille">${GAMES_INFO.map(x => `<details class="card jeu"><summary><b>${esc(x.nom || L.FORMATS[x.f])}${x.extra ? ' <span class="soon-tag">En plus du jeu</span>' : ''}</b><span>${esc(x.who)}</span><small class="jeu-bref">${esc(x.rules[0])}</small>${ANIMS_JEUX[x.f] ? `<button class="btn small jeu-anim" type="button" data-jeu-anim="${x.f}"><span aria-hidden="true">▶</span> Regarder l’animation</button>` : ''}</summary>
         <h3>Règles</h3><ul>${x.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
         <h3>L’argent</h3><ul>${x.money.map(r => `<li>${esc(r)}</li>`).join('')}</ul></details>`).join('')}</div>
       <h2 class="jeux-h">Jeux maison du groupe</h2>

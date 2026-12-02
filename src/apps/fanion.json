@@ -49,6 +49,7 @@
     "commun/offres.js",
     "golf/nouvelle-partie.js",
     "golf/rejoindre.js",
+    "golf/extras.js",
     "golf/partie.js",
     "golf/historique.js",
     "commun/connexion.js",

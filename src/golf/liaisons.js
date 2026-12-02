@@ -329,6 +329,8 @@
         if (n === 3) d.players = d.players.slice(0, 3); else while (d.players.length < 4) d.players.push({ name: '', index: '', tee: d.players[0].tee });
         if (d.responsable >= n) d.responsable = 0; render();
       });
+      v.querySelectorAll('[data-extra-on]').forEach(c => c.onchange = () => { d['x' + c.dataset.extraOn] = c.checked; });
+      v.querySelectorAll('[data-extra-val]').forEach(i => { i.oninput = e => { d['x' + i.dataset.extraVal + 'V'] = e.target.value; }; i.onblur = e => { e.target.value = fmtIn(e.target.value); }; });
       ['stake', 'lcv', 'ppt', 'p3v'].forEach(id => { const el = $('#' + id), key = { stake: 'stake', lcv: 'leadChangeValue', ppt: 'perPoint', p3v: 'par3Value' }[id]; if (!el) return;
         el.oninput = e => { d[key] = e.target.value; };
         el.onblur = e => { e.target.value = fmtIn(e.target.value); d[key] = e.target.value; };
@@ -344,7 +346,7 @@
         ls.set('pelland.lastPlayers', d.players);
         const id = await Store.newCode();
         const g = { id, createdAt: Date.now(), ownerUid: Store.uid, course: pv.c, courseId: pv.c.id, mode: d.mode, responsable: rIdx >= 0 ? rIdx : 0,
-          format: jeu ? 'perso' : fmtG, custom: jeu ? JSON.parse(JSON.stringify(jeu)) : null, players: pv.ps, teams: neuf ? null : draftTeams(d, pv.ps), teamMode: neuf ? null : d.teamMode, stake: money(d.stake), leadChangeValue: money(d.leadChangeValue), perPoint: String(d.perPoint || '').trim() === '' ? 1 : money(d.perPoint), par3Value: String(d.par3Value ?? '').trim() === '' ? 5 : money(d.par3Value), currentHole: d.holes === 'back' ? 10 : 1, firstHole: d.holes === 'back' ? 10 : 1, lastHole: d.holes === 'front' ? 9 : 18, scores: {}, events: {}, status: 'en cours' };
+          format: jeu ? 'perso' : fmtG, custom: jeu ? JSON.parse(JSON.stringify(jeu)) : null, players: pv.ps, teams: neuf ? null : draftTeams(d, pv.ps), teamMode: neuf ? null : d.teamMode, stake: money(d.stake), leadChangeValue: money(d.leadChangeValue), perPoint: String(d.perPoint || '').trim() === '' ? 1 : money(d.perPoint), par3Value: String(d.par3Value ?? '').trim() === '' ? 5 : money(d.par3Value), currentHole: d.holes === 'back' ? 10 : 1, firstHole: d.holes === 'back' ? 10 : 1, lastHole: d.holes === 'front' ? 9 : 18, scores: {}, events: {}, status: 'en cours', extras: { snake: d.xsnake ? (money(d.xsnakeV) || 1) : 0, junk: d.xjunk ? (money(d.xjunkV) || 1) : 0 } };
         try {
           await Store.saveGame(g); markStep('partie');
           // Responsable choisi = un autre joueur que moi : la partie lui est confiée (il la prend en l'ouvrant)

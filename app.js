@@ -1584,13 +1584,17 @@ ${SPORT.bienvenueVous}</ul></section>
       money: ['La tranche gagnée vaut la mise ; perdue, −la mise.'] },
     { f: 'skins', who: '3 ou 4 joueurs, chacun pour soi', rules: ['Le seul meilleur net du trou gagne le skin.', 'Égalité : le skin est reporté et s’ajoute au trou suivant.'],
       money: ['Chaque autre joueur paie le montant par skin au gagnant.'] },
+    { f: 'snake', nom: 'Snake', extra: true, who: '2 à 4 joueurs, avec n’importe quel jeu', rules: ['Celui qui fait 3 roulés (ou plus) sur un vert prend le serpent.', 'Il le garde jusqu’à ce qu’un autre joueur fasse 3 roulés.', 'Sur un même trou, celui qui en a fait le plus le prend ; égalité : le premier sur la carte.', 'Dans l’app : on entre les roulés de chacun sur le trou en cours.'],
+      money: ['Celui qui a le serpent à la fin paie le montant à chaque autre joueur.'] },
+    { f: 'junk', nom: 'Junk (les extras)', extra: true, who: '2 à 4 joueurs, avec n’importe quel jeu', rules: ['Oiselet (ou mieux) au brut : compté tout seul par l’app.', 'Sandy : la normale après être passé par une fosse de sable.', 'Greenie : sur une normale 3, le plus près du drapeau sur le vert, et la normale.', 'Chippy : la balle entre d’à côté du vert.', 'Poley : un roulé réussi plus long que le drapeau.', 'Barkie : la balle touche un arbre, et on fait quand même la normale.', 'Dans l’app : on coche les exploits de chacun sur le trou en cours.'],
+      money: ['Chaque exploit vaut le montant, payé par chaque autre joueur.'] },
   ];
   function vJeux() {
     $('#barTitle').textContent = 'Les jeux';
     return `<section class="card banque-tete"><div><h2>Les jeux</h2><p class="note">${GAMES_INFO.length + (S.jeux || []).length} jeux : pour combien de joueurs, comment on compte, comment l’argent se règle.</p></div>
         ${canOrganize() ? '<button class="btn" data-jnew type="button">Demander un jeu</button>' : ''}</section>
 <p class="note">Le jeu se choisit en créant la partie. Tout se compte au net, avec les coups de handicap de chacun.</p>
-      <div class="jeux jeux-grille">${GAMES_INFO.map(x => `<details class="card jeu"><summary><b>${esc(L.FORMATS[x.f])}</b><span>${esc(x.who)}</span><small class="jeu-bref">${esc(x.rules[0])}</small>${ANIMS_JEUX[x.f] ? `<button class="btn small jeu-anim" type="button" data-jeu-anim="${x.f}"><span aria-hidden="true">▶</span> Regarder l’animation</button>` : ''}</summary>
+      <div class="jeux jeux-grille">${GAMES_INFO.map(x => `<details class="card jeu"><summary><b>${esc(x.nom || L.FORMATS[x.f])}${x.extra ? ' <span class="soon-tag">En plus du jeu</span>' : ''}</b><span>${esc(x.who)}</span><small class="jeu-bref">${esc(x.rules[0])}</small>${ANIMS_JEUX[x.f] ? `<button class="btn small jeu-anim" type="button" data-jeu-anim="${x.f}"><span aria-hidden="true">▶</span> Regarder l’animation</button>` : ''}</summary>
         <h3>Règles</h3><ul>${x.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
         <h3>L’argent</h3><ul>${x.money.map(r => `<li>${esc(r)}</li>`).join('')}</ul></details>`).join('')}</div>
       <h2 class="jeux-h">Jeux maison du groupe</h2>
@@ -1945,6 +1949,11 @@ ${SPORT.bienvenueVous}</ul></section>
         </div>`}
       </section>
       <section class="card">
+        <div class="step">${stepNo()} · Extras, en plus du jeu</div>
+        <p class="note step-for">Facultatif : ils se jouent par-dessus le jeu choisi.</p>
+        <div class="extras-choix">${[['snake', 'Snake', 'Celui qui fait 3 roulés prend le serpent ; à la fin, il paie chaque joueur.'], ['junk', 'Junk', 'Oiselet, sandy, greenie, chippy, poley, barkie : chacun reçoit le montant de chaque joueur.']].map(([k, nom, txt]) => `<label class="extra-ligne"><input type="checkbox" data-extra-on="${k}" ${d['x' + k] ? 'checked' : ''}><span><b>${nom}</b><small>${txt}</small></span><span class="money-in"><input type="text" inputmode="decimal" data-extra-val="${k}" placeholder="1" value="${esc(fmtIn(d['x' + k + 'V'] || ''))}"><i>$</i></span></label>`).join('')}</div>
+      </section>
+      <section class="card">
         <div class="step">${stepNo()} · ${teamsUsed ? 'Coups et équipes' : 'Coups'}</div>
         <div id="pv" class="preview">${previewHtml(d)}</div>
         <p class="note" id="missingNote">${missingList(d).length ? 'Il manque ' + esc(missingList(d).join(', ')) + '.' : ''}</p>
@@ -2039,6 +2048,36 @@ ${SPORT.bienvenueVous}</ul></section>
       <button class="btn" id="joinBtn" type="button">Ouvrir la partie</button>
       ${Store.mode === 'local' ? '<div class="warn">En mode local, seules les parties créées sur ce téléphone sont accessibles.</div>' : ''}</section>`;
   }
+  // ==== src/golf/extras.js ====
+  // =====================================================================
+  // Extras pendant la partie (Snake et Junk) : sur le trou en cours, les roulés de chacun et les exploits à cocher ;
+  // puis le bilan (qui a le serpent, l'argent des extras). Les calculs sont dans logic.js (snakeState, junkCounts, extrasGains).
+  // =====================================================================
+  function extrasHtml(g, h, owner) {
+    const x = g.extras || {}; if (!x.snake && !x.junk) return '';
+    const e = (g.events || {})[h] || {}, par = L.holeInfo(g, h, 0).par, gains = L.extrasGains(g), s = L.snakeState(g), c = L.junkCounts(g);
+    const lignes = g.players.map((pl, i) => {
+      const pu = (e.putts || [])[i], j = (e.junk || {})[i] || [];
+      return `<div class="ex-joueur"><b>${esc(pl.name.split(' ')[0])}${s.holder === i && x.snake ? ' <span class="ex-serpent" title="A le serpent">🐍</span>' : ''}</b>
+        ${x.snake ? `<div class="ex-roules" aria-label="Roulés de ${esc(pl.name)}">${owner ? `<button type="button" data-ex-putt="${i}:-1" aria-label="Un roulé de moins">−</button>` : ''}<span>${pu == null ? '–' : pu} roulé${pu > 1 ? 's' : ''}</span>${owner ? `<button type="button" data-ex-putt="${i}:1" aria-label="Un roulé de plus">+</button>` : ''}</div>` : ''}
+        ${x.junk ? `<div class="ex-junk">${Object.entries(L.JUNK).filter(([k]) => k !== 'greenie' || par === 3).map(([k, nom]) => `<button type="button" class="chip ${j.includes(k) ? '' : 'alt'}" ${owner ? `data-ex-junk="${i}:${k}"` : 'disabled'} aria-pressed="${j.includes(k)}">${nom}</button>`).join('')}</div>` : ''}</div>`;
+    }).join('');
+    const argent = v => (v > 0 ? '+' : v < 0 ? '−' : '') + fmt$(Math.abs(v));
+    return `<section class="card extras-carte"><h3>Extras · trou ${h}</h3>
+      <p class="note">${x.snake ? `Snake : ${fmt$(x.snake)} par joueur.` : ''} ${x.junk ? `Junk : ${fmt$(x.junk)} par exploit, de chaque joueur. L’oiselet au brut se compte tout seul.` : ''}</p>
+      <div class="ex-joueurs">${lignes}</div>
+      <div class="ex-bilan">${x.snake ? `<p>${s.holder == null ? 'Personne n’a encore le serpent.' : `🐍 <b>${esc(g.players[s.holder].name)}</b> a le serpent (depuis le trou ${s.hole}). À la fin, qui a le serpent paie ${fmt$(x.snake)} à chacun.`}</p>` : ''}
+        ${x.junk ? `<p>Junk : ${g.players.map((pl, i) => `${esc(pl.name.split(' ')[0])} ${c[i].total}`).join(' · ')}</p>` : ''}
+        <p><b>Argent des extras :</b> ${g.players.map((pl, i) => `${esc(pl.name.split(' ')[0])} ${argent(gains[i].total)}`).join(' · ')}</p></div></section>`;
+  }
+  document.addEventListener('click', e => {
+    if (!e.target.closest || S.view !== 'game' || !S.game) return;
+    const pb = e.target.closest('[data-ex-putt]'), jb = e.target.closest('[data-ex-junk]');
+    if (!pb && !jb) return;
+    const g = S.game, h = g.currentHole || 1;
+    if (pb) { const [i, d] = pb.dataset.exPutt.split(':').map(Number), cur = ((g.events || {})[h] || {}).putts || []; const v = cur[i] == null ? (d > 0 ? 1 : 0) : cur[i] + d; commit([{ type: 'extra', hole: h, player: i, putts: Math.max(0, v) }], false); }
+    if (jb) { const [i, k] = jb.dataset.exJunk.split(':'), on = jb.getAttribute('aria-pressed') !== 'true'; commit([{ type: 'extra', hole: h, player: +i, junk: k, on }], false); }
+  });
   // ==== src/golf/partie.js ====
   // ---------------- Partie ----------------
   function vGame() {
@@ -2139,6 +2178,7 @@ ${SPORT.bienvenueVous}</ul></section>
         return `<div class="leader-box t${k}"><span>Meneurs ${info('meneurs')}</span><div><b class="tc${k}">${L.TEAMS[k]}</b><small>+${d} point${d > 1 ? 's' : ''} net${d > 1 ? 's' : ''}</small></div>${pts}
           <div class="lb-money"><span>Gain par joueur des ${L.TEAMS[k]} en ce moment</span><b class="tc${k}">${fmt$(tot)}</b></div>
           <div class="lb-detail">${parts.map(([v, l]) => `<span>${v < 0 ? '−' : '+'} ${fmt$(Math.abs(v))} <i>${l}</i></span>`).join('')}</div></div>`; })()}
+      ${extrasHtml(g, h, owner)}
       ${handoffBtn(g, owner)}
       <div class="card-scroll"><table class="sc">
         <thead><tr><th>Trou</th><th>Norm.</th><th>Hcp</th>${colOrder.map(i => { const p = g.players[i]; return `<th class="pc tc${teamOf(g, i)}" title="${esc(p.name)}">${esc(ini[i])}</th>`; }).join('')}<th class="col-wide">Statut</th><th class="col-wide">Calcul</th><th class="tc0">Rouge</th><th class="tc1">Bleu</th></tr></thead>
@@ -3318,6 +3358,8 @@ ${SPORT.bienvenueVous}</ul></section>
         if (n === 3) d.players = d.players.slice(0, 3); else while (d.players.length < 4) d.players.push({ name: '', index: '', tee: d.players[0].tee });
         if (d.responsable >= n) d.responsable = 0; render();
       });
+      v.querySelectorAll('[data-extra-on]').forEach(c => c.onchange = () => { d['x' + c.dataset.extraOn] = c.checked; });
+      v.querySelectorAll('[data-extra-val]').forEach(i => { i.oninput = e => { d['x' + i.dataset.extraVal + 'V'] = e.target.value; }; i.onblur = e => { e.target.value = fmtIn(e.target.value); }; });
       ['stake', 'lcv', 'ppt', 'p3v'].forEach(id => { const el = $('#' + id), key = { stake: 'stake', lcv: 'leadChangeValue', ppt: 'perPoint', p3v: 'par3Value' }[id]; if (!el) return;
         el.oninput = e => { d[key] = e.target.value; };
         el.onblur = e => { e.target.value = fmtIn(e.target.value); d[key] = e.target.value; };
@@ -3333,7 +3375,7 @@ ${SPORT.bienvenueVous}</ul></section>
         ls.set('pelland.lastPlayers', d.players);
         const id = await Store.newCode();
         const g = { id, createdAt: Date.now(), ownerUid: Store.uid, course: pv.c, courseId: pv.c.id, mode: d.mode, responsable: rIdx >= 0 ? rIdx : 0,
-          format: jeu ? 'perso' : fmtG, custom: jeu ? JSON.parse(JSON.stringify(jeu)) : null, players: pv.ps, teams: neuf ? null : draftTeams(d, pv.ps), teamMode: neuf ? null : d.teamMode, stake: money(d.stake), leadChangeValue: money(d.leadChangeValue), perPoint: String(d.perPoint || '').trim() === '' ? 1 : money(d.perPoint), par3Value: String(d.par3Value ?? '').trim() === '' ? 5 : money(d.par3Value), currentHole: d.holes === 'back' ? 10 : 1, firstHole: d.holes === 'back' ? 10 : 1, lastHole: d.holes === 'front' ? 9 : 18, scores: {}, events: {}, status: 'en cours' };
+          format: jeu ? 'perso' : fmtG, custom: jeu ? JSON.parse(JSON.stringify(jeu)) : null, players: pv.ps, teams: neuf ? null : draftTeams(d, pv.ps), teamMode: neuf ? null : d.teamMode, stake: money(d.stake), leadChangeValue: money(d.leadChangeValue), perPoint: String(d.perPoint || '').trim() === '' ? 1 : money(d.perPoint), par3Value: String(d.par3Value ?? '').trim() === '' ? 5 : money(d.par3Value), currentHole: d.holes === 'back' ? 10 : 1, firstHole: d.holes === 'back' ? 10 : 1, lastHole: d.holes === 'front' ? 9 : 18, scores: {}, events: {}, status: 'en cours', extras: { snake: d.xsnake ? (money(d.xsnakeV) || 1) : 0, junk: d.xjunk ? (money(d.xjunkV) || 1) : 0 } };
         try {
           await Store.saveGame(g); markStep('partie');
           // Responsable choisi = un autre joueur que moi : la partie lui est confiée (il la prend en l'ouvrant)
@@ -3743,6 +3785,7 @@ ${SPORT.bienvenueVous}</ul></section>
         <div class="team-blocks"><div class="team-block neuf"><div class="tb-grid two">${ph.join('')}</div></div></div>
       </section>
       ${leader}
+      ${extrasHtml(g, h, owner)}
       ${handoffBtn(g, owner)}
       <div class="card-scroll"><table class="sc neuf">
         <thead><tr><th>Trou</th><th>Norm.</th><th>Hcp</th>${g.players.map((p, i) => `<th class="pc" title="${esc(p.name)}">${esc(ini[i])}</th>`).join('')}</tr></thead>
@@ -5357,6 +5400,26 @@ ${SPORT.bienvenueVous}</ul></section>
         { texte: 'Le gagnant d’un skin reçoit le montant de chaque autre joueur.', svg: AT(200, 196, 'Chacun paie le gagnant', 'gros') },
       ] },
   };
+  // Snake et Junk : joués en plus du jeu principal
+  Object.assign(ANIMS_JEUX, {
+    snake: { titre: 'Snake', vue: '0 0 400 230', seul: true, fond: AJ_FOND + AJ(60, 60, 'Marc', '') + AJ(160, 60, 'Julie', '') + AJ(250, 60, 'Toi', '') + AJ(340, 60, 'Simon', ''),
+      etapes: [
+        { texte: 'Le Snake se joue en plus du jeu choisi. Sur chaque vert, on compte les roulés de chacun.', svg: AT(200, 150, 'On compte les roulés') },
+        { texte: 'Trou 3 : Julie fait 3 roulés. Elle prend le serpent.', svg: ACERC(160, 60) + ABOX(110, 130, 180, 40, 'Julie : 3 roulés 🐍') },
+        { texte: 'Elle le garde jusqu’à ce qu’un autre fasse 3 roulés. Trou 8 : Simon en fait 3, le serpent passe à Simon.', svg: ACERC(340, 60) + ABOX(110, 130, 180, 40, 'Simon : 3 roulés 🐍') },
+        { texte: 'Si deux joueurs font 3 roulés sur le même trou, celui qui en a fait le plus prend le serpent.', svg: ABOX(60, 130, 280, 40, '4 roulés bat 3 roulés') },
+        { texte: 'À la fin de la partie, celui qui a le serpent paie le montant à chaque autre joueur. Simon l’a : à 2 $, il paie 6 $.', svg: AT(200, 150, 'Simon paie 2 $ à chacun', 'gros') + AT(200, 190, 'Simon −6 $ · les autres +2 $') },
+      ] },
+    junk: { titre: 'Junk (les extras)', vue: '0 0 400 230', seul: true, fond: AJ_FOND,
+      etapes: [
+        { texte: 'Le Junk se joue en plus du jeu choisi : chaque exploit rapporte le montant, payé par chaque autre joueur.', svg: AT(200, 110, 'Un exploit = le montant de chacun', 'gros') },
+        { texte: 'Oiselet (ou mieux) au brut : l’app le compte toute seule.', svg: ABOX(120, 90, 160, 44, 'Oiselet') },
+        { texte: 'Sandy : la normale après être passé par une fosse de sable. Chippy : la balle entre d’à côté du vert.', svg: ABOX(40, 90, 150, 44, 'Sandy') + ABOX(210, 90, 150, 44, 'Chippy') },
+        { texte: 'Greenie : sur une normale 3, le plus près du drapeau sur le vert, et la normale. Poley : un roulé réussi plus long que le drapeau.', svg: ABOX(40, 90, 150, 44, 'Greenie') + ABOX(210, 90, 150, 44, 'Poley') },
+        { texte: 'Barkie : la balle touche un arbre, et on fait quand même la normale.', svg: ABOX(120, 90, 160, 44, 'Barkie') },
+        { texte: 'Exemple à 1 $, à quatre : tu as 3 exploits, les autres 1 chacun. Tu reçois 3 × 3 $ = 9 $, et tu paies 3 $ : +6 $.', svg: AJ(60, 170, 'Toi', 3) + AJ(160, 170, 'Julie', 1) + AJ(250, 170, 'Simon', 1) + AJ(340, 170, 'Marc', 1) + AT(200, 90, 'Toi : +6 $', 'gros') },
+      ] },
+  });
   const ANIMS_COMPS = {
     match: { titre: 'Membre-membre en match play', vue: '0 0 400 230', fond: AJ_FOND,
       etapes: [
