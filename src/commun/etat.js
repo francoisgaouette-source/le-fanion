@@ -42,7 +42,7 @@
     const showDock = false; // plus d'interface vocale
     document.body.classList.toggle('view-game', S.view === 'game');
     $('#dock').hidden = !showDock; document.body.classList.toggle('no-dock', !showDock);
-    const R = { ...MODULE.vues, offre: vOffre, players: vPlayers, login: vLogin, compte: vCompte }[S.view];
+    const R = { ...MODULE.vues, offre: MODULE.vues.offre || vOffre, players: vPlayers, login: vLogin, compte: vCompte }[S.view];
     v.innerHTML = R();
     bind[S.view] && bind[S.view](v);
     gabarit();   // menus et colonnes selon l'appareil (gabarit.js)

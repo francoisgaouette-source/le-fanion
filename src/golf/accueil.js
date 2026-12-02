@@ -16,8 +16,8 @@
     const court = n => String(n || '').replace(/^Club de golf /i, '');
     const trous = g => Object.keys(g.scores || {}).filter(k => (g.scores[k] || []).some(v => v != null)).length;
     const partie = g => `<button class="mp-partie" type="button" data-liste-partie="${esc(g.id)}"><span class="mp-quand">${esc(jour(g.createdAt))}</span><b>${esc(court(g.course.name))}</b><small>${g.players.map(p => esc(p.name.split(' ')[0])).join(', ')}${g.status !== 'terminée' ? ` · ${trous(g)} trou${trous(g) > 1 ? 's' : ''} joué${trous(g) > 1 ? 's' : ''}` : ''}</small><span class="mp-aller" aria-hidden="true">›</span></button>`;
-    const offre = o => { const reps = offreReps(o).length, past = Date.now() > o.deadline;
-      return `<button class="mp-partie" type="button" data-go="quatuors"><span class="mp-quand">${past ? 'Réponses fermées' : 'Réponses avant le ' + esc(new Date(o.deadline).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' }))}</span><b>${esc(court(o.course))}</b><small>${(o.dates || []).length} date${(o.dates || []).length > 1 ? 's' : ''} offerte${(o.dates || []).length > 1 ? 's' : ''} · ${reps} réponse${reps > 1 ? 's' : ''}</small><span class="mp-aller" aria-hidden="true">›</span></button>`; };
+    const offre = o => { const reps = offreReps(o).length;
+      return `<button class="mp-partie" type="button" data-go="quatuors"><span class="mp-quand">${{ ouvert: 'Inscriptions avant le ' + esc(new Date(o.deadline).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' })), relance: 'Relance : il reste de la place', ferme: 'Inscriptions fermées' }[etatOffre(o).phase]}</span><b>${esc(court(o.course))}</b><small>${(o.dates || []).length} date${(o.dates || []).length > 1 ? 's' : ''} offerte${(o.dates || []).length > 1 ? 's' : ''} · ${reps} réponse${reps > 1 ? 's' : ''}</small><span class="mp-aller" aria-hidden="true">›</span></button>`; };
     // Dates offertes où je n'ai pas encore répondu (avant la date butoir)
     const moi = L.norm(ls.get('pelland.me', '') || '');
     const aRepondre = moi ? (S.offres || []).filter(o => Date.now() <= o.deadline && !offreReps(o).some(r => L.norm(r.name || '') === moi)) : [];

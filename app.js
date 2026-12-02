@@ -746,7 +746,7 @@
     const showDock = false; // plus d'interface vocale
     document.body.classList.toggle('view-game', S.view === 'game');
     $('#dock').hidden = !showDock; document.body.classList.toggle('no-dock', !showDock);
-    const R = { ...MODULE.vues, offre: vOffre, players: vPlayers, login: vLogin, compte: vCompte }[S.view];
+    const R = { ...MODULE.vues, offre: MODULE.vues.offre || vOffre, players: vPlayers, login: vLogin, compte: vCompte }[S.view];
     v.innerHTML = R();
     bind[S.view] && bind[S.view](v);
     gabarit();   // menus et colonnes selon l'appareil (gabarit.js)
@@ -984,8 +984,8 @@ ${SPORT.bienvenueVous}</ul></section>
     const court = n => String(n || '').replace(/^Club de golf /i, '');
     const trous = g => Object.keys(g.scores || {}).filter(k => (g.scores[k] || []).some(v => v != null)).length;
     const partie = g => `<button class="mp-partie" type="button" data-liste-partie="${esc(g.id)}"><span class="mp-quand">${esc(jour(g.createdAt))}</span><b>${esc(court(g.course.name))}</b><small>${g.players.map(p => esc(p.name.split(' ')[0])).join(', ')}${g.status !== 'terminée' ? ` · ${trous(g)} trou${trous(g) > 1 ? 's' : ''} joué${trous(g) > 1 ? 's' : ''}` : ''}</small><span class="mp-aller" aria-hidden="true">›</span></button>`;
-    const offre = o => { const reps = offreReps(o).length, past = Date.now() > o.deadline;
-      return `<button class="mp-partie" type="button" data-go="quatuors"><span class="mp-quand">${past ? 'Réponses fermées' : 'Réponses avant le ' + esc(new Date(o.deadline).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' }))}</span><b>${esc(court(o.course))}</b><small>${(o.dates || []).length} date${(o.dates || []).length > 1 ? 's' : ''} offerte${(o.dates || []).length > 1 ? 's' : ''} · ${reps} réponse${reps > 1 ? 's' : ''}</small><span class="mp-aller" aria-hidden="true">›</span></button>`; };
+    const offre = o => { const reps = offreReps(o).length;
+      return `<button class="mp-partie" type="button" data-go="quatuors"><span class="mp-quand">${{ ouvert: 'Inscriptions avant le ' + esc(new Date(o.deadline).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' })), relance: 'Relance : il reste de la place', ferme: 'Inscriptions fermées' }[etatOffre(o).phase]}</span><b>${esc(court(o.course))}</b><small>${(o.dates || []).length} date${(o.dates || []).length > 1 ? 's' : ''} offerte${(o.dates || []).length > 1 ? 's' : ''} · ${reps} réponse${reps > 1 ? 's' : ''}</small><span class="mp-aller" aria-hidden="true">›</span></button>`; };
     // Dates offertes où je n'ai pas encore répondu (avant la date butoir)
     const moi = L.norm(ls.get('pelland.me', '') || '');
     const aRepondre = moi ? (S.offres || []).filter(o => Date.now() <= o.deadline && !offreReps(o).some(r => L.norm(r.name || '') === moi)) : [];
@@ -1656,12 +1656,12 @@ ${SPORT.bienvenueVous}</ul></section>
   // ==== src/golf/quatuors.js ====
   // ---------------- Quatuors ----------------
   function vQuatuors() {
-    $('#barTitle').textContent = 'Parties à préparer';
+    $('#barTitle').textContent = 'Organiser';
     const q = S.quatuors || [], nq = S.newQuat || (S.newQuat = { name: '', players: ['', '', '', ''] });
     const opts = i => { const taken = nq.players.filter((x, j) => j !== i && x).map(L.norm);
       return `<option value="">— Joueur ${i + 1} —</option>` + S.players.filter(p => !taken.includes(L.norm(p.name))).map(p => `<option value="${esc(p.name)}" ${p.name === nq.players[i] ? 'selected' : ''}>${esc(p.name)}</option>`).join(''); };
     void opts;
-    return `${offresHtml()}
+    return `${organiserHtml()}
       <div class="list">${q.length ? q.map(x => `<div class="item quat">
           <div><b>${esc(x.name || x.players.join(', '))}</b>${x.name ? `<span>${esc(x.players.join(', '))}</span>` : ''}</div>
           <span class="row" style="flex-wrap:nowrap;flex:none">${S.confirmDelQ === x.id
@@ -5812,6 +5812,277 @@ ${SPORT.bienvenueVous}</ul></section>
     const p = e.target.closest('[data-groupe-partie]'); if (p) { openGame(p.dataset.groupePartie); return; }
     const b = e.target.closest('[data-groupe-go]'); if (b) go(b.dataset.groupeGo, b.dataset.groupeGo === 'players' ? { pMode: 'banque' } : b.dataset.groupeGo === 'history' ? { histTab: 'parties' } : {});
   });
+  // ==== src/golf/organiser.js ====
+  // =====================================================================
+  // Organiser des parties (demande de Francois, 2 décembre 2026). Le déroulement :
+  //  1. L'organisateur propose un terrain et une ou plusieurs dates (chaque date = une partie), le nombre de foursomes
+  //     réservés par date, une date butoir, des rappels et le délai de relance.
+  //  2. Les membres du groupe sont invités (notification et texto) et cochent leurs dates ; tout le monde voit en direct
+  //     qui vient (l'écran se met à jour tout seul).
+  //  3. À la date butoir, si une date n'a pas des foursomes complets (ex. 11 inscrits), le groupe est relancé : il a le
+  //     délai choisi par l'organisateur pour s'ajouter. Ensuite, on peut encore s'ajouter à la dernière minute s'il reste
+  //     de la place.
+  //  4. L'organisateur forme les foursomes, nomme un responsable par foursome, choisit le jeu, les montants et, s'il le
+  //     veut, un jeu de plus (Snake, Junk, Bingo Bango Bongo). Les joueurs sont prévenus.
+  //  5. Le jour venu, le responsable touche « Commencer la partie » : la carte de pointage est déjà remplie.
+  // Les rappels et la relance automatiques partent du serveur (minuterie de worker.js) ; ici, l'organisateur peut aussi
+  // les envoyer lui-même. Les données restent dans la table « offres » (champ data), avec les anciens champs.
+  // =====================================================================
+  const RAPPELS = [
+    { k: 'j3', nom: '3 jours avant la date butoir', quand: o => o.deadline - 3 * 864e5 },
+    { k: 'veille', nom: 'La veille de la date butoir', quand: o => o.deadline - 864e5 },
+    { k: 'matin', nom: 'Le matin de la date butoir (8 h)', quand: o => { const d = new Date(o.deadline); d.setHours(8, 0, 0, 0); return d.getTime(); } },
+  ];
+  const RELANCES = [[0, 'Ne pas relancer'], [6, '6 heures'], [12, '12 heures'], [24, '24 heures'], [48, '48 heures']];
+  const court = n => String(n || '').replace(/^Club de golf /i, '');
+  const inscrits = (o, dt) => offreReps(o).filter(r => (r.dates || []).includes(dt)).sort((a, b) => (a.at || 0) - (b.at || 0)).map(r => r.name);
+  const placesDe = o => (+o.departs || 0) * 4;   // 0 : pas de limite (anciennes offres)
+  function etatOffre(o, now = Date.now()) {
+    const relance = o.relance && now < o.relance.fin;
+    const phase = now < o.deadline ? 'ouvert' : relance ? 'relance' : 'ferme';
+    return { phase, ouvert: phase !== 'ferme', relance };
+  }
+  // Places encore libres pour une date : jusqu'au nombre de foursomes réservés ; sans limite, de quoi compléter le dernier foursome
+  function placesLibres(o, dt) { const n = inscrits(o, dt).length, p = placesDe(o); return p ? Math.max(0, p - n) : (4 - n % 4) % 4; }
+  const incomplet = (o, dt) => { const n = inscrits(o, dt).length; return n > 0 && n % 4 !== 0 && (!placesDe(o) || n < placesDe(o)); };
+  const fmtHeure = ms => new Date(ms).toLocaleString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).replace(' h 00', ' h').replace(/(\d+):(\d+)/, '$1 h $2');
+  const lienOffre = o => `${location.origin + location.pathname}?offre=${o.id}`;
+
+  // ---------- Le formulaire de l'organisateur ----------
+  function nouvelleInvitation() {
+    const dl = new Date(Date.now() + 3 * 864e5);
+    S.orgDraft = { course: (S.courses[0] || {}).name || '', place: '', dates: [''], departs: 2, deadline: dl.toISOString().slice(0, 10), heure: '18:00', rappels: ['veille', 'matin'], relanceH: 24 };
+    render();
+  }
+  function formulaireHtml(f) {
+    return `<section class="card org-form"><h2>Nouvelle invitation</h2>
+      <label>Terrain<select id="ofCourse">${S.courses.map(c => `<option value="${esc(c.name)}" ${c.name === f.course ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
+      <div class="lbl">Les parties (une par date)</div>
+      ${f.dates.map((d, i) => `<div class="row" style="flex-wrap:nowrap"><input type="datetime-local" data-ofd="${i}" value="${esc(d)}" style="flex:1;min-width:0"><button class="x" type="button" data-ofdx="${i}" aria-label="Retirer cette date">×</button></div>`).join('')}
+      <button class="btn ghost small" type="button" data-of="date">+ Ajouter une date</button>
+      <label>Foursomes réservés par date<input id="ofDeparts" type="number" inputmode="numeric" min="1" max="20" value="${esc(f.departs)}"></label>
+      <p class="note">${f.departs > 0 ? `${f.departs * 4} places par date.` : ''}</p>
+      <div class="org-2"><label>Date butoir<input type="date" id="ofDeadline" value="${esc(f.deadline)}"></label><label>Heure<input type="time" id="ofHeure" value="${esc(f.heure)}"></label></div>
+      <div class="lbl">Rappels à ceux qui n’ont pas répondu</div>
+      ${RAPPELS.map(r => `<label class="org-coche"><input type="checkbox" data-ofr="${r.k}" ${f.rappels.includes(r.k) ? 'checked' : ''}> ${r.nom}</label>`).join('')}
+      <label>S’il manque des joueurs à la date butoir, le groupe est relancé et a :<select id="ofRelance">${RELANCES.map(([h, t]) => `<option value="${h}" ${+f.relanceH === h ? 'selected' : ''}>${t}${h ? ' pour répondre' : ''}</option>`).join('')}</select></label>
+      <div class="row"><button class="btn sms-btn" type="button" data-of="envoyer">Envoyer l’invitation au groupe</button><button class="btn ghost small" type="button" data-of="annuler">Annuler</button></div></section>`;
+  }
+  function lireFormulaire() {
+    const f = S.orgDraft; if (!f) return;
+    const v = s => { const e = $(s); return e ? e.value : ''; };
+    f.course = v('#ofCourse') || f.course; f.departs = Math.max(1, Math.min(20, parseInt(v('#ofDeparts'), 10) || f.departs || 1));
+    f.deadline = v('#ofDeadline') || f.deadline; f.heure = v('#ofHeure') || f.heure; f.relanceH = +v('#ofRelance');
+    document.querySelectorAll('[data-ofd]').forEach(i => { f.dates[+i.dataset.ofd] = i.value; });
+    f.rappels = [...document.querySelectorAll('[data-ofr]')].filter(c => c.checked).map(c => c.dataset.ofr);
+  }
+  async function envoyerInvitation() {
+    lireFormulaire(); const f = S.orgDraft;
+    const dates = f.dates.filter(Boolean).map(x => new Date(x).getTime()).filter(x => !isNaN(x)).sort((a, b) => a - b);
+    if (!dates.length) return toast('Ajoute au moins une date.');
+    const deadline = new Date(f.deadline + 'T' + (f.heure || '18:00')).getTime();
+    if (isNaN(deadline)) return toast('Choisis la date butoir.');
+    if (deadline > dates[0]) return toast('La date butoir doit être avant la première partie.');
+    const o = { id: Date.now().toString(36), course: f.course, place: '', dates, deadline, departs: f.departs, rappels: RAPPELS.filter(r => f.rappels.includes(r.k)).map(r => r.k), relanceH: f.relanceH,
+      by: ls.get('pelland.me', '') || '', groupId: Store.gid, createdAt: Date.now() };
+    try {
+      await Store.saveOffre(o); S.offres = [o].concat(S.offres || []); S.orgDraft = null; markStep('offre'); render();
+      Push.notify({ title: 'Nouvelles parties – ' + court(o.course), body: `${o.dates.length > 1 ? o.dates.length + ' dates' : fmtDate(o.dates[0])}. Inscris-toi avant le ${fmtHeure(o.deadline)}.`, url: './?offre=' + o.id, tag: 'offre-' + o.id });
+      offreSms(o);
+    } catch (e) { toast('Enregistrement impossible : ' + e.message); }
+  }
+
+  // ---------- La liste des invitations (organisateur) ----------
+  function etatTexte(o) {
+    const e = etatOffre(o);
+    return e.phase === 'ouvert' ? `Inscriptions jusqu’au ${fmtHeure(o.deadline)}`
+      : e.phase === 'relance' ? `Relance : on peut s’ajouter jusqu’au ${fmtHeure(o.relance.fin)}`
+      : 'Inscriptions fermées';
+  }
+  function dateHtml(o, dt, orga) {
+    const noms = inscrits(o, dt), p = placesDe(o), dans = p ? noms.slice(0, p) : noms, attente = p ? noms.slice(p) : [];
+    const fs = (o.foursomes || {})[dt], jeu = (o.jeux || {})[dt], libres = placesLibres(o, dt);
+    return `<div class="org-date"><div class="org-date-h"><b>${esc(fmtDate(dt))}</b><span class="cnt ${noms.length && noms.length % 4 === 0 ? 'ok' : ''}">${noms.length}${p ? ' / ' + p : ''}</span></div>
+      ${p ? `<div class="org-barre" aria-hidden="true"><span style="width:${Math.min(100, Math.round(100 * noms.length / p))}%"></span></div>` : ''}
+      <p class="org-noms">${dans.length ? esc(dans.join(', ')) : 'Personne pour l’instant'}</p>
+      ${attente.length ? `<p class="note">En attente : ${esc(attente.join(', '))}</p>` : ''}
+      <p class="note">${[noms.length ? groupsText(Math.min(noms.length, p || noms.length)).replace(/quatuor/g, 'foursome') : '', libres && !fs ? `${libres} place${libres > 1 ? 's' : ''} libre${libres > 1 ? 's' : ''}` : ''].filter(Boolean).map(esc).join(' · ')}</p>
+      ${fs ? `<div class="org-fs">${fs.map((g, i) => `<div class="org-f"><b>Foursome ${i + 1}</b><span>${g.joueurs.map(n => esc(n) + (n === g.responsable ? ' <i title="Responsable">★</i>' : '')).join(', ')}</span></div>`).join('')}</div>
+        ${jeu ? `<p class="note">${esc(jeuTexte(jeu))}</p>` : ''}` : ''}
+      ${orga && noms.length >= 2 ? `<div class="row"><button class="btn small" type="button" data-org-former="${esc(o.id)}|${dt}">${fs ? 'Modifier les foursomes' : 'Former les foursomes'}</button></div>` : ''}</div>`;
+  }
+  function jeuTexte(j) {
+    const x = j.extras || {}, plus = [x.snake && 'Snake ' + fmt$(x.snake), x.junk && 'Junk ' + fmt$(x.junk), x.bbb && 'Bingo Bango Bongo ' + fmt$(x.bbb)].filter(Boolean);
+    return `Jeu : ${fmtLabel(j.format)}${j.stake ? ' · ' + fmt$(money(j.stake)) + ' la game' : ''}${j.perPoint ? ' · ' + fmt$(money(j.perPoint)) + ' par point' : ''}${plus.length ? ' · en plus : ' + plus.join(', ') : ''}`;
+  }
+  function invitationHtml(o) {
+    const e = etatOffre(o), orga = canOrganize();
+    const prochains = (o.rappels || []).map(k => RAPPELS.find(r => r.k === k)).filter(r => r && r.quand(o) > Date.now() && !(o.rappelsEnvoyes || {})[r.k]);
+    const aRelancer = !e.ouvert && !o.relance && +o.relanceH > 0 && o.dates.some(dt => incomplet(o, dt));
+    return `<section class="card org-inv"><div class="org-inv-h"><div><h2>${esc(court(o.course))}</h2><p class="org-etat org-${e.phase}">${esc(etatTexte(o))}</p></div>
+        <button class="btn ghost small" type="button" data-accueil-offre="${esc(o.id)}">Ma réponse</button></div>
+      ${o.dates.map(dt => dateHtml(o, dt, orga)).join('')}
+      ${orga ? `<div class="org-suivi">
+        ${prochains.length ? `<p class="note">Prochain rappel : ${esc(fmtHeure(prochains[0].quand(o)))}.</p>` : ''}
+        ${+o.relanceH ? `<p class="note">${o.relance ? `Relance envoyée le ${esc(fmtHeure(o.relance.at))}.` : `Si des foursomes sont incomplets à la date butoir, le groupe aura ${o.relanceH} h pour s’ajouter.`}</p>` : ''}
+        ${aRelancer ? `<button class="btn small" type="button" data-org-relancer="${esc(o.id)}">Relancer le groupe maintenant</button>` : ''}
+        <div class="row"><button class="btn ghost small" data-orem="${esc(o.id)}" type="button">Rappel</button><button class="btn ghost small" data-osms="${esc(o.id)}" type="button">Renvoyer le texto</button><button class="btn ghost small" data-odel="${esc(o.id)}" type="button">${S.confirmDelO === o.id ? 'Confirmer' : 'Retirer'}</button></div></div>` : ''}</section>`;
+  }
+  function organiserHtml() {
+    const actives = (S.offres || []).filter(o => o.dates.some(dt => dt > Date.now() - 864e5));
+    return `${S.orgDraft ? formulaireHtml(S.orgDraft) : canOrganize() ? `<section class="card org-intro"><h2>Organiser des parties</h2>
+        <p class="note">Propose un terrain et des dates. Le groupe est invité et voit les inscriptions en direct. À la date butoir, tu formes les foursomes.</p>
+        <button class="btn" type="button" data-of="nouvelle">Nouvelle invitation</button></section>` : ''}
+      ${actives.length ? actives.map(invitationHtml).join('') : S.orgDraft ? '' : `<section class="card"><p class="note">Aucune partie en préparation.${canOrganize() ? '' : ' Le propriétaire ou l’organisateur du groupe envoie les invitations.'}</p></section>`}`;
+  }
+
+  // ---------- Relancer le groupe ----------
+  async function relancer(o) {
+    const at = Date.now(), relance = { at, fin: at + (+o.relanceH || 24) * 3600e3, par: 'organisateur' };
+    try { await Store.saveOffre({ id: o.id, relance }, true); o.relance = relance; render(); } catch (e) { return toast('Relance impossible : ' + e.message); }
+    const manque = o.dates.filter(dt => incomplet(o, dt)).map(dt => `${fmtDate(dt)} : ${placesLibres(o, dt)} place${placesLibres(o, dt) > 1 ? 's' : ''}`).join(' ; ');
+    const txt = `${groupName()} – il reste de la place à ${court(o.course)} (${manque}). Tu as jusqu’au ${fmtHeure(relance.fin)} pour t’ajouter : ${lienOffre(o)}`;
+    Push.notify({ title: 'Il reste de la place – ' + court(o.course), body: `Tu as jusqu’au ${fmtHeure(relance.fin)} pour t’ajouter.`, url: './?offre=' + o.id, tag: 'relance-' + o.id });
+    const me = L.norm(ls.get('pelland.me', '') || ''), nums = (S.players || []).filter(p => p.phone && L.norm(p.name) !== me).map(p => p.phone);
+    openSms(nums, txt);
+  }
+
+  // ---------- Former les foursomes, le responsable, le jeu et les montants ----------
+  async function formerFoursomes(o, dt) {
+    const noms = inscrits(o, dt), p = placesDe(o), dans = p ? noms.slice(0, p) : noms;
+    let games = []; try { games = await Store.listGames(); } catch (e) { }
+    const pc = pairHistory(games, S.quatuors);
+    const deja = (o.foursomes || {})[dt];
+    let groupes = deja ? deja.map(g => ({ joueurs: g.joueurs.slice(), responsable: g.responsable })) : autoGroups(dans, pc, false).groups.map(g => ({ joueurs: g, responsable: g[0] }));
+    const j0 = (o.jeux || {})[dt] || {};
+    const jeu = { format: j0.format || 'pelland', stake: j0.stake || '', perPoint: j0.perPoint || '1', leadChangeValue: j0.leadChangeValue || '', par3Value: j0.par3Value || '5', extras: { ...(j0.extras || {}) } };
+    const formats = gamesFor(4);
+    const draw = () => openSheet(`<h3>Les foursomes</h3><p class="note">${esc(court(o.course))} · ${esc(fmtDate(dt))} · ${dans.length} joueurs</p>
+      <div class="org-fs-edit">${groupes.map((g, i) => `<div class="auto-g"><b>Foursome ${i + 1}${g.joueurs.length !== 4 ? ` (${g.joueurs.length} joueurs)` : ''}</b><span>${g.joueurs.map(esc).join(', ')}</span>
+        <label>Responsable<select data-fresp="${i}">${g.joueurs.map(n => `<option ${n === g.responsable ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label></div>`).join('')}</div>
+      <div class="row"><button class="btn ghost small" type="button" data-fredo>Refaire les foursomes</button></div>
+      <label>Le jeu<select id="fJeu">${formats.map(k => `<option value="${esc(k)}" ${k === jeu.format ? 'selected' : ''}>${esc(fmtLabel(k))}</option>`).join('')}</select></label>
+      <div class="org-2"><label>La game (mise)<span class="money-in"><input id="fStake" type="text" inputmode="decimal" value="${esc(jeu.stake)}" placeholder="0"><i>$</i></span></label>
+        <label>Par point<span class="money-in"><input id="fPoint" type="text" inputmode="decimal" value="${esc(jeu.perPoint)}" placeholder="1"><i>$</i></span></label></div>
+      ${jeu.format === 'pelland' ? `<div class="org-2"><label>Par revirement<span class="money-in"><input id="fLead" type="text" inputmode="decimal" value="${esc(jeu.leadChangeValue)}" placeholder="0"><i>$</i></span></label>
+        <label>Normales 3<span class="money-in"><input id="fPar3" type="text" inputmode="decimal" value="${esc(jeu.par3Value)}" placeholder="5"><i>$</i></span></label></div>` : ''}
+      <div class="lbl">Un jeu de plus (facultatif)</div>
+      ${[['snake', 'Snake'], ['junk', 'Junk'], ['bbb', 'Bingo Bango Bongo']].map(([k, nom]) => `<label class="extra-ligne"><input type="checkbox" data-fx="${k}" ${jeu.extras[k] ? 'checked' : ''}><span><b>${nom}</b></span><span class="money-in"><input type="text" inputmode="decimal" data-fxv="${k}" value="${esc(jeu.extras[k] ? String(jeu.extras[k]) : '')}" placeholder="1"><i>$</i></span></label>`).join('')}
+      <p class="note">Chaque responsable verra « Commencer la partie » : la carte de pointage sera déjà remplie avec son foursome, le jeu et les montants.</p>
+      <div class="row"><button class="btn" type="button" data-fsave>Enregistrer et prévenir les joueurs</button><button class="btn ghost small" type="button" data-close>Annuler</button></div>`, sh => {
+      const q = s => sh.querySelector(s);
+      const lire = () => {
+        sh.querySelectorAll('[data-fresp]').forEach(s => { groupes[+s.dataset.fresp].responsable = s.value; });
+        jeu.format = q('#fJeu').value; jeu.stake = q('#fStake').value; jeu.perPoint = q('#fPoint').value;
+        if (q('#fLead')) { jeu.leadChangeValue = q('#fLead').value; jeu.par3Value = q('#fPar3').value; }
+        sh.querySelectorAll('[data-fx]').forEach(c => { const k = c.dataset.fx, v = money(sh.querySelector(`[data-fxv="${k}"]`).value); jeu.extras[k] = c.checked ? (v || 1) : 0; });
+      };
+      q('[data-close]').onclick = closeSheet;
+      q('#fJeu').onchange = () => { lire(); draw(); };
+      q('[data-fredo]').onclick = () => { lire(); groupes = autoGroups(dans, pc, false).groups.map(g => ({ joueurs: g, responsable: g[0] })); draw(); };
+      q('[data-fsave]').onclick = async () => {
+        lire();
+        const foursomes = { ...(o.foursomes || {}), [dt]: groupes }, jeux = { ...(o.jeux || {}), [dt]: jeu };
+        try { await Store.saveOffre({ id: o.id, foursomes, jeux }, true); o.foursomes = foursomes; o.jeux = jeux; closeSheet(); render(); }
+        catch (e) { return toast('Enregistrement impossible : ' + e.message); }
+        Push.notify({ title: 'Les foursomes sont prêts – ' + court(o.course), body: `${fmtDate(dt)}. Regarde ton foursome et ton responsable.`, url: './?offre=' + o.id, tag: 'foursomes-' + o.id });
+        toast('Foursomes enregistrés. Les joueurs sont prévenus.');
+      };
+    });
+    draw();
+  }
+
+  // ---------- L'écran du joueur (lien de l'invitation) ----------
+  function vOffreGolf() {
+    $('#barTitle').textContent = 'Invitation';
+    const o = S.offre;
+    if (o === undefined) { Store.getOffre(S.offreId).then(x => { S.offre = x; if (S.view === 'offre') render(); }); return '<p class="note">Chargement…</p>'; }
+    if (!o) return '<section class="card"><h2>Invitation introuvable</h2><p class="note">Elle a peut-être été retirée.</p></section>';
+    const me = ls.get('pelland.me', '') || '', key = 'rep_' + presKey(me), mine = (o[key] || {}).dates || [], e = etatOffre(o);
+    const sel = S.offreSel || (S.offreSel = mine.slice());
+    const ligne = dt => {
+      const noms = inscrits(o, dt), coche = sel.includes(dt), libres = placesLibres(o, dt), passe = dt < Date.now();
+      const fs = (o.foursomes || {})[dt], monF = fs ? fs.find(g => g.joueurs.some(n => L.norm(n) === L.norm(me))) : null;
+      // On peut cocher pendant les inscriptions et la relance ; après, s'ajouter s'il reste de la place (ou se retirer)
+      const peut = !passe && (e.ouvert || coche || libres > 0);
+      return `<div class="org-dispo"><button type="button" class="dispo-d" data-odispo="${dt}" aria-pressed="${coche}" ${peut ? '' : 'disabled'}><b>${coche ? '✓' : ''}</b><span>${esc(fmtDate(dt))}</span></button>
+        <p class="note">${noms.length} inscrit${noms.length > 1 ? 's' : ''}${placesDe(o) ? ' sur ' + placesDe(o) : ''}${noms.length ? ' : ' + esc(noms.join(', ')) : ''}</p>
+        ${!e.ouvert && !coche && libres > 0 && !passe ? `<p class="note org-tard">Il reste ${libres} place${libres > 1 ? 's' : ''} : tu peux encore t’ajouter.</p>` : ''}
+        ${monF ? `<div class="org-monf"><b>Ton foursome</b><span>${monF.joueurs.map(n => esc(n) + (n === monF.responsable ? ' ★' : '')).join(', ')}</span><small>Responsable : ${esc(monF.responsable)}</small>
+          ${(o.jeux || {})[dt] ? `<small>${esc(jeuTexte(o.jeux[dt]))}</small>` : ''}
+          ${L.norm(monF.responsable) === L.norm(me) ? `<button class="btn small" type="button" data-org-commencer="${dt}">Commencer la partie</button>` : ''}</div>` : ''}</div>`;
+    };
+    const change = JSON.stringify(sel.slice().sort()) !== JSON.stringify(mine.slice().sort());
+    return `<section class="card"><h2>${esc(court(o.course))}</h2><p class="org-etat org-${e.phase}">${esc(etatTexte(o))}</p>
+      <p class="note">${e.ouvert ? 'Coche les dates où tu viens. Tout le monde voit la liste en direct.' : 'Les inscriptions sont fermées. S’il reste de la place, tu peux encore t’ajouter.'}</p>
+      <div class="dispo">${o.dates.map(ligne).join('')}</div>
+      <div class="row dispo-btns">${change ? '<button class="btn" type="button" data-org-repondre>Enregistrer</button>' : ''}<button class="btn ghost" type="button" data-org-retour>Retour</button></div>
+      ${o[key] && !change ? '<p class="note">Ta réponse est enregistrée.</p>' : ''}</section>`;
+  }
+  async function enregistrerReponse() {
+    const o = S.offre, me = ls.get('pelland.me', '') || ''; if (!me) return toast('Connecte-toi d’abord.');
+    const e = etatOffre(o), avant = ((o['rep_' + presKey(me)] || {}).dates) || [];
+    // Après la fermeture : on ne peut ajouter une date que s'il reste de la place
+    const ajouts = S.offreSel.filter(dt => !avant.includes(dt));
+    if (!e.ouvert && ajouts.some(dt => placesLibres(o, dt) <= 0)) return toast('Désolé, il n’y a plus de place à cette date.');
+    const rep = { name: me, dates: S.offreSel.slice().sort(), at: (o['rep_' + presKey(me)] || {}).at || Date.now(), maj: Date.now(), ...(!e.ouvert && ajouts.length ? { tard: true } : {}) };
+    const patch = { id: o.id, ['rep_' + presKey(me)]: rep };
+    // Dernière minute, foursomes déjà formés : on s'ajoute au premier foursome incomplet (ou un nouveau), et l'organisateur est prévenu
+    if (!e.ouvert && ajouts.length && o.foursomes) {
+      const fs = { ...o.foursomes };
+      ajouts.forEach(dt => { const l = (fs[dt] || []).map(g => ({ ...g, joueurs: g.joueurs.slice() })); if (!fs[dt]) return;
+        const g = l.find(x => x.joueurs.length < 4); if (g) g.joueurs.push(me); else l.push({ joueurs: [me], responsable: me }); fs[dt] = l; });
+      patch.foursomes = fs;
+    }
+    try { await Store.saveOffre(patch, true); Object.assign(S.offre, patch); render(); toast(ajouts.length && !e.ouvert ? 'Tu es ajouté. L’organisateur est prévenu.' : 'Réponse enregistrée.'); }
+    catch (x) { return toast('Enregistrement impossible : ' + x.message); }
+    if (!e.ouvert && ajouts.length) Push.notify({ title: `${me} s’ajoute – ${court(o.course)}`, body: ajouts.map(fmtDate).join(', '), url: './?offre=' + o.id, tag: 'tard-' + o.id });
+  }
+  // Le responsable commence la partie : Nouvelle partie déjà remplie (terrain, foursome, responsable, jeu, montants, jeux de plus)
+  function commencerPartie(o, dt) {
+    const me = ls.get('pelland.me', '') || '', g = ((o.foursomes || {})[dt] || []).find(x => x.joueurs.some(n => L.norm(n) === L.norm(me))); if (!g) return;
+    const j = (o.jeux || {})[dt] || {}, d = newDraft(), c = S.courses.find(x => x.name === o.course);
+    if (c) d.courseId = c.id;
+    d.offre = o.id + '|' + dt;
+    g.joueurs.slice(0, 4).forEach((n, i) => { d.players[i].name = n; d.players[i].custom = false; });
+    d.responsable = Math.max(0, g.joueurs.indexOf(g.responsable));
+    if (j.format) d.format = j.format;
+    ['stake', 'perPoint', 'leadChangeValue', 'par3Value'].forEach(k => { if (j[k] != null && j[k] !== '') d[k] = String(j[k]); });
+    const x = j.extras || {}; ['snake', 'junk', 'bbb'].forEach(k => { if (x[k]) { d['x' + k] = true; d['x' + k + 'V'] = String(x[k]); } });
+    go('setup', { draft: d });
+  }
+
+  // ---------- En direct : on relit les invitations toutes les 15 secondes sur ces écrans ----------
+  setInterval(async () => {
+    if (document.hidden || !['quatuors', 'offre'].includes(S.view) || !$('#sheetWrap').hidden || (document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))) return;
+    try {
+      if (S.view === 'offre' && S.offre) { const x = await Store.getOffre(S.offre.id); if (x && JSON.stringify(x) !== JSON.stringify(S.offre)) { S.offre = x; render(); } }
+      if (S.view === 'quatuors') { const l = await Store.listOffres(); if (JSON.stringify(l) !== JSON.stringify(S.offres)) { S.offres = l; render(); } }
+    } catch (e) { }
+  }, 15000);
+
+  // ---------- Les clics ----------
+  document.addEventListener('click', e => {
+    if (!e.target.closest) return;
+    const of = e.target.closest('[data-of]');
+    if (of) {
+      const a = of.dataset.of;
+      if (a === 'nouvelle') nouvelleInvitation();
+      else if (a === 'annuler') { S.orgDraft = null; render(); }
+      else if (a === 'date') { lireFormulaire(); S.orgDraft.dates.push(''); render(); }
+      else if (a === 'envoyer') envoyerInvitation();
+      return;
+    }
+    const dx = e.target.closest('[data-ofdx]'); if (dx) { lireFormulaire(); S.orgDraft.dates.splice(+dx.dataset.ofdx, 1); if (!S.orgDraft.dates.length) S.orgDraft.dates.push(''); render(); return; }
+    const fo = e.target.closest('[data-org-former]'); if (fo) { const [id, dt] = fo.dataset.orgFormer.split('|'); formerFoursomes(S.offres.find(x => x.id === id), +dt); return; }
+    const re = e.target.closest('[data-org-relancer]'); if (re) { relancer(S.offres.find(x => x.id === re.dataset.orgRelancer)); return; }
+    if (S.view !== 'offre') return;
+    const dd = e.target.closest('[data-odispo]'); if (dd) { const dt = +dd.dataset.odispo, l = S.offreSel, i = l.indexOf(dt); if (i >= 0) l.splice(i, 1); else l.push(dt); render(); return; }
+    if (e.target.closest('[data-org-repondre]')) { enregistrerReponse(); return; }
+    if (e.target.closest('[data-org-retour]')) { history.replaceState(null, '', location.pathname); go('home'); return; }
+    const co = e.target.closest('[data-org-commencer]'); if (co) commencerPartie(S.offre, +co.dataset.orgCommencer);
+  });
+  document.addEventListener('change', e => { if (e.target && e.target.id === 'ofDeparts' && S.orgDraft) { lireFormulaire(); render(); } });
   // ==== src/golf/appareil.js ====
   // =====================================================================
   // Le Fanion selon l'appareil (gabarit commun, src/commun/gabarit.js) : les onglets, la liste des parties (iPad paysage)
@@ -5922,7 +6193,7 @@ ${SPORT.bienvenueVous}</ul></section>
   // Le module golf, vu du tronc commun : écrans, navigation, données au démarrage, liens d'ouverture
   // =====================================================================
   const MODULE = {
-    vues: { home: vHome, jeux: vJeux, jeuEdit: vJeuEdit, quatuors: vQuatuors, setup: vSetup, game: vGame, join: vJoin, history: vHistory, live: vHistory, courses: vCourses, course: vCourse, clubs: vClubs, comps: vComps, compEdit: vCompEdit, comp: vComp, compTv: vCompTv, regles: vRegles, etiquette: vEtiquette, academie: vAcademie, labo: vLabo, apprendre: vApprendre, groupe: vGroupe },
+    vues: { home: vHome, jeux: vJeux, jeuEdit: vJeuEdit, quatuors: vQuatuors, setup: vSetup, game: vGame, join: vJoin, history: vHistory, live: vHistory, courses: vCourses, course: vCourse, clubs: vClubs, comps: vComps, compEdit: vCompEdit, comp: vComp, compTv: vCompTv, regles: vRegles, etiquette: vEtiquette, academie: vAcademie, labo: vLabo, apprendre: vApprendre, groupe: vGroupe, offre: vOffreGolf },
     // Première visite sans compte : une phrase devient une partie, des invitations et une carte de pointage (essai.js)
     essai: essaiGolf,
     // L'app selon l'appareil (appareil.js) : onglets, liste des parties (iPad paysage), détails de la partie (ordinateur)

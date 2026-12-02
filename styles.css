@@ -1487,3 +1487,16 @@ body.tache .bar > .ent-symbole, .bar-back:not([hidden]) ~ .ent-symbole { display
 .accueil-groupe { display: grid; grid-template-columns: 1fr auto; column-gap: 8px; align-items: center; text-align: left; min-width: 0; min-height: 48px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
 .accueil-groupe small { grid-column: 1; font-size: 12px; color: var(--muted); } .accueil-groupe b { grid-column: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .accueil-groupe span { grid-column: 2; grid-row: 1 / 3; }
 @media (min-width: 1100px) { body.connecte .accueil-sans-menu { display: none; } }
+/* Organiser des parties (organiser.js) */
+.org-form label, .org-form .lbl { margin-top: 10px; } .org-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.org-coche { display: flex; gap: 10px; align-items: center; min-height: 40px; } .org-coche input { width: 22px; height: 22px; }
+.org-inv-h { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; } .org-inv-h h2 { margin: 0; } .org-inv-h .btn { width: auto; flex: none; }
+.org-etat { margin: 4px 0 0; font-weight: 700; font-size: 14px; } .org-etat.org-ouvert { color: var(--marque); } .org-etat.org-relance { color: var(--orange-fonce); } .org-etat.org-ferme { color: var(--muted); }
+.org-date { padding: 12px 0; border-top: 1px solid var(--line); display: grid; gap: 6px; } .org-date-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.org-date .row .btn { width: auto; } .org-noms { margin: 0; }
+.org-barre { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; } .org-barre span { display: block; height: 100%; background: var(--marque); transition: width .4s; }
+.org-fs { display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); } .org-f { display: grid; gap: 2px; padding: 8px 10px; border-radius: 12px; background: var(--douce); color: #1d1b18; } .org-f i { font-style: normal; color: var(--orange-fonce); }
+.org-suivi { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 6px; } .org-suivi .btn { width: auto; }
+.org-fs-edit { display: grid; gap: 8px; } .org-fs-edit label { margin-top: 6px; }
+.org-dispo { display: grid; gap: 4px; margin-bottom: 10px; } .org-dispo .note { margin: 0; } .org-tard { color: var(--orange-fonce) !important; font-weight: 700; }
+.org-monf { display: grid; gap: 4px; padding: 10px 12px; border-radius: 14px; background: var(--douce); color: #1d1b18; } .org-monf .btn { width: auto; justify-self: start; margin-top: 6px; }
