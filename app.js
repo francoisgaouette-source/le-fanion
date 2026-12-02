@@ -1174,7 +1174,7 @@ ${SPORT.bienvenueVous}</ul></section>
       ${S.fromLogin ? '' : forfaitHtml()}
       <h3 class="acct-h">Compte L’Établi</h3>
       <div class="acct-box acct-g"><div><b>Cellulaire et mot de passe</b><small>Votre compte L’Établi sert dans toutes les apps de L’Établi. Philippe s’en occupe.</small></div><a class="btn ghost small" href="${esc(HoldingAI.compteUrl)}">Gérer</a></div>
-      <h3 class="acct-h acct-h-act"><span>Mes groupes (${S.acctGroups.filter(x => !x.archived).length})</span><button class="btn ghost small" data-viral type="button">+ Ajouter un groupe</button></h3>
+      <h3 class="acct-h acct-h-act"><span>Mes groupes (${S.acctGroups.filter(x => !x.archived).length})</span><button class="btn ghost small" data-viral type="button">+ Créer un groupe</button></h3>
       ${groupRows(S.acctGroups.filter(x => !x.archived), S.fromLogin ? null : Store.gid, S.acctGroups).replace(S.fromLogin ? /Ouvrir/g : /^$/, 'Entrer')}
       ${S.acctGroups.some(x => x.archived) ? `<h3 class="acct-h">Groupes archivés (${S.acctGroups.filter(x => x.archived).length})</h3>
         ${groupRows(S.acctGroups.filter(x => x.archived), S.fromLogin ? null : Store.gid, S.acctGroups)}<p class="note">Un groupe archivé garde ses joueurs, ses parties et ses résultats. Son propriétaire peut le rétablir.</p>` : ''}
@@ -1455,7 +1455,7 @@ ${SPORT.bienvenueVous}</ul></section>
   }
   function myPhone() { const me = (S.players || []).find(p => p.id === meId()); return (me && me.phone) || ''; }
   function newGroupSheet() {
-    openSheet(`<h3>Créer mon groupe</h3>
+    openSheet(`<h3>Créer un groupe</h3>
       <label>Nom du groupe<input id="vgName" type="text" autocapitalize="sentences" placeholder="ex. Les lève-tôt du samedi"></label>
       <label>Votre prénom et nom<input id="vgMe" type="text" autocapitalize="words" value="${esc(ls.get('pelland.me', '') || '')}"></label>
       <p class="note" id="vgMsg">Même compte et même mot de passe : vous passerez d’un groupe à l’autre à l’accueil. Ajoutez ensuite vos joueurs dans Joueurs ; ils reçoivent l’invitation par texto. Gratuit jusqu’à 4 joueurs.</p>
@@ -5874,7 +5874,7 @@ ${SPORT.bienvenueVous}</ul></section>
         { texte: 'Compétitions', actif: (v === 'comps' && !S.compLive) || (v === 'compEdit' && !!(S.compDraft || {}).id), action: () => go('comps', { compLive: false }) },
       ] },
       { titre: 'Groupes', icone: 'joueurs', items: groupes.map(g => ({ texte: g.name || g.gid, actif: v === 'groupe' && g.gid === Store.gid, action: () => changerGroupe(g) }))
-        .concat([{ texte: '+ Ajouter un groupe', action: () => Store.groupeGratuit().then(g => g ? deuxiemeGroupeSheet(g) : newGroupSheet()).catch(() => newGroupSheet()) }]) },
+        .concat([{ texte: '+ Créer un groupe', action: () => Store.groupeGratuit().then(g => g ? deuxiemeGroupeSheet(g) : newGroupSheet()).catch(() => newGroupSheet()) }]) },
       { titre: 'Parties', icone: 'parties', items: [
         { texte: 'Organiser', actif: v === 'quatuors', action: () => go('quatuors') },
       ] },

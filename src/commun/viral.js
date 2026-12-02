@@ -12,7 +12,7 @@
   }
   function myPhone() { const me = (S.players || []).find(p => p.id === meId()); return (me && me.phone) || ''; }
   function newGroupSheet() {
-    openSheet(`<h3>Créer mon groupe</h3>
+    openSheet(`<h3>Créer un groupe</h3>
       <label>Nom du groupe<input id="vgName" type="text" autocapitalize="sentences" placeholder="ex. Les lève-tôt du samedi"></label>
       <label>Votre prénom et nom<input id="vgMe" type="text" autocapitalize="words" value="${esc(ls.get('pelland.me', '') || '')}"></label>
       <p class="note" id="vgMsg">Même compte et même mot de passe : vous passerez d’un groupe à l’autre à l’accueil. Ajoutez ensuite vos joueurs dans Joueurs ; ils reçoivent l’invitation par texto. Gratuit jusqu’à 4 joueurs.</p>
