@@ -264,3 +264,16 @@
   });
   document.addEventListener('change', e => { if (e.target && e.target.id === 'laboNom') { S.laboNom = e.target.value; render(); } });
   document.addEventListener('submit', e => { if (e.target && e.target.id === 'acadQ') { e.preventDefault(); const i = $('#acadQIn'), v = i.value.trim(); if (v) openCaddie('Académie : ' + v); i.value = ''; } });
+
+  // ---------- Apprendre : l'onglet du téléphone et de l'iPad, qui mène aux quatre écrans ----------
+  const APPRENDRE = [
+    { vue: 'regles', icone: 'regles', titre: 'Règles', texte: 'Les 20 règles les plus utilisées, avec une animation chacune.' },
+    { vue: 'etiquette', icone: 'etiquette', titre: 'Étiquette', texte: 'La bienséance au golf, pour que la partie soit agréable pour tous.' },
+    { vue: 'academie', icone: 'academie', titre: 'Académie', texte: 'Des leçons courtes, un exercice chacune, et tes questions à ' + MARQUE.personnage + '.' },
+    { vue: 'labo', icone: 'labo', titre: 'Laboratoire', texte: 'L’analyse de tes parties, et ce qui vaut la peine d’être travaillé.' },
+  ];
+  function vApprendre() {
+    $('#barTitle').textContent = 'Apprendre';
+    return `<div class="apprendre-liste">${APPRENDRE.map(x => `<button type="button" class="card apprendre-carte" data-apprendre="${x.vue}"><span class="apprendre-ico">${icone(x.icone)}</span><span><b>${esc(x.titre)}</b><small>${esc(x.texte)}</small></span></button>`).join('')}</div>`;
+  }
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-apprendre]'); if (b) go(b.dataset.apprendre); });

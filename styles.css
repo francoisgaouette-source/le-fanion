@@ -1471,3 +1471,8 @@ body.tache .bar > .ent-symbole, .bar-back:not([hidden]) ~ .ent-symbole { display
 .labo-trous { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
 .labo-conseil { padding: 10px 0; border-top: 1px solid var(--line); } .labo-conseil p { margin: 0 0 4px; } .labo-conseils .btn { width: auto; margin-top: 8px; }
 .ml-bas .ml-titre-lien { min-height: 36px; }
+.apprendre-liste { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.apprendre-carte { display: flex; gap: 14px; align-items: center; text-align: left; cursor: pointer; font: inherit; color: inherit; width: 100%; }
+.apprendre-carte b { display: block; font: 800 21px var(--titre); } .apprendre-carte small { display: block; color: var(--muted); font-size: 15px; margin-top: 2px; }
+.apprendre-ico { flex: none; width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: var(--douce); color: var(--marque); }
+@media (min-width: 700px) and (max-width: 899px) { .nav-entete button { padding: 0 6px; font-size: 15px; } .nav-entete { gap: 0 !important; } }   /* iPad portrait avec l'onglet Apprendre : le nom de l'app reste entier */
