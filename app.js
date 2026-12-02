@@ -1588,6 +1588,8 @@ ${SPORT.bienvenueVous}</ul></section>
       money: ['Celui qui a le serpent à la fin paie le montant à chaque autre joueur.'] },
     { f: 'junk', nom: 'Junk (les extras)', extra: true, who: '2 à 4 joueurs, avec n’importe quel jeu', rules: ['Oiselet (ou mieux) au brut : compté tout seul par l’app.', 'Sandy : la normale après être passé par une fosse de sable.', 'Greenie : sur une normale 3, le plus près du drapeau sur le vert, et la normale.', 'Chippy : la balle entre d’à côté du vert.', 'Poley : un roulé réussi plus long que le drapeau.', 'Barkie : la balle touche un arbre, et on fait quand même la normale.', 'Dans l’app : on coche les exploits de chacun sur le trou en cours.'],
       money: ['Chaque exploit vaut le montant, payé par chaque autre joueur.'] },
+    { f: 'bbb', nom: 'Bingo Bango Bongo', extra: true, who: '2 à 4 joueurs, chacun pour soi, avec n’importe quel jeu', rules: ['Trois points à gagner sur chaque trou, au brut.', 'Bingo : le premier dont la balle est sur le vert.', 'Bango : une fois toutes les balles sur le vert, la plus près du drapeau.', 'Bongo : le premier à entrer sa balle.', 'L’ordre de jeu est respecté : le plus loin du trou joue en premier.', 'Dans l’app : sur le trou en cours, on donne chaque point à un joueur (ou à personne).'],
+      money: ['À la fin, chaque point d’écart entre deux joueurs vaut le montant.'] },
   ];
   function vJeux() {
     $('#barTitle').textContent = 'Les jeux';
@@ -1951,7 +1953,7 @@ ${SPORT.bienvenueVous}</ul></section>
       <section class="card">
         <div class="step">${stepNo()} · Extras, en plus du jeu</div>
         <p class="note step-for">Facultatif : ils se jouent par-dessus le jeu choisi.</p>
-        <div class="extras-choix">${[['snake', 'Snake', 'Celui qui fait 3 roulés prend le serpent ; à la fin, il paie chaque joueur.'], ['junk', 'Junk', 'Oiselet, sandy, greenie, chippy, poley, barkie : chacun reçoit le montant de chaque joueur.']].map(([k, nom, txt]) => `<label class="extra-ligne"><input type="checkbox" data-extra-on="${k}" ${d['x' + k] ? 'checked' : ''}><span><b>${nom}</b><small>${txt}</small></span><span class="money-in"><input type="text" inputmode="decimal" data-extra-val="${k}" placeholder="1" value="${esc(fmtIn(d['x' + k + 'V'] || ''))}"><i>$</i></span></label>`).join('')}</div>
+        <div class="extras-choix">${[['snake', 'Snake', 'Celui qui fait 3 roulés prend le serpent ; à la fin, il paie chaque joueur.'], ['junk', 'Junk', 'Oiselet, sandy, greenie, chippy, poley, barkie : chacun reçoit le montant de chaque joueur.'], ['bbb', 'Bingo Bango Bongo', 'Trois points par trou : premier sur le vert, plus près du drapeau, premier dans le trou. Chaque point d’écart vaut le montant.']].map(([k, nom, txt]) => `<label class="extra-ligne"><input type="checkbox" data-extra-on="${k}" ${d['x' + k] ? 'checked' : ''}><span><b>${nom}</b><small>${txt}</small></span><span class="money-in"><input type="text" inputmode="decimal" data-extra-val="${k}" placeholder="1" value="${esc(fmtIn(d['x' + k + 'V'] || ''))}"><i>$</i></span></label>`).join('')}</div>
       </section>
       <section class="card">
         <div class="step">${stepNo()} · ${teamsUsed ? 'Coups et équipes' : 'Coups'}</div>
@@ -2050,33 +2052,36 @@ ${SPORT.bienvenueVous}</ul></section>
   }
   // ==== src/golf/extras.js ====
   // =====================================================================
-  // Extras pendant la partie (Snake et Junk) : sur le trou en cours, les roulés de chacun et les exploits à cocher ;
-  // puis le bilan (qui a le serpent, l'argent des extras). Les calculs sont dans logic.js (snakeState, junkCounts, extrasGains).
+  // Extras pendant la partie (Snake, Junk et Bingo Bango Bongo) : sur le trou en cours, les roulés de chacun et les exploits à cocher ;
+  // puis le bilan (qui a le serpent, les points, l'argent des extras). Les calculs sont dans logic.js (snakeState, junkCounts, bbbPoints, extrasGains).
   // =====================================================================
   function extrasHtml(g, h, owner) {
-    const x = g.extras || {}; if (!x.snake && !x.junk) return '';
-    const e = (g.events || {})[h] || {}, par = L.holeInfo(g, h, 0).par, gains = L.extrasGains(g), s = L.snakeState(g), c = L.junkCounts(g);
+    const x = g.extras || {}; if (!x.snake && !x.junk && !x.bbb) return '';
+    const e = (g.events || {})[h] || {}, par = L.holeInfo(g, h, 0).par, gains = L.extrasGains(g), s = L.snakeState(g), c = L.junkCounts(g), pts = L.bbbPoints(g), b3 = e.bbb || {};
     const lignes = g.players.map((pl, i) => {
       const pu = (e.putts || [])[i], j = (e.junk || {})[i] || [];
       return `<div class="ex-joueur"><b>${esc(pl.name.split(' ')[0])}${s.holder === i && x.snake ? ' <span class="ex-serpent" title="A le serpent">🐍</span>' : ''}</b>
         ${x.snake ? `<div class="ex-roules" aria-label="Roulés de ${esc(pl.name)}">${owner ? `<button type="button" data-ex-putt="${i}:-1" aria-label="Un roulé de moins">−</button>` : ''}<span>${pu == null ? '–' : pu} roulé${pu > 1 ? 's' : ''}</span>${owner ? `<button type="button" data-ex-putt="${i}:1" aria-label="Un roulé de plus">+</button>` : ''}</div>` : ''}
-        ${x.junk ? `<div class="ex-junk">${Object.entries(L.JUNK).filter(([k]) => k !== 'greenie' || par === 3).map(([k, nom]) => `<button type="button" class="chip ${j.includes(k) ? '' : 'alt'}" ${owner ? `data-ex-junk="${i}:${k}"` : 'disabled'} aria-pressed="${j.includes(k)}">${nom}</button>`).join('')}</div>` : ''}</div>`;
+        ${x.junk ? `<div class="ex-junk">${Object.entries(L.JUNK).filter(([k]) => k !== 'greenie' || par === 3).map(([k, nom]) => `<button type="button" class="chip ${j.includes(k) ? '' : 'alt'}" ${owner ? `data-ex-junk="${i}:${k}"` : 'disabled'} aria-pressed="${j.includes(k)}">${nom}</button>`).join('')}</div>` : ''}
+        ${x.bbb ? `<div class="ex-junk ex-bbb">${Object.entries(L.BBB).map(([k, nom]) => `<button type="button" class="chip ${b3[k] === i ? '' : 'alt'}" ${owner ? `data-ex-bbb="${i}:${k}"` : 'disabled'} aria-pressed="${b3[k] === i}">${nom}</button>`).join('')}</div>` : ''}</div>`;
     }).join('');
     const argent = v => (v > 0 ? '+' : v < 0 ? '−' : '') + fmt$(Math.abs(v));
     return `<section class="card extras-carte"><h3>Extras · trou ${h}</h3>
-      <p class="note">${x.snake ? `Snake : ${fmt$(x.snake)} par joueur.` : ''} ${x.junk ? `Junk : ${fmt$(x.junk)} par exploit, de chaque joueur. L’oiselet au brut se compte tout seul.` : ''}</p>
+      <p class="note">${x.snake ? `Snake : ${fmt$(x.snake)} par joueur.` : ''} ${x.junk ? `Junk : ${fmt$(x.junk)} par exploit, de chaque joueur. L’oiselet au brut se compte tout seul.` : ''} ${x.bbb ? `Bingo Bango Bongo : ${fmt$(x.bbb)} par point d’écart. Bingo : premier sur le vert ; Bango : le plus près du drapeau ; Bongo : premier dans le trou.` : ''}</p>
       <div class="ex-joueurs">${lignes}</div>
       <div class="ex-bilan">${x.snake ? `<p>${s.holder == null ? 'Personne n’a encore le serpent.' : `🐍 <b>${esc(g.players[s.holder].name)}</b> a le serpent (depuis le trou ${s.hole}). À la fin, qui a le serpent paie ${fmt$(x.snake)} à chacun.`}</p>` : ''}
         ${x.junk ? `<p>Junk : ${g.players.map((pl, i) => `${esc(pl.name.split(' ')[0])} ${c[i].total}`).join(' · ')}</p>` : ''}
+        ${x.bbb ? `<p>Bingo Bango Bongo : ${g.players.map((pl, i) => `${esc(pl.name.split(' ')[0])} ${pts[i]} pt${pts[i] > 1 ? 's' : ''}`).join(' · ')}</p>` : ''}
         <p><b>Argent des extras :</b> ${g.players.map((pl, i) => `${esc(pl.name.split(' ')[0])} ${argent(gains[i].total)}`).join(' · ')}</p></div></section>`;
   }
   document.addEventListener('click', e => {
     if (!e.target.closest || S.view !== 'game' || !S.game) return;
-    const pb = e.target.closest('[data-ex-putt]'), jb = e.target.closest('[data-ex-junk]');
-    if (!pb && !jb) return;
+    const pb = e.target.closest('[data-ex-putt]'), jb = e.target.closest('[data-ex-junk]'), bb = e.target.closest('[data-ex-bbb]');
+    if (!pb && !jb && !bb) return;
     const g = S.game, h = g.currentHole || 1;
     if (pb) { const [i, d] = pb.dataset.exPutt.split(':').map(Number), cur = ((g.events || {})[h] || {}).putts || []; const v = cur[i] == null ? (d > 0 ? 1 : 0) : cur[i] + d; commit([{ type: 'extra', hole: h, player: i, putts: Math.max(0, v) }], false); }
     if (jb) { const [i, k] = jb.dataset.exJunk.split(':'), on = jb.getAttribute('aria-pressed') !== 'true'; commit([{ type: 'extra', hole: h, player: +i, junk: k, on }], false); }
+    if (bb) { const [i, k] = bb.dataset.exBbb.split(':'); commit([{ type: 'extra', hole: h, player: +i, bbb: k }], false); }
   });
   // ==== src/golf/partie.js ====
   // ---------------- Partie ----------------
@@ -3375,7 +3380,7 @@ ${SPORT.bienvenueVous}</ul></section>
         ls.set('pelland.lastPlayers', d.players);
         const id = await Store.newCode();
         const g = { id, createdAt: Date.now(), ownerUid: Store.uid, course: pv.c, courseId: pv.c.id, mode: d.mode, responsable: rIdx >= 0 ? rIdx : 0,
-          format: jeu ? 'perso' : fmtG, custom: jeu ? JSON.parse(JSON.stringify(jeu)) : null, players: pv.ps, teams: neuf ? null : draftTeams(d, pv.ps), teamMode: neuf ? null : d.teamMode, stake: money(d.stake), leadChangeValue: money(d.leadChangeValue), perPoint: String(d.perPoint || '').trim() === '' ? 1 : money(d.perPoint), par3Value: String(d.par3Value ?? '').trim() === '' ? 5 : money(d.par3Value), currentHole: d.holes === 'back' ? 10 : 1, firstHole: d.holes === 'back' ? 10 : 1, lastHole: d.holes === 'front' ? 9 : 18, scores: {}, events: {}, status: 'en cours', extras: { snake: d.xsnake ? (money(d.xsnakeV) || 1) : 0, junk: d.xjunk ? (money(d.xjunkV) || 1) : 0 } };
+          format: jeu ? 'perso' : fmtG, custom: jeu ? JSON.parse(JSON.stringify(jeu)) : null, players: pv.ps, teams: neuf ? null : draftTeams(d, pv.ps), teamMode: neuf ? null : d.teamMode, stake: money(d.stake), leadChangeValue: money(d.leadChangeValue), perPoint: String(d.perPoint || '').trim() === '' ? 1 : money(d.perPoint), par3Value: String(d.par3Value ?? '').trim() === '' ? 5 : money(d.par3Value), currentHole: d.holes === 'back' ? 10 : 1, firstHole: d.holes === 'back' ? 10 : 1, lastHole: d.holes === 'front' ? 9 : 18, scores: {}, events: {}, status: 'en cours', extras: { snake: d.xsnake ? (money(d.xsnakeV) || 1) : 0, junk: d.xjunk ? (money(d.xjunkV) || 1) : 0, bbb: d.xbbb ? (money(d.xbbbV) || 1) : 0 } };
         try {
           await Store.saveGame(g); markStep('partie');
           // Responsable choisi = un autre joueur que moi : la partie lui est confiée (il la prend en l'ouvrant)
@@ -5418,6 +5423,15 @@ ${SPORT.bienvenueVous}</ul></section>
         { texte: 'Greenie : sur une normale 3, le plus près du drapeau sur le vert, et la normale. Poley : un roulé réussi plus long que le drapeau.', svg: ABOX(40, 90, 150, 44, 'Greenie') + ABOX(210, 90, 150, 44, 'Poley') },
         { texte: 'Barkie : la balle touche un arbre, et on fait quand même la normale.', svg: ABOX(120, 90, 160, 44, 'Barkie') },
         { texte: 'Exemple à 1 $, à quatre : tu as 3 exploits, les autres 1 chacun. Tu reçois 3 × 3 $ = 9 $, et tu paies 3 $ : +6 $.', svg: AJ(60, 170, 'Toi', 3) + AJ(160, 170, 'Julie', 1) + AJ(250, 170, 'Simon', 1) + AJ(340, 170, 'Marc', 1) + AT(200, 90, 'Toi : +6 $', 'gros') },
+      ] },
+    bbb: { titre: 'Bingo Bango Bongo', vue: '0 0 400 230', seul: true, fond: AJ_FOND + AJ(60, 50, 'Marc', '') + AJ(160, 50, 'Julie', '') + AJ(250, 50, 'Toi', '') + AJ(340, 50, 'Simon', ''),
+      etapes: [
+        { texte: 'Chacun pour soi, en plus du jeu choisi. Sur chaque trou, il y a trois points à gagner, au brut. Le plus loin du trou joue toujours en premier.', svg: AT(200, 140, '3 points par trou', 'gros') },
+        { texte: 'Bingo : le premier dont la balle arrive sur le vert. Ici, Julie.', svg: ACERC(160, 50) + ABOX(110, 120, 180, 40, 'Bingo : Julie') },
+        { texte: 'Bango : quand toutes les balles sont sur le vert, la plus près du drapeau. Ici, toi.', svg: ACERC(250, 50) + ABOX(110, 120, 180, 40, 'Bango : Toi') },
+        { texte: 'Bongo : le premier à entrer sa balle. Ici, Simon.', svg: ACERC(340, 50) + ABOX(110, 120, 180, 40, 'Bongo : Simon') },
+        { texte: 'Dans l’app, sur le trou en cours, tu donnes chaque point au bon joueur. L’app fait le compte.', svg: ABOX(60, 120, 280, 40, 'Julie 1 · Toi 1 · Simon 1') },
+        { texte: 'À la fin, chaque point d’écart entre deux joueurs vaut le montant. À 1 $ : toi 20 points, Marc 14. Marc te doit 6 $.', svg: AT(200, 130, 'Toi 20 − Marc 14 = 6 $', 'gros') + AT(200, 180, 'Marc te paie 6 $') },
       ] },
   });
   const ANIMS_COMPS = {

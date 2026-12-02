@@ -40,5 +40,16 @@ egal('junk : la somme fait zéro', L.extrasGains(g).reduce((t, x) => t + x.total
 g = jouer(g, [{ type: 'extra', hole: 2, player: 2, junk: 'sandy', on: false }]);
 egal('junk : décocher', L.junkCounts(g)[2].total, 2);
 
+// Bingo Bango Bongo : 3 points par trou, chaque point d'écart entre deux joueurs vaut la mise
+g = partie({ snake: 0, junk: 0, bbb: 1 });
+g = jouer(g, [{ type: 'extra', hole: 1, player: 1, bbb: 'bingo' }, { type: 'extra', hole: 1, player: 2, bbb: 'bango' }, { type: 'extra', hole: 1, player: 2, bbb: 'bongo' }, { type: 'extra', hole: 2, player: 2, bbb: 'bingo' }]);
+egal('bbb : les points', L.bbbPoints(g), [0, 1, 3, 0]);
+// Toi : (3−0) + (3−1) + (3−0) = 8 ; Marc : (0−1) + (0−3) + 0 = −4
+egal('bbb : l’argent', L.extrasGains(g).map(x => x.bbb), [-4, 0, 8, -4]);
+g = jouer(g, [{ type: 'extra', hole: 2, player: 2, bbb: 'bingo' }]);
+egal('bbb : redonner le point au même joueur le retire', L.bbbPoints(g), [0, 1, 2, 0]);
+g = jouer(g, [{ type: 'extra', hole: 1, player: 3, bbb: 'bingo' }]);
+egal('bbb : un point passe à un autre joueur', L.bbbPoints(g), [0, 0, 2, 1]);
+
 console.log(`${ok} tests réussis${ko ? `, ${ko} échecs` : '.'}`);
 process.exit(ko ? 1 : 0);

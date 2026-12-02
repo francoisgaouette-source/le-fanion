@@ -29,6 +29,8 @@
       money: ['Celui qui a le serpent à la fin paie le montant à chaque autre joueur.'] },
     { f: 'junk', nom: 'Junk (les extras)', extra: true, who: '2 à 4 joueurs, avec n’importe quel jeu', rules: ['Oiselet (ou mieux) au brut : compté tout seul par l’app.', 'Sandy : la normale après être passé par une fosse de sable.', 'Greenie : sur une normale 3, le plus près du drapeau sur le vert, et la normale.', 'Chippy : la balle entre d’à côté du vert.', 'Poley : un roulé réussi plus long que le drapeau.', 'Barkie : la balle touche un arbre, et on fait quand même la normale.', 'Dans l’app : on coche les exploits de chacun sur le trou en cours.'],
       money: ['Chaque exploit vaut le montant, payé par chaque autre joueur.'] },
+    { f: 'bbb', nom: 'Bingo Bango Bongo', extra: true, who: '2 à 4 joueurs, chacun pour soi, avec n’importe quel jeu', rules: ['Trois points à gagner sur chaque trou, au brut.', 'Bingo : le premier dont la balle est sur le vert.', 'Bango : une fois toutes les balles sur le vert, la plus près du drapeau.', 'Bongo : le premier à entrer sa balle.', 'L’ordre de jeu est respecté : le plus loin du trou joue en premier.', 'Dans l’app : sur le trou en cours, on donne chaque point à un joueur (ou à personne).'],
+      money: ['À la fin, chaque point d’écart entre deux joueurs vaut le montant.'] },
   ];
   function vJeux() {
     $('#barTitle').textContent = 'Les jeux';

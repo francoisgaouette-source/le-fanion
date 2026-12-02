@@ -629,6 +629,8 @@
       if (a.type === 'extra') {
         const e = ev(a.hole), n = g.players.length;
         if (a.putts !== undefined) { e.putts = (e.putts || []).slice(0, n); while (e.putts.length < n) e.putts.push(null); e.putts[a.player] = a.putts == null ? null : Math.max(0, Math.min(9, Number(a.putts) || 0)); }
+        // Bingo Bango Bongo : un point à un joueur (ou personne) ; redonner le point au même joueur le retire
+        if (a.bbb && BBB[a.bbb]) { e.bbb = e.bbb || {}; e.bbb[a.bbb] = a.player == null || e.bbb[a.bbb] === a.player ? null : a.player; }
         if (a.junk) { e.junk = e.junk || {}; const l = (e.junk[a.player] || []).filter(k => k !== a.junk); if (a.on) l.push(a.junk); e.junk[a.player] = l; }
         return;
       }
@@ -1074,15 +1076,25 @@
     }
     return out;
   }
+  // Bingo Bango Bongo : 3 points par trou (premier sur le vert, plus près du drapeau, premier à entrer sa balle)
+  const BBB = { bingo: 'Bingo', bango: 'Bango', bongo: 'Bongo' };
+  function bbbPoints(g) {
+    const [a, b] = holeRange(g), out = g.players.map(() => 0);
+    for (let h = a; h <= b; h++) { const x = ((g.events || {})[h] || {}).bbb || {}; Object.keys(BBB).forEach(k => { if (x[k] != null && out[x[k]] != null) out[x[k]]++; }); }
+    return out;
+  }
   // Argent des extras, par joueur (la somme fait zéro)
   function extrasGains(g) {
-    const n = g.players.length, x = g.extras || {}, out = g.players.map(() => ({ snake: 0, junk: 0, total: 0 }));
+    const n = g.players.length, x = g.extras || {}, out = g.players.map(() => ({ snake: 0, junk: 0, bbb: 0, total: 0 }));
     if (x.snake) { const s = snakeState(g); if (s.holder != null) out.forEach((o, i) => { o.snake = i === s.holder ? -x.snake * (n - 1) : x.snake; }); }
     if (x.junk) { const c = junkCounts(g), sum = c.reduce((t, k) => t + k.total, 0); out.forEach((o, i) => { o.junk = x.junk * (c[i].total * (n - 1) - (sum - c[i].total)); }); }
-    out.forEach(o => { o.snake = Math.round(o.snake * 100) / 100; o.junk = Math.round(o.junk * 100) / 100; o.total = Math.round((o.snake + o.junk) * 100) / 100; });
+    // Bingo Bango Bongo : chaque point d'écart entre deux joueurs vaut la mise
+    if (x.bbb) { const pts = bbbPoints(g), sum = pts.reduce((t, k) => t + k, 0); out.forEach((o, i) => { o.bbb = x.bbb * (n * pts[i] - sum); }); }
+    const r = v => Math.round(v * 100) / 100;
+    out.forEach(o => { o.snake = r(o.snake); o.junk = r(o.junk); o.bbb = r(o.bbb); o.total = r(o.snake + o.junk + o.bbb); });
     return out;
   }
 
-  const api = { JUNK, snakeState, junkCounts, extrasGains, PINEGROVE, teePar, holePar, courseHandicap, allocateStrokes, strokesOnHole, buildPlayers, TEAMS, teamFromText, makeTeams, orderTeams, getTeams, teamName, netScore, holeMultiplier, holePoints, teamPoints, describeHolePoints, skinTeam, holeTotal, describeSkin, cabaneTeam, cabanes, birdiesByTeam, skinLost, skinPointTeam, calcText, par3Results, describePar3, holeInfo, getScore, totals, norm, matchPlayer, afterWake, parse, answer, apply, parseSetup, resolveName, nextPrompt, trailingTeam, pressTeamOf, initials, leadChanges, totalText, holeNetText, parseCardText, neufPoints, neufTotals, FORMATS, formatOf, altHoles, altTotals, altGains, matchStatus, nassauBets, sixesTeams, wolfOf, holeRange };
+  const api = { BBB, bbbPoints, JUNK, snakeState, junkCounts, extrasGains, PINEGROVE, teePar, holePar, courseHandicap, allocateStrokes, strokesOnHole, buildPlayers, TEAMS, teamFromText, makeTeams, orderTeams, getTeams, teamName, netScore, holeMultiplier, holePoints, teamPoints, describeHolePoints, skinTeam, holeTotal, describeSkin, cabaneTeam, cabanes, birdiesByTeam, skinLost, skinPointTeam, calcText, par3Results, describePar3, holeInfo, getScore, totals, norm, matchPlayer, afterWake, parse, answer, apply, parseSetup, resolveName, nextPrompt, trailingTeam, pressTeamOf, initials, leadChanges, totalText, holeNetText, parseCardText, neufPoints, neufTotals, FORMATS, formatOf, altHoles, altTotals, altGains, matchStatus, nassauBets, sixesTeams, wolfOf, holeRange };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PellandLogic = api;
 })(this);
