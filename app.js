@@ -5779,6 +5779,38 @@ ${SPORT.bienvenueVous}</ul></section>
     return `<div class="apprendre-liste">${APPRENDRE.map(x => `<button type="button" class="card apprendre-carte" data-apprendre="${x.vue}"><span class="apprendre-ico">${icone(x.icone)}</span><span><b>${esc(x.titre)}</b><small>${esc(x.texte)}</small></span></button>`).join('')}</div>`;
   }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-apprendre]'); if (b) go(b.dataset.apprendre); });
+  // ==== src/golf/groupe.js ====
+  // =====================================================================
+  // La page du groupe (demande de Francois, 2 décembre 2026 : « quand je clique sur groupe, je dois voir le groupe »).
+  // Ouverte par le nom du groupe dans le menu de gauche : ses membres, ses parties en cours et les dernières jouées,
+  // et les raccourcis (gérer les joueurs, organiser une partie). Un autre groupe : on change de groupe, puis on arrive ici.
+  // =====================================================================
+  function vGroupe() {
+    $('#barTitle').textContent = groupName();
+    if (S.groupeParties == null && !S.groupeChargement) {
+      S.groupeChargement = true;
+      Store.listGames().then(l => { S.groupeParties = l; S.groupeChargement = false; if (S.view === 'groupe') render(); }).catch(() => { S.groupeParties = []; S.groupeChargement = false; });
+    }
+    const g = curGroup(), membres = (S.players || []).slice().sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+    const role = p => p.id === ownerId() ? 'Propriétaire' : (g.organizers || []).includes(p.id) ? 'Organisateur' : '';
+    const parties = S.groupeParties || [], enCours = parties.filter(x => x.status !== 'terminée'), finies = parties.filter(x => x.status === 'terminée').slice(0, 5);
+    const date = x => new Date(x.createdAt).toLocaleDateString('fr-CA', { weekday: 'short', day: 'numeric', month: 'long' });
+    const ligne = x => `<button type="button" class="item" data-groupe-partie="${esc(x.id)}"><b>${esc(date(x))} · ${esc((x.course || {}).name || '')}</b><span>${x.players.map(p => esc(p.name.split(' ')[0])).join(', ')}</span></button>`;
+    return `<section class="card groupe-tete"><h2>${esc(g.name || groupName())}</h2>
+        <p class="note">${membres.length} membre${membres.length > 1 ? 's' : ''}${ownerId() ? ' · propriétaire : ' + esc(((membres.find(p => p.id === ownerId()) || {}).name) || '—') : ''}</p>
+        <div class="row">${canOrganize() ? '<button class="btn small" type="button" data-groupe-go="quatuors">Organiser une partie</button>' : ''}<button class="btn ghost small" type="button" data-groupe-go="players">${isProprio() ? 'Gérer les joueurs' : 'Voir les joueurs'}</button></div></section>
+      <section class="card"><h2>Les membres</h2>
+        ${membres.length ? `<ul class="groupe-membres">${membres.map(p => `<li><b>${esc(p.name)}</b>${role(p) ? `<span class="groupe-role">${role(p)}</span>` : ''}${hasAccepted(p) ? '' : '<span class="note">en attente</span>'}</li>`).join('')}</ul>` : '<p class="note">Personne encore. Invite des joueurs avec « Gérer les joueurs ».</p>'}</section>
+      <section class="card"><h2>Parties en cours</h2>
+        ${S.groupeParties == null ? '<p class="note">Chargement…</p>' : enCours.length ? `<div class="list">${enCours.map(ligne).join('')}</div>` : '<p class="note">Aucune partie en cours.</p>'}</section>
+      <section class="card"><h2>Dernières parties</h2>
+        ${S.groupeParties == null ? '<p class="note">Chargement…</p>' : finies.length ? `<div class="list">${finies.map(ligne).join('')}</div><button class="linkbtn" type="button" data-groupe-go="history">Voir tous les résultats</button>` : '<p class="note">Aucune partie terminée.</p>'}</section>`;
+  }
+  document.addEventListener('click', e => {
+    if (!e.target.closest || S.view !== 'groupe') return;
+    const p = e.target.closest('[data-groupe-partie]'); if (p) { openGame(p.dataset.groupePartie); return; }
+    const b = e.target.closest('[data-groupe-go]'); if (b) go(b.dataset.groupeGo, b.dataset.groupeGo === 'players' ? { pMode: 'banque' } : b.dataset.groupeGo === 'history' ? { histTab: 'parties' } : {});
+  });
   // ==== src/golf/appareil.js ====
   // =====================================================================
   // Le Fanion selon l'appareil (gabarit commun, src/commun/gabarit.js) : les onglets, la liste des parties (iPad paysage)
@@ -5787,7 +5819,7 @@ ${SPORT.bienvenueVous}</ul></section>
   const ONGLETS_GOLF = [
     { texte: 'Accueil', vue: 'home', icone: 'accueil', vues: ['home', 'live', 'history', 'game', 'setup', 'quatuors', 'join', 'offre'] },
     { texte: 'Parcours', vue: 'courses', icone: 'parcours', vues: ['courses', 'course', 'clubs'] },
-    { texte: 'Joueurs', vue: 'players', icone: 'joueurs', vues: ['players'] },
+    { texte: 'Joueurs', vue: 'players', icone: 'joueurs', vues: ['players', 'groupe'] },
     { texte: 'Stats', long: 'Statistiques', vue: 'comps', icone: 'stats', vues: ['comps', 'comp', 'compEdit', 'jeux', 'jeuEdit'] },
     // Téléphone et iPad (sans menu de gauche) : Règles, Étiquette, Académie et Laboratoire sous « Apprendre » (2 décembre 2026)
     { texte: 'Apprendre', vue: 'apprendre', icone: 'academie', vues: ['apprendre', 'regles', 'etiquette', 'academie', 'labo'] },
@@ -5826,8 +5858,8 @@ ${SPORT.bienvenueVous}</ul></section>
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-liste-partie]'); if (b) openGame(b.dataset.listePartie); });
   // Menu de gauche sur ordinateur (demande de Francois, 1er décembre 2026) : Banques, Groupes, Parties, Compétitions, Résultats
   async function changerGroupe(g) {
-    if (g.gid === Store.gid) { go('home'); return; }
-    try { await Store.switchGroup(g); ls.set('pelland.lastGame', null); location.href = location.pathname; } catch (e) { toast(e.message); }
+    if (g.gid === Store.gid) { go('groupe'); return; }
+    try { ls.set('pelland.ouvrirGroupe', true); await Store.switchGroup(g); ls.set('pelland.lastGame', null); location.href = location.pathname; } catch (e) { toast(e.message); }
   }
   function menuGolf() {
     const v = S.view, hist = S.histTab || 'parties';
@@ -5841,7 +5873,7 @@ ${SPORT.bienvenueVous}</ul></section>
         { texte: 'Jeux', actif: ['jeux', 'jeuEdit'].includes(v), action: () => go('jeux') },
         { texte: 'Compétitions', actif: (v === 'comps' && !S.compLive) || (v === 'compEdit' && !!(S.compDraft || {}).id), action: () => go('comps', { compLive: false }) },
       ] },
-      { titre: 'Groupes', icone: 'joueurs', items: groupes.map(g => ({ texte: g.name || g.gid, actif: false, action: () => changerGroupe(g) }))
+      { titre: 'Groupes', icone: 'joueurs', items: groupes.map(g => ({ texte: g.name || g.gid, actif: v === 'groupe' && g.gid === Store.gid, action: () => changerGroupe(g) }))
         .concat([{ texte: '+ Ajouter un groupe', action: () => Store.groupeGratuit().then(g => g ? deuxiemeGroupeSheet(g) : newGroupSheet()).catch(() => newGroupSheet()) }]) },
       { titre: 'Parties', icone: 'parties', items: [
         { texte: 'Organiser', actif: v === 'quatuors', action: () => go('quatuors') },
@@ -5868,7 +5900,7 @@ ${SPORT.bienvenueVous}</ul></section>
   // Le module golf, vu du tronc commun : écrans, navigation, données au démarrage, liens d'ouverture
   // =====================================================================
   const MODULE = {
-    vues: { home: vHome, jeux: vJeux, jeuEdit: vJeuEdit, quatuors: vQuatuors, setup: vSetup, game: vGame, join: vJoin, history: vHistory, live: vHistory, courses: vCourses, course: vCourse, clubs: vClubs, comps: vComps, compEdit: vCompEdit, comp: vComp, compTv: vCompTv, regles: vRegles, etiquette: vEtiquette, academie: vAcademie, labo: vLabo, apprendre: vApprendre },
+    vues: { home: vHome, jeux: vJeux, jeuEdit: vJeuEdit, quatuors: vQuatuors, setup: vSetup, game: vGame, join: vJoin, history: vHistory, live: vHistory, courses: vCourses, course: vCourse, clubs: vClubs, comps: vComps, compEdit: vCompEdit, comp: vComp, compTv: vCompTv, regles: vRegles, etiquette: vEtiquette, academie: vAcademie, labo: vLabo, apprendre: vApprendre, groupe: vGroupe },
     // Première visite sans compte : une phrase devient une partie, des invitations et une carte de pointage (essai.js)
     essai: essaiGolf,
     // L'app selon l'appareil (appareil.js) : onglets, liste des parties (iPad paysage), détails de la partie (ordinateur)
@@ -5890,6 +5922,7 @@ ${SPORT.bienvenueVous}</ul></section>
       if (view === 'course' && 'editCourse' in opts) { S.cardImgs = []; S.cardStatus = ''; }
       if (view === 'history' || view === 'live') { S.historyList = null; S.confirmDelGame = null; }
       if (view === 'labo') S.laboList = null;
+      if (view === 'groupe') S.groupeParties = null;
       if (view === 'setup') { setHeard('Touchez le micro et dites les joueurs et leurs index.'); setReply(''); }
       if (view === 'game') { setHeard('Appuyez sur le micro et parlez.'); setReply(''); }
     },
@@ -5918,7 +5951,11 @@ ${SPORT.bienvenueVous}</ul></section>
       return { courses, quatuors, jeux };
     },
     garder(d, garde) { Object.assign(S, { courses: garde(d.courses, S.courses), quatuors: garde(d.quatuors, S.quatuors), jeux: garde(d.jeux, S.jeux) }); },
-    ensuite() { setTimeout(chargerPropositions, 1200); },   // terrains proposés : en attente pour le groupe, à approuver pour l'équipe Fanion
+    ensuite() {
+      setTimeout(chargerPropositions, 1200);
+      // Arrivée après un changement de groupe par le menu de gauche : on ouvre la page du nouveau groupe
+      if (ls.get('pelland.ouvrirGroupe', false)) { ls.set('pelland.ouvrirGroupe', false); if (S.view === 'home') go('groupe'); }
+    },   // terrains proposés : en attente pour le groupe, à approuver pour l'équipe Fanion
     copie(d) { return { quatuors: d.quatuors, jeux: d.jeux, courses: d.courses.filter(c => !(window.QC_COURSES || []).some(q => q === c)), retired: (Store.retired || []).map(c => c.id) }; },
     // Ouverture par un lien (?partie=…) ou par le raccourci Siri ; vrai si le module s'en occupe
     lien(params) {

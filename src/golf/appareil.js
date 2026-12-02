@@ -5,7 +5,7 @@
   const ONGLETS_GOLF = [
     { texte: 'Accueil', vue: 'home', icone: 'accueil', vues: ['home', 'live', 'history', 'game', 'setup', 'quatuors', 'join', 'offre'] },
     { texte: 'Parcours', vue: 'courses', icone: 'parcours', vues: ['courses', 'course', 'clubs'] },
-    { texte: 'Joueurs', vue: 'players', icone: 'joueurs', vues: ['players'] },
+    { texte: 'Joueurs', vue: 'players', icone: 'joueurs', vues: ['players', 'groupe'] },
     { texte: 'Stats', long: 'Statistiques', vue: 'comps', icone: 'stats', vues: ['comps', 'comp', 'compEdit', 'jeux', 'jeuEdit'] },
     // Téléphone et iPad (sans menu de gauche) : Règles, Étiquette, Académie et Laboratoire sous « Apprendre » (2 décembre 2026)
     { texte: 'Apprendre', vue: 'apprendre', icone: 'academie', vues: ['apprendre', 'regles', 'etiquette', 'academie', 'labo'] },
@@ -44,8 +44,8 @@
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-liste-partie]'); if (b) openGame(b.dataset.listePartie); });
   // Menu de gauche sur ordinateur (demande de Francois, 1er décembre 2026) : Banques, Groupes, Parties, Compétitions, Résultats
   async function changerGroupe(g) {
-    if (g.gid === Store.gid) { go('home'); return; }
-    try { await Store.switchGroup(g); ls.set('pelland.lastGame', null); location.href = location.pathname; } catch (e) { toast(e.message); }
+    if (g.gid === Store.gid) { go('groupe'); return; }
+    try { ls.set('pelland.ouvrirGroupe', true); await Store.switchGroup(g); ls.set('pelland.lastGame', null); location.href = location.pathname; } catch (e) { toast(e.message); }
   }
   function menuGolf() {
     const v = S.view, hist = S.histTab || 'parties';
@@ -59,7 +59,7 @@
         { texte: 'Jeux', actif: ['jeux', 'jeuEdit'].includes(v), action: () => go('jeux') },
         { texte: 'Compétitions', actif: (v === 'comps' && !S.compLive) || (v === 'compEdit' && !!(S.compDraft || {}).id), action: () => go('comps', { compLive: false }) },
       ] },
-      { titre: 'Groupes', icone: 'joueurs', items: groupes.map(g => ({ texte: g.name || g.gid, actif: false, action: () => changerGroupe(g) }))
+      { titre: 'Groupes', icone: 'joueurs', items: groupes.map(g => ({ texte: g.name || g.gid, actif: v === 'groupe' && g.gid === Store.gid, action: () => changerGroupe(g) }))
         .concat([{ texte: '+ Ajouter un groupe', action: () => Store.groupeGratuit().then(g => g ? deuxiemeGroupeSheet(g) : newGroupSheet()).catch(() => newGroupSheet()) }]) },
       { titre: 'Parties', icone: 'parties', items: [
         { texte: 'Organiser', actif: v === 'quatuors', action: () => go('quatuors') },

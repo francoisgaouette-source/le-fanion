@@ -1476,3 +1476,8 @@ body.tache .bar > .ent-symbole, .bar-back:not([hidden]) ~ .ent-symbole { display
 .apprendre-carte b { display: block; font: 800 21px var(--titre); } .apprendre-carte small { display: block; color: var(--muted); font-size: 15px; margin-top: 2px; }
 .apprendre-ico { flex: none; width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: var(--douce); color: var(--marque); }
 @media (min-width: 700px) and (max-width: 899px) { .nav-entete button { padding: 0 6px; font-size: 15px; } .nav-entete { gap: 0 !important; } }   /* iPad portrait avec l'onglet Apprendre : le nom de l'app reste entier */
+/* La page du groupe (groupe.js) */
+.groupe-tete h2 { margin: 0; } .groupe-tete .row { margin-top: 10px; } .groupe-tete .btn { width: auto; }
+.groupe-membres { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.groupe-membres li { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.groupe-role { font-size: 12.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--orange-fonce); }
