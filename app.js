@@ -1020,6 +1020,7 @@ ${SPORT.bienvenueVous}</ul></section>
       : 'Aucune partie de prévue. On en monte une?';
     $('#barTitle').innerHTML = `<span class="titre-app">${esc(APP)}</span><span class="titre-salut">${esc([prenom ? `Salut ${prenom}.` : 'Salut!', suite].filter(Boolean).join(' '))}</span>`;
     return `
+      ${Store.needLogin ? '' : `<div class="accueil-sans-menu"><button type="button" class="accueil-groupe" data-accueil-groupe><small>Groupe</small><b>${esc(groupName())}</b><span aria-hidden="true">▾</span></button><button class="btn small" type="button" data-typepartie>Créer une partie</button></div>`}
       ${!Store.needLogin && Store.mode === 'cloud' && S.players && S.players.length && !meId() ? `<div class="warn">Vous êtes dans la banque de joueurs de ce groupe, mais pas encore membre : l’organisateur vous ajoutera au groupe quand il y aura une place.</div>` : ''}
       ${P.admin && P.todo.length ? `<button class="warn approve-band" data-go="courses" type="button">🏌️ ${P.todo.length} terrain${P.todo.length > 1 ? 's' : ''} à approuver pour la banque · Voir</button>` : ''}
       ${curGroup().archived ? `<div class="warn archived-band">Ce groupe est archivé.${meId() && meId() === ownerId() ? ' <button class="linkbtn" data-go="compte" type="button">Le rétablir dans Mon compte</button>' : ' Son propriétaire peut le rétablir.'}</div>` : ''}
@@ -5876,6 +5877,7 @@ ${SPORT.bienvenueVous}</ul></section>
       { titre: 'Groupes', icone: 'joueurs', items: groupes.map(g => ({ texte: g.name || g.gid, actif: v === 'groupe' && g.gid === Store.gid, action: () => changerGroupe(g) }))
         .concat([{ texte: '+ Créer un groupe', action: () => Store.groupeGratuit().then(g => g ? deuxiemeGroupeSheet(g) : newGroupSheet()).catch(() => newGroupSheet()) }]) },
       { titre: 'Parties', icone: 'parties', items: [
+        { texte: 'Créer une partie', actif: v === 'setup', action: () => typePartieSheet() },
         { texte: 'Organiser', actif: v === 'quatuors', action: () => go('quatuors') },
       ] },
       // Compétitions : « Organiser » ouvre une nouvelle compétition (format au choix). Celles en cours sont sous Résultats.
@@ -5895,6 +5897,26 @@ ${SPORT.bienvenueVous}</ul></section>
       ] },
     ];
   }
+
+  // Téléphone et iPad : le groupe en haut de l'accueil (il n'y a pas de menu de gauche). Un toucher ouvre ce choix :
+  // la page du groupe, un autre groupe, ou créer un groupe (demande de Francois, 2 décembre 2026).
+  function groupesSheet() {
+    const groupes = (S.myPlayers || []).filter(x => !x.archived && !x.deleted && x.gid !== Store.gid);
+    openSheet(`<h3>${esc(groupName())}</h3>
+      <div class="list"><button type="button" class="item" data-gs="page"><b>Voir la page du groupe</b><span>Membres et parties</span></button>
+        ${groupes.map((g, i) => `<button type="button" class="item" data-gs="${i}"><b>${esc(g.name || g.gid)}</b><span>Passer à ce groupe</span></button>`).join('')}
+        <button type="button" class="item" data-gs="creer"><b>+ Créer un groupe</b></button></div>
+      <button class="btn ghost" data-close type="button">Fermer</button>`, sh => {
+      sh.querySelector('[data-close]').onclick = closeSheet;
+      sh.querySelectorAll('[data-gs]').forEach(b => b.onclick = () => {
+        const k = b.dataset.gs; closeSheet();
+        if (k === 'page') go('groupe');
+        else if (k === 'creer') Store.groupeGratuit().then(g => g ? deuxiemeGroupeSheet(g) : newGroupSheet()).catch(() => newGroupSheet());
+        else changerGroupe(groupes[+k]);
+      });
+    });
+  }
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-accueil-groupe]')) groupesSheet(); });
   // ==== src/golf/module.js ====
   // =====================================================================
   // Le module golf, vu du tronc commun : écrans, navigation, données au démarrage, liens d'ouverture

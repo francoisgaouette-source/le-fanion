@@ -1481,3 +1481,9 @@ body.tache .bar > .ent-symbole, .bar-back:not([hidden]) ~ .ent-symbole { display
 .groupe-membres { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
 .groupe-membres li { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .groupe-role { font-size: 12.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--orange-fonce); }
+/* Téléphone et iPad : le groupe et « Créer une partie » en haut de l'accueil (à l'ordinateur, ils sont dans le menu de gauche) */
+.accueil-sans-menu { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin: 4px 0 14px; }
+.accueil-sans-menu .btn { width: auto; flex: none; }
+.accueil-groupe { display: grid; grid-template-columns: 1fr auto; column-gap: 8px; align-items: center; text-align: left; min-width: 0; min-height: 48px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+.accueil-groupe small { grid-column: 1; font-size: 12px; color: var(--muted); } .accueil-groupe b { grid-column: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .accueil-groupe span { grid-column: 2; grid-row: 1 / 3; }
+@media (min-width: 1100px) { body.connecte .accueil-sans-menu { display: none; } }
