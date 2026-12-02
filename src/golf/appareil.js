@@ -66,7 +66,11 @@
       { titre: 'Compétitions', icone: 'trophee', items: [
         { texte: 'Organiser', actif: v === 'compEdit' && !(S.compDraft || {}).id, action: () => isProprio() ? go('compEdit', { compDraft: newCompDraft('match') }) : toast('Seul le propriétaire du groupe peut organiser une compétition.') },
       ] },
+      // En bas à gauche, toujours visibles : Règles, Étiquette, Académie, Laboratoire (apprendre.js ; demande de Francois, 2 décembre 2026)
       { titre: 'Règles', icone: 'regles', bas: true, actif: v === 'regles', action: () => go('regles') },
+      { titre: 'Étiquette', icone: 'etiquette', bas: true, actif: v === 'etiquette', action: () => go('etiquette') },
+      { titre: 'Académie', icone: 'academie', bas: true, actif: v === 'academie', action: () => go('academie') },
+      { titre: 'Laboratoire', icone: 'labo', bas: true, actif: v === 'labo', action: () => go('labo') },
       { titre: 'Résultats', icone: 'stats', items: [
         { texte: 'Parties en cours', actif: v === 'live' || v === 'game', action: () => go('live') },
         { texte: 'Compétitions en cours', actif: (v === 'comps' && !!S.compLive) || v === 'comp', action: () => go('comps', { compLive: true }) },

@@ -78,6 +78,7 @@
     "golf/pointage.js",
     "golf/essai.js",
     "golf/regles.js",
+    "golf/apprendre.js",
     "golf/appareil.js",
     "golf/module.js",
     "commun/demarrage.js"

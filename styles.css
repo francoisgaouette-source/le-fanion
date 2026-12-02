@@ -1459,3 +1459,15 @@ body.tache .bar > .ent-symbole, .bar-back:not([hidden]) ~ .ent-symbole { display
 .ex-roules { display: inline-flex; align-items: center; gap: 10px; } .ex-roules button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); font-size: 22px; }
 .ex-junk { display: flex; flex-wrap: wrap; gap: 6px; } .ex-junk .chip { min-height: 36px; cursor: pointer; font-size: 14px; }
 .ex-bilan p { margin: 4px 0; } .ex-serpent { font-size: 18px; }
+
+/* Apprendre : Étiquette, Académie, Laboratoire (apprendre.js) */
+.lecon-points { margin: 0; padding-left: 20px; display: grid; gap: 4px; } .lecon-ex { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--douce); color: #1d1b18; font-size: 15px; }
+.lecon.lecon-vue { outline: 3px solid var(--orange); outline-offset: 2px; }
+.labo-choix select { width: 100%; min-height: 44px; } .labo-choix .note { margin: 8px 0 0; }
+.labo-chiffres { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+.labo-chiffres > div { display: grid; gap: 2px; padding: 12px; border-radius: 14px; background: var(--douce); color: #1d1b18; } .labo-chiffres span { font-size: 14px; } .labo-chiffres b { font: 800 28px var(--titre); } .labo-chiffres small { font-size: 13px; opacity: .75; }
+.labo-barres { display: grid; gap: 8px; } .labo-barre { display: grid; grid-template-columns: 130px 1fr 48px; gap: 10px; align-items: center; font-size: 15px; }
+.labo-barre i { height: 12px; border-radius: 6px; background: linear-gradient(90deg, var(--marque) var(--p), var(--line) var(--p)); } .labo-barre b { text-align: right; }
+.labo-trous { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.labo-conseil { padding: 10px 0; border-top: 1px solid var(--line); } .labo-conseil p { margin: 0 0 4px; } .labo-conseils .btn { width: auto; margin-top: 8px; }
+.ml-bas .ml-titre-lien { min-height: 36px; }
