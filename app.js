@@ -5817,7 +5817,7 @@ ${SPORT.bienvenueVous}</ul></section>
   // Organiser des parties (demande de Francois, 2 décembre 2026). Le déroulement :
   //  1. L'organisateur propose un terrain et une ou plusieurs dates (chaque date = une partie), le nombre de foursomes
   //     réservés par date, une date butoir, des rappels et le délai de relance.
-  //  2. Les membres du groupe sont invités (notification et texto) et cochent leurs dates ; tout le monde voit en direct
+  //  2. Les membres du groupe sont invités (notification et texto) et répondent Oui ou Non à chaque date ; tout le monde voit en direct
   //     qui vient (l'écran se met à jour tout seul).
   //  3. À la date butoir, si une date n'a pas des foursomes complets (ex. 11 inscrits), le groupe est relancé : il a le
   //     délai choisi par l'organisateur pour s'ajouter. Ensuite, on peut encore s'ajouter à la dernière minute s'il reste
@@ -5998,45 +5998,49 @@ ${SPORT.bienvenueVous}</ul></section>
     const o = S.offre;
     if (o === undefined) { Store.getOffre(S.offreId).then(x => { S.offre = x; if (S.view === 'offre') render(); }); return '<p class="note">Chargement…</p>'; }
     if (!o) return '<section class="card"><h2>Invitation introuvable</h2><p class="note">Elle a peut-être été retirée.</p></section>';
-    const me = ls.get('pelland.me', '') || '', key = 'rep_' + presKey(me), mine = (o[key] || {}).dates || [], e = etatOffre(o);
-    const sel = S.offreSel || (S.offreSel = mine.slice());
+    // Réponse par date : Oui ou Non, rien d'autre (décision de Francois, 2 décembre 2026). Un toucher enregistre tout de suite.
+    const me = ls.get('pelland.me', '') || '', key = 'rep_' + presKey(me), rep = o[key] || {}, mine = rep.dates || [], non = rep.non || [], e = etatOffre(o);
     const ligne = dt => {
-      const noms = inscrits(o, dt), coche = sel.includes(dt), libres = placesLibres(o, dt), passe = dt < Date.now();
+      const noms = inscrits(o, dt), coche = mine.includes(dt), ditNon = non.includes(dt), libres = placesLibres(o, dt), passe = dt < Date.now();
+      const absents = offreReps(o).filter(r => (r.non || []).includes(dt)).map(r => r.name);
       const fs = (o.foursomes || {})[dt], monF = fs ? fs.find(g => g.joueurs.some(n => L.norm(n) === L.norm(me))) : null;
-      // On peut cocher pendant les inscriptions et la relance ; après, s'ajouter s'il reste de la place (ou se retirer)
-      const peut = !passe && (e.ouvert || coche || libres > 0);
-      return `<div class="org-dispo"><button type="button" class="dispo-d" data-odispo="${dt}" aria-pressed="${coche}" ${peut ? '' : 'disabled'}><b>${coche ? '✓' : ''}</b><span>${esc(fmtDate(dt))}</span></button>
+      // Oui : pendant les inscriptions et la relance ; après, seulement s'il reste de la place. Non : toujours possible.
+      const peutOui = !passe && (e.ouvert || coche || libres > 0), peutNon = !passe;
+      return `<div class="org-dispo"><div class="org-ouinon"><span class="org-quand">${esc(fmtDate(dt))}</span>
+          <button type="button" class="org-rep oui" data-orep="${dt}|1" aria-pressed="${coche}" ${peutOui ? '' : 'disabled'}>Oui</button><button type="button" class="org-rep non" data-orep="${dt}|0" aria-pressed="${ditNon}" ${peutNon ? '' : 'disabled'}>Non</button></div>
         <p class="note">${noms.length} inscrit${noms.length > 1 ? 's' : ''}${placesDe(o) ? ' sur ' + placesDe(o) : ''}${noms.length ? ' : ' + esc(noms.join(', ')) : ''}</p>
+        ${absents.length ? `<p class="note">Ne viennent pas : ${esc(absents.join(', '))}</p>` : ''}
         ${!e.ouvert && !coche && libres > 0 && !passe ? `<p class="note org-tard">Il reste ${libres} place${libres > 1 ? 's' : ''} : tu peux encore t’ajouter.</p>` : ''}
         ${monF ? `<div class="org-monf"><b>Ton foursome</b><span>${monF.joueurs.map(n => esc(n) + (n === monF.responsable ? ' ★' : '')).join(', ')}</span><small>Responsable : ${esc(monF.responsable)}</small>
           ${(o.jeux || {})[dt] ? `<small>${esc(jeuTexte(o.jeux[dt]))}</small>` : ''}
           ${L.norm(monF.responsable) === L.norm(me) ? `<button class="btn small" type="button" data-org-commencer="${dt}">Commencer la partie</button>` : ''}</div>` : ''}</div>`;
     };
-    const change = JSON.stringify(sel.slice().sort()) !== JSON.stringify(mine.slice().sort());
     return `<section class="card"><h2>${esc(court(o.course))}</h2><p class="org-etat org-${e.phase}">${esc(etatTexte(o))}</p>
-      <p class="note">${e.ouvert ? 'Coche les dates où tu viens. Tout le monde voit la liste en direct.' : 'Les inscriptions sont fermées. S’il reste de la place, tu peux encore t’ajouter.'}</p>
+      <p class="note">${e.ouvert ? 'Tu viens ? Réponds Oui ou Non pour chaque date. Tout le monde voit la liste en direct.' : 'Les inscriptions sont fermées. S’il reste de la place, tu peux encore répondre Oui.'}</p>
       <div class="dispo">${o.dates.map(ligne).join('')}</div>
-      <div class="row dispo-btns">${change ? '<button class="btn" type="button" data-org-repondre>Enregistrer</button>' : ''}<button class="btn ghost" type="button" data-org-retour>Retour</button></div>
-      ${o[key] && !change ? '<p class="note">Ta réponse est enregistrée.</p>' : ''}</section>`;
+      <div class="row dispo-btns"><button class="btn ghost" type="button" data-org-retour>Retour</button></div></section>`;
   }
-  async function enregistrerReponse() {
+  // Oui ou Non pour une date, enregistré tout de suite
+  async function enregistrerReponse(dt, oui) {
     const o = S.offre, me = ls.get('pelland.me', '') || ''; if (!me) return toast('Connecte-toi d’abord.');
-    const e = etatOffre(o), avant = ((o['rep_' + presKey(me)] || {}).dates) || [];
-    // Après la fermeture : on ne peut ajouter une date que s'il reste de la place
-    const ajouts = S.offreSel.filter(dt => !avant.includes(dt));
-    if (!e.ouvert && ajouts.some(dt => placesLibres(o, dt) <= 0)) return toast('Désolé, il n’y a plus de place à cette date.');
-    const rep = { name: me, dates: S.offreSel.slice().sort(), at: (o['rep_' + presKey(me)] || {}).at || Date.now(), maj: Date.now(), ...(!e.ouvert && ajouts.length ? { tard: true } : {}) };
-    const patch = { id: o.id, ['rep_' + presKey(me)]: rep };
-    // Dernière minute, foursomes déjà formés : on s'ajoute au premier foursome incomplet (ou un nouveau), et l'organisateur est prévenu
-    if (!e.ouvert && ajouts.length && o.foursomes) {
-      const fs = { ...o.foursomes };
-      ajouts.forEach(dt => { const l = (fs[dt] || []).map(g => ({ ...g, joueurs: g.joueurs.slice() })); if (!fs[dt]) return;
-        const g = l.find(x => x.joueurs.length < 4); if (g) g.joueurs.push(me); else l.push({ joueurs: [me], responsable: me }); fs[dt] = l; });
-      patch.foursomes = fs;
+    const e = etatOffre(o), key = 'rep_' + presKey(me), avant = o[key] || {}, dates = (avant.dates || []).filter(x => x !== dt), non = (avant.non || []).filter(x => x !== dt);
+    const ajout = oui && !(avant.dates || []).includes(dt), retrait = !oui && (avant.dates || []).includes(dt);
+    // Après la fermeture : on ne peut dire Oui que s'il reste de la place
+    if (ajout && !e.ouvert && placesLibres(o, dt) <= 0) return toast('Désolé, il n’y a plus de place à cette date.');
+    (oui ? dates : non).push(dt);
+    const rep = { name: me, dates: dates.sort(), non: non.sort(), at: avant.at || Date.now(), maj: Date.now(), ...(avant.tard || (!e.ouvert && ajout) ? { tard: true } : {}) };
+    const patch = { id: o.id, [key]: rep }, fs0 = (o.foursomes || {})[dt];
+    // Foursomes déjà formés : un Oui de dernière minute entre dans le premier foursome incomplet (ou un nouveau) ;
+    // un Non retire le joueur de son foursome (s'il était responsable, le suivant le devient)
+    if (fs0 && (ajout || retrait)) {
+      let l = fs0.map(g => ({ ...g, joueurs: g.joueurs.slice() }));
+      if (ajout) { const g = l.find(x => x.joueurs.length < 4); if (g) g.joueurs.push(me); else l.push({ joueurs: [me], responsable: me }); }
+      else { l.forEach(g => { g.joueurs = g.joueurs.filter(n => L.norm(n) !== L.norm(me)); if (L.norm(g.responsable || '') === L.norm(me)) g.responsable = g.joueurs[0] || ''; }); l = l.filter(g => g.joueurs.length); }
+      patch.foursomes = { ...o.foursomes, [dt]: l };
     }
-    try { await Store.saveOffre(patch, true); Object.assign(S.offre, patch); render(); toast(ajouts.length && !e.ouvert ? 'Tu es ajouté. L’organisateur est prévenu.' : 'Réponse enregistrée.'); }
+    try { await Store.saveOffre(patch, true); Object.assign(S.offre, patch); render(); toast(ajout && !e.ouvert ? 'Tu es ajouté. L’organisateur est prévenu.' : oui ? 'C’est noté : tu viens.' : 'C’est noté : tu ne viens pas.'); }
     catch (x) { return toast('Enregistrement impossible : ' + x.message); }
-    if (!e.ouvert && ajouts.length) Push.notify({ title: `${me} s’ajoute – ${court(o.course)}`, body: ajouts.map(fmtDate).join(', '), url: './?offre=' + o.id, tag: 'tard-' + o.id });
+    if (!e.ouvert && (ajout || retrait)) Push.notify({ title: `${me} ${ajout ? 's’ajoute' : 'ne vient plus'} – ${court(o.course)}`, body: fmtDate(dt), url: './?offre=' + o.id, tag: 'tard-' + o.id });
   }
   // Le responsable commence la partie : Nouvelle partie déjà remplie (terrain, foursome, responsable, jeu, montants, jeux de plus)
   function commencerPartie(o, dt) {
@@ -6077,8 +6081,7 @@ ${SPORT.bienvenueVous}</ul></section>
     const fo = e.target.closest('[data-org-former]'); if (fo) { const [id, dt] = fo.dataset.orgFormer.split('|'); formerFoursomes(S.offres.find(x => x.id === id), +dt); return; }
     const re = e.target.closest('[data-org-relancer]'); if (re) { relancer(S.offres.find(x => x.id === re.dataset.orgRelancer)); return; }
     if (S.view !== 'offre') return;
-    const dd = e.target.closest('[data-odispo]'); if (dd) { const dt = +dd.dataset.odispo, l = S.offreSel, i = l.indexOf(dt); if (i >= 0) l.splice(i, 1); else l.push(dt); render(); return; }
-    if (e.target.closest('[data-org-repondre]')) { enregistrerReponse(); return; }
+    const rp = e.target.closest('[data-orep]'); if (rp) { const [dt, oui] = rp.dataset.orep.split('|'); enregistrerReponse(+dt, oui === '1'); return; }
     if (e.target.closest('[data-org-retour]')) { history.replaceState(null, '', location.pathname); go('home'); return; }
     const co = e.target.closest('[data-org-commencer]'); if (co) commencerPartie(S.offre, +co.dataset.orgCommencer);
   });

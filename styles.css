@@ -1500,3 +1500,11 @@ body.tache .bar > .ent-symbole, .bar-back:not([hidden]) ~ .ent-symbole { display
 .org-fs-edit { display: grid; gap: 8px; } .org-fs-edit label { margin-top: 6px; }
 .org-dispo { display: grid; gap: 4px; margin-bottom: 10px; } .org-dispo .note { margin: 0; } .org-tard { color: var(--orange-fonce) !important; font-weight: 700; }
 .org-monf { display: grid; gap: 4px; padding: 10px 12px; border-radius: 14px; background: var(--douce); color: #1d1b18; } .org-monf .btn { width: auto; justify-self: start; margin-top: 6px; }
+
+/* Réponse à une invitation : Oui ou Non par date */
+.org-ouinon { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 8px; padding: 8px 10px 8px 12px; border: 2px solid var(--line); border-radius: 10px; background: var(--bg); }
+.org-quand { font-weight: 700; }
+.org-rep { min-width: 64px; min-height: 44px; padding: 0 14px; border-radius: 10px; border: 2px solid var(--line); background: transparent; color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+.org-rep.oui[aria-pressed=true] { background: #2fb36b; border-color: #2fb36b; color: #fff; }
+.org-rep.non[aria-pressed=true] { background: #b3412f; border-color: #b3412f; color: #fff; }
+.org-rep:disabled { opacity: .4; cursor: default; }
