@@ -5841,7 +5841,7 @@ ${SPORT.bienvenueVous}</ul></section>
         { texte: 'Jeux', actif: ['jeux', 'jeuEdit'].includes(v), action: () => go('jeux') },
         { texte: 'Compétitions', actif: (v === 'comps' && !S.compLive) || (v === 'compEdit' && !!(S.compDraft || {}).id), action: () => go('comps', { compLive: false }) },
       ] },
-      { titre: 'Groupes', icone: 'joueurs', items: groupes.map(g => ({ texte: g.name || g.gid, actif: g.gid === Store.gid && v === 'home', action: () => changerGroupe(g) }))
+      { titre: 'Groupes', icone: 'joueurs', items: groupes.map(g => ({ texte: g.name || g.gid, actif: false, action: () => changerGroupe(g) }))
         .concat([{ texte: '+ Ajouter un groupe', action: () => Store.groupeGratuit().then(g => g ? deuxiemeGroupeSheet(g) : newGroupSheet()).catch(() => newGroupSheet()) }]) },
       { titre: 'Parties', icone: 'parties', items: [
         { texte: 'Organiser', actif: v === 'quatuors', action: () => go('quatuors') },
