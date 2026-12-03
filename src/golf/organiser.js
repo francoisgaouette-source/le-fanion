@@ -135,7 +135,7 @@
   function dateHtml(o, dt, orga) {
     const noms = inscrits(o, dt), p = placesDe(o), dans = p ? noms.slice(0, p) : noms, attente = p ? noms.slice(p) : [];
     const fs = (o.foursomes || {})[dt], jeu = (o.jeux || {})[dt], libres = placesLibres(o, dt);
-    return `<div class="org-date"><div class="org-date-h"><b>${esc(fmtDate(dt))}</b>${orga ? `<span class="org-prep ${(o.cartes || {})[dt] ? 'fini' : ''}">${(o.cartes || {})[dt] ? 'Terminé' : 'En cours'}</span>` : ''}<span class="cnt ${noms.length && noms.length % 4 === 0 ? 'ok' : ''}">${noms.length}${p ? ' / ' + p : ''}</span></div>
+    return `<div class="org-date"><div class="org-date-h"><b>${esc(fmtDate(dt))}</b>${orga ? `<span class="org-prep ${(o.cartes || {})[dt] ? 'fini' : ''}">${(o.cartes || {})[dt] ? 'Terminé' : 'En cours'}</span>` : ''}</div>
       ${p ? `<div class="org-barre" aria-hidden="true"><span style="width:${Math.min(100, Math.round(100 * noms.length / p))}%"></span></div>` : ''}
       <p class="org-noms">${dans.length ? esc(dans.join(', ')) : 'Personne pour l’instant'}</p>
       ${attente.length ? `<p class="note">En attente : ${esc(attente.join(', '))}</p>` : ''}
