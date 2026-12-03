@@ -2063,23 +2063,6 @@ ${SPORT.bienvenueVous}</ul></section>
         ${d.format === 'sixes' ? `<p class="note">Équipes : joueurs 1+2 contre 3+4 (trous 1 à 6), 1+3 contre 2+4 (7 à 12), 1+4 contre 2+3 (13 à 18) ; sur 9 trous, on change aux 3 trous.</p>` : ''}
         `}
       </section>
-      ${!teamsUsed || d.sansJeu ? '' : `<section class="card">
-        <div class="step">Équipes ${info('equipes')}</div>
-        <p class="note step-for">${esc(pourJeu(d.format))} : deux équipes de deux, pour toute la partie.</p>
-        <div class="seg">
-          <button type="button" data-tmode="auto" aria-pressed="${d.teamMode === 'auto'}"><b>Meilleur + Pire</b><small>Les deux du milieu ensemble</small></button>
-          <button type="button" data-tmode="manual" aria-pressed="${d.teamMode === 'manual'}"><b>Je choisis</b><small>Qui joue avec qui</small></button>
-        </div>
-        ${d.teamMode === 'manual' ? `<label>Partenaire de ${esc(d.players[0].name || 'joueur 1')}<select id="partner">${[1, 2, 3].map(i => `<option value="${i}" ${d.teams && d.teams[0].includes(i) ? 'selected' : ''}>${esc(d.players[i].name || 'Joueur ' + (i + 1))}</option>`).join('')}</select></label>` : ''}
-      </section>`}
-      <section class="card">
-        <div class="step">Handicap ${info('handicap')}</div>
-        <p class="note step-for">${esc(hcpAdvice(d))}</p>
-        <div class="seg">
-          <button type="button" data-mode="bas" aria-pressed="${d.mode === 'bas'}"><b>Bas handicap</b><small>Le plus bas joue à 0, les autres reçoivent la différence</small></button>
-          <button type="button" data-mode="full" aria-pressed="${d.mode === 'full'}"><b>Full handicap</b><small>Chacun reçoit son handicap de parcours</small></button>
-        </div>
-      </section>
       ${d.sansJeu ? '' : `<section class="card">
         <div class="step">Argent ${info(d.format === 'pelland' ? 'argent' : 'jeu-' + d.format)}</div>
         ${d.format !== 'pelland' ? `<div class="row" style="flex-wrap:nowrap"><label style="flex:1">${({ neuf: 'Par point', bestball: 'Par trou gagné', match: 'Pour la partie', nassau: 'Par pari', vegas: 'Par point', wolf: 'Par point', sixes: 'Par tranche gagnée', skins: 'Par skin' })[d.format] || 'Par point'}<span class="money-in"><input id="ppt" type="text" inputmode="decimal" placeholder="1" value="${esc(fmtIn(d.perPoint))}"><i>$</i></span></label><span style="flex:1"></span></div>
@@ -2097,6 +2080,23 @@ ${SPORT.bienvenueVous}</ul></section>
         <p class="note step-for">Facultatif : ils se jouent par-dessus le jeu choisi.</p>
         <div class="extras-choix">${[['snake', 'Snake', 'Celui qui fait 3 roulés prend le serpent ; à la fin, il paie chaque joueur.'], ['junk', 'Junk', 'Oiselet, sandy, greenie, chippy, poley, barkie : chacun reçoit le montant de chaque joueur.'], ['bbb', 'Bingo Bango Bongo', 'Trois points par trou : premier sur le vert, plus près du drapeau, premier dans le trou. Chaque point d’écart vaut le montant.']].map(([k, nom, txt]) => `<label class="extra-ligne"><input type="checkbox" data-extra-on="${k}" ${d['x' + k] ? 'checked' : ''}><span><b>${nom}</b><small>${txt}</small></span><span class="money-in"><input type="text" inputmode="decimal" data-extra-val="${k}" placeholder="1" value="${esc(fmtIn(d['x' + k + 'V'] || ''))}"><i>$</i></span></label>`).join('')}</div>
       </section>`}
+      ${!teamsUsed || d.sansJeu ? '' : `<section class="card">
+        <div class="step">Équipes ${info('equipes')}</div>
+        <p class="note step-for">${esc(pourJeu(d.format))} : deux équipes de deux, pour toute la partie.</p>
+        <div class="seg">
+          <button type="button" data-tmode="auto" aria-pressed="${d.teamMode === 'auto'}"><b>Meilleur + Pire</b><small>Les deux du milieu ensemble</small></button>
+          <button type="button" data-tmode="manual" aria-pressed="${d.teamMode === 'manual'}"><b>Je choisis</b><small>Qui joue avec qui</small></button>
+        </div>
+        ${d.teamMode === 'manual' ? `<label>Partenaire de ${esc(d.players[0].name || 'joueur 1')}<select id="partner">${[1, 2, 3].map(i => `<option value="${i}" ${d.teams && d.teams[0].includes(i) ? 'selected' : ''}>${esc(d.players[i].name || 'Joueur ' + (i + 1))}</option>`).join('')}</select></label>` : ''}
+      </section>`}
+      <section class="card">
+        <div class="step">Handicap ${info('handicap')}</div>
+        <p class="note step-for">${esc(hcpAdvice(d))}</p>
+        <div class="seg">
+          <button type="button" data-mode="bas" aria-pressed="${d.mode === 'bas'}"><b>Bas handicap</b><small>Le plus bas joue à 0, les autres reçoivent la différence</small></button>
+          <button type="button" data-mode="full" aria-pressed="${d.mode === 'full'}"><b>Full handicap</b><small>Chacun reçoit son handicap de parcours</small></button>
+        </div>
+      </section>
       <section class="card">
         <div class="step">${teamsUsed ? 'Coups et équipes' : 'Coups'}</div>
         <div id="pv" class="preview">${previewHtml(d)}</div>
@@ -6199,10 +6199,26 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
   const fmtHeure = ms => new Date(ms).toLocaleString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).replace(' h 00', ' h').replace(/(\d+):(\d+)/, '$1 h $2');
   const lienOffre = o => `${location.origin + location.pathname}?offre=${o.id}`;
 
+  // Les tertres : l'organisateur choisit le même pour tous, ou chaque joueur choisit le sien en répondant Oui (demande de Francois, 3 décembre 2026)
+  const teesDu = nom => ((S.courses.find(x => x.name === nom) || {}).tees || []).map(t => t.name);
+  const tertreDe = (o, nom) => { if (o.tertreChoix !== 'joueur') return o.tertre || ''; const r = offreReps(o).find(x => L.norm(x.name || '') === L.norm(nom || '')); return (r && r.tertre) || ''; };
+  const tertreTexte = o => o.tertreChoix === 'joueur' ? 'chaque joueur choisit son tertre' : o.tertre ? 'tertre ' + o.tertre : '';
+  // Le joueur dit Oui : on lui demande son tertre
+  function choisirTertre(o, dt) {
+    const me = monNomDans(o.groupId), avant = (o['rep_' + presKey(me)] || {}).tertre, tees = (o.tertres && o.tertres.length) ? o.tertres : teesDu(o.course);
+    if (!tees.length) return enregistrerReponse(dt, true);
+    openSheet(`<h3>Quel tertre ?</h3><p class="note">${esc(court(o.course))} · ${esc(fmtDate(dt))}. Choisis ton tertre pour dire Oui.</p>
+      <div class="seg org-tees">${tees.map(t => `<button type="button" data-ttee="${esc(t)}" aria-pressed="${t === avant}"><b>${esc(t)}</b></button>`).join('')}</div>
+      <div class="row"><button class="btn ghost small" type="button" data-tannuler>Annuler</button></div>`, sh => {
+      sh.querySelectorAll('[data-ttee]').forEach(b => b.onclick = () => { closeSheet(); enregistrerReponse(dt, true, b.dataset.ttee); });
+      sh.querySelector('[data-tannuler]').onclick = closeSheet;
+    });
+  }
+
   // ---------- Le formulaire de l'organisateur ----------
   function nouvelleInvitation() {
     const dl = new Date(Date.now() + 3 * 864e5);
-    S.orgDraft = { etiquette: '', course: (S.courses[0] || {}).name || '', place: '', dates: [''], departs: 2, deadline: dl.toISOString().slice(0, 10), heure: '18:00', rappels: ['veille', 'matin'], relanceH: 24, trous: '18' };
+    S.orgDraft = { etiquette: '', course: (S.courses[0] || {}).name || '', place: '', dates: [''], departs: 2, deadline: dl.toISOString().slice(0, 10), heure: '18:00', rappels: ['veille', 'matin'], relanceH: 24, trous: '18', tchoix: 'org', tee: '' };
     render();
   }
   function formulaireHtml(f) {
@@ -6211,6 +6227,10 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
       <label>Terrain<select id="ofCourse">${S.courses.map(c => `<option value="${esc(c.name)}" ${c.name === f.course ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
       <div class="lbl">On joue</div>
       <div class="seg holes-seg">${[['18', '18 trous', '1 à 18'], ['front', '9 trous aller', '1 à 9'], ['back', '9 trous retour', '10 à 18']].map(([k, t, r]) => `<button type="button" data-oftrous="${k}" aria-pressed="${(f.trous || '18') === k}"><b>${t}</b><small>Trous ${r}</small></button>`).join('')}</div>
+      ${(() => { const tees = teesDu(f.course); if (!tees.includes(f.tee)) f.tee = tees[0] || '';
+        return `<div class="lbl">Tertres</div>
+      <div class="seg org-tchoix"><button type="button" data-oftchoix="org" aria-pressed="${f.tchoix !== 'joueur'}"><b>Je choisis</b><small>Le même tertre pour tous</small></button><button type="button" data-oftchoix="joueur" aria-pressed="${f.tchoix === 'joueur'}"><b>Chaque joueur</b><small>Il choisit son tertre en répondant Oui</small></button></div>
+      ${f.tchoix === 'joueur' ? '' : tees.length ? `<div class="seg org-tees">${tees.map(t => `<button type="button" data-oftee="${esc(t)}" aria-pressed="${t === f.tee}"><b>${esc(t)}</b></button>`).join('')}</div>` : '<p class="note">Ce terrain n’a pas de tertres dans la banque.</p>'}`; })()}
       <div class="lbl">Les parties (une par date)</div>
       ${f.dates.map((d, i) => `<div class="row" style="flex-wrap:nowrap"><input type="datetime-local" data-ofd="${i}" value="${esc(d)}" style="flex:1;min-width:0"><button class="x" type="button" data-ofdx="${i}" aria-label="Retirer cette date">×</button></div>`).join('')}
       <button class="btn ghost small" type="button" data-of="date">+ Ajouter une date</button>
@@ -6240,7 +6260,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
     if (deadline > dates[0]) return toast('La date butoir doit être avant la première partie.');
     const et = etiquettes().find(x => x.id === f.etiquette), liste = invitesDe(et ? et.id : '');
     if (et && !liste.length) return toast(`Aucun joueur actif n’a l’étiquette « ${et.nom} ».`);
-    const o = { id: Date.now().toString(36), course: f.course, place: '', dates, deadline, departs: f.departs, rappels: RAPPELS.filter(r => f.rappels.includes(r.k)).map(r => r.k), relanceH: f.relanceH, trous: f.trous || '18',
+    const o = { id: Date.now().toString(36), course: f.course, place: '', dates, deadline, departs: f.departs, rappels: RAPPELS.filter(r => f.rappels.includes(r.k)).map(r => r.k), relanceH: f.relanceH, trous: f.trous || '18', tertreChoix: f.tchoix === 'joueur' ? 'joueur' : 'org', tertres: teesDu(f.course), ...(f.tchoix !== 'joueur' && f.tee ? { tertre: f.tee } : {}),
       by: ls.get('pelland.me', '') || '', groupId: Store.gid, createdAt: Date.now(), invites: liste.map(p => p.name), ...(et ? { etiquette: { id: et.id, nom: et.nom } } : {}) };
     try {
       await Store.saveOffre(o); S.offres = [o].concat(S.offres || []); S.orgDraft = null; markStep('offre'); render();
@@ -6297,7 +6317,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
     const e = etatOffre(o), orga = canOrganize() && monCoin(o);
     const prochains = (o.rappels || []).map(k => RAPPELS.find(r => r.k === k)).filter(r => r && r.quand(o) > Date.now() && !(o.rappelsEnvoyes || {})[r.k]);
     const aRelancer = !e.ouvert && !o.relance && +o.relanceH > 0 && o.dates.some(dt => incomplet(o, dt));
-    return `<section class="card org-inv"><div class="org-inv-h"><div><h2>${esc(titreDates(o))}</h2><p class="org-terrain">${esc(court(o.course))}${o.trous === 'front' ? ' · 9 trous aller' : o.trous === 'back' ? ' · 9 trous retour' : ' · 18 trous'}</p><p class="org-etat org-${e.phase}">${esc(etatTexte(o))}</p></div>
+    return `<section class="card org-inv"><div class="org-inv-h"><div><h2>${esc(titreDates(o))}</h2><p class="org-terrain">${esc(court(o.course))}${o.trous === 'front' ? ' · 9 trous aller' : o.trous === 'back' ? ' · 9 trous retour' : ' · 18 trous'}${tertreTexte(o) ? ' · ' + esc(tertreTexte(o)) : ''}</p><p class="org-etat org-${e.phase}">${esc(etatTexte(o))}</p></div>
         <div class="row org-inv-act"><button class="btn ghost small" type="button" data-accueil-offre="${esc(o.id)}">Ma réponse</button></div></div>
       ${o.dates.map(dt => dateHtml(o, dt, orga)).join('')}
       ${orga && (prochains.length || +o.relanceH || aRelancer) ? `<div class="org-suivi">
@@ -6411,8 +6431,10 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
       const fs = (o.foursomes || {})[dt], monF = fs ? fs.find(g => g.joueurs.some(n => L.norm(n) === L.norm(me))) : null;
       // Oui : pendant les inscriptions et la relance ; après, seulement s'il reste de la place. Non : toujours possible.
       const peutOui = !passe && (e.ouvert || coche || libres > 0), peutNon = !passe;
+      const monT = o.tertreChoix === 'joueur' && coche ? rep.tertre : '';
       return `<div class="org-dispo"><div class="org-ouinon"><span class="org-quand">${esc(fmtDate(dt))}</span>
           <button type="button" class="org-rep oui" data-orep="${dt}|1" aria-pressed="${coche}" ${peutOui ? '' : 'disabled'}>Oui</button><button type="button" class="org-rep non" data-orep="${dt}|0" aria-pressed="${ditNon}" ${peutNon ? '' : 'disabled'}>Non</button></div>
+        ${o.tertreChoix === 'joueur' && coche ? `<p class="note org-montee">${monT ? `Ton tertre : <b>${esc(monT)}</b>` : '<b>Choisis ton tertre.</b>'} ${passe ? '' : `<button class="linkbtn" type="button" data-otee="${dt}">${monT ? 'Changer' : 'Choisir'}</button>`}</p>` : ''}
         <p class="note">${noms.length} inscrit${noms.length > 1 ? 's' : ''}${placesDe(o) ? ' sur ' + placesDe(o) : ''}${noms.length ? ' : ' + esc(noms.join(', ')) : ''}</p>
         ${absents.length ? `<p class="note">Ne viennent pas : ${esc(absents.join(', '))}</p>` : ''}
         ${!e.ouvert && !coche && libres > 0 && !passe ? `<p class="note org-tard">Il reste ${libres} place${libres > 1 ? 's' : ''} : tu peux encore t’ajouter.</p>` : ''}
@@ -6421,19 +6443,20 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
           ${L.norm(monF.responsable) === L.norm(me) ? `<button class="btn small" type="button" data-org-commencer="${dt}">Commencer la partie</button>` : ''}</div>` : ''}</div>`;
     };
     return `<section class="card"><h2>${esc(court(o.course))}</h2><p class="org-etat org-${e.phase}">${esc(etatTexte(o))}</p>
+      ${o.tertreChoix !== 'joueur' && o.tertre ? `<p class="note">On joue du tertre <b>${esc(o.tertre)}</b>.</p>` : ''}
       <p class="note">${e.ouvert ? 'Tu viens ? Réponds Oui ou Non pour chaque date. Tout le monde voit la liste en direct.' : 'Les inscriptions sont fermées. S’il reste de la place, tu peux encore répondre Oui.'}</p>
       <div class="dispo">${o.dates.map(ligne).join('')}</div>
       <div class="row dispo-btns"><button class="btn ghost" type="button" data-org-retour>Retour</button></div></section>`;
   }
   // Oui ou Non pour une date, enregistré tout de suite
-  async function enregistrerReponse(dt, oui) {
+  async function enregistrerReponse(dt, oui, tertre) {
     const o = S.offre, me = monNomDans(o.groupId); if (!me) return toast('Connecte-toi d’abord.');
     const e = etatOffre(o), key = 'rep_' + presKey(me), avant = o[key] || {}, dates = (avant.dates || []).filter(x => x !== dt), non = (avant.non || []).filter(x => x !== dt);
     const ajout = oui && !(avant.dates || []).includes(dt), retrait = !oui && (avant.dates || []).includes(dt);
     // Après la fermeture : on ne peut dire Oui que s'il reste de la place
     if (ajout && !e.ouvert && placesLibres(o, dt) <= 0) return toast('Désolé, il n’y a plus de place à cette date.');
     (oui ? dates : non).push(dt);
-    const rep = { name: me, dates: dates.sort(), non: non.sort(), at: avant.at || Date.now(), maj: Date.now(), ...(avant.tard || (!e.ouvert && ajout) ? { tard: true } : {}) };
+    const rep = { name: me, dates: dates.sort(), non: non.sort(), at: avant.at || Date.now(), maj: Date.now(), ...(tertre || avant.tertre ? { tertre: tertre || avant.tertre } : {}), ...(avant.tard || (!e.ouvert && ajout) ? { tard: true } : {}) };
     const patch = { id: o.id, groupId: o.groupId, [key]: rep }, fs0 = (o.foursomes || {})[dt];
     // Foursomes déjà formés : un Oui de dernière minute entre dans le premier foursome incomplet (ou un nouveau) ;
     // un Non retire le joueur de son foursome (s'il était responsable, le suivant le devient)
@@ -6468,7 +6491,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
     const tee = (d.players[0] || {}).tee || 'II';
     d.groupes = fs.map((g, k) => {
       if (k === gi) return { players: d.players, responsable: d.responsable };
-      const pl = [0, 1, 2, 3].map(i => ({ name: g.joueurs[i] || '', index: '', tee, custom: false }));
+      const pl = [0, 1, 2, 3].map(i => ({ name: g.joueurs[i] || '', index: '', tee: tertreDe(o, g.joueurs[i]) || tee, custom: false }));
       pl.forEach(x => { const fj = (S.players || []).find(y => L.norm(y.name) === L.norm(x.name)), h = fj ? hcpJoueur(fj) : ''; if (h) x.index = h.replace('.', ','); });
       return { players: pl, responsable: Math.max(0, g.joueurs.indexOf(g.responsable)) };
     });
@@ -6479,7 +6502,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
     const j = (o.jeux || {})[dt] || {}, d = newDraft(), c = S.courses.find(x => x.name === o.course);
     if (c) d.courseId = c.id;
     d.offre = o.id + '|' + dt;
-    g.joueurs.slice(0, 4).forEach((n, i) => { d.players[i].name = n; d.players[i].custom = false; const fj = (S.players || []).find(x => L.norm(x.name) === L.norm(n)), h = fj ? hcpJoueur(fj) : ''; if (h && !String(d.players[i].index || '').trim()) d.players[i].index = h.replace('.', ','); });
+    g.joueurs.slice(0, 4).forEach((n, i) => { d.players[i].name = n; d.players[i].custom = false; if (tertreDe(o, n)) d.players[i].tee = tertreDe(o, n); const fj = (S.players || []).find(x => L.norm(x.name) === L.norm(n)), h = fj ? hcpJoueur(fj) : ''; if (h && !String(d.players[i].index || '').trim()) d.players[i].index = h.replace('.', ','); });
     d.responsable = Math.max(0, g.joueurs.indexOf(g.responsable));
     if (j.format) d.format = j.format;
     if (o.trous) d.holes = o.trous;
@@ -6510,17 +6533,22 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
       else if (a === 'envoyer') envoyerInvitation();
       return;
     }
+    const tc = e.target.closest('[data-oftchoix]'); if (tc && S.orgDraft) { lireFormulaire(); S.orgDraft.tchoix = tc.dataset.oftchoix; render(); return; }
+    const te = e.target.closest('[data-oftee]'); if (te && S.orgDraft) { lireFormulaire(); S.orgDraft.tee = te.dataset.oftee; render(); return; }
     const tr = e.target.closest('[data-oftrous]'); if (tr && S.orgDraft) { lireFormulaire(); S.orgDraft.trous = tr.dataset.oftrous; render(); return; }
     const dx = e.target.closest('[data-ofdx]'); if (dx) { lireFormulaire(); S.orgDraft.dates.splice(+dx.dataset.ofdx, 1); if (!S.orgDraft.dates.length) S.orgDraft.dates.push(''); render(); return; }
     const fo = e.target.closest('[data-org-former]'); if (fo) { const [id, dt] = fo.dataset.orgFormer.split('|'); formerFoursomes(S.offres.find(x => x.id === id), +dt); return; }
     const pr = e.target.closest('[data-org-preparer]'); if (pr) { const [id, dt] = pr.dataset.orgPreparer.split('|'); preparerPartie(S.offres.find(x => x.id === id), +dt); return; }
     const re = e.target.closest('[data-org-relancer]'); if (re) { relancer(S.offres.find(x => x.id === re.dataset.orgRelancer)); return; }
     if (S.view !== 'offre') return;
-    const rp = e.target.closest('[data-orep]'); if (rp) { const [dt, oui] = rp.dataset.orep.split('|'); enregistrerReponse(+dt, oui === '1'); return; }
+    const rp = e.target.closest('[data-orep]'); if (rp) { const [dt, oui] = rp.dataset.orep.split('|');
+      // Chaque joueur choisit son tertre : un Oui demande d'abord le tertre
+      if (oui === '1' && S.offre.tertreChoix === 'joueur' && rp.getAttribute('aria-pressed') !== 'true') choisirTertre(S.offre, +dt); else enregistrerReponse(+dt, oui === '1'); return; }
+    const ot = e.target.closest('[data-otee]'); if (ot) { choisirTertre(S.offre, +ot.dataset.otee); return; }
     if (e.target.closest('[data-org-retour]')) { history.replaceState(null, '', location.pathname); go('home'); return; }
     const co = e.target.closest('[data-org-commencer]'); if (co) commencerPartie(S.offre, +co.dataset.orgCommencer);
   });
-  document.addEventListener('change', e => { if (e.target && e.target.id === 'ofDeparts' && S.orgDraft) { lireFormulaire(); render(); } });
+  document.addEventListener('change', e => { if (e.target && ['ofDeparts', 'ofCourse'].includes(e.target.id) && S.orgDraft) { lireFormulaire(); render(); } });
   // ==== src/golf/appareil.js ====
   // =====================================================================
   // Le Fanion selon l'appareil (gabarit commun, src/commun/gabarit.js) : les onglets, la liste des parties (iPad paysage)

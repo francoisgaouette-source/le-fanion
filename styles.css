@@ -1578,3 +1578,5 @@ input[type=checkbox], input[type=radio] { accent-color: var(--green); }
 .np-suite { margin-top: 10px; gap: 8px; } .np-suite .btn { width: auto; margin-top: 0; }
 .samuel-prop { display: flex; gap: 10px; align-items: flex-start; background: var(--douce, #DFDFCE); border-radius: 12px; padding: 10px 12px; margin: 6px 0 10px; } .samuel-prop img { border-radius: 50%; flex: none; object-fit: cover; } .samuel-prop p { margin: 0; }
 .np-sansjeu { margin-bottom: 10px; }
+.org-tees { grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); margin-bottom: 8px; } .org-tees button { min-height: 44px; text-align: center; } .org-tees b { font-size: 16px; }
+.org-tchoix { margin-bottom: 8px; } .org-montee .linkbtn { margin-left: 6px; }
