@@ -47,6 +47,8 @@
     // encore jouée (une de mes invitations avec une date à venir) ou s'il est dans une partie pas finie. Rend la raison, ou ''.
     // Mes joueurs : le handicap de chaque joueur (actifs et inactifs)
     joueurInfo: p => hcpBouton(p),
+    // Une invitation qui vise une étiquette ne se voit que par ses invités (et par son organisateur)
+    offreVisible: o => offreVisible(o),
     async bloqueInactif(p) {
       const n = L.norm(p.name || ''), now = Date.now();
       const offres = await Store.listOffres().catch(() => S.offres || []);

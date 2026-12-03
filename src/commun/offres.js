@@ -46,10 +46,11 @@
     };
     openSheet('', sh => draw(sh, choices.length === 1 ? 0 : null));
   }
-  function offreSms(o) {
+  function offreSms(o, liste) {
     const me = L.norm(ls.get('pelland.me', '') || '');
-    const nums = (S.players || []).filter(p => p.phone && L.norm(p.name) !== me).map(p => p.phone);
-    const missing = (S.players || []).filter(p => !p.phone && L.norm(p.name) !== me).map(p => p.name);
+    const qui = liste || (o && o.etiquette && o.invites ? (S.players || []).filter(p => o.invites.some(n => L.norm(n) === L.norm(p.name))) : S.players || []);
+    const nums = qui.filter(p => p.phone && L.norm(p.name) !== me).map(p => p.phone);
+    const missing = qui.filter(p => !p.phone && L.norm(p.name) !== me).map(p => p.name);
     const body = [`${groupName()} (${APP}) – parties offertes à ${o.course.replace(/^Club de golf /i, '')}${o.place ? ' – ' + o.place : ''} :`, ...o.dates.map(d => '• ' + fmtDate(d)),
       `Indique tes disponibilités avant le ${fmtDay(o.deadline)} : ${location.origin + location.pathname}?offre=${o.id}`].join('\n');
     if (missing.length) toast(`Pas de numéro pour ${missing.join(', ')}.`);

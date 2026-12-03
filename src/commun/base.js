@@ -211,11 +211,13 @@
     // Offres de parties : { id, groupId, course, dates:[ms], deadline:ms, by, createdAt, rep_<joueur>: { name, dates:[ms], at } }
     // Sans groupe (Le Fanion) : toutes les invitations de tous mes organisateurs (la base ne montre que les miennes)
     async listOffres() {
+      // Le Fanion : mon nom chez chaque organisateur sert à savoir si une invitation (par étiquette) me vise
+      if (SG() && !S.myPlayers && MODULE.offreVisible) { try { S.myPlayers = await this.myGroupList(); } catch (e) { } }
       if (this.mode === 'cloud') {
         try { let q = this.sb.from('offres').select('id, group_id, data'); if (!SG()) q = q.eq('group_id', this.gid);
-          return (ok(await q) || []).map(r => ({ ...(r.data || {}), id: r.id, groupId: r.group_id })).sort((a, b) => b.createdAt - a.createdAt); } catch (e) { return []; }
+          return (ok(await q) || []).map(r => ({ ...(r.data || {}), id: r.id, groupId: r.group_id })).filter(o => !MODULE.offreVisible || MODULE.offreVisible(o)).sort((a, b) => b.createdAt - a.createdAt); } catch (e) { return []; }
       }
-      return Object.values(ls.get('pelland.offres', {})).filter(o => SG() || (o.groupId || 'pelland') === this.gid).sort((a, b) => b.createdAt - a.createdAt);
+      return Object.values(ls.get('pelland.offres', {})).filter(o => SG() || (o.groupId || 'pelland') === this.gid).filter(o => !MODULE.offreVisible || MODULE.offreVisible(o)).sort((a, b) => b.createdAt - a.createdAt);
     },
     async getOffre(id) {
       if (this.mode === 'cloud') { try { const r = ok(await this.sb.from('offres').select('id, group_id, data').eq('id', id).maybeSingle()); return r ? { ...(r.data || {}), id: r.id, groupId: r.group_id } : null; } catch (e) { return null; } }

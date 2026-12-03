@@ -24,6 +24,14 @@
   const monCoin = o => !o.groupId || o.groupId === Store.gid;
   // Mon nom chez cet organisateur (chacun a pu l'écrire à sa façon)
   function monNomDans(gid) { const x = (S.myPlayers || []).find(y => y.gid === (gid || Store.gid)); return (x && x.playerName) || ls.get('pelland.me', '') || ''; }
+  function offreVisible(o) {
+    if (!o.etiquette || !o.invites || monCoin(o)) return true;
+    const moi = L.norm(monNomDans(o.groupId)); return o.invites.some(n => L.norm(n) === moi);
+  }
+  // Les joueurs invités (actifs) : tous, ou ceux d'une étiquette
+  const invitesDe = etId => (S.players || []).filter(p => !etId || (p.etiquettes || []).includes(etId));
+  // Les notifications d'une invitation qui vise une étiquette ne vont qu'aux invités
+  const idsInvites = o => o.etiquette && o.invites ? (S.players || []).filter(p => o.invites.some(n => L.norm(n) === L.norm(p.name))).map(p => p.id) : undefined;
   const inscrits = (o, dt) => offreReps(o).filter(r => (r.dates || []).includes(dt)).sort((a, b) => (a.at || 0) - (b.at || 0)).map(r => r.name);
   const placesDe = o => (+o.departs || 0) * 4;   // 0 : pas de limite (anciennes offres)
   function etatOffre(o, now = Date.now()) {
@@ -40,11 +48,12 @@
   // ---------- Le formulaire de l'organisateur ----------
   function nouvelleInvitation() {
     const dl = new Date(Date.now() + 3 * 864e5);
-    S.orgDraft = { course: (S.courses[0] || {}).name || '', place: '', dates: [''], departs: 2, deadline: dl.toISOString().slice(0, 10), heure: '18:00', rappels: ['veille', 'matin'], relanceH: 24 };
+    S.orgDraft = { etiquette: '', course: (S.courses[0] || {}).name || '', place: '', dates: [''], departs: 2, deadline: dl.toISOString().slice(0, 10), heure: '18:00', rappels: ['veille', 'matin'], relanceH: 24 };
     render();
   }
   function formulaireHtml(f) {
     return `<section class="card org-form"><h2>Nouvelle invitation</h2>
+      ${etiquettes().length ? `<label>Qui inviter<select id="ofEtiq"><option value="">Tous mes joueurs actifs (${invitesDe('').length})</option>${etiquettes().map(x => `<option value="${esc(x.id)}" ${f.etiquette === x.id ? 'selected' : ''}>${esc(x.nom)} (${invitesDe(x.id).length})</option>`).join('')}</select></label>` : ''}
       <label>Terrain<select id="ofCourse">${S.courses.map(c => `<option value="${esc(c.name)}" ${c.name === f.course ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
       <div class="lbl">Les parties (une par date)</div>
       ${f.dates.map((d, i) => `<div class="row" style="flex-wrap:nowrap"><input type="datetime-local" data-ofd="${i}" value="${esc(d)}" style="flex:1;min-width:0"><button class="x" type="button" data-ofdx="${i}" aria-label="Retirer cette date">×</button></div>`).join('')}
@@ -61,6 +70,7 @@
     const f = S.orgDraft; if (!f) return;
     const v = s => { const e = $(s); return e ? e.value : ''; };
     f.course = v('#ofCourse') || f.course; f.departs = Math.max(1, Math.min(20, parseInt(v('#ofDeparts'), 10) || f.departs || 1));
+    if ($('#ofEtiq')) f.etiquette = v('#ofEtiq');
     f.deadline = v('#ofDeadline') || f.deadline; f.heure = v('#ofHeure') || f.heure; f.relanceH = +v('#ofRelance');
     document.querySelectorAll('[data-ofd]').forEach(i => { f.dates[+i.dataset.ofd] = i.value; });
     f.rappels = [...document.querySelectorAll('[data-ofr]')].filter(c => c.checked).map(c => c.dataset.ofr);
@@ -72,12 +82,14 @@
     const deadline = new Date(f.deadline + 'T' + (f.heure || '18:00')).getTime();
     if (isNaN(deadline)) return toast('Choisis la date butoir.');
     if (deadline > dates[0]) return toast('La date butoir doit être avant la première partie.');
+    const et = etiquettes().find(x => x.id === f.etiquette), liste = invitesDe(et ? et.id : '');
+    if (et && !liste.length) return toast(`Aucun joueur actif n’a l’étiquette « ${et.nom} ».`);
     const o = { id: Date.now().toString(36), course: f.course, place: '', dates, deadline, departs: f.departs, rappels: RAPPELS.filter(r => f.rappels.includes(r.k)).map(r => r.k), relanceH: f.relanceH,
-      by: ls.get('pelland.me', '') || '', groupId: Store.gid, createdAt: Date.now(), invites: (S.players || []).map(p => p.name) };
+      by: ls.get('pelland.me', '') || '', groupId: Store.gid, createdAt: Date.now(), invites: liste.map(p => p.name), ...(et ? { etiquette: { id: et.id, nom: et.nom } } : {}) };
     try {
       await Store.saveOffre(o); S.offres = [o].concat(S.offres || []); S.orgDraft = null; markStep('offre'); render();
-      Push.notify({ title: 'Nouvelles parties – ' + court(o.course), body: `${o.dates.length > 1 ? o.dates.length + ' dates' : fmtDate(o.dates[0])}. Inscris-toi avant le ${fmtHeure(o.deadline)}.`, url: './?offre=' + o.id, tag: 'offre-' + o.id });
-      offreSms(o);
+      Push.notify({ title: 'Nouvelles parties – ' + court(o.course), body: `${o.dates.length > 1 ? o.dates.length + ' dates' : fmtDate(o.dates[0])}. Inscris-toi avant le ${fmtHeure(o.deadline)}.`, url: './?offre=' + o.id, tag: 'offre-' + o.id, playerIds: idsInvites(o) });
+      offreSms(o, liste);
     } catch (e) { toast('Enregistrement impossible : ' + e.message); }
   }
 
@@ -146,7 +158,7 @@
     try { await Store.saveOffre({ id: o.id, groupId: o.groupId, relance }, true); o.relance = relance; render(); } catch (e) { return toast('Relance impossible : ' + e.message); }
     const manque = o.dates.filter(dt => incomplet(o, dt)).map(dt => `${fmtDate(dt)} : ${placesLibres(o, dt)} place${placesLibres(o, dt) > 1 ? 's' : ''}`).join(' ; ');
     const txt = `Il reste de la place à ${court(o.course)} (${manque}). Tu as jusqu’au ${fmtHeure(relance.fin)} pour t’ajouter : ${lienOffre(o)}`;
-    Push.notify({ title: 'Il reste de la place – ' + court(o.course), body: `Tu as jusqu’au ${fmtHeure(relance.fin)} pour t’ajouter.`, url: './?offre=' + o.id, tag: 'relance-' + o.id });
+    Push.notify({ title: 'Il reste de la place – ' + court(o.course), body: `Tu as jusqu’au ${fmtHeure(relance.fin)} pour t’ajouter.`, url: './?offre=' + o.id, tag: 'relance-' + o.id, playerIds: idsInvites(o) });
     const me = L.norm(ls.get('pelland.me', '') || ''), nums = (S.players || []).filter(p => p.phone && L.norm(p.name) !== me).map(p => p.phone);
     openSms(nums, txt);
   }
@@ -189,7 +201,7 @@
         const foursomes = { ...(o.foursomes || {}), [dt]: groupes }, jeux = { ...(o.jeux || {}), [dt]: jeu };
         try { await Store.saveOffre({ id: o.id, groupId: o.groupId, foursomes, jeux }, true); o.foursomes = foursomes; o.jeux = jeux; closeSheet(); render(); }
         catch (e) { return toast('Enregistrement impossible : ' + e.message); }
-        Push.notify({ title: 'Les foursomes sont prêts – ' + court(o.course), body: `${fmtDate(dt)}. Regarde ton foursome et ton responsable.`, url: './?offre=' + o.id, tag: 'foursomes-' + o.id });
+        Push.notify({ title: 'Les foursomes sont prêts – ' + court(o.course), body: `${fmtDate(dt)}. Regarde ton foursome et ton responsable.`, url: './?offre=' + o.id, tag: 'foursomes-' + o.id, playerIds: idsInvites(o) });
         toast('Foursomes enregistrés. Les joueurs sont prévenus.');
       };
     });

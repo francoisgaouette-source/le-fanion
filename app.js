@@ -302,11 +302,13 @@
     // Offres de parties : { id, groupId, course, dates:[ms], deadline:ms, by, createdAt, rep_<joueur>: { name, dates:[ms], at } }
     // Sans groupe (Le Fanion) : toutes les invitations de tous mes organisateurs (la base ne montre que les miennes)
     async listOffres() {
+      // Le Fanion : mon nom chez chaque organisateur sert à savoir si une invitation (par étiquette) me vise
+      if (SG() && !S.myPlayers && MODULE.offreVisible) { try { S.myPlayers = await this.myGroupList(); } catch (e) { } }
       if (this.mode === 'cloud') {
         try { let q = this.sb.from('offres').select('id, group_id, data'); if (!SG()) q = q.eq('group_id', this.gid);
-          return (ok(await q) || []).map(r => ({ ...(r.data || {}), id: r.id, groupId: r.group_id })).sort((a, b) => b.createdAt - a.createdAt); } catch (e) { return []; }
+          return (ok(await q) || []).map(r => ({ ...(r.data || {}), id: r.id, groupId: r.group_id })).filter(o => !MODULE.offreVisible || MODULE.offreVisible(o)).sort((a, b) => b.createdAt - a.createdAt); } catch (e) { return []; }
       }
-      return Object.values(ls.get('pelland.offres', {})).filter(o => SG() || (o.groupId || 'pelland') === this.gid).sort((a, b) => b.createdAt - a.createdAt);
+      return Object.values(ls.get('pelland.offres', {})).filter(o => SG() || (o.groupId || 'pelland') === this.gid).filter(o => !MODULE.offreVisible || MODULE.offreVisible(o)).sort((a, b) => b.createdAt - a.createdAt);
     },
     async getOffre(id) {
       if (this.mode === 'cloud') { try { const r = ok(await this.sb.from('offres').select('id, group_id, data').eq('id', id).maybeSingle()); return r ? { ...(r.data || {}), id: r.id, groupId: r.group_id } : null; } catch (e) { return null; } }
@@ -1837,10 +1839,11 @@ ${SPORT.bienvenueVous}</ul></section>
     };
     openSheet('', sh => draw(sh, choices.length === 1 ? 0 : null));
   }
-  function offreSms(o) {
+  function offreSms(o, liste) {
     const me = L.norm(ls.get('pelland.me', '') || '');
-    const nums = (S.players || []).filter(p => p.phone && L.norm(p.name) !== me).map(p => p.phone);
-    const missing = (S.players || []).filter(p => !p.phone && L.norm(p.name) !== me).map(p => p.name);
+    const qui = liste || (o && o.etiquette && o.invites ? (S.players || []).filter(p => o.invites.some(n => L.norm(n) === L.norm(p.name))) : S.players || []);
+    const nums = qui.filter(p => p.phone && L.norm(p.name) !== me).map(p => p.phone);
+    const missing = qui.filter(p => !p.phone && L.norm(p.name) !== me).map(p => p.name);
     const body = [`${groupName()} (${APP}) – parties offertes à ${o.course.replace(/^Club de golf /i, '')}${o.place ? ' – ' + o.place : ''} :`, ...o.dates.map(d => '• ' + fmtDate(d)),
       `Indique tes disponibilités avant le ${fmtDay(o.deadline)} : ${location.origin + location.pathname}?offre=${o.id}`].join('\n');
     if (missing.length) toast(`Pas de numéro pour ${missing.join(', ')}.`);
@@ -2491,14 +2494,87 @@ ${SPORT.bienvenueVous}</ul></section>
       setTimeout(() => q('#ajPrenom').focus(), 50);
     });
   }
+  // ---------- Étiquettes (Le Fanion) : « Samedi matin », « Ligue du mardi »… sur les joueurs ----------
+  const etiquettes = () => (curGroup().etiquettes || []).filter(x => x && x.id && x.nom);
+  const etiqDe = p => (p.etiquettes || []).filter(id => etiquettes().some(x => x.id === id));
+  const aEtiq = (p, id) => (p.etiquettes || []).includes(id);
+  // Le filtre de Mes joueurs : seulement les joueurs de l'étiquette choisie
+  const filtreEtiq = l => S.filtreEtiq && etiquettes().some(x => x.id === S.filtreEtiq) ? l.filter(p => aEtiq(p, S.filtreEtiq)) : l;
+  function etiqChips(p) {
+    const ids = etiqDe(p); if (!SG() || !ids.length) return '';
+    return ids.map(id => `<span class="etiq-tag">${esc(etiquettes().find(x => x.id === id).nom)}</span>`).join('');
+  }
+  function etiqBarre() {
+    if (!SG()) return '';
+    const l = etiquettes(), tous = (S.bank || S.players), proprio = isProprio();
+    if (!l.length && !proprio) return '';
+    const puce = (id, nom, n) => `<button type="button" class="etiq-filtre ${(S.filtreEtiq || '') === id ? 'on' : ''}" data-etiqfiltre="${esc(id)}" aria-pressed="${(S.filtreEtiq || '') === id}">${esc(nom)}${n != null ? ` <small>${n}</small>` : ''}</button>`;
+    return `<div class="etiq-barre" role="group" aria-label="Trier par étiquette">${l.length ? puce('', 'Tous') + l.map(x => puce(x.id, x.nom, tous.filter(p => aEtiq(p, x.id)).length)).join('') : ''}${proprio ? `<button type="button" class="etiq-gerer" data-etiqgerer>${l.length ? 'Gérer les étiquettes' : '+ Créer une étiquette'}</button>` : ''}</div>`;
+  }
+  async function enregistrerEtiquettes(l) {
+    const gr = { ...curGroup(), etiquettes: l };
+    await Store.saveGroup(gr); S.groups = await Store.listGroups();
+  }
+  // Créer, renommer ou enlever les étiquettes
+  function etiqGererSheet() {
+    const draw = sh => {
+      const l = etiquettes();
+      sh.innerHTML = `<h3>Étiquettes</h3><p class="note">Ex. : « Samedi matin », « Ligue du mardi ». Collez-les sur vos joueurs, puis triez la liste ou invitez seulement une étiquette.</p>
+        ${l.length ? `<div class="list">${l.map(x => `<div class="item etiq-ligne"><input type="text" data-etiqnom="${esc(x.id)}" value="${esc(x.nom)}" aria-label="Nom de l’étiquette"><button class="btn ghost small" type="button" data-etiqdel="${esc(x.id)}" aria-label="Enlever l’étiquette ${esc(x.nom)}">${S.confirmEtiqDel === x.id ? 'Enlever ?' : '✕'}</button></div>`).join('')}</div>` : ''}
+        <div class="row" style="flex-wrap:nowrap"><input id="etNouv" type="text" placeholder="Nouvelle étiquette" style="flex:1;min-width:0" maxlength="30"><button class="btn small" id="etCreer" type="button">Créer</button></div>
+        <div class="row"><button class="btn ghost small" data-close type="button">Terminé</button></div>`;
+      sh.querySelector('[data-close]').onclick = async () => {
+        // Les noms changés s'enregistrent en fermant
+        const noms = {}; sh.querySelectorAll('[data-etiqnom]').forEach(i => { noms[i.dataset.etiqnom] = i.value.trim().replace(/\s+/g, ' '); });
+        const l2 = etiquettes().map(x => noms[x.id] ? { ...x, nom: noms[x.id] } : x);
+        if (JSON.stringify(l2) !== JSON.stringify(etiquettes())) { try { await enregistrerEtiquettes(l2); } catch (e) { return toast('Impossible : ' + e.message); } }
+        S.confirmEtiqDel = null; closeSheet(); render();
+      };
+      const creer = async () => {
+        const nom = sh.querySelector('#etNouv').value.trim().replace(/\s+/g, ' '); if (!nom) return sh.querySelector('#etNouv').focus();
+        if (etiquettes().some(x => L.norm(x.nom) === L.norm(nom))) return toast('Cette étiquette existe déjà.');
+        try { await enregistrerEtiquettes(etiquettes().concat([{ id: 'e' + Date.now().toString(36), nom }])); draw(sh); setTimeout(() => sh.querySelector('#etNouv').focus(), 30); }
+        catch (e) { toast('Impossible : ' + e.message); }
+      };
+      sh.querySelector('#etCreer').onclick = creer;
+      sh.querySelector('#etNouv').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); creer(); } };
+      sh.querySelectorAll('[data-etiqdel]').forEach(b => b.onclick = async () => {
+        const id = b.dataset.etiqdel; if (S.confirmEtiqDel !== id) { S.confirmEtiqDel = id; return draw(sh); }
+        try { await enregistrerEtiquettes(etiquettes().filter(x => x.id !== id)); S.confirmEtiqDel = null; if (S.filtreEtiq === id) S.filtreEtiq = ''; draw(sh); }
+        catch (e) { toast('Impossible : ' + e.message); }
+      });
+    };
+    openSheet('', draw);
+  }
+  // Coller ou décoller des étiquettes sur un joueur
+  function etiqJoueurSheet(id) {
+    const p = (S.bank || []).concat(S.players || []).find(x => x.id === id); if (!p) return;
+    const l = etiquettes();
+    if (!l.length) return etiqGererSheet();
+    openSheet(`<h3>Étiquettes de ${esc(p.name)}</h3>
+      <div class="etiq-choix">${l.map(x => `<label class="org-coche"><input type="checkbox" data-etiqpj="${esc(x.id)}" ${aEtiq(p, x.id) ? 'checked' : ''}> ${esc(x.nom)}</label>`).join('')}</div>
+      <div class="row"><button class="btn small" id="etpSave" type="button">Enregistrer</button><button class="btn ghost small" data-close type="button">Annuler</button><button class="linkbtn" data-etiqgerer type="button">Gérer les étiquettes</button></div>`, sh => {
+      sh.querySelector('[data-close]').onclick = closeSheet;
+      sh.querySelector('#etpSave').onclick = async () => {
+        const ids = [...sh.querySelectorAll('[data-etiqpj]')].filter(c => c.checked).map(c => c.dataset.etiqpj);
+        try { await Store.majJoueur(p.id, { etiquettes: ids }); S.players = await Store.listPlayers(); S.bank = await Store.listBank().catch(() => S.bank); closeSheet(); render(); }
+        catch (e) { toast('Impossible : ' + e.message); }
+      };
+    });
+  }
+  document.addEventListener('click', e => {
+    if (!e.target.closest) return;
+    const f = e.target.closest('[data-etiqfiltre]'); if (f) { S.filtreEtiq = f.dataset.etiqfiltre; render(); return; }
+    if (e.target.closest('[data-etiqgerer]')) { e.preventDefault(); etiqGererSheet(); return; }
+    const j = e.target.closest('[data-etiqj]'); if (j) { etiqJoueurSheet(j.dataset.etiqj); }
+  });
   // Peut être retiré en lot : ni le propriétaire, ni soi-même
   // Banque de joueurs hors du groupe : confirmés (compte créé) que l'organisateur peut ajouter au groupe, et en attente de confirmation
   function banqueHtml() {
     if (!canOrganize() || !S.bank) return '';
-    const hors = S.bank.filter(p => p.membre === false), conf = hors.filter(hasAccepted), att = hors.filter(p => !hasAccepted(p)), room = roomLeft();
-    const ligne = (p, act) => `<div class="item pl-row bank-row"><div><b>${esc(p.name)}</b><span>${hasAccepted(p) ? '<span class="pl-st ok">✓ Confirmé</span>' : '<span class="pl-st wait">En attente de confirmation</span>'}${p.phone ? ' · ☎ ' + esc(fmtPhone(p.phone)) : SG() ? ' · Pas de numéro' : ''}</span></div><span class="row" style="flex-wrap:nowrap;flex:none">${MODULE.joueurInfo ? MODULE.joueurInfo(p) : ''}${act}</span></div>`;
-    const tete = SG() ? `<h2 class="pl-sec">Inactifs <small>${hors.length}</small></h2>
-      <p class="note">${room > 0 ? `Il reste ${room} place${room > 1 ? 's' : ''} parmi les actifs : activez un joueur confirmé.` : 'Pour en activer un, rendez-en un autre inactif, ou passez au forfait suivant.'} ${S.bank.length} / ${BANQUE_MAX} joueurs en tout.</p>` : `<h3 class="acct-h">Banque de joueurs : hors du groupe (${hors.length})</h3>
+    const hors = filtreEtiq(S.bank.filter(p => p.membre === false)), conf = hors.filter(hasAccepted), att = hors.filter(p => !hasAccepted(p)), room = roomLeft();
+    const ligne = (p, act) => `<div class="item pl-row bank-row"><div><b>${esc(p.name)}</b>${etiqChips(p)}<span>${hasAccepted(p) ? '<span class="pl-st ok">✓ Confirmé</span>' : '<span class="pl-st wait">En attente de confirmation</span>'}${p.phone ? ' · ☎ ' + esc(fmtPhone(p.phone)) : SG() ? ' · Pas de numéro' : ''}</span></div><span class="row" style="flex-wrap:nowrap;flex:none">${MODULE.joueurInfo ? MODULE.joueurInfo(p) : ''}${SG() && isProprio() ? `<button class="btn ghost small" data-etiqj="${esc(p.id)}" type="button" aria-label="Étiquettes de ${esc(p.name)}">Étiquettes</button>` : ''}${act}</span></div>`;
+    const tete = SG() ? `<h2 class="pl-sec">Inactifs <small>${hors.length}</small></h2>` : `<h3 class="acct-h">Banque de joueurs : hors du groupe (${hors.length})</h3>
       <p class="note"><b>Banque : ${S.bank.length} / ${BANQUE_MAX} joueurs.</b> Le groupe compte ${S.players.length} / ${planOf().max} membres. ${room > 0 ? `Ajoutez au groupe les joueurs confirmés (il reste ${room} place${room > 1 ? 's' : ''}).` : 'Le groupe est complet.'}</p>`;
     return `${tete}
       ${conf.length ? `<div class="list">${conf.map(p => ligne(p, `<button class="btn small" data-membre="${esc(p.id)}" type="button">${SG() ? 'Activer' : 'Ajouter au groupe'}</button>${isProprio() && p.id !== ownerId() ? `<button class="btn ghost small" data-bankdel="${esc(p.id)}" type="button" aria-label="Enlever ${esc(p.name)} de la banque">✕</button>` : ''}`)).join('')}</div>` : (att.length && SG() ? '' : `<p class="note">${SG() ? 'Aucun joueur inactif.' : 'Aucun joueur confirmé hors du groupe.'}</p>`)}
@@ -2511,7 +2587,7 @@ ${SPORT.bienvenueVous}</ul></section>
     $('#barTitle').textContent = inviter ? 'Inviter des joueurs' : SG() ? 'Mes joueurs' : 'Banque de joueurs';
     // Seul le propriétaire du groupe ajoute des joueurs (nom, cellulaire, import Excel, remettre un retiré)
     const proprio = isProprio(), banque = (S.bank || S.players).length;
-    return `${inviter ? `<p class="note"><b>${SG() ? 'Choisissez vos joueurs parmi les joueurs confirmés de la réserve.' : 'Choisissez les membres du groupe parmi les joueurs confirmés de la banque.'}</b> Un joueur est confirmé quand il a créé son compte avec le texto d’invitation.</p>` + banqueHtml() : ''}${!proprio ? `<p class="note">${SG() ? 'Seul l’organisateur' : 'Seul le propriétaire du groupe'}${(S.players.find(p => p.id === ownerId()) || {}).name ? ' (' + esc(S.players.find(p => p.id === ownerId()).name) + ')' : ''} peut ajouter des joueurs${SG() ? '' : ' à la banque'}.</p>` : SG() ? `<div class="row pl-ajout"><button class="btn" data-ajoutj type="button">Ajouter</button></div>` : `<section class="card"><h2>Ajouter un joueur à la banque</h2>
+    return `${inviter ? `<p class="note"><b>${SG() ? 'Choisissez vos joueurs parmi les joueurs confirmés de la réserve.' : 'Choisissez les membres du groupe parmi les joueurs confirmés de la banque.'}</b> Un joueur est confirmé quand il a créé son compte avec le texto d’invitation.</p>` + banqueHtml() : ''}${!proprio ? `<p class="note">${SG() ? 'Seul l’organisateur' : 'Seul le propriétaire du groupe'}${(S.players.find(p => p.id === ownerId()) || {}).name ? ' (' + esc(S.players.find(p => p.id === ownerId()).name) + ')' : ''} peut ajouter des joueurs${SG() ? '' : ' à la banque'}.</p>` : SG() ? `<div class="row pl-ajout"><button class="btn" data-ajoutj type="button">Ajouter</button></div>${etiqBarre()}` : `<section class="card"><h2>Ajouter un joueur à la banque</h2>
         ${banque >= BANQUE_MAX ? `<div class="full-box"><b>${SG() ? 'Votre liste est pleine' : 'La banque de joueurs est pleine'} : ${banque} / ${BANQUE_MAX}.</b><p>Enlevez un joueur ${SG() ? 'de la réserve' : 'de la banque'} pour en ajouter un autre.</p></div>`
         : `<p class="note">Entrez le nom et le cellulaire : un texto d’invitation est prêt à envoyer. Une fois son compte créé, le joueur est confirmé et peut être ajouté ${SG() ? 'à vos joueurs' : 'au groupe'}.</p>        <input id="newPlayer" type="text" placeholder="Prénom et nom" autocapitalize="words">
         <div class="row" style="flex-wrap:nowrap"><input id="newPhone" type="tel" inputmode="tel" placeholder="Cellulaire" style="flex:1;min-width:0"><button class="btn small" id="addPlayer" type="button">Ajouter</button></div>
@@ -2524,9 +2600,9 @@ ${SPORT.bienvenueVous}</ul></section>
       ${!SG() && !ownerId() && S.players.length ? `<div class="warn">Le groupe n’a pas encore de propriétaire (la personne qui l’administre et paie l’abonnement). <button class="linkbtn" id="claimOwner" type="button">C’est moi</button></div>` : ''}
       ${SG() && !inviter ? `<div class="row pl-head"><h2 class="pl-sec">Actifs <small>${S.players.length} / ${planOf().max}</small></h2>${canOrganize() && S.players.length ? `<button class="btn ghost small" data-selmode type="button">${S.selMode ? 'Terminer' : 'Sélectionner'}</button>` : ''}</div>` : ''}${S.players.length && !(SG() && !inviter) ? `<div class="row pl-head"><p class="pl-count"><b>${S.players.length}</b> joueur${S.players.length > 1 ? 's' : ''} ${SG() ? `actif${S.players.length > 1 ? 's' : ''} sur ${planOf().max}` : 'dans le groupe'}</p>${canOrganize() ? `<button class="btn ghost small" data-selmode type="button">${S.selMode ? 'Terminer' : 'Sélectionner'}</button>` : ''}</div>` : ''}
       ${S.selMode ? (() => { const sel = S.sel || [], removable = S.players.filter(p => canRemove(p)); return `<div class="sel-bar"><button class="linkbtn" data-selall type="button">${sel.length === removable.length && removable.length ? 'Tout désélectionner' : 'Tout sélectionner'}</button><span class="note">${sel.length} sélectionné${sel.length > 1 ? 's' : ''}</span>${sel.length ? (S.confirmBulk ? `<button class="btn small" data-bulkdel type="button" style="background:var(--red)">Confirmer : retirer ${sel.length}</button><button class="btn ghost small" data-bulkcancel type="button">Annuler</button>` : `<button class="btn small" data-bulkask type="button" style="background:var(--red)">Retirer (${sel.length})</button>`) : ''}</div>`; })() : ''}
-      <div class="list">${S.players.length ? (() => { const dups = duplicateMap(S.players); return S.players.map((p, n) => S.selMode ? `<label class="item pl-row sel-row ${dups[p.id] ? 'dup' : ''}">${canRemove(p) ? `<input type="checkbox" data-selp="${esc(p.id)}" ${(S.sel || []).includes(p.id) ? 'checked' : ''}>` : '<span class="sel-lock" title="Ne peut pas être retiré">—</span>'}<b><span class="pl-n">${n + 1}.</span> ${esc(p.name)}${p.id === ownerId() ? (SG() ? ' <span class="owner-tag">Organisateur</span>' : ' <span class="owner-tag">Propriétaire</span>') : ''}${p.id === meId() ? ' <span class="note">(vous)</span>' : ''}</b></label>` : `<div class="item pl-row ${dups[p.id] ? 'dup' : ''}"><b><span class="pl-n">${n + 1}.</span> ${canOrganize() || p.id === meId() ? `<button class="name-btn" data-rename="${esc(p.id)}" type="button">${esc(p.name)}</button>` : esc(p.name)}${p.id === ownerId() ? (SG() ? ' <span class="owner-tag">Organisateur</span>' : ' <span class="owner-tag">Propriétaire</span>') : !ownerId() || SG() ? '' : meId() === ownerId() ? ` <button class="role-chip ${isOrganizer(p.id) ? 'on' : ''}" data-org="${esc(p.id)}" type="button" ${!isOrganizer(p.id) && !hasAccepted(p) ? 'disabled title="Invitation pas encore acceptée"' : ''}>${isOrganizer(p.id) ? (SG() ? 'Aide ✓' : 'Organisateur ✓') : (SG() ? '+ Aide' : '+ Organisateur')}</button>` : isOrganizer(p.id) ? (SG() ? ' <span class="org-tag">Aide</span>' : ' <span class="org-tag">Organisateur</span>') : ''}${dups[p.id] ? ` <span class="dup-flag" title="Ressemble à ${esc(dups[p.id].join(', '))}">Doublon ?</span>` : ''}${plStatus(p)}</b>${S.confirmDel === p.id
+      <div class="list">${filtreEtiq(S.players).length ? (() => { const dups = duplicateMap(S.players); return filtreEtiq(S.players).map((p, n) => S.selMode ? `<label class="item pl-row sel-row ${dups[p.id] ? 'dup' : ''}">${canRemove(p) ? `<input type="checkbox" data-selp="${esc(p.id)}" ${(S.sel || []).includes(p.id) ? 'checked' : ''}>` : '<span class="sel-lock" title="Ne peut pas être retiré">—</span>'}<b><span class="pl-n">${n + 1}.</span> ${esc(p.name)}${p.id === ownerId() ? (SG() ? ' <span class="owner-tag">Organisateur</span>' : ' <span class="owner-tag">Propriétaire</span>') : ''}${p.id === meId() ? ' <span class="note">(vous)</span>' : ''}</b></label>` : `<div class="item pl-row ${dups[p.id] ? 'dup' : ''}"><b><span class="pl-n">${n + 1}.</span> ${canOrganize() || p.id === meId() ? `<button class="name-btn" data-rename="${esc(p.id)}" type="button">${esc(p.name)}</button>` : esc(p.name)}${p.id === ownerId() ? (SG() ? ' <span class="owner-tag">Organisateur</span>' : ' <span class="owner-tag">Propriétaire</span>') : !ownerId() || SG() ? '' : meId() === ownerId() ? ` <button class="role-chip ${isOrganizer(p.id) ? 'on' : ''}" data-org="${esc(p.id)}" type="button" ${!isOrganizer(p.id) && !hasAccepted(p) ? 'disabled title="Invitation pas encore acceptée"' : ''}>${isOrganizer(p.id) ? (SG() ? 'Aide ✓' : 'Organisateur ✓') : (SG() ? '+ Aide' : '+ Organisateur')}</button>` : isOrganizer(p.id) ? (SG() ? ' <span class="org-tag">Aide</span>' : ' <span class="org-tag">Organisateur</span>') : ''}${dups[p.id] ? ` <span class="dup-flag" title="Ressemble à ${esc(dups[p.id].join(', '))}">Doublon ?</span>` : ''}${plStatus(p)}${etiqChips(p)}</b>${S.confirmDel === p.id
         ? `<span class="row"><button class="btn small" data-delp="${esc(p.id)}" type="button" style="background:var(--red)">Confirmer</button><button class="btn ghost small" data-canceldel type="button">Annuler</button></span>`
-        : `<span class="row" style="flex-wrap:nowrap;flex:none"><button class="btn ghost small" data-phone="${esc(p.id)}" type="button">${p.phone ? '☎ ' + esc(fmtPhone(p.phone)) : p.authEmail ? '☎ ••' + esc(p.phoneHint || '') : '+ Téléphone'}</button>${MODULE.joueurInfo ? MODULE.joueurInfo(p) : ''}${p.id === ownerId() || !canOrganize() ? '' : `<button class="btn ghost small" data-askdel="${esc(p.id)}" type="button">${SG() ? 'Rendre inactif' : 'Retirer'}</button>`}</span>`}</div>`).join(''); })() : `<p class="note">${SG() ? 'Aucun joueur actif pour l’instant.' : 'Aucun joueur pour l\'instant.'}</p>`}</div>
+        : `<span class="row" style="flex-wrap:nowrap;flex:none"><button class="btn ghost small" data-phone="${esc(p.id)}" type="button">${p.phone ? '☎ ' + esc(fmtPhone(p.phone)) : p.authEmail ? '☎ ••' + esc(p.phoneHint || '') : '+ Téléphone'}</button>${MODULE.joueurInfo ? MODULE.joueurInfo(p) : ''}${SG() && isProprio() ? `<button class="btn ghost small" data-etiqj="${esc(p.id)}" type="button" aria-label="Étiquettes de ${esc(p.name)}">Étiquettes</button>` : ''}${p.id === ownerId() || !canOrganize() ? '' : `<button class="btn ghost small" data-askdel="${esc(p.id)}" type="button">${SG() ? 'Rendre inactif' : 'Retirer'}</button>`}</span>`}</div>`).join(''); })() : `<p class="note">${SG() ? (S.filtreEtiq && S.players.length ? 'Aucun joueur actif avec cette étiquette.' : 'Aucun joueur actif pour l’instant.') : 'Aucun joueur pour l\'instant.'}</p>`}</div>
       ${inviter ? '' : banqueHtml()}
       ${isProprio() && (S.retiredPl || []).length ? `<h3 class="acct-h">Anciens joueurs (${S.retiredPl.length})</h3><p class="note"><b>Banque : ${S.players.length + S.retiredPl.length} / ${BANQUE_MAX} joueurs</b> (${SG() ? 'vos joueurs et les retirés' : 'groupe et retirés'} ; au-delà, les plus anciens retirés sont oubliés). Ils ne font plus partie du groupe : plus de notifications ni d’accès. Leur nom et leur cellulaire restent ici pour les remettre en un geste.</p>
         <div class="list">${S.retiredPl.map((x, i) => `<div class="item pl-row retire-row"><div><b>${esc(x.name)}</b><span>${x.phone ? '☎ ' + esc(fmtPhone(x.phone)) + ' · ' : ''}retiré le ${new Date(x.retireLe).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' })}</span></div>
@@ -2605,7 +2681,7 @@ ${SPORT.bienvenueVous}</ul></section>
     };
     const tri = S.courses.slice().sort((a, b) => a.name.localeCompare(b.name, 'fr'));
     return `<section class="card banque-tete"><div><h2>Les terrains</h2><p class="note">${S.courses.length} terrain${S.courses.length > 1 ? 's' : ''} dans la banque : trous, normale, tertres (évaluation/slope).</p></div>
-        ${isProprio() ? '<div class="row terr-boutons"><button class="btn" data-samuel-ajout type="button">Samuel ajoute un terrain</button><button class="btn ghost" data-addcourse type="button">Demander avec la carte de pointage</button></div><p class="note">Samuel cherche sur le web et prépare la carte, la description ou la mise à jour. Tout passe par l’équipe du Fanion avant d’entrer dans la banque.</p>' : ''}</section>
+        ${isProprio() ? '<div class="row terr-boutons"><button class="btn" data-samuel-ajout type="button" aria-label="Ajouter un terrain">Ajouter</button></div><p class="note">Samuel cherche sur le web et prépare la carte, la description ou la mise à jour. Tout passe par l’équipe du Fanion avant d’entrer dans la banque.</p>' : ''}</section>
       ${P.admin && aApprouver.length ? `<section class="card"><h3>Demandes reçues${nAtt ? ' (' + nAtt + ')' : ''}</h3><p class="note">Équipe du Fanion : créez le terrain à partir de la carte de pointage envoyée.</p><div class="list">${aApprouver.map(ligneProp).join('')}</div></section>` : ''}
       <div class="terr-grille">${tri.map(carte).join('') || '<p class="note">Aucun terrain pour l’instant.</p>'}</div>
       ${(Store.retired || []).length ? `<section class="card"><h3>Terrains effacés</h3><p class="note">Ils n’apparaissent plus dans la banque ni dans Nouvelle partie. Les parties déjà jouées gardent leur terrain.</p>
@@ -5951,6 +6027,14 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
   const monCoin = o => !o.groupId || o.groupId === Store.gid;
   // Mon nom chez cet organisateur (chacun a pu l'écrire à sa façon)
   function monNomDans(gid) { const x = (S.myPlayers || []).find(y => y.gid === (gid || Store.gid)); return (x && x.playerName) || ls.get('pelland.me', '') || ''; }
+  function offreVisible(o) {
+    if (!o.etiquette || !o.invites || monCoin(o)) return true;
+    const moi = L.norm(monNomDans(o.groupId)); return o.invites.some(n => L.norm(n) === moi);
+  }
+  // Les joueurs invités (actifs) : tous, ou ceux d'une étiquette
+  const invitesDe = etId => (S.players || []).filter(p => !etId || (p.etiquettes || []).includes(etId));
+  // Les notifications d'une invitation qui vise une étiquette ne vont qu'aux invités
+  const idsInvites = o => o.etiquette && o.invites ? (S.players || []).filter(p => o.invites.some(n => L.norm(n) === L.norm(p.name))).map(p => p.id) : undefined;
   const inscrits = (o, dt) => offreReps(o).filter(r => (r.dates || []).includes(dt)).sort((a, b) => (a.at || 0) - (b.at || 0)).map(r => r.name);
   const placesDe = o => (+o.departs || 0) * 4;   // 0 : pas de limite (anciennes offres)
   function etatOffre(o, now = Date.now()) {
@@ -5967,11 +6051,12 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
   // ---------- Le formulaire de l'organisateur ----------
   function nouvelleInvitation() {
     const dl = new Date(Date.now() + 3 * 864e5);
-    S.orgDraft = { course: (S.courses[0] || {}).name || '', place: '', dates: [''], departs: 2, deadline: dl.toISOString().slice(0, 10), heure: '18:00', rappels: ['veille', 'matin'], relanceH: 24 };
+    S.orgDraft = { etiquette: '', course: (S.courses[0] || {}).name || '', place: '', dates: [''], departs: 2, deadline: dl.toISOString().slice(0, 10), heure: '18:00', rappels: ['veille', 'matin'], relanceH: 24 };
     render();
   }
   function formulaireHtml(f) {
     return `<section class="card org-form"><h2>Nouvelle invitation</h2>
+      ${etiquettes().length ? `<label>Qui inviter<select id="ofEtiq"><option value="">Tous mes joueurs actifs (${invitesDe('').length})</option>${etiquettes().map(x => `<option value="${esc(x.id)}" ${f.etiquette === x.id ? 'selected' : ''}>${esc(x.nom)} (${invitesDe(x.id).length})</option>`).join('')}</select></label>` : ''}
       <label>Terrain<select id="ofCourse">${S.courses.map(c => `<option value="${esc(c.name)}" ${c.name === f.course ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
       <div class="lbl">Les parties (une par date)</div>
       ${f.dates.map((d, i) => `<div class="row" style="flex-wrap:nowrap"><input type="datetime-local" data-ofd="${i}" value="${esc(d)}" style="flex:1;min-width:0"><button class="x" type="button" data-ofdx="${i}" aria-label="Retirer cette date">×</button></div>`).join('')}
@@ -5988,6 +6073,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
     const f = S.orgDraft; if (!f) return;
     const v = s => { const e = $(s); return e ? e.value : ''; };
     f.course = v('#ofCourse') || f.course; f.departs = Math.max(1, Math.min(20, parseInt(v('#ofDeparts'), 10) || f.departs || 1));
+    if ($('#ofEtiq')) f.etiquette = v('#ofEtiq');
     f.deadline = v('#ofDeadline') || f.deadline; f.heure = v('#ofHeure') || f.heure; f.relanceH = +v('#ofRelance');
     document.querySelectorAll('[data-ofd]').forEach(i => { f.dates[+i.dataset.ofd] = i.value; });
     f.rappels = [...document.querySelectorAll('[data-ofr]')].filter(c => c.checked).map(c => c.dataset.ofr);
@@ -5999,12 +6085,14 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
     const deadline = new Date(f.deadline + 'T' + (f.heure || '18:00')).getTime();
     if (isNaN(deadline)) return toast('Choisis la date butoir.');
     if (deadline > dates[0]) return toast('La date butoir doit être avant la première partie.');
+    const et = etiquettes().find(x => x.id === f.etiquette), liste = invitesDe(et ? et.id : '');
+    if (et && !liste.length) return toast(`Aucun joueur actif n’a l’étiquette « ${et.nom} ».`);
     const o = { id: Date.now().toString(36), course: f.course, place: '', dates, deadline, departs: f.departs, rappels: RAPPELS.filter(r => f.rappels.includes(r.k)).map(r => r.k), relanceH: f.relanceH,
-      by: ls.get('pelland.me', '') || '', groupId: Store.gid, createdAt: Date.now(), invites: (S.players || []).map(p => p.name) };
+      by: ls.get('pelland.me', '') || '', groupId: Store.gid, createdAt: Date.now(), invites: liste.map(p => p.name), ...(et ? { etiquette: { id: et.id, nom: et.nom } } : {}) };
     try {
       await Store.saveOffre(o); S.offres = [o].concat(S.offres || []); S.orgDraft = null; markStep('offre'); render();
-      Push.notify({ title: 'Nouvelles parties – ' + court(o.course), body: `${o.dates.length > 1 ? o.dates.length + ' dates' : fmtDate(o.dates[0])}. Inscris-toi avant le ${fmtHeure(o.deadline)}.`, url: './?offre=' + o.id, tag: 'offre-' + o.id });
-      offreSms(o);
+      Push.notify({ title: 'Nouvelles parties – ' + court(o.course), body: `${o.dates.length > 1 ? o.dates.length + ' dates' : fmtDate(o.dates[0])}. Inscris-toi avant le ${fmtHeure(o.deadline)}.`, url: './?offre=' + o.id, tag: 'offre-' + o.id, playerIds: idsInvites(o) });
+      offreSms(o, liste);
     } catch (e) { toast('Enregistrement impossible : ' + e.message); }
   }
 
@@ -6073,7 +6161,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
     try { await Store.saveOffre({ id: o.id, groupId: o.groupId, relance }, true); o.relance = relance; render(); } catch (e) { return toast('Relance impossible : ' + e.message); }
     const manque = o.dates.filter(dt => incomplet(o, dt)).map(dt => `${fmtDate(dt)} : ${placesLibres(o, dt)} place${placesLibres(o, dt) > 1 ? 's' : ''}`).join(' ; ');
     const txt = `Il reste de la place à ${court(o.course)} (${manque}). Tu as jusqu’au ${fmtHeure(relance.fin)} pour t’ajouter : ${lienOffre(o)}`;
-    Push.notify({ title: 'Il reste de la place – ' + court(o.course), body: `Tu as jusqu’au ${fmtHeure(relance.fin)} pour t’ajouter.`, url: './?offre=' + o.id, tag: 'relance-' + o.id });
+    Push.notify({ title: 'Il reste de la place – ' + court(o.course), body: `Tu as jusqu’au ${fmtHeure(relance.fin)} pour t’ajouter.`, url: './?offre=' + o.id, tag: 'relance-' + o.id, playerIds: idsInvites(o) });
     const me = L.norm(ls.get('pelland.me', '') || ''), nums = (S.players || []).filter(p => p.phone && L.norm(p.name) !== me).map(p => p.phone);
     openSms(nums, txt);
   }
@@ -6116,7 +6204,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
         const foursomes = { ...(o.foursomes || {}), [dt]: groupes }, jeux = { ...(o.jeux || {}), [dt]: jeu };
         try { await Store.saveOffre({ id: o.id, groupId: o.groupId, foursomes, jeux }, true); o.foursomes = foursomes; o.jeux = jeux; closeSheet(); render(); }
         catch (e) { return toast('Enregistrement impossible : ' + e.message); }
-        Push.notify({ title: 'Les foursomes sont prêts – ' + court(o.course), body: `${fmtDate(dt)}. Regarde ton foursome et ton responsable.`, url: './?offre=' + o.id, tag: 'foursomes-' + o.id });
+        Push.notify({ title: 'Les foursomes sont prêts – ' + court(o.course), body: `${fmtDate(dt)}. Regarde ton foursome et ton responsable.`, url: './?offre=' + o.id, tag: 'foursomes-' + o.id, playerIds: idsInvites(o) });
         toast('Foursomes enregistrés. Les joueurs sont prévenus.');
       };
     });
@@ -6345,6 +6433,8 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
     // encore jouée (une de mes invitations avec une date à venir) ou s'il est dans une partie pas finie. Rend la raison, ou ''.
     // Mes joueurs : le handicap de chaque joueur (actifs et inactifs)
     joueurInfo: p => hcpBouton(p),
+    // Une invitation qui vise une étiquette ne se voit que par ses invités (et par son organisateur)
+    offreVisible: o => offreVisible(o),
     async bloqueInactif(p) {
       const n = L.norm(p.name || ''), now = Date.now();
       const offres = await Store.listOffres().catch(() => S.offres || []);
