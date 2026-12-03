@@ -1,7 +1,7 @@
   // ---------------- Nouvelle partie ----------------
   function newDraft() {
     return {
-      courseId: (S.courses[0] || {}).id || '', mode: 'bas', responsable: 0, teamMode: 'auto', teams: null, stake: '', leadChangeValue: '', perPoint: '1', par3Value: '5', count: 4,
+      courseId: (S.courses[0] || {}).id || '', sansJeu: true, mode: 'full', responsable: 0, teamMode: 'auto', teams: null, stake: '', leadChangeValue: '', perPoint: '1', par3Value: '5', count: 4,
       players: [0, 1, 2, 3].map(() => ({ name: '', index: '', tee: 'II' }))
     };
   }
@@ -128,21 +128,26 @@
     if (c && !c.tees.find(t => t.name === d.players[0].tee)) d.players.forEach(p => (p.tee = c.tees[0].name));
     // Tertres d'une partie préparée : ceux choisis par les joueurs en répondant Oui, ou ceux de l'organisateur
     const oPrep = d.offre ? (S.offres || []).find(x => x.id === String(d.offre).split('|')[0]) : null, teesC = c ? c.tees.map(t => t.name) : [];
-    if (d.offre && !d.tertreMode) d.tertreMode = oPrep && oPrep.tertreChoix === 'joueur' ? 'joueur' : 'org';
-    const tousJoueurs = () => (d.groupes ? d.groupes.flatMap((g, k) => k === (d.gi || 0) ? d.players : g.players) : d.players).filter(p => String(p.name || '').trim());
+    if (!d.offre) d.tertreMode = 'org'; else if (!d.tertreMode) d.tertreMode = oPrep && oPrep.tertreChoix === 'joueur' ? 'joueur' : 'org';
+    const toutesLignes = () => d.groupes ? d.groupes.flatMap((g, k) => k === (d.gi || 0) ? d.players : g.players) : d.players;
+    const tousJoueurs = () => toutesLignes().filter(p => String(p.name || '').trim());
+    // Le tertre de tous (Je choisis pour eux) et celui de ceux qui n'ont pas choisi (Les joueurs choisissent)
+    if (!teesC.includes(d.teeTous)) d.teeTous = oPrep && teesC.includes(oPrep.tertre) ? oPrep.tertre : teesC.includes(d.players[0].tee) ? d.players[0].tee : teesC[0];
+    if (!teesC.includes(d.teeSans)) d.teeSans = d.teeTous;
     const sansTertre = [];
-    if (d.offre && d.tertreMode === 'joueur' && oPrep) tousJoueurs().forEach(p => { const t = tertreDe(oPrep, p.name); if (t && teesC.includes(t)) p.tee = t; else sansTertre.push(p.name); });
+    if (teesC.length) toutesLignes().forEach(p => { if (d.tertreMode !== 'joueur' || !oPrep) { p.tee = d.teeTous; return; }
+      const t = String(p.name || '').trim() ? tertreDe(oPrep, p.name) : ''; if (t && teesC.includes(t)) p.tee = t; else { p.tee = d.teeSans; if (String(p.name || '').trim()) sansTertre.push(p.name); } });
     // L'index vient du profil du joueur
     tousJoueurs().forEach(p => { const fj = (S.players || []).find(x => L.norm(x.name) === L.norm(p.name)), h = fj ? hcpJoueur(fj) : ''; if (h) p.index = h.replace('.', ','); });
     const duProfil = p => { const fj = String(p.name || '').trim() && (S.players || []).find(x => L.norm(x.name) === L.norm(p.name)); return !!(fj && hcpJoueur(fj)); };
     const teeOpts = sel => (c ? c.tees : []).map(t => `<option value="${esc(t.name)}" ${t.name === sel ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
+    // Une ligne par joueur : le nom seulement. L'index vient du profil (une case seulement pour un invité sans profil),
+    // le tertre de la carte Tertres, le responsable d'un menu sous les joueurs (demande de Francois, 3 décembre 2026)
     const lignesJoueurs = () => d.players.map((p, i) => `
           <div class="prow">
             <label>Joueur ${i + 1}${i === 2 ? ' <small class="opt">(vide : partie à 2, en match play)</small>' : i === 3 ? ' <small class="opt">(vide : partie à 3, le 9 points)</small>' : ''}${playerPicker(d, i)}</label>
-            <label>Index${duProfil(p) ? ' <small class="opt">(profil)</small>' : ''}<input id="pi${i}" type="text" inputmode="decimal" value="${esc(p.index)}" ${duProfil(p) ? 'readonly title="L’index vient du profil du joueur"' : ''} placeholder="" aria-label="Index de ${esc(p.name || 'joueur ' + (i + 1))}"></label>
-            <label>Tertre<select id="pt${i}" ${d.offre && d.tertreMode === 'joueur' ? 'disabled' : ''}>${teeOpts(p.tee)}</select></label>
-            <label class="resp"><input type="radio" name="resp" value="${i}" ${d.responsable === i ? 'checked' : ''}> Responsable de la partie</label>
-          </div>`).join('');
+            ${!duProfil(p) && (String(p.name || '').trim() || p.custom || !S.players.length) ? `<label>Index <small class="opt">(pas dans son profil)</small><input id="pi${i}" type="text" inputmode="decimal" value="${esc(p.index)}" placeholder="ex. 12,4" aria-label="Index de ${esc(p.name || 'joueur ' + (i + 1))}"></label>` : ''}
+          </div>`).join('') + (filledIdx(d).length ? `<label class="np-resp">Responsable de la partie<select id="respSel">${filledIdx(d).map(i => `<option value="${i}" ${d.responsable === i ? 'selected' : ''}>${esc(d.players[i].name)}</option>`).join('')}</select></label>` : '');
     return `
       ${d.players.map((_, i) => `<datalist id="playerList${i}">${listOptions(d, i)}</datalist>`).join('')}
       ${dtOffre ? `<section class="card np-tete"><h2>${esc(jourOffre(dtOffre))}</h2>${fromOffre ? `<button class="np-terrain" type="button" data-fiche-terrain="${esc(fromOffre.id)}">${esc(fromOffre.name)} <span aria-hidden="true">›</span></button>` : od ? `<p class="np-terrain">${esc(od.course)}</p>` : ''}</section>` : ''}
@@ -166,19 +171,20 @@
         ${d.groupes ? `<div class="np-fs-liste">${d.groupes.map((g, k) => k === (d.gi || 0) ? `<div class="np-fs actif"><h3>${nomGroupe(d)} ${k + 1}</h3>${lignesJoueurs()}</div>` : `<div class="np-fs"><div class="np-fs-h"><h3>${nomGroupe(d)} ${k + 1}</h3><button class="btn ghost small" type="button" data-fs-actif="${k}">Modifier</button></div><p class="np-fs-noms">${g.players.filter(p => String(p.name || '').trim()).map((p, i) => `${esc(p.name)}${String(p.index || '').trim() ? ' · ' + esc(String(p.index).replace('.', ',')) : ' · <span class="manque">index ?</span>'}${p.tee ? ' · ' + esc(p.tee) : ''}${(g.responsable || 0) === g.players.indexOf(p) ? ' <i title="Responsable">★</i>' : ''}`).join('<br>') || 'Personne pour l’instant'}</p></div>`).join('')}</div>
           <button class="btn ghost small" type="button" data-fs-ajout>+ Ajouter un ${nomGroupe(d).toLowerCase()}</button>` : lignesJoueurs()}
       </section>
-      ${d.offre && teesC.length ? `<section class="card">
+      ${teesC.length ? `<section class="card">
         <div class="step">Tertres</div>
-        <div class="seg np-tmode"><button type="button" data-np-tmode="joueur" aria-pressed="${d.tertreMode === 'joueur'}"><b>Les joueurs choisissent</b><small>Le tertre donné en répondant Oui</small></button><button type="button" data-np-tmode="org" aria-pressed="${d.tertreMode !== 'joueur'}"><b>Je choisis pour eux</b><small>Le même pour tous, ou un par joueur</small></button></div>
-        ${d.tertreMode === 'joueur' ? `<p class="note">${sansTertre.length ? `Pas encore de tertre choisi : ${esc(sansTertre.join(', '))}. Ils gardent le tertre de leur ligne.` : 'Chaque joueur a choisi son tertre.'}</p>`
-          : `<div class="seg org-tees">${teesC.map(t => `<button type="button" data-np-tee="${esc(t)}" aria-pressed="${tousJoueurs().length > 0 && tousJoueurs().every(p => p.tee === t)}"><b>${esc(t)}</b></button>`).join('')}</div><p class="note">Le même tertre pour tous. Vous pouvez aussi changer le tertre d’un joueur dans sa ligne.</p>`}
+        ${!d.offre ? '' : `<div class="seg np-tmode"><button type="button" data-np-tmode="joueur" aria-pressed="${d.tertreMode === 'joueur'}"><b>Les joueurs choisissent</b><small>Le tertre donné en répondant Oui</small></button><button type="button" data-np-tmode="org" aria-pressed="${d.tertreMode !== 'joueur'}"><b>Je choisis pour eux</b><small>Le même tertre pour tous</small></button></div>`}
+        ${d.tertreMode === 'joueur' ? `${tousJoueurs().length ? `<p class="note">${tousJoueurs().filter(p => !sansTertre.includes(p.name)).map(p => `${esc(p.name)} : ${esc(p.tee)}`).join(' · ') || 'Personne n’a encore choisi son tertre.'}</p>` : ''}
+            ${sansTertre.length ? `<p class="note">Pas encore choisi : ${esc(sansTertre.join(', '))}. Ils jouent du tertre :</p><div class="seg org-tees">${teesC.map(t => `<button type="button" data-np-teesans="${esc(t)}" aria-pressed="${d.teeSans === t}"><b>${esc(t)}</b></button>`).join('')}</div>` : ''}`
+          : `<div class="seg org-tees">${teesC.map(t => `<button type="button" data-np-tee="${esc(t)}" aria-pressed="${d.teeTous === t}"><b>${esc(t)}</b></button>`).join('')}</div><p class="note">Tout le monde joue de ce tertre.</p>`}
       </section>` : ''}
       <section class="card">
         <div class="step">Jeu ${d.sansJeu ? '' : info('jeu-' + d.format)}</div>
-        <div class="seg np-sansjeu"><button type="button" data-sansjeu="0" aria-pressed="${!d.sansJeu}"><b>Un jeu</b><small>Points et argent</small></button><button type="button" data-sansjeu="1" aria-pressed="${!!d.sansJeu}"><b>Pas de jeu</b><small>Le pointage seulement, brut et net</small></button></div>
-        ${d.sansJeu ? '<p class="note">On compte seulement les coups de chacun, au brut et au net. Pas de points, pas d’argent.</p>' : `
+        ${d.sansJeu ? `<p class="note">Pas de jeu : on compte seulement les coups de chacun, au brut et au net.</p><button class="btn small" type="button" data-sansjeu="0">Jeux</button>` : `
         <div class="games">${games.map(x => `<button type="button" data-game="${x}" aria-pressed="${d.format === x}">${esc(fmtLabel(x))}</button>`).join('')}</div>
         ${d.format === 'wolf' ? `<p class="note">Le loup tourne dans l’ordre des joueurs : joueur 1 au trou 1, joueur 2 au trou 2, etc.</p>` : ''}
         ${d.format === 'sixes' ? `<p class="note">Équipes : joueurs 1+2 contre 3+4 (trous 1 à 6), 1+3 contre 2+4 (7 à 12), 1+4 contre 2+3 (13 à 18) ; sur 9 trous, on change aux 3 trous.</p>` : ''}
+        <button class="linkbtn" type="button" data-sansjeu="1">Pas de jeu</button>
         `}
       </section>
       ${d.sansJeu ? '' : `<section class="card">

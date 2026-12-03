@@ -309,7 +309,7 @@
           render();
           if (v === '__other') setTimeout(() => $('#pn' + i) && $('#pn' + i).focus(), 50);
         };
-        if (!$('#pn' + i)) { $('#pi' + i).oninput = e => { p.index = e.target.value; refresh(); }; $('#pt' + i).onchange = e => { p.tee = e.target.value; refresh(); }; return; }
+        if (!$('#pn' + i)) { if ($('#pi' + i)) $('#pi' + i).oninput = e => { p.index = e.target.value; refresh(); }; return; }
         $('#pn' + i).oninput = e => { p.name = e.target.value; d.players.forEach((_, j) => { const dl = $('#playerList' + j); if (dl && j !== i) dl.innerHTML = listOptions(d, j); }); refresh(); };
         $('#pn' + i).onchange = e => {
           const n = L.norm(e.target.value);
@@ -319,10 +319,9 @@
             d.players.forEach((_, j) => { const dl = $('#playerList' + j); if (dl) dl.innerHTML = listOptions(d, j); });
           }
         };
-        $('#pi' + i).oninput = e => { p.index = e.target.value; refresh(); };
-        $('#pt' + i).onchange = e => { p.tee = e.target.value; refresh(); };
+        if ($('#pi' + i)) $('#pi' + i).oninput = e => { p.index = e.target.value; refresh(); };
       });
-      v.querySelectorAll('[name=resp]').forEach(r => r.onchange = () => { d.responsable = +r.value; if (d.groupes) d.groupes[d.gi || 0].responsable = d.responsable; });
+      const rs = $('#respSel'); if (rs) { if (!filledIdx(d).includes(d.responsable)) d.responsable = +rs.value; rs.onchange = () => { d.responsable = +rs.value; if (d.groupes) d.groupes[d.gi || 0].responsable = d.responsable; refresh(); }; }
       // Foursomes : en modifier un autre (le foursome ouvert est gardé), en ajouter un
       v.querySelectorAll('[data-fs-actif]').forEach(b => b.onclick = () => { garderFoursome(d); d.gi = +b.dataset.fsActif; const g = d.groupes[d.gi]; d.players = g.players; d.responsable = g.responsable || 0; render(); });
       // Bouton Foursomes : Samuel propose le nombre de foursomes, on accepte ou on change
@@ -356,8 +355,9 @@
         render(); });
       // Tertres : les joueurs choisissent (en répondant Oui) ou l'organisateur choisit pour eux
       v.querySelectorAll('[data-np-tmode]').forEach(b => b.onclick = () => { d.tertreMode = b.dataset.npTmode; render(); });
-      v.querySelectorAll('[data-np-tee]').forEach(b => b.onclick = () => { garderFoursome(d); (d.groupes ? d.groupes.flatMap(g => g.players) : d.players).forEach(p => { p.tee = b.dataset.npTee; }); d.teeTous = b.dataset.npTee; render(); });
-      v.querySelectorAll('[data-sansjeu]').forEach(b => b.onclick = () => { d.sansJeu = b.dataset.sansjeu === '1'; if (d.sansJeu) d.mode = 'full'; /* Pas de jeu : le net avec le handicap complet de chacun */ render(); });
+      v.querySelectorAll('[data-np-tee]').forEach(b => b.onclick = () => { d.teeTous = b.dataset.npTee; render(); });
+      v.querySelectorAll('[data-np-teesans]').forEach(b => b.onclick = () => { d.teeSans = b.dataset.npTeesans; render(); });
+      v.querySelectorAll('[data-sansjeu]').forEach(b => b.onclick = () => { d.sansJeu = b.dataset.sansjeu === '1'; d.mode = d.sansJeu ? 'full' : 'bas'; /* Pas de jeu : le net avec le handicap complet de chacun */ render(); });
       v.querySelectorAll('[data-holes]').forEach(b => b.onclick = () => { d.holes = b.dataset.holes; render(); });
       v.querySelectorAll('[data-count]').forEach(b => b.onclick = () => {
         const n = +b.dataset.count; if (n === (d.count || 4)) return;

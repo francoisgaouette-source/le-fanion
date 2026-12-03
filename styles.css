@@ -1582,3 +1582,4 @@ input[type=checkbox], input[type=radio] { accent-color: var(--green); }
 .org-tchoix { margin-bottom: 8px; } .org-montee .linkbtn { margin-left: 6px; }
 .np-oui { margin-bottom: 10px; } .np-oui-noms { margin: 2px 0 8px; }
 .org-prep { margin-left: auto; font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--douce, #DFDFCE); color: var(--ink, #1d2a22); } .org-prep.fini { background: var(--green); color: #fff; }
+.np-resp { margin-top: 8px; }

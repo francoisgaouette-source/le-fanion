@@ -353,7 +353,7 @@
     d.offre = o.id + '|' + dt;
     g.joueurs.slice(0, 4).forEach((n, i) => { d.players[i].name = n; d.players[i].custom = false; if (tertreDe(o, n)) d.players[i].tee = tertreDe(o, n); const fj = (S.players || []).find(x => L.norm(x.name) === L.norm(n)), h = fj ? hcpJoueur(fj) : ''; if (h && !String(d.players[i].index || '').trim()) d.players[i].index = h.replace('.', ','); });
     d.responsable = Math.max(0, g.joueurs.indexOf(g.responsable));
-    if (j.format) d.format = j.format;
+    if (j.format) { d.format = j.format; d.sansJeu = false; d.mode = 'bas'; }
     if (o.trous) d.holes = o.trous;
     ['stake', 'perPoint', 'leadChangeValue', 'par3Value'].forEach(k => { if (j[k] != null && j[k] !== '') d[k] = String(j[k]); });
     const x = j.extras || {}; ['snake', 'junk', 'bbb'].forEach(k => { if (x[k]) { d['x' + k] = true; d['x' + k + 'V'] = String(x[k]); } });
