@@ -1036,7 +1036,7 @@ ${SPORT.bienvenueVous}</ul></section>
       : 'Aucune partie de prévue. On en monte une?';
     $('#barTitle').innerHTML = `<span class="titre-app">${esc(APP)}</span><span class="titre-salut">${esc([prenom ? `Salut ${prenom}.` : 'Salut!', suite].filter(Boolean).join(' '))}</span>`;
     return `
-      ${Store.needLogin ? '' : `${canOrganize() ? '<div class="accueil-sans-menu"><button class="btn small" type="button" data-typepartie>Créer une partie</button><button class="btn ghost small" type="button" data-go="quatuors">Organiser</button></div>' : ''}`}
+      ${Store.needLogin ? '' : `${canOrganize() ? '<div class="accueil-sans-menu"><button class="btn small" type="button" data-go="quatuors">Organiser</button></div>' : ''}`}
       ${!Store.needLogin && Store.mode === 'cloud' && S.players && S.players.length && !meId() ? `<div class="warn">Vous êtes dans la réserve de l’organisateur : il vous ajoutera à ses joueurs quand il y aura une place.</div>` : ''}
       ${P.admin && P.todo.length ? `<button class="warn approve-band" data-go="courses" type="button">🏌️ ${P.todo.length} terrain${P.todo.length > 1 ? 's' : ''} à approuver pour la banque · Voir</button>` : ''}
       ${curGroup().archived ? `<div class="warn archived-band">Ces parties sont mises de côté.${meId() && meId() === ownerId() ? ' <button class="linkbtn" data-go="compte" type="button">Les rétablir dans Mon compte</button>' : ''}</div>` : ''}
@@ -6373,8 +6373,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
     if (S.historyList == null) { if (!S.listeChargement) { S.listeChargement = true; Store.listGames().then(l => { S.historyList = l; S.listeChargement = false; render(); }).catch(() => { S.listeChargement = false; }); } return '<h2>Parties</h2><p class="note">Chargement…</p>'; }
     const l = S.historyList.filter(g => g.status !== 'terminée').slice(0, 30);
     const fmt = g => new Date(g.createdAt).toLocaleDateString('fr-CA', { weekday: 'short', day: 'numeric', month: 'short' });
-    return `<h2>Parties</h2>${l.length ? `<div class="lg-items">${l.map(g => `<button type="button" class="lg-item ${S.game && S.game.id === g.id ? 'choisi' : ''}" data-liste-partie="${esc(g.id)}"><b>${esc(fmt(g))} · ${esc(g.course.name.replace(/^Club de golf /i, ''))}</b><small>${g.players.map(p => esc(p.name.split(' ')[0])).join(', ')}</small></button>`).join('')}</div>` : '<p class="note">Aucune partie en cours.</p>'}
-      <button class="btn small" type="button" data-typepartie>Créer une partie</button>`;
+    return `<h2>Parties</h2>${l.length ? `<div class="lg-items">${l.map(g => `<button type="button" class="lg-item ${S.game && S.game.id === g.id ? 'choisi' : ''}" data-liste-partie="${esc(g.id)}"><b>${esc(fmt(g))} · ${esc(g.course.name.replace(/^Club de golf /i, ''))}</b><small>${g.players.map(p => esc(p.name.split(' ')[0])).join(', ')}</small></button>`).join('')}</div>` : '<p class="note">Aucune partie en cours.</p>'}`;
   }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-liste-partie]'); if (b) openGame(b.dataset.listePartie); });
   // Menu de gauche sur ordinateur (demande de Francois, 1er décembre 2026) : Banques, Groupes, Parties, Compétitions, Résultats
@@ -6390,7 +6389,6 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
         { texte: 'Compétitions', actif: (v === 'comps' && !S.compLive) || (v === 'compEdit' && !!(S.compDraft || {}).id), action: () => go('comps', { compLive: false }) },
       ] },
       { titre: 'Parties', icone: 'parties', items: [
-        { texte: 'Créer une partie', actif: v === 'setup', action: () => typePartieSheet() },
         { texte: 'Organiser', actif: v === 'quatuors', action: () => go('quatuors') },
       ] },
       // Compétitions : « Organiser » ouvre une nouvelle compétition (format au choix). Celles en cours sont sous Résultats.
