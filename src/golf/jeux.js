@@ -34,7 +34,7 @@
   ];
   function vJeux() {
     $('#barTitle').textContent = 'Les jeux';
-    return `<section class="card banque-tete"><div><h2>Les jeux</h2><p class="note">${GAMES_INFO.length + (S.jeux || []).length} jeux : pour combien de joueurs, comment on compte, comment l’argent se règle.</p></div>
+    return `<section class="card banque-tete"><div><h2>Les jeux</h2><p class="note">${GAMES_INFO.length + (S.jeux || []).length} jeux. Les jeux de partie, leurs règles et leur façon de compter. Pour chacun : combien de joueurs, et comment l’argent se règle.</p></div>
         ${canOrganize() ? '<button class="btn" data-jnew type="button" aria-label="Ajouter un jeu">Ajouter</button>' : ''}</section>
       <div class="jeux jeux-grille">${GAMES_INFO.map(x => `<details class="card jeu"><summary><b>${esc(x.nom || L.FORMATS[x.f])}${x.extra ? ' <span class="soon-tag">En plus du jeu</span>' : ''}</b><span>${esc(x.who)}</span><small class="jeu-bref">${esc(x.rules[0])}</small>${ANIMS_JEUX[x.f] ? `<button class="btn small jeu-anim" type="button" data-jeu-anim="${x.f}"><span aria-hidden="true">▶</span> Regarder l’animation</button>` : ''}</summary>
         <h3>Règles</h3><ul>${x.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul>

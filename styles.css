@@ -1420,7 +1420,7 @@ body.tache .bar > .ent-symbole, .bar-back:not([hidden]) ~ .ent-symbole { display
 
 /* Banques (terrains, jeux, compétitions) : en-tête avec le bouton de demande, cartes en grille */
 .banque-tete { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
-.banque-tete h2 { font-size: 26px; } .banque-tete .note { margin: 4px 0 0; } .banque-tete .btn { width: auto; }
+.banque-tete > div { flex: 1 1 260px; min-width: 0; } .banque-tete h2 { font-size: 26px; } .banque-tete .note { margin: 4px 0 0; } .banque-tete .btn { width: auto; }
 .terr-grille { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
 .terr-carte { display: grid; gap: 10px; align-content: start; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; }
 .terr-haut h3 { font-size: 19px; margin: 0; } .terr-haut .note { margin: 2px 0 0; display: block; }
