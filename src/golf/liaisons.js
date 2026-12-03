@@ -305,7 +305,7 @@
         if (ps) ps.onchange = e => {
           const v = e.target.value;
           if (v === '__other') { p.custom = true; p.name = ''; }
-          else { p.custom = false; p.name = v; if (!String(p.index || '').trim()) { const fj = (S.players || []).find(x => x.name === v); const h = fj ? hcpJoueur(fj) : ''; if (h) p.index = h.replace('.', ','); } }
+          else { p.custom = false; p.name = v; const fj = (S.players || []).find(x => x.name === v), h = fj ? hcpJoueur(fj) : ''; if (h) p.index = h.replace('.', ','); }   // l'index vient du profil du joueur
           render();
           if (v === '__other') setTimeout(() => $('#pn' + i) && $('#pn' + i).focus(), 50);
         };
@@ -313,6 +313,7 @@
         $('#pn' + i).oninput = e => { p.name = e.target.value; d.players.forEach((_, j) => { const dl = $('#playerList' + j); if (dl && j !== i) dl.innerHTML = listOptions(d, j); }); refresh(); };
         $('#pn' + i).onchange = e => {
           const n = L.norm(e.target.value);
+          const fj = n ? (S.players || []).find(x => L.norm(x.name) === n) : null, h = fj ? hcpJoueur(fj) : ''; if (h) { p.index = h.replace('.', ','); if ($('#pi' + i)) $('#pi' + i).value = p.index; refresh(); }
           if (n && d.players.some((q, j) => j !== i && L.norm(q.name || '') === n)) {
             toast(`${e.target.value.trim()} est déjà choisi.`); p.name = ''; e.target.value = ''; refresh();
             d.players.forEach((_, j) => { const dl = $('#playerList' + j); if (dl) dl.innerHTML = listOptions(d, j); });
@@ -353,6 +354,9 @@
         if (d.format === 'vegas' && was !== 'vegas' && (d.perPoint === '1' || !d.perPoint)) d.perPoint = '0.25'; else if (was === 'vegas' && d.format !== 'vegas' && d.perPoint === '0.25') d.perPoint = '1';
         if (d.format === 'match' && was !== 'match' && (d.perPoint === '1' || !d.perPoint)) d.perPoint = '10'; else if (was === 'match' && d.format !== 'match' && d.perPoint === '10') d.perPoint = '1';
         render(); });
+      // Tertres : les joueurs choisissent (en répondant Oui) ou l'organisateur choisit pour eux
+      v.querySelectorAll('[data-np-tmode]').forEach(b => b.onclick = () => { d.tertreMode = b.dataset.npTmode; render(); });
+      v.querySelectorAll('[data-np-tee]').forEach(b => b.onclick = () => { garderFoursome(d); (d.groupes ? d.groupes.flatMap(g => g.players) : d.players).forEach(p => { p.tee = b.dataset.npTee; }); d.teeTous = b.dataset.npTee; render(); });
       v.querySelectorAll('[data-sansjeu]').forEach(b => b.onclick = () => { d.sansJeu = b.dataset.sansjeu === '1'; render(); });
       v.querySelectorAll('[data-holes]').forEach(b => b.onclick = () => { d.holes = b.dataset.holes; render(); });
       v.querySelectorAll('[data-count]').forEach(b => b.onclick = () => {
