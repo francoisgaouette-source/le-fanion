@@ -7,7 +7,7 @@
 <link rel="icon" href="favicon.ico?v=20261201" sizes="any">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261201">
 <title>Acheter Le Fanion · 79 $ par saison</title>
-<meta name="description" content="Achète Le Fanion pour ton groupe de golf : 79 $ plus taxes pour la saison (49 $ au prix fondateur avant le 31 mars 2027), jusqu’à 16 joueurs. Paiement sécurisé par carte.">
+<meta name="description" content="Achète Le Fanion pour tes parties de golf entre amis : 79 $ plus taxes pour la saison (49 $ au prix fondateur avant le 31 mars 2027), jusqu’à 16 joueurs. Paiement sécurisé par carte.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Barlow:wght@400;500;600&display=swap">
@@ -21,8 +21,8 @@
 </div></header>
 
 <main><div class="wrap">
-  <h1>Le Fanion pour ton groupe</h1>
-  <p class="lead">Un seul paiement par saison, fait par l’organisateur. Tout le groupe en profite, jusqu’à 16 joueurs.</p>
+  <h1>Le Fanion pour tes joueurs</h1>
+  <p class="lead">Un seul paiement par saison, fait par l’organisateur. Tous tes joueurs en profitent, jusqu’à 16.</p>
 
   <div class="buy">
     <div>
@@ -30,22 +30,22 @@
         <h3>Ce qui est inclus</h3>
         <p class="sub">Pour une saison complète, sur terrain ou en simulateur.</p>
         <ul class="incl">
-          <li>Jusqu’à 16 joueurs dans le groupe</li>
+          <li>Jusqu’à 16 joueurs invités</li>
           <li>Dates offertes, disponibilités et date butoir</li>
-          <li>Quatuors formés automatiquement (groupes de 3 permis)</li>
+          <li>Quatuors formés automatiquement (trios permis)</li>
           <li>Tous les jeux : la game à Pelland, le 9 points, Best Ball, Nassau, Wolf, Sixes, Skins, Snake, Junk, Bingo Bango Bongo</li>
           <li>D’autres jeux et terrains sur demande, approuvés par notre équipe</li>
           <li>Pointage en direct, coups de handicap et qui doit quoi</li>
           <li>Parties de 9 ou 18 trous, terrains du Québec et de simulateur</li>
-          <li>Un organisateur en plus de toi</li>
+          <li>Des aides pour organiser avec toi</li>
         </ul>
       </div>
 
       <h2>Comment ça se passe</h2>
       <ol class="steps">
-        <li><b>Tu paies par carte</b><span>Sur la page sécurisée de Stripe. Tu y indiques le nom de ton groupe et ton courriel.</span></li>
+        <li><b>Tu paies par carte</b><span>Sur la page sécurisée de Stripe. Tu y indiques ton nom et ton courriel.</span></li>
         <li><b>Tu reçois ton reçu</b><span>Par courriel, avec la TPS et la TVQ détaillées.</span></li>
-        <li><b>Ton groupe passe à 16 joueurs</b><span>Dans les 24 heures. Si tu n’as pas encore de groupe, crée-le dans l’app : tu en deviens le propriétaire.</span></li>
+        <li><b>Tu passes à 16 joueurs</b><span>Dans les 24 heures. Pas encore de compte ? Ouvre l’app et entre ton cellulaire : tu deviens l’organisateur.</span></li>
         <li><b>Tu invites ta gang</b><span>Chaque joueur reçoit un texto avec son lien et se connecte avec son numéro de téléphone.</span></li>
       </ol>
     </div>
@@ -93,7 +93,7 @@
   document.getElementById('payTxt').textContent = 'Payer ' + f(tot);
   // Arrivé depuis l'app : on transmet l'identifiant du groupe à Stripe (client_reference_id) pour activer le bon groupe
   var qs = new URLSearchParams(location.search), gid = (qs.get('groupe') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 190), gname = qs.get('nom') || '';
-  if (gid) { var sub = document.querySelector('.box.order .sub'); if (sub) sub.textContent = 'Pour le groupe « ' + (gname || gid) + ' » · jusqu’à 16 joueurs'; }
+  if (gid) { var sub = document.querySelector('.box.order .sub'); if (sub) sub.textContent = 'Pour « ' + (gname || gid) + ' » · jusqu’à 16 joueurs'; }
   var withRef = function (u) { if (!u || !gid) return u; return u + (u.indexOf('?') > -1 ? '&' : '?') + 'client_reference_id=' + encodeURIComponent(gid); };
   var pay = document.getElementById('pay'), agree = document.getElementById('agree');
   if (Q.email) document.querySelectorAll('a.mail, #soonMail').forEach(function (a) { a.href = 'mailto:' + Q.email; if (a.id === 'soonMail' || a.textContent.indexOf('@') > -1) a.textContent = Q.email; });
