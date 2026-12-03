@@ -6334,10 +6334,6 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
       <label>Terrain<select id="ofCourse">${S.courses.map(c => `<option value="${esc(c.name)}" ${c.name === f.course ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
       <div class="lbl">On joue</div>
       <div class="seg holes-seg">${[['18', '18 trous', '1 à 18'], ['front', '9 trous aller', '1 à 9'], ['back', '9 trous retour', '10 à 18']].map(([k, t, r]) => `<button type="button" data-oftrous="${k}" aria-pressed="${(f.trous || '18') === k}"><b>${t}</b><small>Trous ${r}</small></button>`).join('')}</div>
-      ${(() => { const tees = teesDu(f.course); if (!tees.includes(f.tee)) f.tee = tees[0] || '';
-        return `<div class="lbl">Tertres</div>
-      <div class="seg org-tchoix"><button type="button" data-oftchoix="org" aria-pressed="${f.tchoix !== 'joueur'}"><b>Je choisis</b><small>Le même tertre pour tous</small></button><button type="button" data-oftchoix="joueur" aria-pressed="${f.tchoix === 'joueur'}"><b>Chaque joueur</b><small>Il choisit son tertre en répondant Oui</small></button></div>
-      ${f.tchoix === 'joueur' ? '' : tees.length ? `<div class="seg org-tees">${tees.map(t => `<button type="button" data-oftee="${esc(t)}" aria-pressed="${t === f.tee}"><b>${esc(t)}</b></button>`).join('')}</div>` : '<p class="note">Ce terrain n’a pas de tertres dans la banque.</p>'}`; })()}
       <div class="lbl">Les parties (une par date)</div>
       ${f.dates.map((d, i) => `<div class="row" style="flex-wrap:nowrap"><input type="datetime-local" data-ofd="${i}" value="${esc(d)}" style="flex:1;min-width:0"><button class="x" type="button" data-ofdx="${i}" aria-label="Retirer cette date">×</button></div>`).join('')}
       <button class="btn ghost small" type="button" data-of="date">+ Ajouter une date</button>
@@ -6367,7 +6363,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
     if (deadline > dates[0]) return toast('La date butoir doit être avant la première partie.');
     const et = etiquettes().find(x => x.id === f.etiquette), liste = invitesDe(et ? et.id : '');
     if (et && !liste.length) return toast(`Aucun joueur actif n’a l’étiquette « ${et.nom} ».`);
-    const o = { id: Date.now().toString(36), course: f.course, place: '', dates, deadline, departs: f.departs, rappels: RAPPELS.filter(r => f.rappels.includes(r.k)).map(r => r.k), relanceH: f.relanceH, trous: f.trous || '18', tertreChoix: f.tchoix === 'joueur' ? 'joueur' : 'org', tertres: teesDu(f.course), ...(f.tchoix !== 'joueur' && f.tee ? { tertre: f.tee } : {}),
+    const o = { id: Date.now().toString(36), course: f.course, place: '', dates, deadline, departs: f.departs, rappels: RAPPELS.filter(r => f.rappels.includes(r.k)).map(r => r.k), relanceH: f.relanceH, trous: f.trous || '18', tertreChoix: 'joueur', tertres: teesDu(f.course),   // chaque joueur donne son tertre en répondant Oui ; l'organisateur décide dans Préparer
       by: ls.get('pelland.me', '') || '', groupId: Store.gid, createdAt: Date.now(), invites: liste.map(p => p.name), ...(et ? { etiquette: { id: et.id, nom: et.nom } } : {}) };
     try {
       await Store.saveOffre(o); S.offres = [o].concat(S.offres || []); S.orgDraft = null; markStep('offre'); render();
@@ -6643,8 +6639,6 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
       else if (a === 'envoyer') envoyerInvitation();
       return;
     }
-    const tc = e.target.closest('[data-oftchoix]'); if (tc && S.orgDraft) { lireFormulaire(); S.orgDraft.tchoix = tc.dataset.oftchoix; render(); return; }
-    const te = e.target.closest('[data-oftee]'); if (te && S.orgDraft) { lireFormulaire(); S.orgDraft.tee = te.dataset.oftee; render(); return; }
     const tr = e.target.closest('[data-oftrous]'); if (tr && S.orgDraft) { lireFormulaire(); S.orgDraft.trous = tr.dataset.oftrous; render(); return; }
     const dx = e.target.closest('[data-ofdx]'); if (dx) { lireFormulaire(); S.orgDraft.dates.splice(+dx.dataset.ofdx, 1); if (!S.orgDraft.dates.length) S.orgDraft.dates.push(''); render(); return; }
     const fo = e.target.closest('[data-org-former]'); if (fo) { const [id, dt] = fo.dataset.orgFormer.split('|'); formerFoursomes(S.offres.find(x => x.id === id), +dt); return; }
