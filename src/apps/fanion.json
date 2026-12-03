@@ -80,6 +80,7 @@
     "golf/regles.js",
     "golf/apprendre.js",
     "golf/organiser.js",
+    "golf/voyages.js",
     "golf/appareil.js",
     "golf/module.js",
     "commun/demarrage.js"

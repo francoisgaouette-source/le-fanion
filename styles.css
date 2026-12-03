@@ -1585,3 +1585,6 @@ input[type=checkbox], input[type=radio] { accent-color: var(--green); }
 .np-resp { margin-top: 8px; }
 .np-ptees { display: grid; gap: 6px; margin-bottom: 10px; } .np-ptee { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; } .np-ptee span { font-weight: 600; } .np-ptee select { width: auto; min-width: 140px; }
 .revanche-btn { width: 100%; margin: 10px 0; }
+.voy-joueurs { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 2px 12px; margin-bottom: 8px; }
+.voy-classe { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 6px; }
+.voy-table { width: 100%; border-collapse: collapse; font-size: 15px; } .voy-table th, .voy-table td { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: left; } .voy-table .n { text-align: right; } .voy-table th { font-size: 13px; color: var(--muted, #6b6b5e); font-weight: 600; }

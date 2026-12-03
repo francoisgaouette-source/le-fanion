@@ -56,6 +56,7 @@
       // Organiser : des parties ou une compétition (nouvelle compétition, format au choix ; celles en cours sont sous Résultats)
       { titre: 'Organiser', icone: 'parties', items: [
         { texte: 'Parties', actif: v === 'quatuors', action: () => go('quatuors') },
+        { texte: 'Voyages', actif: v === 'voyages', action: () => go('voyages') },
         { texte: 'Compétitions', actif: v === 'compEdit' && !(S.compDraft || {}).id, action: () => isProprio() ? go('compEdit', { compDraft: newCompDraft('match') }) : toast('Seul l’organisateur peut organiser une compétition.') },
       ] },
       // En bas à gauche, toujours visibles : Règles, Étiquette, Académie, Laboratoire (apprendre.js ; demande de Francois, 2 décembre 2026)

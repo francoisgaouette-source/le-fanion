@@ -138,6 +138,15 @@
       if (this.mode === 'cloud') { ok(await this.sb.from('demandes').insert({ data: req })); return; }
       ls.set('pelland.demandesJeux', ls.get('pelland.demandesJeux', []).concat([req]));
     },
+    // Voyages du groupe (voyages.js) : dans les données privées du groupe, comme les quatuors
+    async listVoyages() {
+      if (this.mode === 'cloud') { const g = await this.gdata(); return (g && g.voyages) || []; }
+      return ls.get('pelland.voyages.' + this.gid, []);
+    },
+    async saveVoyages(list) {
+      if (this.mode === 'cloud') { await this.setGdata('voyages', list); return; }
+      ls.set('pelland.voyages.' + this.gid, list);
+    },
     async listJeux() {
       if (this.mode === 'cloud') { const g = await this.gdata(); return (g && g.jeux) || []; }
       return ls.get('pelland.jeux.' + this.gid, []);
