@@ -324,6 +324,22 @@
       v.querySelectorAll('[name=resp]').forEach(r => r.onchange = () => { d.responsable = +r.value; if (d.groupes) d.groupes[d.gi || 0].responsable = d.responsable; });
       // Foursomes : en modifier un autre (le foursome ouvert est gardé), en ajouter un
       v.querySelectorAll('[data-fs-actif]').forEach(b => b.onclick = () => { garderFoursome(d); d.gi = +b.dataset.fsActif; const g = d.groupes[d.gi]; d.players = g.players; d.responsable = g.responsable || 0; render(); });
+      // Bouton Foursomes : Samuel propose le nombre de foursomes, on accepte ou on change
+      if (v.querySelector('[data-np-fs]')) v.querySelector('[data-np-fs]').onclick = () => {
+        const nb = joueursPlaces(d).length, prop = foursomesProposes(nb), mini = Math.max(1, Math.ceil(nb / 4)), maxi = Math.max(1, Math.floor(nb / 2));
+        const tailles = k => { const b = Math.floor(nb / k), p = nb % k; return Array.from({ length: k }, (_, i) => b + (i < p ? 1 : 0)).join(' + '); };
+        const dessin = k => `<h3>Les foursomes</h3><div class="samuel-prop"><img src="samuel.webp" alt="" width="40" height="40"><p><b>Samuel propose ${prop} foursome${prop > 1 ? 's' : ''}</b> : ${nb} joueur${nb > 1 ? 's ont' : ' a'} dit oui, ${nb ? tailles(prop) + ' joueurs' : 'personne pour l’instant'}.</p></div>
+          <label>Nombre de foursomes<input id="npFsNb" type="number" inputmode="numeric" min="${mini}" max="${maxi}" value="${k}"></label>
+          <p class="note" id="npFsTailles">${nb ? tailles(k) + ' joueurs' : ''}</p>
+          <div class="row"><button class="btn" type="button" data-npfs-ok>${k === prop ? 'Accepter' : 'Prendre ' + k}</button><button class="btn ghost small" type="button" data-npfs-annuler>Annuler</button></div>`;
+        const ouvrir = k => openSheet(dessin(k), sh => {
+          const inp = sh.querySelector('#npFsNb'), lu = () => Math.max(mini, Math.min(maxi, parseInt(inp.value, 10) || prop));
+          inp.onchange = () => ouvrir(lu());
+          sh.querySelector('[data-npfs-ok]').onclick = () => { regrouper(d, 4, lu()); closeSheet(); render(); };
+          sh.querySelector('[data-npfs-annuler]').onclick = closeSheet;
+        });
+        ouvrir(prop);
+      };
       v.querySelectorAll('[data-fs-taille]').forEach(b => b.onclick = () => { regrouper(d, +b.dataset.fsTaille); render(); });
       v.querySelectorAll('[data-fs-ajout]').forEach(b => b.onclick = () => { garderFoursome(d); const t = (d.players[0] || {}).tee || 'II'; d.groupes.push({ players: [0, 1, 2, 3].map(() => ({ name: '', index: '', tee: t })), responsable: 0 }); d.gi = d.groupes.length - 1; d.players = d.groupes[d.gi].players; d.responsable = 0; render(); });
       v.querySelectorAll('[data-tmode]').forEach(b => b.onclick = () => {

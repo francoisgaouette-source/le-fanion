@@ -1580,3 +1580,4 @@ input[type=checkbox], input[type=radio] { accent-color: var(--green); }
 .np-sansjeu { margin-bottom: 10px; }
 .org-tees { grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); margin-bottom: 8px; } .org-tees button { min-height: 44px; text-align: center; } .org-tees b { font-size: 16px; }
 .org-tchoix { margin-bottom: 8px; } .org-montee .linkbtn { margin-left: 6px; }
+.np-oui { margin-bottom: 10px; } .np-oui-noms { margin: 2px 0 8px; }

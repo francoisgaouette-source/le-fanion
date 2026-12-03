@@ -37,11 +37,16 @@
   const nomGroupe = d => ({ 2: 'Duo', 3: 'Trio' })[d.taille] || 'Foursome';
   // Refaire les groupes avec n joueurs chacun (2, 3 ou 4), en gardant l'ordre, l'index, le tertre et les responsables ;
   // les groupes sont équilibrés (7 joueurs en trios : 3, 2 et 2)
-  function regrouper(d, n) {
+  // Les joueurs déjà placés dans les groupes
+  const joueursPlaces = d => d.groupes.flatMap(g => g.players.filter(p => String(p.name || '').trim()));
+  // Samuel propose un nombre de foursomes : 4 par foursome, jamais un joueur seul
+  const foursomesProposes = nb => Math.max(1, Math.min(Math.ceil(nb / 4), Math.floor(nb / 2) || 1));
+  // n : joueurs par groupe ; kForce : nombre de groupes choisi (bouton Foursomes)
+  function regrouper(d, n, kForce) {
     garderFoursome(d);
     const resp = new Set(d.groupes.map(g => L.norm((g.players[g.responsable || 0] || {}).name || '')).filter(Boolean));
-    const tous = d.groupes.flatMap(g => g.players.filter(p => String(p.name || '').trim()));
-    let k = Math.max(1, Math.ceil(tous.length / n)); while (k > 1 && Math.floor(tous.length / k) < 2) k--;   // jamais un joueur seul : il rejoint un autre groupe
+    const tous = joueursPlaces(d);
+    let k = kForce ? Math.max(Math.ceil(tous.length / 4), kForce) : Math.max(1, Math.ceil(tous.length / n)); while (k > 1 && Math.floor(tous.length / k) < 2) k--;   // jamais un joueur seul : il rejoint un autre groupe
     const base = Math.floor(tous.length / k), plus = tous.length % k, tee = (tous[0] || d.players[0] || {}).tee || 'II';
     let at = 0;
     d.groupes = Array.from({ length: k }, (_, i) => { const t = base + (i < plus ? 1 : 0), pl = tous.slice(at, at + t); at += t;
@@ -147,6 +152,8 @@
         ${useOffres(d) ? `${dtOffre ? '' : `<label>Choisir parmi ceux qui ont répondu pour cette partie<select id="offPick"><option value="">— La date de la partie —</option>${offreDates().map(x => `<option value="${x.key}" ${d.offre === x.key ? 'selected' : ''}>${esc(x.label)} (${x.names.length} dispo)</option>`).join('')}</select></label>`}
         ${d.offre ? (() => { const nm = (offreDates().find(x => x.key === d.offre) || { names: [] }).names; return `<p class="note">Disponibles : ${esc(nm.join(', ') || 'personne')}${nm.length ? `<br><b>${esc(groupsText(nm.length))}</b>` : ''}</p>${nm.length >= 3 && !d.groupes ? `<div class="row grp-acts"><span class="note">Former les groupes :</span><button class="btn small" data-sgroups="varier" type="button">Varier les partenaires</button><button class="btn ghost small" data-sgroups="hasard" type="button">Au hasard</button><span class="note">ou choisissez les joueurs ci-dessous (manuel).</span></div>` : ''}`; })() : ''}` : ''}
         ${(S.quatuors || []).length && !d.groupes ? `<label>Quatuor<select id="quatPick"><option value="">— Choisir un quatuor (facultatif) —</option>${S.quatuors.map(x => `<option value="${esc(x.id)}">${esc(x.name || x.players.join(', '))}</option>`).join('')}</select></label>` : ''}
+        ${d.groupes && d.offre ? (() => { const oui = (offreDates().find(x => x.key === d.offre) || { names: [] }).names; return `<div class="np-oui"><div class="lbl np-lbl">Joueurs qui ont dit oui (${oui.length})</div><p class="np-oui-noms">${oui.length ? oui.map(esc).join(', ') : 'Personne pour l’instant'}</p>
+          <button class="btn small" type="button" data-np-fs>Foursomes</button></div>`; })() : ''}
         ${d.groupes ? `<div class="lbl np-lbl">Des groupes de combien de joueurs ?</div><div class="seg np-taille">${[2, 3, 4].map(n => `<button type="button" data-fs-taille="${n}" aria-pressed="${(d.taille || 4) === n}"><b>${n} joueurs</b><small>${n === 4 ? 'Foursomes' : n === 3 ? 'Trios' : 'Duos'}</small></button>`).join('')}</div>
         <div class="np-fs-liste">${d.groupes.map((g, k) => k === (d.gi || 0) ? `<div class="np-fs actif"><h3>${nomGroupe(d)} ${k + 1}</h3>${lignesJoueurs()}</div>` : `<div class="np-fs"><div class="np-fs-h"><h3>${nomGroupe(d)} ${k + 1}</h3><button class="btn ghost small" type="button" data-fs-actif="${k}">Modifier</button></div><p class="np-fs-noms">${g.players.filter(p => String(p.name || '').trim()).map((p, i) => `${esc(p.name)}${String(p.index || '').trim() ? ' · ' + esc(String(p.index).replace('.', ',')) : ' · <span class="manque">index ?</span>'}${(g.responsable || 0) === g.players.indexOf(p) ? ' <i title="Responsable">★</i>' : ''}`).join('<br>') || 'Personne pour l’instant'}</p></div>`).join('')}</div>
           <button class="btn ghost small" type="button" data-fs-ajout>+ Ajouter un ${nomGroupe(d).toLowerCase()}</button>` : lignesJoueurs()}
