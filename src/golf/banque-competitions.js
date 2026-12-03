@@ -50,9 +50,8 @@
         <h3>Règles</h3><ul>${x.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
         <h3>Le classement</h3><ul>${x.score.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
         ${x.ready && isProprio() ? `<button class="btn small" data-compnew="${x.f}" type="button">Créer dans ce format</button>` : ''}</details>`).join('')}</div>
-      <h2 class="jeux-h">Mes compétitions</h2>
-      <div class="list">${S.compList.map(compItem).join('') || '<p class="note">Aucune compétition pour l’instant.</p>'}</div>
-      ${isProprio() ? '<button class="btn" data-compnew="match" type="button">Nouvelle compétition</button>' : canOrganize() ? '<p class="note">Seul l’organisateur peut créer ou effacer une compétition.</p>' : ''}`;
+      ${S.compList.length ? `<h2 class="jeux-h">Mes compétitions</h2>
+      <div class="list">${S.compList.map(compItem).join('')}</div>` : ''}`;
   }
   // Nouveau format de compétition : une demande, approuvée par l'équipe du Fanion dans la console de L'Établi
   function demanderFormat() {

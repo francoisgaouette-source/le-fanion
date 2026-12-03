@@ -1646,11 +1646,10 @@ ${SPORT.bienvenueVous}</ul></section>
       <div class="jeux jeux-grille">${GAMES_INFO.map(x => `<details class="card jeu"><summary><b>${esc(x.nom || L.FORMATS[x.f])}${x.extra ? ' <span class="soon-tag">En plus du jeu</span>' : ''}</b><span>${esc(x.who)}</span><small class="jeu-bref">${esc(x.rules[0])}</small>${ANIMS_JEUX[x.f] ? `<button class="btn small jeu-anim" type="button" data-jeu-anim="${x.f}"><span aria-hidden="true">▶</span> Regarder l’animation</button>` : ''}</summary>
         <h3>Règles</h3><ul>${x.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
         <h3>L’argent</h3><ul>${x.money.map(r => `<li>${esc(r)}</li>`).join('')}</ul></details>`).join('')}</div>
-      <h2 class="jeux-h">Mes jeux maison</h2>
+      ${(S.jeux || []).length ? `<h2 class="jeux-h">Mes jeux maison</h2>
       <div class="jeux jeux-grille">${(S.jeux || []).map(j => `<details class="card jeu"><summary><b>${esc(j.name)}</b><span>${j.mode === 'equipes' ? '4 joueurs, en équipes de deux' : '3 ou 4 joueurs, chacun pour soi'}</span></summary>
         <ul>${persoLines(j).map(r => `<li>${esc(r)}</li>`).join('')}<li>${esc(gainRule({ format: 'perso', custom: j, players: [], perPoint: j.pp }))}.</li></ul>
-        ${canOrganize() ? `<div class="row" style="margin-top:10px"><button class="btn small" data-jedit="${esc(j.id)}" type="button">Modifier</button><button class="btn ghost small" data-jdel="${esc(j.id)}" type="button">${S.confirmDelJ === j.id ? 'Confirmer' : 'Retirer'}</button></div>` : ''}</details>`).join('') || '<p class="note">Aucun jeu maison pour l’instant.</p>'}</div>
-      ${canOrganize() ? '<p class="note">Un jeu manque ? « Demander un jeu » : l’équipe du Fanion l’ajoute à la banque.</p>' : ''}`;
+        ${canOrganize() ? `<div class="row" style="margin-top:10px"><button class="btn small" data-jedit="${esc(j.id)}" type="button">Modifier</button><button class="btn ghost small" data-jdel="${esc(j.id)}" type="button">${S.confirmDelJ === j.id ? 'Confirmer' : 'Retirer'}</button></div>` : ''}</details>`).join('')}</div>` : ''}`;
   }
   // Ajouter un jeu : on demande d'abord si les règles sont sur le web (adresse) ; sinon, on demande de l'expliquer
   // Demander un jeu (tout le monde, l'équipe comprise) : le nom, et un site web et/ou des explications ; la demande va
@@ -4179,9 +4178,8 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
         <h3>Règles</h3><ul>${x.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
         <h3>Le classement</h3><ul>${x.score.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
         ${x.ready && isProprio() ? `<button class="btn small" data-compnew="${x.f}" type="button">Créer dans ce format</button>` : ''}</details>`).join('')}</div>
-      <h2 class="jeux-h">Mes compétitions</h2>
-      <div class="list">${S.compList.map(compItem).join('') || '<p class="note">Aucune compétition pour l’instant.</p>'}</div>
-      ${isProprio() ? '<button class="btn" data-compnew="match" type="button">Nouvelle compétition</button>' : canOrganize() ? '<p class="note">Seul l’organisateur peut créer ou effacer une compétition.</p>' : ''}`;
+      ${S.compList.length ? `<h2 class="jeux-h">Mes compétitions</h2>
+      <div class="list">${S.compList.map(compItem).join('')}</div>` : ''}`;
   }
   // Nouveau format de compétition : une demande, approuvée par l'équipe du Fanion dans la console de L'Établi
   function demanderFormat() {
