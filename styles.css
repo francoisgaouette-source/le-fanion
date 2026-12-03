@@ -1491,6 +1491,7 @@ body.tache .bar > .ent-symbole, .bar-back:not([hidden]) ~ .ent-symbole { display
 .org-coche { display: flex; gap: 10px; align-items: center; min-height: 40px; } .org-coche input { width: 22px; height: 22px; }
 .org-inv-h { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; } .org-inv-h h2 { margin: 0; } .org-inv-h .btn { width: auto; flex: none; }
 .org-inv-act { flex: 0 1 auto; justify-content: flex-end; gap: 6px; margin: 0; }
+.org-terrain { margin: 2px 0 0; font-weight: 600; }
 .org-etat { margin: 4px 0 0; font-weight: 700; font-size: 14px; } .org-etat.org-ouvert { color: var(--marque); } .org-etat.org-relance { color: var(--orange-fonce); } .org-etat.org-ferme { color: var(--muted); }
 .org-date { padding: 12px 0; border-top: 1px solid var(--line); display: grid; gap: 6px; } .org-date-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .org-date .row .btn { width: auto; } .org-noms { margin: 0; }

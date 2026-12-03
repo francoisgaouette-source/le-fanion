@@ -6126,9 +6126,9 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
   // ---------- La liste des invitations (organisateur) ----------
   function etatTexte(o) {
     const e = etatOffre(o);
-    return e.phase === 'ouvert' ? `Inscriptions jusqu’au ${fmtHeure(o.deadline)}`
-      : e.phase === 'relance' ? `Relance : on peut s’ajouter jusqu’au ${fmtHeure(o.relance.fin)}`
-      : 'Inscriptions fermées';
+    return e.phase === 'ouvert' ? `Date butoir : ${fmtHeure(o.deadline)}`
+      : e.phase === 'relance' ? `Date butoir passée (${fmtHeure(o.deadline)}). Relance : on peut s’ajouter jusqu’au ${fmtHeure(o.relance.fin)}`
+      : `Date butoir passée (${fmtHeure(o.deadline)}) : inscriptions fermées`;
   }
   // Les invités et leur réponse pour une date (demande de Francois, 3 décembre 2026) : Oui, Non ou pas encore répondu.
   // Les invités : la liste gardée à l'envoi ; pour les anciennes invitations, mes joueurs d'aujourd'hui. Ceux qui ont
@@ -6161,18 +6161,23 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
     const x = j.extras || {}, plus = [x.snake && 'Snake ' + fmt$(x.snake), x.junk && 'Junk ' + fmt$(x.junk), x.bbb && 'Bingo Bango Bongo ' + fmt$(x.bbb)].filter(Boolean);
     return `Jeu : ${fmtLabel(j.format)}${j.stake ? ' · ' + fmt$(money(j.stake)) + ' la game' : ''}${j.perPoint ? ' · ' + fmt$(money(j.perPoint)) + ' par point' : ''}${plus.length ? ' · en plus : ' + plus.join(', ') : ''}`;
   }
+  // Le titre d'une fiche : la date (ou les dates), le terrain en dessous (demande de Francois, 3 décembre 2026)
+  function titreDates(o) {
+    const j = ms => new Date(ms).toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' });
+    const l = (o.dates || []).slice().sort((x, y) => x - y).map(j);
+    return l.length ? l[0].charAt(0).toUpperCase() + l[0].slice(1) + (l.length > 1 ? ` + ${l.length - 1} autre${l.length > 2 ? 's' : ''} date${l.length > 2 ? 's' : ''}` : '') : court(o.course);
+  }
   function invitationHtml(o) {
     const e = etatOffre(o), orga = canOrganize() && monCoin(o);
     const prochains = (o.rappels || []).map(k => RAPPELS.find(r => r.k === k)).filter(r => r && r.quand(o) > Date.now() && !(o.rappelsEnvoyes || {})[r.k]);
     const aRelancer = !e.ouvert && !o.relance && +o.relanceH > 0 && o.dates.some(dt => incomplet(o, dt));
-    return `<section class="card org-inv"><div class="org-inv-h"><div><h2>${esc(court(o.course))}</h2><p class="org-etat org-${e.phase}">${esc(etatTexte(o))}</p></div>
-        <div class="row org-inv-act"><button class="btn ghost small" type="button" data-accueil-offre="${esc(o.id)}">Ma réponse</button>${orga ? `<button class="btn ghost small" data-orem="${esc(o.id)}" type="button">Rappel</button><button class="btn ghost small" data-odel="${esc(o.id)}" type="button">${S.confirmDelO === o.id ? 'Confirmer' : 'Retirer'}</button>` : ''}</div></div>
+    return `<section class="card org-inv"><div class="org-inv-h"><div><h2>${esc(titreDates(o))}</h2><p class="org-terrain">${esc(court(o.course))}</p><p class="org-etat org-${e.phase}">${esc(etatTexte(o))}</p></div>
+        <div class="row org-inv-act"><button class="btn ghost small" type="button" data-accueil-offre="${esc(o.id)}">Ma réponse</button></div></div>
       ${o.dates.map(dt => dateHtml(o, dt, orga)).join('')}
-      ${orga ? `<div class="org-suivi">
+      ${orga && (prochains.length || +o.relanceH || aRelancer) ? `<div class="org-suivi">
         ${prochains.length ? `<p class="note">Prochain rappel : ${esc(fmtHeure(prochains[0].quand(o)))}.</p>` : ''}
         ${+o.relanceH ? `<p class="note">${o.relance ? `Relance envoyée le ${esc(fmtHeure(o.relance.at))}.` : `Si des foursomes sont incomplets à la date butoir, tes joueurs auront ${o.relanceH} h pour s’ajouter.`}</p>` : ''}
-        ${aRelancer ? `<button class="btn small" type="button" data-org-relancer="${esc(o.id)}">Relancer mes joueurs maintenant</button>` : ''}
-        <div class="row"><button class="btn ghost small" data-osms="${esc(o.id)}" type="button">Renvoyer le texto</button></div></div>` : ''}</section>`;
+        ${aRelancer ? `<button class="btn small" type="button" data-org-relancer="${esc(o.id)}">Relancer mes joueurs maintenant</button>` : ''}</div>` : ''}</section>`;
   }
   function organiserHtml() {
     const actives = (S.offres || []).filter(o => o.dates.some(dt => dt > Date.now() - 864e5));
