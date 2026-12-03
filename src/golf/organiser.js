@@ -127,7 +127,7 @@
       <p class="note">${[noms.length ? groupsText(Math.min(noms.length, p || noms.length)).replace(/quatuor/g, 'foursome') : '', libres && !fs ? `${libres} place${libres > 1 ? 's' : ''} libre${libres > 1 ? 's' : ''}` : ''].filter(Boolean).map(esc).join(' · ')}</p>
       ${fs ? `<div class="org-fs">${fs.map((g, i) => `<div class="org-f"><b>Foursome ${i + 1}</b><span>${g.joueurs.map(n => esc(n) + (n === g.responsable ? ' <i title="Responsable">★</i>' : '')).join(', ')}</span></div>`).join('')}</div>
         ${jeu ? `<p class="note">${esc(jeuTexte(jeu))}</p>` : ''}` : ''}
-      ${orga ? `<div class="row">${noms.length >= 2 ? `<button class="btn small" type="button" data-org-former="${esc(o.id)}|${dt}">${fs ? 'Modifier les foursomes' : 'Former les foursomes'}</button>` : ''}<button class="btn small org-preparer" type="button" data-org-preparer="${esc(o.id)}|${dt}">Préparer</button></div>` : ''}</div>`;
+      ${orga ? `<div class="row">${noms.length >= 2 ? `<button class="btn small" type="button" data-org-former="${esc(o.id)}|${dt}">${fs ? 'Modifier les foursomes' : 'Former les foursomes'}</button>` : ''}<button class="btn small org-preparer" type="button" data-org-preparer="${esc(o.id)}|${dt}">${(o.brouillons || {})[dt] ? 'Reprendre' : 'Préparer'}</button></div>` : ''}</div>`;
   }
   function jeuTexte(j) {
     const x = j.extras || {}, plus = [x.snake && 'Snake ' + fmt$(x.snake), x.junk && 'Junk ' + fmt$(x.junk), x.bbb && 'Bingo Bango Bongo ' + fmt$(x.bbb)].filter(Boolean);
@@ -297,6 +297,9 @@
   // remplie avec le terrain, le jeu, les montants et un foursome (le sien, sinon le premier ; sans foursome, les 4 premiers inscrits)
   function preparerPartie(o, dt) {
     if (!o) return;
+    S.confirmEffPrep = false;
+    // Une préparation sur pause : on la reprend telle quelle
+    const br = (o.brouillons || {})[dt]; if (br) { const d = JSON.parse(JSON.stringify(br)); if (d.groupes) d.players = d.groupes[d.gi || 0].players; go('setup', { draft: d }); return; }
     const me = monNomDans(o.groupId), l = (o.foursomes || {})[dt] || [];
     // Tous les foursomes de la date (ceux formés, sinon les inscrits par groupes de 4) ; le mien est ouvert
     const p = placesDe(o), ins = inscrits(o, dt), dans = p ? ins.slice(0, p) : ins;

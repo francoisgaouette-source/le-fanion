@@ -2099,6 +2099,8 @@ ${SPORT.bienvenueVous}</ul></section>
         <div id="pv" class="preview">${previewHtml(d)}</div>
         <p class="note" id="missingNote">${manqueTout(d).length ? 'Il manque ' + esc(manqueTout(d).join(', ')) + '.' : ''}</p>
         <button class="btn" id="create" type="button" ${manqueTout(d).length ? 'disabled' : ''}>${d.groupes && lotsFoursomes(d).length > 1 ? `Créer les ${lotsFoursomes(d).length} cartes de pointage` : 'Créer la carte de pointage'}</button>
+        ${d.offre ? `<div class="row np-suite"><button class="btn ghost small" type="button" data-np-pause>Mettre sur pause</button><button class="btn ghost small danger-txt" type="button" data-np-effacer>${S.confirmEffPrep ? 'Effacer pour de vrai ?' : 'Effacer'}</button></div>
+        <p class="note">Sur pause : tu reprends plus tard avec « Reprendre » dans Organiser. Effacer : on oublie cette préparation (l’invitation et les réponses restent).</p>` : ''}
       </section>`;
   }
   // Noms de la bibliothèque pas encore choisis dans les autres cases
@@ -3716,6 +3718,18 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
         Push.notify({ title: 'La partie commence', body: `${g.course.name} : suivez-la en direct, trou par trou.`, url: './?partie=' + id, tag: 'partie-' + id, playerIds: (S.players || []).filter(p => inGame.has(L.norm(p.name))).map(p => p.id) });
         return g;
       };
+      // Préparation sur pause (gardée sur l'invitation, pour reprendre plus tard) ou effacée (demande de Francois, 3 décembre 2026)
+      const brouillon = async val => { const [oid, dt] = String(d.offre).split('|'), o = (S.offres || []).find(x => x.id === oid); if (!o) return;
+        const b = { ...(o.brouillons || {}) }; if (val) b[dt] = val; else delete b[dt];
+        await Store.saveOffre({ id: o.id, groupId: o.groupId, brouillons: b }, true); o.brouillons = b; };
+      const pz = v.querySelector('[data-np-pause]'); if (pz) pz.onclick = async () => {
+        garderFoursome(d);
+        try { await brouillon(JSON.parse(JSON.stringify(d))); S.draft = null; S.confirmEffPrep = false; go('quatuors'); toast('Préparation sur pause. Touche « Reprendre » pour continuer.'); }
+        catch (e) { toast('Impossible : ' + e.message); } };
+      const ef = v.querySelector('[data-np-effacer]'); if (ef) ef.onclick = async () => {
+        if (!S.confirmEffPrep) { S.confirmEffPrep = true; render(); return; }
+        try { await brouillon(null); } catch (e) { }
+        S.draft = null; S.confirmEffPrep = false; go('quatuors'); toast('Préparation effacée.'); };
       $('#create').onclick = async () => {
         const lots = lotsFoursomes(d);
         for (const { k, dd } of lots) { const m = missingList(dd); if (m.length) { const t = 'Il manque ' + m.slice(0, 2).join(' et ') + (d.groupes ? ` (${nomGroupe(d).toLowerCase()} ${k + 1})` : '') + '.'; toast(t); setReply(t); Voice.say(t); return; } }
@@ -3729,7 +3743,8 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
         const faites = [];
         try { for (const { dd } of lots) faites.push(await creerUne(dd)); }
         catch (e) { b.disabled = false; return toast('Création impossible : ' + e.message + (faites.length ? ` (${faites.length} partie${faites.length > 1 ? 's' : ''} déjà créée${faites.length > 1 ? 's' : ''})` : '')); }
-        S.draft = null;
+        if (d.offre) { try { await brouillon(null); } catch (e) { } }
+        S.draft = null; S.confirmEffPrep = false;
         const mienne = faites.find(g => myIdx(g) >= 0) || faites[0];
         openGame(mienne.id);
         toast(faites.length > 1 ? `${faites.length} parties créées, une par ${nomGroupe(d).toLowerCase()}.` : mienne.ownerUid ? 'Partie créée.' : `Partie créée : ${mienne.players[mienne.responsable].name} est le responsable.`);
@@ -6255,7 +6270,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
       <p class="note">${[noms.length ? groupsText(Math.min(noms.length, p || noms.length)).replace(/quatuor/g, 'foursome') : '', libres && !fs ? `${libres} place${libres > 1 ? 's' : ''} libre${libres > 1 ? 's' : ''}` : ''].filter(Boolean).map(esc).join(' · ')}</p>
       ${fs ? `<div class="org-fs">${fs.map((g, i) => `<div class="org-f"><b>Foursome ${i + 1}</b><span>${g.joueurs.map(n => esc(n) + (n === g.responsable ? ' <i title="Responsable">★</i>' : '')).join(', ')}</span></div>`).join('')}</div>
         ${jeu ? `<p class="note">${esc(jeuTexte(jeu))}</p>` : ''}` : ''}
-      ${orga ? `<div class="row">${noms.length >= 2 ? `<button class="btn small" type="button" data-org-former="${esc(o.id)}|${dt}">${fs ? 'Modifier les foursomes' : 'Former les foursomes'}</button>` : ''}<button class="btn small org-preparer" type="button" data-org-preparer="${esc(o.id)}|${dt}">Préparer</button></div>` : ''}</div>`;
+      ${orga ? `<div class="row">${noms.length >= 2 ? `<button class="btn small" type="button" data-org-former="${esc(o.id)}|${dt}">${fs ? 'Modifier les foursomes' : 'Former les foursomes'}</button>` : ''}<button class="btn small org-preparer" type="button" data-org-preparer="${esc(o.id)}|${dt}">${(o.brouillons || {})[dt] ? 'Reprendre' : 'Préparer'}</button></div>` : ''}</div>`;
   }
   function jeuTexte(j) {
     const x = j.extras || {}, plus = [x.snake && 'Snake ' + fmt$(x.snake), x.junk && 'Junk ' + fmt$(x.junk), x.bbb && 'Bingo Bango Bongo ' + fmt$(x.bbb)].filter(Boolean);
@@ -6425,6 +6440,9 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
   // remplie avec le terrain, le jeu, les montants et un foursome (le sien, sinon le premier ; sans foursome, les 4 premiers inscrits)
   function preparerPartie(o, dt) {
     if (!o) return;
+    S.confirmEffPrep = false;
+    // Une préparation sur pause : on la reprend telle quelle
+    const br = (o.brouillons || {})[dt]; if (br) { const d = JSON.parse(JSON.stringify(br)); if (d.groupes) d.players = d.groupes[d.gi || 0].players; go('setup', { draft: d }); return; }
     const me = monNomDans(o.groupId), l = (o.foursomes || {})[dt] || [];
     // Tous les foursomes de la date (ceux formés, sinon les inscrits par groupes de 4) ; le mien est ouvert
     const p = placesDe(o), ins = inscrits(o, dt), dans = p ? ins.slice(0, p) : ins;

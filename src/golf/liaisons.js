@@ -365,6 +365,18 @@
         Push.notify({ title: 'La partie commence', body: `${g.course.name} : suivez-la en direct, trou par trou.`, url: './?partie=' + id, tag: 'partie-' + id, playerIds: (S.players || []).filter(p => inGame.has(L.norm(p.name))).map(p => p.id) });
         return g;
       };
+      // Préparation sur pause (gardée sur l'invitation, pour reprendre plus tard) ou effacée (demande de Francois, 3 décembre 2026)
+      const brouillon = async val => { const [oid, dt] = String(d.offre).split('|'), o = (S.offres || []).find(x => x.id === oid); if (!o) return;
+        const b = { ...(o.brouillons || {}) }; if (val) b[dt] = val; else delete b[dt];
+        await Store.saveOffre({ id: o.id, groupId: o.groupId, brouillons: b }, true); o.brouillons = b; };
+      const pz = v.querySelector('[data-np-pause]'); if (pz) pz.onclick = async () => {
+        garderFoursome(d);
+        try { await brouillon(JSON.parse(JSON.stringify(d))); S.draft = null; S.confirmEffPrep = false; go('quatuors'); toast('Préparation sur pause. Touche « Reprendre » pour continuer.'); }
+        catch (e) { toast('Impossible : ' + e.message); } };
+      const ef = v.querySelector('[data-np-effacer]'); if (ef) ef.onclick = async () => {
+        if (!S.confirmEffPrep) { S.confirmEffPrep = true; render(); return; }
+        try { await brouillon(null); } catch (e) { }
+        S.draft = null; S.confirmEffPrep = false; go('quatuors'); toast('Préparation effacée.'); };
       $('#create').onclick = async () => {
         const lots = lotsFoursomes(d);
         for (const { k, dd } of lots) { const m = missingList(dd); if (m.length) { const t = 'Il manque ' + m.slice(0, 2).join(' et ') + (d.groupes ? ` (${nomGroupe(d).toLowerCase()} ${k + 1})` : '') + '.'; toast(t); setReply(t); Voice.say(t); return; } }
@@ -378,7 +390,8 @@
         const faites = [];
         try { for (const { dd } of lots) faites.push(await creerUne(dd)); }
         catch (e) { b.disabled = false; return toast('Création impossible : ' + e.message + (faites.length ? ` (${faites.length} partie${faites.length > 1 ? 's' : ''} déjà créée${faites.length > 1 ? 's' : ''})` : '')); }
-        S.draft = null;
+        if (d.offre) { try { await brouillon(null); } catch (e) { } }
+        S.draft = null; S.confirmEffPrep = false;
         const mienne = faites.find(g => myIdx(g) >= 0) || faites[0];
         openGame(mienne.id);
         toast(faites.length > 1 ? `${faites.length} parties créées, une par ${nomGroupe(d).toLowerCase()}.` : mienne.ownerUid ? 'Partie créée.' : `Partie créée : ${mienne.players[mienne.responsable].name} est le responsable.`);
