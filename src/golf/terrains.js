@@ -39,8 +39,8 @@
       </article>`;
     };
     const tri = S.courses.slice().sort((a, b) => a.name.localeCompare(b.name, 'fr'));
-    return `<section class="card banque-tete"><div><h2>Les terrains</h2><p class="note">${S.courses.length} terrain${S.courses.length > 1 ? 's' : ''} dans la banque : trous, normale, tertres (évaluation/slope).</p></div>
-        ${isProprio() ? '<div class="row terr-boutons"><button class="btn" data-samuel-ajout type="button" aria-label="Ajouter un terrain">Ajouter</button></div><p class="note">Samuel cherche sur le web et prépare la carte, la description ou la mise à jour. Tout passe par l’équipe du Fanion avant d’entrer dans la banque.</p>' : ''}</section>
+    return `<section class="card banque-tete"><div><h2>Les terrains</h2>${isProprio() ? '<p class="note">Samuel cherche sur le web et prépare la carte, la description ou la mise à jour. Tout passe par l’équipe du Fanion avant d’entrer dans la banque.</p>' : ''}</div>
+        ${isProprio() ? '<button class="btn" data-samuel-ajout type="button" aria-label="Ajouter un terrain">Ajouter</button>' : ''}</section>
       ${P.admin && aApprouver.length ? `<section class="card"><h3>Demandes reçues${nAtt ? ' (' + nAtt + ')' : ''}</h3><p class="note">Équipe du Fanion : créez le terrain à partir de la carte de pointage envoyée.</p><div class="list">${aApprouver.map(ligneProp).join('')}</div></section>` : ''}
       <div class="terr-grille">${tri.map(carte).join('') || '<p class="note">Aucun terrain pour l’instant.</p>'}</div>
       ${(Store.retired || []).length ? `<section class="card"><h3>Terrains effacés</h3><p class="note">Ils n’apparaissent plus dans la banque ni dans Nouvelle partie. Les parties déjà jouées gardent leur terrain.</p>
