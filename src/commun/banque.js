@@ -182,6 +182,34 @@
     if (e.target.closest('[data-etiqgerer]')) { e.preventDefault(); etiqGererSheet(); return; }
     const j = e.target.closest('[data-etiqj]'); if (j) { etiqJoueurSheet(j.dataset.etiqj); }
   });
+  // ---------- Relances (Le Fanion) : un invité sans compte est relancé aux 7 jours, 3 fois au plus ----------
+  const RELANCE_JOURS = 7, RELANCE_MAX = 3;
+  const dernierEnvoi = p => Math.max(p.createdAt || 0, ...((p.relances || []).filter(Number.isFinite)));
+  const sansCompte = () => ((S.bank || S.players) || []).filter(p => !hasAccepted(p) && p.id !== ownerId() && (p.phone || '').length >= 10);
+  const aRelancer = () => sansCompte().filter(p => (p.relances || []).length < RELANCE_MAX && Date.now() - dernierEnvoi(p) >= RELANCE_JOURS * 864e5);
+  const sansReponse = () => sansCompte().filter(p => (p.relances || []).length >= RELANCE_MAX && Date.now() - dernierEnvoi(p) >= RELANCE_JOURS * 864e5);
+  function relancesHtml() {
+    if (!SG() || !isProprio()) return '';
+    const l = aRelancer(), fin = sansReponse(); if (!l.length && !fin.length) return '';
+    const jour = ms => new Date(ms).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' });
+    return `<h2 class="pl-sec">À relancer <small>${l.length}</small></h2>
+      <p class="note">Invités depuis ${RELANCE_JOURS} jours ou plus, sans compte créé. On relance ${RELANCE_MAX} fois au plus, aux ${RELANCE_JOURS} jours.</p>
+      ${l.length ? `<div class="list">${l.map(p => `<div class="item pl-row"><div><b>${esc(p.name)}</b><span>${(p.relances || []).length ? `Relance ${(p.relances || []).length} / ${RELANCE_MAX} le ${jour(dernierEnvoi(p))}` : p.createdAt ? `Invité le ${jour(p.createdAt)}` : 'Invité'} · ☎ ${esc(fmtPhone(p.phone))}</span></div><span class="row" style="flex-wrap:nowrap;flex:none"><button class="btn small" data-relancer="${esc(p.id)}" type="button">Relancer (${(p.relances || []).length + 1} / ${RELANCE_MAX})</button></span></div>`).join('')}</div>` : ''}
+      ${fin.length ? `<p class="note"><b>Sans réponse après ${RELANCE_MAX} relances :</b> ${fin.map(p => esc(p.name)).join(', ')}. Appelez-les, ou enlevez-les de vos inactifs.</p>` : ''}`;
+  }
+  function relancerSheet(id) {
+    const p = (S.bank || []).concat(S.players || []).find(x => x.id === id); if (!p) return;
+    const d = String(p.phone || '').replace(/\D/g, ''), n = (p.relances || []).length + 1;
+    openSheet(`<h3>Relancer ${esc(p.name)}</h3><p class="note">Le texto d’invitation est prêt pour le ${esc(fmtPhone(d))}. C’est la relance ${n} sur ${RELANCE_MAX}.</p>
+      <div class="row"><button class="btn sms-btn" data-relsms type="button">Envoyer le texto</button><button class="btn ghost small" data-close type="button">Plus tard</button></div>`, sh => {
+      sh.querySelector('[data-close]').onclick = closeSheet;
+      sh.querySelector('[data-relsms]').onclick = async () => {
+        closeSheet(); inviteSms(p.name, d, p.id);
+        try { await Store.majJoueur(p.id, { relances: (p.relances || []).concat([Date.now()]) }); S.players = await Store.listPlayers(); S.bank = await Store.listBank().catch(() => S.bank); render(); } catch (e) { }
+      };
+    });
+  }
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-relancer]'); if (b) relancerSheet(b.dataset.relancer); });
   // Peut être retiré en lot : ni le propriétaire, ni soi-même
   // Banque de joueurs hors du groupe : confirmés (compte créé) que l'organisateur peut ajouter au groupe, et en attente de confirmation
   function banqueHtml() {
@@ -201,7 +229,7 @@
     $('#barTitle').textContent = inviter ? 'Inviter des joueurs' : SG() ? 'Mes joueurs' : 'Banque de joueurs';
     // Seul le propriétaire du groupe ajoute des joueurs (nom, cellulaire, import Excel, remettre un retiré)
     const proprio = isProprio(), banque = (S.bank || S.players).length;
-    return `${inviter ? `<p class="note"><b>${SG() ? 'Choisissez vos joueurs parmi les joueurs confirmés de la réserve.' : 'Choisissez les membres du groupe parmi les joueurs confirmés de la banque.'}</b> Un joueur est confirmé quand il a créé son compte avec le texto d’invitation.</p>` + banqueHtml() : ''}${!proprio ? `<p class="note">${SG() ? 'Seul l’organisateur' : 'Seul le propriétaire du groupe'}${(S.players.find(p => p.id === ownerId()) || {}).name ? ' (' + esc(S.players.find(p => p.id === ownerId()).name) + ')' : ''} peut ajouter des joueurs${SG() ? '' : ' à la banque'}.</p>` : SG() ? `<div class="row pl-ajout"><button class="btn" data-ajoutj type="button">Ajouter</button></div>${etiqBarre()}` : `<section class="card"><h2>Ajouter un joueur à la banque</h2>
+    return `${inviter ? `<p class="note"><b>${SG() ? 'Choisissez vos joueurs parmi les joueurs confirmés de la réserve.' : 'Choisissez les membres du groupe parmi les joueurs confirmés de la banque.'}</b> Un joueur est confirmé quand il a créé son compte avec le texto d’invitation.</p>` + banqueHtml() : ''}${!proprio ? `<p class="note">${SG() ? 'Seul l’organisateur' : 'Seul le propriétaire du groupe'}${(S.players.find(p => p.id === ownerId()) || {}).name ? ' (' + esc(S.players.find(p => p.id === ownerId()).name) + ')' : ''} peut ajouter des joueurs${SG() ? '' : ' à la banque'}.</p>` : SG() ? `<div class="row pl-ajout"><button class="btn" data-ajoutj type="button">Ajouter</button></div>${etiqBarre()}${inviter ? '' : relancesHtml()}` : `<section class="card"><h2>Ajouter un joueur à la banque</h2>
         ${banque >= BANQUE_MAX ? `<div class="full-box"><b>${SG() ? 'Votre liste est pleine' : 'La banque de joueurs est pleine'} : ${banque} / ${BANQUE_MAX}.</b><p>Enlevez un joueur ${SG() ? 'de la réserve' : 'de la banque'} pour en ajouter un autre.</p></div>`
         : `<p class="note">Entrez le nom et le cellulaire : un texto d’invitation est prêt à envoyer. Une fois son compte créé, le joueur est confirmé et peut être ajouté ${SG() ? 'à vos joueurs' : 'au groupe'}.</p>        <input id="newPlayer" type="text" placeholder="Prénom et nom" autocapitalize="words">
         <div class="row" style="flex-wrap:nowrap"><input id="newPhone" type="tel" inputmode="tel" placeholder="Cellulaire" style="flex:1;min-width:0"><button class="btn small" id="addPlayer" type="button">Ajouter</button></div>
