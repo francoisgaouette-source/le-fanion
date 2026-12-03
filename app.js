@@ -2045,6 +2045,15 @@ ${SPORT.bienvenueVous}</ul></section>
         <div class="seg holes-seg">${[['18', '18 trous', '1 à 18'], ['front', '9 trous aller', '1 à 9'], ['back', '9 trous retour', '10 à 18']].map(([k, t, r]) => `<button type="button" data-holes="${k}" aria-pressed="${(d.holes || '18') === k}"><b>${t}</b><small>Trous ${r}</small></button>`).join('')}</div>
       </section>
       <section class="card">
+        <div class="step">Jeu ${d.sansJeu ? '' : info('jeu-' + d.format)}</div>
+        <div class="seg np-sansjeu"><button type="button" data-sansjeu="0" aria-pressed="${!d.sansJeu}"><b>Un jeu</b><small>Points et argent</small></button><button type="button" data-sansjeu="1" aria-pressed="${!!d.sansJeu}"><b>Pas de jeu</b><small>Le pointage seulement, brut et net</small></button></div>
+        ${d.sansJeu ? '<p class="note">On compte seulement les coups de chacun, au brut et au net. Pas de points, pas d’argent.</p>' : `
+        <div class="games">${games.map(x => `<button type="button" data-game="${x}" aria-pressed="${d.format === x}">${esc(fmtLabel(x))}</button>`).join('')}</div>
+        ${d.format === 'wolf' ? `<p class="note">Le loup tourne dans l’ordre des joueurs : joueur 1 au trou 1, joueur 2 au trou 2, etc.</p>` : ''}
+        ${d.format === 'sixes' ? `<p class="note">Équipes : joueurs 1+2 contre 3+4 (trous 1 à 6), 1+3 contre 2+4 (7 à 12), 1+4 contre 2+3 (13 à 18) ; sur 9 trous, on change aux 3 trous.</p>` : ''}
+        `}
+      </section>
+      <section class="card">
         <div class="step">${d.groupes ? nomGroupe(d) + 's' : 'Joueurs'}</div>
         ${offreDates().length ? `<div class="seg src-seg"><button type="button" data-src="offre" aria-pressed="${useOffres(d)}"><b>Joueurs qui ont dit oui</b><small>À une date offerte</small></button><button type="button" data-src="libre" aria-pressed="${!useOffres(d)}"><b>Tous les joueurs actifs</b><small>Partie libre</small></button></div>` : ''}
         ${useOffres(d) ? `${dtOffre ? '' : `<label>Choisir parmi ceux qui ont répondu pour cette partie<select id="offPick"><option value="">— La date de la partie —</option>${offreDates().map(x => `<option value="${x.key}" ${d.offre === x.key ? 'selected' : ''}>${esc(x.label)} (${x.names.length} dispo)</option>`).join('')}</select></label>`}
@@ -2054,13 +2063,7 @@ ${SPORT.bienvenueVous}</ul></section>
         <div class="np-fs-liste">${d.groupes.map((g, k) => k === (d.gi || 0) ? `<div class="np-fs actif"><h3>${nomGroupe(d)} ${k + 1}</h3>${lignesJoueurs()}</div>` : `<div class="np-fs"><div class="np-fs-h"><h3>${nomGroupe(d)} ${k + 1}</h3><button class="btn ghost small" type="button" data-fs-actif="${k}">Modifier</button></div><p class="np-fs-noms">${g.players.filter(p => String(p.name || '').trim()).map((p, i) => `${esc(p.name)}${String(p.index || '').trim() ? ' · ' + esc(String(p.index).replace('.', ',')) : ' · <span class="manque">index ?</span>'}${(g.responsable || 0) === g.players.indexOf(p) ? ' <i title="Responsable">★</i>' : ''}`).join('<br>') || 'Personne pour l’instant'}</p></div>`).join('')}</div>
           <button class="btn ghost small" type="button" data-fs-ajout>+ Ajouter un ${nomGroupe(d).toLowerCase()}</button>` : lignesJoueurs()}
       </section>
-      <section class="card">
-        <div class="step">Jeu ${info('jeu-' + d.format)}</div>
-        <div class="games">${games.map(x => `<button type="button" data-game="${x}" aria-pressed="${d.format === x}">${esc(fmtLabel(x))}</button>`).join('')}</div>
-        ${d.format === 'wolf' ? `<p class="note">Le loup tourne dans l’ordre des joueurs : joueur 1 au trou 1, joueur 2 au trou 2, etc.</p>` : ''}
-        ${d.format === 'sixes' ? `<p class="note">Équipes : joueurs 1+2 contre 3+4 (trous 1 à 6), 1+3 contre 2+4 (7 à 12), 1+4 contre 2+3 (13 à 18) ; sur 9 trous, on change aux 3 trous.</p>` : ''}
-      </section>
-      ${!teamsUsed ? '' : `<section class="card">
+      ${!teamsUsed || d.sansJeu ? '' : `<section class="card">
         <div class="step">Équipes ${info('equipes')}</div>
         <p class="note step-for">${esc(pourJeu(d.format))} : deux équipes de deux, pour toute la partie.</p>
         <div class="seg">
@@ -2077,7 +2080,7 @@ ${SPORT.bienvenueVous}</ul></section>
           <button type="button" data-mode="full" aria-pressed="${d.mode === 'full'}"><b>Full handicap</b><small>Chacun reçoit son handicap de parcours</small></button>
         </div>
       </section>
-      <section class="card">
+      ${d.sansJeu ? '' : `<section class="card">
         <div class="step">Argent ${info(d.format === 'pelland' ? 'argent' : 'jeu-' + d.format)}</div>
         ${d.format !== 'pelland' ? `<div class="row" style="flex-wrap:nowrap"><label style="flex:1">${({ neuf: 'Par point', bestball: 'Par trou gagné', match: 'Pour la partie', nassau: 'Par pari', vegas: 'Par point', wolf: 'Par point', sixes: 'Par tranche gagnée', skins: 'Par skin' })[d.format] || 'Par point'}<span class="money-in"><input id="ppt" type="text" inputmode="decimal" placeholder="1" value="${esc(fmtIn(d.perPoint))}"><i>$</i></span></label><span style="flex:1"></span></div>
         <p class="note">${esc(ruleText(fakeG(d.format)))} ${esc(gainRule({ ...fakeG(d.format), perPoint: d.perPoint }))}.</p>` : `<div class="row" style="flex-wrap:nowrap">
@@ -2088,12 +2091,12 @@ ${SPORT.bienvenueVous}</ul></section>
           <label style="flex:1">Par point net<span class="money-in"><input id="ppt" type="text" inputmode="decimal" placeholder="1" value="${esc(fmtIn(d.perPoint))}"><i>$</i></span></label>
           <label style="flex:1">Chaque normale 3<span class="money-in"><input id="p3v" type="text" inputmode="decimal" placeholder="5" value="${esc(fmtIn(d.par3Value))}"><i>$</i></span></label>
         </div>`}
-      </section>
-      <section class="card">
+      </section>`}
+      ${d.sansJeu ? '' : `<section class="card">
         <div class="step">Extras, en plus du jeu</div>
         <p class="note step-for">Facultatif : ils se jouent par-dessus le jeu choisi.</p>
         <div class="extras-choix">${[['snake', 'Snake', 'Celui qui fait 3 roulés prend le serpent ; à la fin, il paie chaque joueur.'], ['junk', 'Junk', 'Oiselet, sandy, greenie, chippy, poley, barkie : chacun reçoit le montant de chaque joueur.'], ['bbb', 'Bingo Bango Bongo', 'Trois points par trou : premier sur le vert, plus près du drapeau, premier dans le trou. Chaque point d’écart vaut le montant.']].map(([k, nom, txt]) => `<label class="extra-ligne"><input type="checkbox" data-extra-on="${k}" ${d['x' + k] ? 'checked' : ''}><span><b>${nom}</b><small>${txt}</small></span><span class="money-in"><input type="text" inputmode="decimal" data-extra-val="${k}" placeholder="1" value="${esc(fmtIn(d['x' + k + 'V'] || ''))}"><i>$</i></span></label>`).join('')}</div>
-      </section>
+      </section>`}
       <section class="card">
         <div class="step">${teamsUsed ? 'Coups et équipes' : 'Coups'}</div>
         <div id="pv" class="preview">${previewHtml(d)}</div>
@@ -3690,6 +3693,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
         if (d.format === 'vegas' && was !== 'vegas' && (d.perPoint === '1' || !d.perPoint)) d.perPoint = '0.25'; else if (was === 'vegas' && d.format !== 'vegas' && d.perPoint === '0.25') d.perPoint = '1';
         if (d.format === 'match' && was !== 'match' && (d.perPoint === '1' || !d.perPoint)) d.perPoint = '10'; else if (was === 'match' && d.format !== 'match' && d.perPoint === '10') d.perPoint = '1';
         render(); });
+      v.querySelectorAll('[data-sansjeu]').forEach(b => b.onclick = () => { d.sansJeu = b.dataset.sansjeu === '1'; render(); });
       v.querySelectorAll('[data-holes]').forEach(b => b.onclick = () => { d.holes = b.dataset.holes; render(); });
       v.querySelectorAll('[data-count]').forEach(b => b.onclick = () => {
         const n = +b.dataset.count; if (n === (d.count || 4)) return;
@@ -3707,7 +3711,10 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
       // Une partie par foursome (partie préparée depuis Organiser : tous les foursomes de la date), sinon une seule
       const creerUne = async dd => {
         const pv = draftPreview(dd);
-        syncCount(dd); const fmtG = gamesFor(dd.count).includes(dd.format) ? dd.format : gamesFor(dd.count)[0], jeu = jeuOf(fmtG), neuf = !teamGame(fmtG, dd.count), rIdx = filledIdx(dd).indexOf(dd.responsable);
+        syncCount(dd); const fmtG = gamesFor(dd.count).includes(dd.format) ? dd.format : gamesFor(dd.count)[0], rIdx = filledIdx(dd).indexOf(dd.responsable);
+        // Pas de jeu : le pointage seulement (un jeu maison chacun pour soi, sans points ni argent)
+        const jeu = dd.sansJeu ? { id: 'sansjeu', name: 'Pas de jeu', mode: 'solo', ranks: '', birdie: 0, skin: 0 } : jeuOf(fmtG), neuf = dd.sansJeu || !teamGame(fmtG, dd.count);
+        if (dd.sansJeu) { dd.stake = ''; dd.perPoint = '0'; dd.leadChangeValue = ''; dd.xsnake = dd.xjunk = dd.xbbb = false; }
         const id = await Store.newCode();
         const g = { id, createdAt: Date.now(), ownerUid: Store.uid, course: pv.c, courseId: pv.c.id, mode: dd.mode, responsable: rIdx >= 0 ? rIdx : 0,
           format: jeu ? 'perso' : fmtG, custom: jeu ? JSON.parse(JSON.stringify(jeu)) : null, players: pv.ps, teams: neuf ? null : draftTeams(dd, pv.ps), teamMode: neuf ? null : (dd.teamMode || 'auto'), stake: money(dd.stake), leadChangeValue: money(dd.leadChangeValue), perPoint: String(dd.perPoint || '').trim() === '' ? 1 : money(dd.perPoint), par3Value: String(dd.par3Value ?? '').trim() === '' ? 5 : money(dd.par3Value), currentHole: dd.holes === 'back' ? 10 : 1, firstHole: dd.holes === 'back' ? 10 : 1, lastHole: dd.holes === 'front' ? 9 : 18, scores: {}, events: {}, status: 'en cours', extras: { snake: dd.xsnake ? (money(dd.xsnakeV) || 1) : 0, junk: dd.xjunk ? (money(dd.xjunkV) || 1) : 0, bbb: dd.xbbb ? (money(dd.xbbbV) || 1) : 0 } };
@@ -3735,7 +3742,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
         for (const { k, dd } of lots) { const m = missingList(dd); if (m.length) { const t = 'Il manque ' + m.slice(0, 2).join(' et ') + (d.groupes ? ` (${nomGroupe(d).toLowerCase()} ${k + 1})` : '') + '.'; toast(t); setReply(t); Voice.say(t); return; } }
         const act = lots.find(x => x.k === (d.gi || 0)) || lots[0]; syncCount(act.dd);
         const fmtA = gamesFor(act.dd.count).includes(act.dd.format) ? act.dd.format : gamesFor(act.dd.count)[0];
-        if (teamGame(fmtA, act.dd.count) && !d.teamMode) { toast('Choisissez la formation des équipes (étape Équipes).'); return; }
+        if (!d.sansJeu && teamGame(fmtA, act.dd.count) && !d.teamMode) { toast('Choisissez la formation des équipes (étape Équipes).'); return; }
         const tous = lots.flatMap(x => filledIdx(x.dd).map(i => L.norm(x.dd.players[i].name)));
         if (new Set(tous).size < tous.length) return toast('Le même joueur est choisi deux fois.');
         ls.set('pelland.lastPlayers', lots.flatMap(x => filledIdx(x.dd).map(i => x.dd.players[i])));
@@ -4118,14 +4125,18 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
     const h = g.currentHole || 1, hi = L.holeInfo(g, h, 0), owner = isOwner();
     const f = L.formatOf(g), fname = gameName(g), AH = L.altHoles(g);
     const tots = g.players.map((p, i) => L.totals(g, i)), pts = L.altTotals(g), gn = neufGains(g), ini = L.initials(g.players);
+    const sansJeu = g.custom && g.custom.id === 'sansjeu';
     const wolfNow = f === 'wolf' ? L.wolfOf(g, h) : -1;
     const sixT = f === 'sixes' ? L.sixesTeams(h, g) : (f === 'bestball' || f === 'match' || f === 'nassau' || f === 'vegas') ? L.getTeams(g) : null;
     const dots = k => k > 0 ? BALL.repeat(k) : '';
     const ph = g.players.map((p, pi) => { const k = L.strokesOnHole(p.strokes, hi.si);
-      return `<${owner ? `button type="button" data-allscores="${h}"` : 'div'} class="hp"><div class="nm">${esc(p.name)}${g.responsable === pi ? ' ★' : ''}${pi === wolfNow ? ' <span class="wolf-tag">Loup</span>' : ''}</div><div class="hp-idx">Index ${String(p.index).replace('.', ',')}${sixT && g.players.length > 2 ? ` · <span class="pair">${sixT[0].includes(pi) ? 'Équipe A' : 'Équipe B'}</span>` : ''}</div><div class="dots">${k ? dots(k) : ''}</div><div class="hp-strk">${strokeHoles(g, p)}</div><div class="hp-tot">${tots[pi].played ? `<span>Brut <b>${tots[pi].gross}</b> · Net <b>${tots[pi].net}</b></span><span class="hp-n">${tots[pi].played} trou${tots[pi].played > 1 ? 's' : ''}</span>` : 'Aucun trou joué'}</div><div class="hp-pts"><b>${(pts[pi] > 0 && f !== 'neuf' ? '+' : '') + fmtPts(pts[pi])}</b> ${ptsLabel(g)}</div></${owner ? 'button' : 'div'}>`; });
+      return `<${owner ? `button type="button" data-allscores="${h}"` : 'div'} class="hp"><div class="nm">${esc(p.name)}${g.responsable === pi ? ' ★' : ''}${pi === wolfNow ? ' <span class="wolf-tag">Loup</span>' : ''}</div><div class="hp-idx">Index ${String(p.index).replace('.', ',')}${sixT && g.players.length > 2 ? ` · <span class="pair">${sixT[0].includes(pi) ? 'Équipe A' : 'Équipe B'}</span>` : ''}</div><div class="dots">${k ? dots(k) : ''}</div><div class="hp-strk">${strokeHoles(g, p)}</div><div class="hp-tot">${tots[pi].played ? `<span>Brut <b>${tots[pi].gross}</b> · Net <b>${tots[pi].net}</b></span><span class="hp-n">${tots[pi].played} trou${tots[pi].played > 1 ? 's' : ''}</span>` : 'Aucun trou joué'}</div>${sansJeu ? '' : `<div class="hp-pts"><b>${(pts[pi] > 0 && f !== 'neuf' ? '+' : '') + fmtPts(pts[pi])}</b> ${ptsLabel(g)}</div>`}</${owner ? 'button' : 'div'}>`; });
     const rank = g.players.map((p, i) => i).sort((a, b) => gn[b] - gn[a] || pts[b] - pts[a]);
+    // Pas de jeu : le classement se fait au net (puis au brut), sans points ni argent
+    const rangNet = g.players.map((p, i) => i).filter(i => tots[i].played).sort((a, b) => tots[a].net - tots[b].net || tots[a].gross - tots[b].gross);
     const mst = f === 'match' ? L.matchStatus(g) : null;
-    const leader = mst ? `<div class="leader-box neuf match-box"><span>Match play ${info('jeu-' + f)}</span>
+    const leader = sansJeu ? `<div class="leader-box neuf"><span>Classement au net · Pas de jeu</span>${rangNet.length ? rangNet.map((i, r) => `<div class="nf-r"><b>${r + 1}. ${esc(g.players[i].name)}</b><small>Brut ${tots[i].gross} · Net ${tots[i].net}</small><em></em></div>`).join('') : '<div class="lb-detail"><span>Aucun trou joué.</span></div>'}</div>`
+      : mst ? `<div class="leader-box neuf match-box"><span>Match play ${info('jeu-' + f)}</span>
         <div class="mp-status ${mst.decidedAt || mst.done ? 'fini' : ''}"><b>${mst.winner >= 0 && (mst.decidedAt || mst.done) ? esc(g.players[mst.winner].name) + ' ' : mst.winner >= 0 ? esc(g.players[mst.winner].name.split(' ')[0]) + ' : ' : ''}${esc(mst.text)}</b>
         ${(mst.decidedAt || mst.done) && mst.winner >= 0 ? `<small>Empoche ${fmt$(money(g.perPoint))}</small>` : (mst.decidedAt || mst.done) ? '<small>Personne ne paie.</small>' : `<small>Enjeu de la partie : ${fmt$(money(g.perPoint))}</small>`}</div>
         ${mst.decidedAt && mst.decidedAt < (g.lastHole || 18) && g.status !== 'terminée' && owner ? '<button class="btn small" data-finish type="button">Le match est fini : terminer la partie</button>' : ''}</div>`
@@ -6314,12 +6325,14 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
 
   // ---------- Former les foursomes, le responsable, le jeu et les montants ----------
   async function formerFoursomes(o, dt) {
-    const noms = inscrits(o, dt), p = placesDe(o), dans = p ? noms.slice(0, p) : noms;
+    const noms = inscrits(o, dt), p = placesDe(o), dans = p ? noms.slice(0, p) : noms, ins = noms;
+    // Samuel propose un nombre de départs selon ceux qui ont dit oui : 4 par départ, jamais un joueur seul
+    const departsProposes = () => Math.max(1, Math.min(Math.ceil(dans.length / 4), Math.floor(dans.length / 2) || 1));
     let games = []; try { games = await Store.listGames(); } catch (e) { }
     const pc = pairAnnee(games), nJeux = games.filter(g => (g.createdAt || 0) >= new Date(new Date().getFullYear(), 0, 1).getTime()).length;
     const deja = (o.foursomes || {})[dt];
     // Le nombre de départs (heures de départ) : celui déjà formé, sinon les foursomes réservés, sinon de quoi placer tout le monde
-    let departs = deja ? deja.length : Math.max(1, Math.min(placesDe(o) ? placesDe(o) / 4 : Math.ceil(dans.length / 4), Math.floor(dans.length / 2) || 1));
+    let departs = deja ? deja.length : departsProposes();
     let mode = deja ? 'manuel' : 'intelligent', attente = [];
     const avecResp = (gs, ancien) => gs.map(g => { const a = (ancien || []).find(x => x.joueurs.includes(x.responsable) && g.includes(x.responsable)); return { joueurs: g, responsable: a ? a.responsable : g[0] }; });
     const former = () => { const r = groupesDeparts(dans, departs, mode === 'hasard' ? null : pc); attente = r.waiting; groupes = avecResp(r.groups); };
@@ -6329,6 +6342,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
     const jeu = { format: j0.format || 'pelland', stake: j0.stake || '', perPoint: j0.perPoint || '1', leadChangeValue: j0.leadChangeValue || '', par3Value: j0.par3Value || '5', extras: { ...(j0.extras || {}) } };
     const formats = gamesFor(4);
     const draw = () => openSheet(`<h3>Les foursomes</h3><p class="note">${esc(court(o.course))} · ${esc(fmtDate(dt))} · ${dans.length} joueurs</p>
+      ${(() => { const prop = departsProposes(); return `<div class="samuel-prop"><img src="samuel.webp" alt="" width="40" height="40"><p><b>Samuel propose ${prop} départ${prop > 1 ? 's' : ''}</b> : ${dans.length} joueur${dans.length > 1 ? 's ont' : ' a'} dit oui${placesDe(o) && ins.length > dans.length ? ` (${ins.length - dans.length} de plus que les places réservées)` : ''}, ${dans.length ? groupesDeparts(dans, prop, null).groups.map(g => g.length).join(' + ') + ' joueurs' : 'personne pour l’instant'}.${prop !== departs ? ` <button class="linkbtn" type="button" data-fprop>Prendre ${prop}</button>` : ''}</p></div>`; })()}
       <label>Nombre de départs<input id="fDeparts" type="number" inputmode="numeric" min="1" max="${Math.max(1, Math.floor(dans.length / 2))}" value="${departs}"></label>
       <p class="note">${dans.length} inscrits sur ${departs} départ${departs > 1 ? 's' : ''} : 4 joueurs au plus par départ${attente.length ? `, ${attente.length} en attente` : ''}.</p>
       <div class="seg fs-mode">${[['manuel', 'Manuellement', 'Je place chaque joueur'], ['hasard', 'Au hasard', 'Tirage aléatoire'], ['intelligent', 'Intelligemment', 'Tout le monde joue avec tout le monde']].map(([k, t, s]) => `<button type="button" data-fmode="${k}" aria-pressed="${mode === k}"><b>${t}</b><small>${s}</small></button>`).join('')}</div>
@@ -6357,6 +6371,8 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
       q('[data-close]').onclick = closeSheet;
       q('#fJeu').onchange = () => { lire(); draw(); };
       if (q('[data-fredo]')) q('[data-fredo]').onclick = () => { lire(); former(); draw(); };
+      if (q('[data-fprop]')) q('[data-fprop]').onclick = () => { lire(); departs = departsProposes();
+        if (mode === 'manuel') { while (groupes.length > departs) attente = attente.concat(groupes.pop().joueurs); while (groupes.length < departs) groupes.push({ joueurs: [], responsable: '' }); } else former(); draw(); };
       sh.querySelectorAll('[data-fmode]').forEach(b => b.onclick = () => { lire(); mode = b.dataset.fmode; if (mode !== 'manuel') former(); draw(); });
       // Le nombre de départs : on refait les groupes (manuellement : les départs en trop vont en attente, les nouveaux sont vides)
       q('#fDeparts').onchange = () => { lire(); departs = Math.max(1, Math.min(Math.floor(dans.length / 2) || 1, parseInt(q('#fDeparts').value, 10) || 1));

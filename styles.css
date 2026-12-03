@@ -1576,3 +1576,5 @@ input[type=checkbox], input[type=radio] { accent-color: var(--green); }
 .fs-j select { width: auto; min-width: 150px; }
 .fs-mode { margin: 6px 0; }
 .np-suite { margin-top: 10px; gap: 8px; } .np-suite .btn { width: auto; margin-top: 0; }
+.samuel-prop { display: flex; gap: 10px; align-items: flex-start; background: var(--douce, #DFDFCE); border-radius: 12px; padding: 10px 12px; margin: 6px 0 10px; } .samuel-prop img { border-radius: 50%; flex: none; object-fit: cover; } .samuel-prop p { margin: 0; }
+.np-sansjeu { margin-bottom: 10px; }

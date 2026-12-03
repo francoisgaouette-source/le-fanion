@@ -171,12 +171,14 @@
 
   // ---------- Former les foursomes, le responsable, le jeu et les montants ----------
   async function formerFoursomes(o, dt) {
-    const noms = inscrits(o, dt), p = placesDe(o), dans = p ? noms.slice(0, p) : noms;
+    const noms = inscrits(o, dt), p = placesDe(o), dans = p ? noms.slice(0, p) : noms, ins = noms;
+    // Samuel propose un nombre de départs selon ceux qui ont dit oui : 4 par départ, jamais un joueur seul
+    const departsProposes = () => Math.max(1, Math.min(Math.ceil(dans.length / 4), Math.floor(dans.length / 2) || 1));
     let games = []; try { games = await Store.listGames(); } catch (e) { }
     const pc = pairAnnee(games), nJeux = games.filter(g => (g.createdAt || 0) >= new Date(new Date().getFullYear(), 0, 1).getTime()).length;
     const deja = (o.foursomes || {})[dt];
     // Le nombre de départs (heures de départ) : celui déjà formé, sinon les foursomes réservés, sinon de quoi placer tout le monde
-    let departs = deja ? deja.length : Math.max(1, Math.min(placesDe(o) ? placesDe(o) / 4 : Math.ceil(dans.length / 4), Math.floor(dans.length / 2) || 1));
+    let departs = deja ? deja.length : departsProposes();
     let mode = deja ? 'manuel' : 'intelligent', attente = [];
     const avecResp = (gs, ancien) => gs.map(g => { const a = (ancien || []).find(x => x.joueurs.includes(x.responsable) && g.includes(x.responsable)); return { joueurs: g, responsable: a ? a.responsable : g[0] }; });
     const former = () => { const r = groupesDeparts(dans, departs, mode === 'hasard' ? null : pc); attente = r.waiting; groupes = avecResp(r.groups); };
@@ -186,6 +188,7 @@
     const jeu = { format: j0.format || 'pelland', stake: j0.stake || '', perPoint: j0.perPoint || '1', leadChangeValue: j0.leadChangeValue || '', par3Value: j0.par3Value || '5', extras: { ...(j0.extras || {}) } };
     const formats = gamesFor(4);
     const draw = () => openSheet(`<h3>Les foursomes</h3><p class="note">${esc(court(o.course))} · ${esc(fmtDate(dt))} · ${dans.length} joueurs</p>
+      ${(() => { const prop = departsProposes(); return `<div class="samuel-prop"><img src="samuel.webp" alt="" width="40" height="40"><p><b>Samuel propose ${prop} départ${prop > 1 ? 's' : ''}</b> : ${dans.length} joueur${dans.length > 1 ? 's ont' : ' a'} dit oui${placesDe(o) && ins.length > dans.length ? ` (${ins.length - dans.length} de plus que les places réservées)` : ''}, ${dans.length ? groupesDeparts(dans, prop, null).groups.map(g => g.length).join(' + ') + ' joueurs' : 'personne pour l’instant'}.${prop !== departs ? ` <button class="linkbtn" type="button" data-fprop>Prendre ${prop}</button>` : ''}</p></div>`; })()}
       <label>Nombre de départs<input id="fDeparts" type="number" inputmode="numeric" min="1" max="${Math.max(1, Math.floor(dans.length / 2))}" value="${departs}"></label>
       <p class="note">${dans.length} inscrits sur ${departs} départ${departs > 1 ? 's' : ''} : 4 joueurs au plus par départ${attente.length ? `, ${attente.length} en attente` : ''}.</p>
       <div class="seg fs-mode">${[['manuel', 'Manuellement', 'Je place chaque joueur'], ['hasard', 'Au hasard', 'Tirage aléatoire'], ['intelligent', 'Intelligemment', 'Tout le monde joue avec tout le monde']].map(([k, t, s]) => `<button type="button" data-fmode="${k}" aria-pressed="${mode === k}"><b>${t}</b><small>${s}</small></button>`).join('')}</div>
@@ -214,6 +217,8 @@
       q('[data-close]').onclick = closeSheet;
       q('#fJeu').onchange = () => { lire(); draw(); };
       if (q('[data-fredo]')) q('[data-fredo]').onclick = () => { lire(); former(); draw(); };
+      if (q('[data-fprop]')) q('[data-fprop]').onclick = () => { lire(); departs = departsProposes();
+        if (mode === 'manuel') { while (groupes.length > departs) attente = attente.concat(groupes.pop().joueurs); while (groupes.length < departs) groupes.push({ joueurs: [], responsable: '' }); } else former(); draw(); };
       sh.querySelectorAll('[data-fmode]').forEach(b => b.onclick = () => { lire(); mode = b.dataset.fmode; if (mode !== 'manuel') former(); draw(); });
       // Le nombre de départs : on refait les groupes (manuellement : les départs en trop vont en attente, les nouveaux sont vides)
       q('#fDeparts').onchange = () => { lire(); departs = Math.max(1, Math.min(Math.floor(dans.length / 2) || 1, parseInt(q('#fDeparts').value, 10) || 1));
