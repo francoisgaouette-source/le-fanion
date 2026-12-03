@@ -33,6 +33,36 @@
     (quats || []).forEach(q => add(q.players, 0.5));
     return (a, b) => m[[L.norm(a), L.norm(b)].sort().join('|')] || 0;
   }
+  // Depuis le 1er janvier : combien de fois chaque paire de joueurs a joué dans la même partie (toutes comptent pareil)
+  function pairAnnee(games) {
+    const debut = new Date(new Date().getFullYear(), 0, 1).getTime(), m = {};
+    (games || []).filter(g => (g.createdAt || 0) >= debut).forEach(g => { const k = (g.players || []).map(p => L.norm(p.name || '')).filter(Boolean);
+      for (let i = 0; i < k.length; i++) for (let j = i + 1; j < k.length; j++) { const key = [k[i], k[j]].sort().join('|'); m[key] = (m[key] || 0) + 1; } });
+    return (a, b) => m[[L.norm(a), L.norm(b)].sort().join('|')] || 0;
+  }
+  // Répartir des joueurs sur k départs (4 au plus par départ, groupes équilibrés) ; ceux en trop sont en attente.
+  // pc = null : au hasard ; sinon on cherche les groupes qui réunissent le moins de paires déjà vues (carrés : on évite les répétitions)
+  function groupesDeparts(names, k, pc) {
+    k = Math.max(1, Math.min(k, Math.floor(names.length / 2) || 1));   // jamais un joueur seul
+    const placed = Math.min(names.length, 4 * k), base = Math.floor(placed / k), plus = placed % k;
+    const sizes = Array.from({ length: k }, (_, i) => base + (i < plus ? 1 : 0)).filter(z => z > 0);
+    const melange = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+    const couper = pool => { const gs = []; let at = 0; sizes.forEach(z => { gs.push(pool.slice(at, at + z)); at += z; }); return gs; };
+    const pris = names.slice(0, placed), attente = names.slice(placed);
+    if (!pc) return { groups: couper(melange(pris)), waiting: attente };
+    const cout = gs => gs.reduce((t, g) => { for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) { const x = pc(g[i], g[j]); t += x * x + x; } return t; }, 0);
+    let best = null, bestC = Infinity;
+    for (let r = 0; r < 80; r++) {
+      const gs = couper(melange(pris)); let c = cout(gs), mieux = true;
+      while (mieux) { mieux = false;
+        for (let a = 0; a < gs.length; a++) for (let b = a + 1; b < gs.length; b++) for (let i = 0; i < gs[a].length; i++) for (let j = 0; j < gs[b].length; j++) {
+          [gs[a][i], gs[b][j]] = [gs[b][j], gs[a][i]]; const c2 = cout(gs);
+          if (c2 < c - 1e-9) { c = c2; mieux = true; } else [gs[a][i], gs[b][j]] = [gs[b][j], gs[a][i]];
+        } }
+      if (c < bestC) { bestC = c; best = gs.map(g => g.slice()); }
+    }
+    return { groups: best, waiting: attente, deja: bestC };
+  }
   function autoGroups(names, pc, hasard) {
     if (hasard) pc = () => 0;
     const sizes = groupSizes(names.length), placed = sizes.reduce((a, b) => a + b, 0);

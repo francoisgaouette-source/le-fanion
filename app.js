@@ -1734,6 +1734,36 @@ ${SPORT.bienvenueVous}</ul></section>
     (quats || []).forEach(q => add(q.players, 0.5));
     return (a, b) => m[[L.norm(a), L.norm(b)].sort().join('|')] || 0;
   }
+  // Depuis le 1er janvier : combien de fois chaque paire de joueurs a joué dans la même partie (toutes comptent pareil)
+  function pairAnnee(games) {
+    const debut = new Date(new Date().getFullYear(), 0, 1).getTime(), m = {};
+    (games || []).filter(g => (g.createdAt || 0) >= debut).forEach(g => { const k = (g.players || []).map(p => L.norm(p.name || '')).filter(Boolean);
+      for (let i = 0; i < k.length; i++) for (let j = i + 1; j < k.length; j++) { const key = [k[i], k[j]].sort().join('|'); m[key] = (m[key] || 0) + 1; } });
+    return (a, b) => m[[L.norm(a), L.norm(b)].sort().join('|')] || 0;
+  }
+  // Répartir des joueurs sur k départs (4 au plus par départ, groupes équilibrés) ; ceux en trop sont en attente.
+  // pc = null : au hasard ; sinon on cherche les groupes qui réunissent le moins de paires déjà vues (carrés : on évite les répétitions)
+  function groupesDeparts(names, k, pc) {
+    k = Math.max(1, Math.min(k, Math.floor(names.length / 2) || 1));   // jamais un joueur seul
+    const placed = Math.min(names.length, 4 * k), base = Math.floor(placed / k), plus = placed % k;
+    const sizes = Array.from({ length: k }, (_, i) => base + (i < plus ? 1 : 0)).filter(z => z > 0);
+    const melange = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+    const couper = pool => { const gs = []; let at = 0; sizes.forEach(z => { gs.push(pool.slice(at, at + z)); at += z; }); return gs; };
+    const pris = names.slice(0, placed), attente = names.slice(placed);
+    if (!pc) return { groups: couper(melange(pris)), waiting: attente };
+    const cout = gs => gs.reduce((t, g) => { for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) { const x = pc(g[i], g[j]); t += x * x + x; } return t; }, 0);
+    let best = null, bestC = Infinity;
+    for (let r = 0; r < 80; r++) {
+      const gs = couper(melange(pris)); let c = cout(gs), mieux = true;
+      while (mieux) { mieux = false;
+        for (let a = 0; a < gs.length; a++) for (let b = a + 1; b < gs.length; b++) for (let i = 0; i < gs[a].length; i++) for (let j = 0; j < gs[b].length; j++) {
+          [gs[a][i], gs[b][j]] = [gs[b][j], gs[a][i]]; const c2 = cout(gs);
+          if (c2 < c - 1e-9) { c = c2; mieux = true; } else [gs[a][i], gs[b][j]] = [gs[b][j], gs[a][i]];
+        } }
+      if (c < bestC) { bestC = c; best = gs.map(g => g.slice()); }
+    }
+    return { groups: best, waiting: attente, deja: bestC };
+  }
   function autoGroups(names, pc, hasard) {
     if (hasard) pc = () => 0;
     const sizes = groupSizes(names.length), placed = sizes.reduce((a, b) => a + b, 0);
@@ -2016,7 +2046,7 @@ ${SPORT.bienvenueVous}</ul></section>
       </section>
       <section class="card">
         <div class="step">${d.groupes ? nomGroupe(d) + 's' : 'Joueurs'}</div>
-        ${offreDates().length ? `<div class="seg src-seg"><button type="button" data-src="offre" aria-pressed="${useOffres(d)}"><b>Ceux qui ont répondu</b><small>À une date offerte</small></button><button type="button" data-src="libre" aria-pressed="${!useOffres(d)}"><b>Tous les joueurs actifs</b><small>Partie libre</small></button></div>` : ''}
+        ${offreDates().length ? `<div class="seg src-seg"><button type="button" data-src="offre" aria-pressed="${useOffres(d)}"><b>Joueurs qui ont dit oui</b><small>À une date offerte</small></button><button type="button" data-src="libre" aria-pressed="${!useOffres(d)}"><b>Tous les joueurs actifs</b><small>Partie libre</small></button></div>` : ''}
         ${useOffres(d) ? `${dtOffre ? '' : `<label>Choisir parmi ceux qui ont répondu pour cette partie<select id="offPick"><option value="">— La date de la partie —</option>${offreDates().map(x => `<option value="${x.key}" ${d.offre === x.key ? 'selected' : ''}>${esc(x.label)} (${x.names.length} dispo)</option>`).join('')}</select></label>`}
         ${d.offre ? (() => { const nm = (offreDates().find(x => x.key === d.offre) || { names: [] }).names; return `<p class="note">Disponibles : ${esc(nm.join(', ') || 'personne')}${nm.length ? `<br><b>${esc(groupsText(nm.length))}</b>` : ''}</p>${nm.length >= 3 && !d.groupes ? `<div class="row grp-acts"><span class="note">Former les groupes :</span><button class="btn small" data-sgroups="varier" type="button">Varier les partenaires</button><button class="btn ghost small" data-sgroups="hasard" type="button">Au hasard</button><span class="note">ou choisissez les joueurs ci-dessous (manuel).</span></div>` : ''}`; })() : ''}` : ''}
         ${(S.quatuors || []).length && !d.groupes ? `<label>Quatuor<select id="quatPick"><option value="">— Choisir un quatuor (facultatif) —</option>${S.quatuors.map(x => `<option value="${esc(x.id)}">${esc(x.name || x.players.join(', '))}</option>`).join('')}</select></label>` : ''}
@@ -6271,16 +6301,28 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
   async function formerFoursomes(o, dt) {
     const noms = inscrits(o, dt), p = placesDe(o), dans = p ? noms.slice(0, p) : noms;
     let games = []; try { games = await Store.listGames(); } catch (e) { }
-    const pc = pairHistory(games, S.quatuors);
+    const pc = pairAnnee(games), nJeux = games.filter(g => (g.createdAt || 0) >= new Date(new Date().getFullYear(), 0, 1).getTime()).length;
     const deja = (o.foursomes || {})[dt];
-    let groupes = deja ? deja.map(g => ({ joueurs: g.joueurs.slice(), responsable: g.responsable })) : autoGroups(dans, pc, false).groups.map(g => ({ joueurs: g, responsable: g[0] }));
+    // Le nombre de départs (heures de départ) : celui déjà formé, sinon les foursomes réservés, sinon de quoi placer tout le monde
+    let departs = deja ? deja.length : Math.max(1, Math.min(placesDe(o) ? placesDe(o) / 4 : Math.ceil(dans.length / 4), Math.floor(dans.length / 2) || 1));
+    let mode = deja ? 'manuel' : 'intelligent', attente = [];
+    const avecResp = (gs, ancien) => gs.map(g => { const a = (ancien || []).find(x => x.joueurs.includes(x.responsable) && g.includes(x.responsable)); return { joueurs: g, responsable: a ? a.responsable : g[0] }; });
+    const former = () => { const r = groupesDeparts(dans, departs, mode === 'hasard' ? null : pc); attente = r.waiting; groupes = avecResp(r.groups); };
+    let groupes = deja ? deja.map(g => ({ joueurs: g.joueurs.slice(), responsable: g.responsable })) : [];
+    if (!deja) former(); else attente = dans.filter(n => !deja.some(g => g.joueurs.includes(n)));
     const j0 = (o.jeux || {})[dt] || {};
     const jeu = { format: j0.format || 'pelland', stake: j0.stake || '', perPoint: j0.perPoint || '1', leadChangeValue: j0.leadChangeValue || '', par3Value: j0.par3Value || '5', extras: { ...(j0.extras || {}) } };
     const formats = gamesFor(4);
     const draw = () => openSheet(`<h3>Les foursomes</h3><p class="note">${esc(court(o.course))} · ${esc(fmtDate(dt))} · ${dans.length} joueurs</p>
-      <div class="org-fs-edit">${groupes.map((g, i) => `<div class="auto-g"><b>Foursome ${i + 1}${g.joueurs.length !== 4 ? ` (${g.joueurs.length} joueurs)` : ''}</b><span>${g.joueurs.map(esc).join(', ')}</span>
-        <label>Responsable<select data-fresp="${i}">${g.joueurs.map(n => `<option ${n === g.responsable ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label></div>`).join('')}</div>
-      <div class="row"><button class="btn ghost small" type="button" data-fredo>Refaire les foursomes</button></div>
+      <label>Nombre de départs<input id="fDeparts" type="number" inputmode="numeric" min="1" max="${Math.max(1, Math.floor(dans.length / 2))}" value="${departs}"></label>
+      <p class="note">${dans.length} inscrits sur ${departs} départ${departs > 1 ? 's' : ''} : 4 joueurs au plus par départ${attente.length ? `, ${attente.length} en attente` : ''}.</p>
+      <div class="seg fs-mode">${[['manuel', 'Manuellement', 'Je place chaque joueur'], ['hasard', 'Au hasard', 'Tirage aléatoire'], ['intelligent', 'Intelligemment', 'Tout le monde joue avec tout le monde']].map(([k, t, s]) => `<button type="button" data-fmode="${k}" aria-pressed="${mode === k}"><b>${t}</b><small>${s}</small></button>`).join('')}</div>
+      ${mode === 'intelligent' ? `<p class="note">L’app regarde les ${nJeux} partie${nJeux > 1 ? 's' : ''} jouée${nJeux > 1 ? 's' : ''} depuis le 1<sup>er</sup> janvier dans ce groupe et réunit le moins possible ceux qui ont déjà joué ensemble.</p>` : ''}
+      <div class="org-fs-edit">${groupes.map((g, i) => `<div class="auto-g"><b>Départ ${i + 1}${g.joueurs.length !== 4 ? ` (${g.joueurs.length} joueur${g.joueurs.length > 1 ? 's' : ''})` : ''}</b>
+        ${mode === 'manuel' ? `<div class="fs-manuel">${g.joueurs.map(n => `<label class="fs-j"><span>${esc(n)}</span><select data-fplace="${esc(n)}">${groupes.map((_, k) => `<option value="${k}" ${k === i ? 'selected' : ''}>Départ ${k + 1}</option>`).join('')}<option value="-1">En attente</option></select></label>`).join('')}</div>` : `<span>${g.joueurs.map(esc).join(', ')}</span>`}
+        ${g.joueurs.length ? `<label>Responsable<select data-fresp="${i}">${g.joueurs.map(n => `<option ${n === g.responsable ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` : '<span class="note">Personne pour l’instant</span>'}</div>`).join('')}
+        ${attente.length ? `<div class="auto-g wait"><b>En attente</b>${mode === 'manuel' ? `<div class="fs-manuel">${attente.map(n => `<label class="fs-j"><span>${esc(n)}</span><select data-fplace="${esc(n)}">${groupes.map((_, k) => `<option value="${k}">Départ ${k + 1}</option>`).join('')}<option value="-1" selected>En attente</option></select></label>`).join('')}</div>` : `<span>${attente.map(esc).join(', ')}</span>`}</div>` : ''}</div>
+      ${mode !== 'manuel' ? '<div class="row"><button class="btn ghost small" type="button" data-fredo>Refaire</button></div>' : ''}
       <label>Le jeu<select id="fJeu">${formats.map(k => `<option value="${esc(k)}" ${k === jeu.format ? 'selected' : ''}>${esc(fmtLabel(k))}</option>`).join('')}</select></label>
       <div class="org-2"><label>La game (mise)<span class="money-in"><input id="fStake" type="text" inputmode="decimal" value="${esc(jeu.stake)}" placeholder="0"><i>$</i></span></label>
         <label>Par point<span class="money-in"><input id="fPoint" type="text" inputmode="decimal" value="${esc(jeu.perPoint)}" placeholder="1"><i>$</i></span></label></div>
@@ -6299,9 +6341,21 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
       };
       q('[data-close]').onclick = closeSheet;
       q('#fJeu').onchange = () => { lire(); draw(); };
-      q('[data-fredo]').onclick = () => { lire(); groupes = autoGroups(dans, pc, false).groups.map(g => ({ joueurs: g, responsable: g[0] })); draw(); };
+      if (q('[data-fredo]')) q('[data-fredo]').onclick = () => { lire(); former(); draw(); };
+      sh.querySelectorAll('[data-fmode]').forEach(b => b.onclick = () => { lire(); mode = b.dataset.fmode; if (mode !== 'manuel') former(); draw(); });
+      // Le nombre de départs : on refait les groupes (manuellement : les départs en trop vont en attente, les nouveaux sont vides)
+      q('#fDeparts').onchange = () => { lire(); departs = Math.max(1, Math.min(Math.floor(dans.length / 2) || 1, parseInt(q('#fDeparts').value, 10) || 1));
+        if (mode === 'manuel') { while (groupes.length > departs) attente = attente.concat(groupes.pop().joueurs); while (groupes.length < departs) groupes.push({ joueurs: [], responsable: '' }); } else former(); draw(); };
+      // Manuellement : chaque joueur va au départ choisi (4 au plus)
+      sh.querySelectorAll('[data-fplace]').forEach(s => s.onchange = () => { lire(); const n = s.dataset.fplace, k = +s.value;
+        if (k >= 0 && groupes[k].joueurs.length >= 4) { toast(`Le départ ${k + 1} a déjà 4 joueurs.`); return draw(); }
+        groupes.forEach(g => { g.joueurs = g.joueurs.filter(x => x !== n); if (g.responsable === n) g.responsable = g.joueurs[0] || ''; }); attente = attente.filter(x => x !== n);
+        if (k >= 0) { groupes[k].joueurs.push(n); if (!groupes[k].responsable) groupes[k].responsable = n; } else attente.push(n);
+        draw(); });
       q('[data-fsave]').onclick = async () => {
         lire();
+        if (groupes.some(g => g.joueurs.length === 1)) return toast('Un départ n’a qu’un joueur : ajoutez-en un, ou mettez-le avec un autre départ.');
+        groupes = groupes.filter(g => g.joueurs.length);
         const foursomes = { ...(o.foursomes || {}), [dt]: groupes }, jeux = { ...(o.jeux || {}), [dt]: jeu };
         try { await Store.saveOffre({ id: o.id, groupId: o.groupId, foursomes, jeux }, true); o.foursomes = foursomes; o.jeux = jeux; closeSheet(); render(); }
         catch (e) { return toast('Enregistrement impossible : ' + e.message); }
