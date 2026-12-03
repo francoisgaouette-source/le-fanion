@@ -2045,15 +2045,6 @@ ${SPORT.bienvenueVous}</ul></section>
         <div class="seg holes-seg">${[['18', '18 trous', '1 à 18'], ['front', '9 trous aller', '1 à 9'], ['back', '9 trous retour', '10 à 18']].map(([k, t, r]) => `<button type="button" data-holes="${k}" aria-pressed="${(d.holes || '18') === k}"><b>${t}</b><small>Trous ${r}</small></button>`).join('')}</div>
       </section>
       <section class="card">
-        <div class="step">Jeu ${d.sansJeu ? '' : info('jeu-' + d.format)}</div>
-        <div class="seg np-sansjeu"><button type="button" data-sansjeu="0" aria-pressed="${!d.sansJeu}"><b>Un jeu</b><small>Points et argent</small></button><button type="button" data-sansjeu="1" aria-pressed="${!!d.sansJeu}"><b>Pas de jeu</b><small>Le pointage seulement, brut et net</small></button></div>
-        ${d.sansJeu ? '<p class="note">On compte seulement les coups de chacun, au brut et au net. Pas de points, pas d’argent.</p>' : `
-        <div class="games">${games.map(x => `<button type="button" data-game="${x}" aria-pressed="${d.format === x}">${esc(fmtLabel(x))}</button>`).join('')}</div>
-        ${d.format === 'wolf' ? `<p class="note">Le loup tourne dans l’ordre des joueurs : joueur 1 au trou 1, joueur 2 au trou 2, etc.</p>` : ''}
-        ${d.format === 'sixes' ? `<p class="note">Équipes : joueurs 1+2 contre 3+4 (trous 1 à 6), 1+3 contre 2+4 (7 à 12), 1+4 contre 2+3 (13 à 18) ; sur 9 trous, on change aux 3 trous.</p>` : ''}
-        `}
-      </section>
-      <section class="card">
         <div class="step">${d.groupes ? nomGroupe(d) + 's' : 'Joueurs'}</div>
         ${offreDates().length ? `<div class="seg src-seg"><button type="button" data-src="offre" aria-pressed="${useOffres(d)}"><b>Joueurs qui ont dit oui</b><small>À une date offerte</small></button><button type="button" data-src="libre" aria-pressed="${!useOffres(d)}"><b>Tous les joueurs actifs</b><small>Partie libre</small></button></div>` : ''}
         ${useOffres(d) ? `${dtOffre ? '' : `<label>Choisir parmi ceux qui ont répondu pour cette partie<select id="offPick"><option value="">— La date de la partie —</option>${offreDates().map(x => `<option value="${x.key}" ${d.offre === x.key ? 'selected' : ''}>${esc(x.label)} (${x.names.length} dispo)</option>`).join('')}</select></label>`}
@@ -2062,6 +2053,15 @@ ${SPORT.bienvenueVous}</ul></section>
         ${d.groupes ? `<div class="lbl np-lbl">Des groupes de combien de joueurs ?</div><div class="seg np-taille">${[2, 3, 4].map(n => `<button type="button" data-fs-taille="${n}" aria-pressed="${(d.taille || 4) === n}"><b>${n} joueurs</b><small>${n === 4 ? 'Foursomes' : n === 3 ? 'Trios' : 'Duos'}</small></button>`).join('')}</div>
         <div class="np-fs-liste">${d.groupes.map((g, k) => k === (d.gi || 0) ? `<div class="np-fs actif"><h3>${nomGroupe(d)} ${k + 1}</h3>${lignesJoueurs()}</div>` : `<div class="np-fs"><div class="np-fs-h"><h3>${nomGroupe(d)} ${k + 1}</h3><button class="btn ghost small" type="button" data-fs-actif="${k}">Modifier</button></div><p class="np-fs-noms">${g.players.filter(p => String(p.name || '').trim()).map((p, i) => `${esc(p.name)}${String(p.index || '').trim() ? ' · ' + esc(String(p.index).replace('.', ',')) : ' · <span class="manque">index ?</span>'}${(g.responsable || 0) === g.players.indexOf(p) ? ' <i title="Responsable">★</i>' : ''}`).join('<br>') || 'Personne pour l’instant'}</p></div>`).join('')}</div>
           <button class="btn ghost small" type="button" data-fs-ajout>+ Ajouter un ${nomGroupe(d).toLowerCase()}</button>` : lignesJoueurs()}
+      </section>
+      <section class="card">
+        <div class="step">Jeu ${d.sansJeu ? '' : info('jeu-' + d.format)}</div>
+        <div class="seg np-sansjeu"><button type="button" data-sansjeu="0" aria-pressed="${!d.sansJeu}"><b>Un jeu</b><small>Points et argent</small></button><button type="button" data-sansjeu="1" aria-pressed="${!!d.sansJeu}"><b>Pas de jeu</b><small>Le pointage seulement, brut et net</small></button></div>
+        ${d.sansJeu ? '<p class="note">On compte seulement les coups de chacun, au brut et au net. Pas de points, pas d’argent.</p>' : `
+        <div class="games">${games.map(x => `<button type="button" data-game="${x}" aria-pressed="${d.format === x}">${esc(fmtLabel(x))}</button>`).join('')}</div>
+        ${d.format === 'wolf' ? `<p class="note">Le loup tourne dans l’ordre des joueurs : joueur 1 au trou 1, joueur 2 au trou 2, etc.</p>` : ''}
+        ${d.format === 'sixes' ? `<p class="note">Équipes : joueurs 1+2 contre 3+4 (trous 1 à 6), 1+3 contre 2+4 (7 à 12), 1+4 contre 2+3 (13 à 18) ; sur 9 trous, on change aux 3 trous.</p>` : ''}
+        `}
       </section>
       ${!teamsUsed || d.sansJeu ? '' : `<section class="card">
         <div class="step">Équipes ${info('equipes')}</div>
