@@ -6,8 +6,8 @@
 <link rel="icon" href="favicon.svg?v=20261201" type="image/svg+xml">
 <link rel="icon" href="favicon.ico?v=20261201" sizes="any">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261201">
-<title>Acheter Le Fanion · 79 $ par saison</title>
-<meta name="description" content="Achète Le Fanion pour tes parties de golf entre amis : 79 $ plus taxes pour la saison (49 $ au prix fondateur avant le 31 mars 2027), jusqu’à 16 joueurs. Paiement sécurisé par carte.">
+<title>Acheter Le Fanion · dès 49 $ par saison</title>
+<meta name="description" content="Achète Le Fanion pour tes parties de golf entre amis : Groupe 49 $ (32 joueurs actifs), Club 89 $ (64) ou Ligue 149 $ (128), plus taxes, pour la saison. Paiement sécurisé par carte.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Barlow:wght@400;500;600&display=swap">
@@ -22,7 +22,7 @@
 
 <main><div class="wrap">
   <h1>Le Fanion pour tes joueurs</h1>
-  <p class="lead">Un seul paiement par saison, fait par l’organisateur. Tous tes joueurs en profitent, jusqu’à 16.</p>
+  <p class="lead">Un seul paiement par saison, fait par l’organisateur. Choisis ton forfait selon le nombre de joueurs actifs.</p>
 
   <div class="buy">
     <div>
@@ -30,7 +30,7 @@
         <h3>Ce qui est inclus</h3>
         <p class="sub">Pour une saison complète, sur terrain ou en simulateur.</p>
         <ul class="incl">
-          <li>Jusqu’à 16 joueurs invités</li>
+          <li>32, 64 ou 128 joueurs actifs, selon le forfait, et jusqu’à 500 dans ta liste</li>
           <li>Dates offertes, disponibilités et date butoir</li>
           <li>Quatuors formés automatiquement (trios permis)</li>
           <li>Tous les jeux : la game à Pelland, le 9 points, Best Ball, Nassau, Wolf, Sixes, Skins, Snake, Junk, Bingo Bango Bongo</li>
@@ -45,26 +45,30 @@
       <ol class="steps">
         <li><b>Tu paies par carte</b><span>Sur la page sécurisée de Stripe. Tu y indiques ton nom et ton courriel.</span></li>
         <li><b>Tu reçois ton reçu</b><span>Par courriel, avec la TPS et la TVQ détaillées.</span></li>
-        <li><b>Tu passes à 16 joueurs</b><span>Dans les 24 heures. Pas encore de compte ? Ouvre l’app et entre ton cellulaire : tu deviens l’organisateur.</span></li>
+        <li><b>Ton forfait est activé</b><span>Dans les 24 heures. Pas encore de compte ? Ouvre l’app et entre ton cellulaire : tu deviens l’organisateur.</span></li>
         <li><b>Tu invites ta gang</b><span>Chaque joueur reçoit un texto avec son lien et se connecte avec son numéro de téléphone.</span></li>
       </ol>
     </div>
 
     <aside class="box order" aria-labelledby="orderTitle">
       <h3 id="orderTitle">Groupe · 1 saison</h3>
-      <p class="sub">Jusqu’à 16 joueurs</p>
-      <p class="founder" id="founder" hidden><b>Prix fondateur</b> : <s>79 $</s> 49 $ jusqu’au 31 mars 2027, garanti les saisons suivantes.</p>
+      <div class="choix-forfait" role="radiogroup" aria-label="Forfait">
+        <label><input type="radio" name="forfait" value="groupe" checked><b>Groupe</b><span>32 joueurs</span><em>49 $</em></label>
+        <label><input type="radio" name="forfait" value="club"><b>Club</b><span>64 joueurs</span><em>89 $</em></label>
+        <label><input type="radio" name="forfait" value="ligue"><b>Ligue</b><span>128 joueurs</span><em>149 $</em></label>
+      </div>
+      <p class="sub" id="pourQui">Jusqu’à 32 joueurs actifs</p>
       <table class="bill">
-        <tr><td>Le Fanion, 1 saison <small>(12 mois)</small></td><td id="bPrix">79,00 $</td></tr>
-        <tr><td>TPS <small>(5 %)</small></td><td id="bTps">3,95 $</td></tr>
-        <tr><td>TVQ <small>(9,975 %)</small></td><td id="bTvq">7,88 $</td></tr>
-        <tr class="total"><td>Total</td><td id="bTot">90,83 $</td></tr>
+        <tr><td>Le Fanion, 1 saison <small>(12 mois)</small></td><td id="bPrix">49,00 $</td></tr>
+        <tr><td>TPS <small>(5 %)</small></td><td id="bTps">2,45 $</td></tr>
+        <tr><td>TVQ <small>(9,975 %)</small></td><td id="bTvq">4,89 $</td></tr>
+        <tr class="total"><td>Total</td><td id="bTot">56,34 $</td></tr>
       </table>
       <div class="soon" id="soon" hidden>Les ventes ouvrent bientôt. Pour réserver ta place, écris-nous à <a id="soonMail" href="mailto:bonjour@fanion.ai">bonjour@fanion.ai</a>.</div>
       <label class="agree"><input type="checkbox" id="agree"> <span>J’ai lu et j’accepte les <a href="conditions.html" target="_blank">conditions d’utilisation</a>, y compris la politique de remboursement, et la <a href="confidentialite.html" target="_blank">politique de confidentialité</a>.</span></label>
       <a class="pay" id="pay" href="#" aria-disabled="true" rel="noopener">
         <svg width="18" height="20" viewBox="0 0 18 20" aria-hidden="true"><rect x="1" y="8.5" width="16" height="10.5" rx="2" fill="currentColor"/><path d="M4.5 8.5V6a4.5 4.5 0 0 1 9 0v2.5" stroke="currentColor" stroke-width="2" fill="none"/></svg>
-        <span id="payTxt">Payer 90,83 $</span>
+        <span id="payTxt">Payer 56,34 $</span>
       </a>
       <p class="secure">Paiement sécurisé par Stripe. Le Fanion ne voit jamais ton numéro de carte.</p>
       <p class="note">Pas un abonnement : rien ne se renouvelle sans ton accord. Remboursement complet sur demande dans les 30 jours.</p>
@@ -72,7 +76,7 @@
   </div>
 
   <h2>Pas encore prêt ?</h2>
-  <p>Essaie gratuitement avec ton quatuor (jusqu’à 4 joueurs) : <a id="appLink" href="https://app.lefanion.ai/">ouvrir l’app</a>. Une ligue de plus de 16 joueurs, un club ou un centre de simulateurs ? <a class="mail" href="mailto:bonjour@fanion.ai">Écris-nous</a>.</p>
+  <p>Essaie gratuitement avec ton quatuor (jusqu’à 4 joueurs) : <a id="appLink" href="https://app.lefanion.ai/">ouvrir l’app</a>. Plus de 128 joueurs actifs ? <a class="mail" href="mailto:bonjour@fanion.ai">Écris-nous</a>.</p>
 </div></main>
 
 <footer class="foot"><div class="wrap">
@@ -82,26 +86,34 @@
 
 <script>
 (function () {
-  var Q = window.FANION || {}, link = (Q.stripeLink || '').trim();
-  // Prix fondateur jusqu'à la date prévue ; taxes calculées (TPS 5 %, TVQ 9,975 %)
-  var fin = new Date((Q.finFondateur || '2027-03-31') + 'T23:59:59'), fondateur = new Date() <= fin;
-  var prix = fondateur ? (Q.prixFondateur || 49) : (Q.prix || 79);
-  if (fondateur) { document.getElementById('founder').hidden = false; link = (Q.stripeLinkFondateur || '').trim(); }
+  var Q = window.FANION || {}, F = Q.forfaits || {};
   var r = function (x) { return Math.round(x * 100) / 100; }, f = function (x) { return x.toFixed(2).replace('.', ',') + ' $'; };
-  var tps = r(prix * 0.05), tvq = r(prix * 0.09975), tot = r(prix + tps + tvq);
-  document.getElementById('bPrix').textContent = f(prix); document.getElementById('bTps').textContent = f(tps); document.getElementById('bTvq').textContent = f(tvq); document.getElementById('bTot').textContent = f(tot);
-  document.getElementById('payTxt').textContent = 'Payer ' + f(tot);
-  // Arrivé depuis l'app : on transmet l'identifiant du groupe à Stripe (client_reference_id) pour activer le bon groupe
+  // Arrivé depuis l'app : on transmet l'identifiant de l'organisateur à Stripe (client_reference_id) pour activer le bon compte
   var qs = new URLSearchParams(location.search), gid = (qs.get('groupe') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 190), gname = qs.get('nom') || '';
-  if (gid) { var sub = document.querySelector('.box.order .sub'); if (sub) sub.textContent = 'Pour « ' + (gname || gid) + ' » · jusqu’à 16 joueurs'; }
+  var choisi = F[qs.get('forfait')] ? qs.get('forfait') : 'groupe';
   var withRef = function (u) { if (!u || !gid) return u; return u + (u.indexOf('?') > -1 ? '&' : '?') + 'client_reference_id=' + encodeURIComponent(gid); };
-  var pay = document.getElementById('pay'), agree = document.getElementById('agree');
+  var pay = document.getElementById('pay'), agree = document.getElementById('agree'), soon = document.getElementById('soon'), link = '';
   if (Q.email) document.querySelectorAll('a.mail, #soonMail').forEach(function (a) { a.href = 'mailto:' + Q.email; if (a.id === 'soonMail' || a.textContent.indexOf('@') > -1) a.textContent = Q.email; });
   if (Q.appUrl) document.getElementById('appLink').href = Q.appUrl;
-  if (!link) { document.getElementById('soon').hidden = false; agree.disabled = true; return; }
-  link = withRef(link);
-  function sync() { var ok = agree.checked; pay.setAttribute('aria-disabled', ok ? 'false' : 'true'); pay.href = ok ? link : '#'; }
-  agree.addEventListener('change', sync); sync();
+  function sync() { var ok = !!link && agree.checked; pay.setAttribute('aria-disabled', ok ? 'false' : 'true'); pay.href = ok ? link : '#'; }
+  // Affiche le forfait choisi : prix, taxes (TPS 5 %, TVQ 9,975 %), total et lien de paiement
+  function montrer(cle) {
+    var p = F[cle]; if (!p) return; choisi = cle;
+    document.getElementById('orderTitle').textContent = p.nom + ' · 1 saison';
+    document.getElementById('pourQui').textContent = (gid ? 'Pour « ' + (gname || gid) + ' » · ' : '') + 'jusqu’à ' + p.joueurs + ' joueurs actifs';
+    var tps = r(p.prix * 0.05), tvq = r(p.prix * 0.09975), tot = r(p.prix + tps + tvq);
+    document.getElementById('bPrix').textContent = f(p.prix); document.getElementById('bTps').textContent = f(tps); document.getElementById('bTvq').textContent = f(tvq); document.getElementById('bTot').textContent = f(tot);
+    document.getElementById('payTxt').textContent = 'Payer ' + f(tot);
+    link = withRef((p.stripe || '').trim());
+    soon.hidden = !!link; agree.disabled = !link; if (!link) agree.checked = false;
+    sync();
+  }
+  document.querySelectorAll('input[name=forfait]').forEach(function (b) {
+    b.checked = b.value === choisi;
+    b.addEventListener('change', function () { if (b.checked) montrer(b.value); });
+  });
+  agree.addEventListener('change', sync);
+  montrer(choisi);
 })();
 </script>
 </body>

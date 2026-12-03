@@ -173,9 +173,9 @@ h2 { font-family: var(--display); font-weight: 800; font-size: clamp(38px, 5vw, 
 @media (max-width: 760px) { .sim .wrap { grid-template-columns: 1fr; gap: 16px; } }
 
 /* Prix */
-.plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.plans { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
 .soon-tag { font-family: var(--body); font-size: 13px; font-weight: 600; background: var(--flag); color: var(--pine); padding: 2px 8px; border-radius: 999px; vertical-align: middle; margin-left: 6px; }
-.plan { background: var(--white); border: 1.5px solid var(--line); border-radius: 14px; padding: 32px; display: flex; flex-direction: column; }
+.plan { background: var(--white); border: 1.5px solid var(--line); border-radius: 14px; padding: 28px 24px; display: flex; flex-direction: column; }
 .plan.pro { border: 2.5px solid var(--fairway); }
 .plan h3 { font-family: var(--display); font-weight: 700; font-size: 30px; margin: 0; }
 .price { font-family: var(--display); font-weight: 800; font-size: 64px; line-height: 1; margin: 12px 0 4px; }
@@ -191,7 +191,8 @@ h2 { font-family: var(--display); font-weight: 800; font-size: clamp(38px, 5vw, 
 .plan .btn.main:hover { background: #a9440f; }
 .plan .btn.line { border: 1.5px solid var(--fairway); color: var(--fairway); }
 .plans-note { color: var(--pencil); font-size: 16px; margin: 20px 0 0; }
-@media (max-width: 980px) { .plans { grid-template-columns: 1fr; max-width: 560px; } }
+@media (max-width: 1180px) { .plans { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 700px) { .plans { grid-template-columns: 1fr; max-width: 560px; } }
 
 /* Questions */
 .faq { background: var(--white); }
@@ -648,34 +649,44 @@ details p { margin: 0 0 20px; color: var(--pencil); max-width: 40em; }
       </div>
       <div class="plan pro">
         <h3>Groupe</h3>
-        <div class="price"><s class="was">79 $</s> 49 $ <small>+ taxes, par saison</small></div>
-        <p class="founder"><b>Prix fondateur</b> pour les organisateurs inscrits avant le 31 mars 2027, garanti les saisons suivantes. Ensuite : 79 $.</p>
+        <div class="price">49 $ <small>+ taxes, par saison</small></div>
         <p class="for">Pour une gang qui joue toute la saison.</p>
         <ul>
-          <li>Jusqu’à 16 joueurs, de quoi faire 4 quatuors</li>
+          <li>Jusqu’à 32 joueurs actifs, de quoi faire 8 quatuors</li>
           <li>Tout ce qu’offre la formule Gratuit</li>
           <li>Dates offertes et quatuors automatiques</li>
           <li>Compétitions à plusieurs équipes, en classes</li>
-          <li>Un organisateur en plus de toi</li>
+          <li>Des aides pour organiser avec toi</li>
           <li>5 $ de rabais par organisateur parrainé</li>
         </ul>
-        <a class="btn main" href="achat.html">Acheter pour mes joueurs</a>
+        <a class="btn main" href="achat.html?forfait=groupe">Acheter le forfait Groupe</a>
       </div>
       <div class="plan">
-        <h3>Ligue <span class="soon-tag">Bientôt</span></h3>
-        <div class="price">199 $ <small>+ taxes, par saison</small></div>
+        <h3>Club</h3>
+        <div class="price">89 $ <small>+ taxes, par saison</small></div>
+        <p class="for">Pour une grosse gang ou un tournoi de club.</p>
+        <ul>
+          <li>Jusqu’à 64 joueurs actifs, de quoi faire 16 quatuors</li>
+          <li>Tout ce qu’offre la formule Groupe</li>
+          <li>Plusieurs départs le même jour</li>
+          <li>Compétitions membre-membre et membre-invité</li>
+        </ul>
+        <a class="btn main" href="achat.html?forfait=club">Acheter le forfait Club</a>
+      </div>
+      <div class="plan">
+        <h3>Ligue</h3>
+        <div class="price">149 $ <small>+ taxes, par saison</small></div>
         <p class="for">Pour une ligue de club ou de centre de simulateurs.</p>
         <ul>
-          <li>Jusqu’à 64 joueurs</li>
-          <li>Tout ce qu’offre la formule Groupe</li>
+          <li>Jusqu’à 128 joueurs actifs</li>
+          <li>Tout ce qu’offre la formule Club</li>
           <li>Classement de la saison et compétitions de club</li>
           <li>Outils pour l’organisateur de la ligue</li>
-          <li>Plusieurs organisateurs</li>
         </ul>
-        <a class="btn line" href="mailto:bonjour@fanion.ai?subject=Le%20Fanion%20-%20Ligue">Réserver pour ma ligue</a>
+        <a class="btn main" href="achat.html?forfait=ligue">Acheter le forfait Ligue</a>
       </div>
     </div>
-    <p class="plans-note">Plus de 64 joueurs, un club ou un centre de simulateurs ? <a href="mailto:bonjour@fanion.ai">Écrivez-nous</a>.</p>
+    <p class="plans-note">Les joueurs actifs sont ceux que tu peux inviter à tes parties. Ta liste peut compter jusqu’à 500 joueurs : les autres attendent dans la réserve, et tu les échanges quand tu veux (sauf un joueur invité à une partie pas encore jouée). Plus de 128 joueurs actifs ? <a href="mailto:bonjour@fanion.ai">Écris-nous</a>.</p>
   </div>
 </div>
 </section>
@@ -694,7 +705,7 @@ details p { margin: 0 0 20px; color: var(--pencil); max-width: 40em; }
       <details><summary>Quelles compétitions peut-on organiser ?</summary><p>Le membre-membre par équipes de 2 en match play, en Stableford ou en coups, et le Texas scramble par équipes de 2 à 4 avec départs minimums. Les handicaps d’équipe suivent le système mondial, les équipes sont réparties en classes, et le classement se met à jour à chaque score entré.</p></details>
       <details><summary>Comment suis-je averti des nouvelles parties ?</summary><p>Active les notifications dans l’app : tu es averti quand des dates sont offertes, qu’une partie commence ou se termine, ou qu’une compétition est créée. L’invitation, elle, part par texto du téléphone de l’organisateur.</p></details>
       <details><summary>Qui est Samuel ?</summary><p>Samuel, c’est ton caddie : un assistant dans l’app. Il te fait visiter l’app la première fois, te salue à chaque arrivée avec les nouvelles de tes parties, et répond à tes questions, en français : comment inviter un joueur, les règles d’un jeu, le calcul d’un handicap d’équipe, les forfaits. Il n’a pas accès à tes scores ni aux données de tes joueurs.</p></details>
-      <details><summary>Comment se passe l’achat ?</summary><p>L’organisateur paie 79 $ plus taxes par carte de crédit (49 $ au prix fondateur, avant le 31 mars 2027), sur une page de paiement sécurisée (Stripe). Il reçoit un reçu par courriel. Dans les 24 heures, il peut inviter jusqu’à 16 joueurs.</p></details>
+      <details><summary>Comment se passe l’achat ?</summary><p>L’organisateur choisit son forfait (Groupe 49 $, Club 89 $ ou Ligue 149 $, plus taxes) et paie par carte de crédit, sur une page de paiement sécurisée (Stripe). Il reçoit un reçu par courriel. Dans les 24 heures, il peut inviter jusqu’à 32, 64 ou 128 joueurs actifs, selon le forfait.</p></details>
       <details><summary>Est-ce un abonnement qui se renouvelle tout seul ?</summary><p>Non. Tu paies une saison à la fois. Aucun montant n’est prélevé sans ton accord.</p></details>
       <details><summary>Et si ça ne fait pas l’affaire ?</summary><p>Tu as 30 jours après l’achat pour demander un remboursement complet, sans justification. Écris à <a href="mailto:bonjour@fanion.ai">bonjour@fanion.ai</a>.</p></details>
       <details><summary>L’app gère-t-elle l’argent des gageures ?</summary><p>Non. Le Fanion calcule qui doit quoi selon vos règles, mais ne touche jamais à l’argent. Vous réglez ça entre vous, comme d’habitude.</p></details>

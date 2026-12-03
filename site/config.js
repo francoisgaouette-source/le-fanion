@@ -1,14 +1,14 @@
 // Réglages du site Fanion : la seule chose à modifier pour ouvrir les ventes.
 window.FANION = {
-  // Lien de paiement Stripe (Payment Link), ex. 'https://buy.stripe.com/abc123'.
-  // Laisser vide tant que les ventes ne sont pas ouvertes : le bouton Payer reste désactivé.
-  stripeLink: '',  // prix régulier (79 $), après le prix fondateur
-  // Lien Stripe du prix fondateur (49 $), utilisé jusqu'à la date ci-dessous. Vide = ventes pas encore ouvertes.
-  stripeLinkFondateur: '',
-  // Prix (avant taxes) et fin du prix fondateur
-  prix: 79,
-  prixFondateur: 49,
-  finFondateur: '2027-03-31',
+  // Les forfaits payants : prix de la saison (avant taxes), joueurs actifs et lien de paiement Stripe (Payment Link).
+  // Laisser stripe vide tant que les ventes d'un forfait ne sont pas ouvertes : le bouton Payer reste désactivé.
+  forfaits: {
+    groupe: { nom: 'Groupe', prix: 49, joueurs: 32, stripe: '' },
+    club: { nom: 'Club', prix: 89, joueurs: 64, stripe: '' },
+    ligue: { nom: 'Ligue', prix: 149, joueurs: 128, stripe: '' }
+  },
+  // Nombre de joueurs en tout dans la liste (actifs et réserve)
+  maxListe: 500,
   // Adresse de l'app
   appUrl: 'https://app.lefanion.ai/',
   // Courriel de contact
