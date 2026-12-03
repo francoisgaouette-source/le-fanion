@@ -2,16 +2,16 @@
   let historyCache = null;
   function vHistory() {
     const live = S.view === 'live';
-    $('#barTitle').textContent = live ? 'Parties en cours' : 'Parties et compétitions jouées';
-    if (!live && S.compList == null && !S.compLoading) { S.compLoading = true; Store.listComps().then(l => { S.compList = l; S.compLoading = false; if (S.view === 'history') render(); }).catch(() => { S.compList = []; S.compLoading = false; }); }
+    $('#barTitle').textContent = live ? 'En cours' : 'Terminés';
+    if (S.compList == null && !S.compLoading) { S.compLoading = true; Store.listComps().then(l => { S.compList = l; S.compLoading = false; if (['history', 'live'].includes(S.view)) render(); }).catch(() => { S.compList = []; S.compLoading = false; }); }
     if (S.historyList == null) { Store.listGames().then(l => { S.historyList = l; Store.listPresence(l.map(g => g.id)).then(m => { S.presAll = m; if (S.view === 'live') render(); }); if (S.view === 'history' || S.view === 'live') render(); }).catch(e => toast(e.message)); return '<p class="note">Chargement…</p>'; }
     const list = S.historyList.filter(g => live ? g.status !== 'terminée' : g.status === 'terminée');
-    if (!live) return `<div class="seg hist-seg">${['parties', 'comps'].map(k => `<button type="button" data-histtab="${k}" aria-pressed="${(S.histTab || 'parties') === k}"><b>${k === 'parties' ? 'Parties' : 'Compétitions'}</b></button>`).join('')}</div>`
-      + ((S.histTab || 'parties') === 'comps' ? compsPlayed() : gamesPlayed(list, live));
-    return gamesPlayed(list, live);
+    // En cours et Terminés : les mêmes onglets Parties / Compétitions (demande de Francois, 3 décembre 2026)
+    return `<div class="seg hist-seg">${['parties', 'comps'].map(k => `<button type="button" data-histtab="${k}" aria-pressed="${(S.histTab || 'parties') === k}"><b>${k === 'parties' ? 'Parties' : 'Compétitions'}</b></button>`).join('')}</div>`
+      + ((S.histTab || 'parties') === 'comps' ? (live ? compsEnCours() : compsPlayed()) : gamesPlayed(list, live));
   }
   document.addEventListener('click', e => {
-    if (S.view !== 'history' || !e.target.closest) return;
+    if (!['history', 'live'].includes(S.view) || !e.target.closest) return;
     const t = e.target.closest('[data-histtab]'); if (t) { S.histTab = t.dataset.histtab; render(); return; }
     const c = e.target.closest('[data-comp]'); if (c) openComp(c.dataset.comp);
   });

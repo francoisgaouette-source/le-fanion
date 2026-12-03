@@ -1555,3 +1555,4 @@ span.pl-hcp { font-size: 14px; color: var(--muted); padding: 0 6px; }
 .etiq-ligne { display: flex; gap: 8px; align-items: center; }
 .etiq-ligne input { flex: 1; min-width: 0; }
 .etiq-choix { display: grid; gap: 4px; margin: 8px 0 12px; }
+.org-preparer { margin-left: auto; }

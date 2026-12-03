@@ -66,10 +66,8 @@
       { titre: 'Académie', icone: 'academie', bas: true, actif: v === 'academie', action: () => go('academie') },
       { titre: 'Laboratoire', icone: 'labo', bas: true, actif: v === 'labo', action: () => go('labo') },
       { titre: 'Résultats', icone: 'stats', items: [
-        { texte: 'Parties en cours', actif: v === 'live' || v === 'game', action: () => go('live') },
-        { texte: 'Compétitions en cours', actif: (v === 'comps' && !!S.compLive) || v === 'comp', action: () => go('comps', { compLive: true }) },
-        { texte: 'Parties terminées', actif: v === 'history' && hist === 'parties', action: () => go('history', { histTab: 'parties' }) },
-        { texte: 'Compétitions terminées', actif: v === 'history' && hist === 'comps', action: () => go('history', { histTab: 'comps' }) },
+        { texte: 'En cours', actif: v === 'live' || v === 'game' || v === 'comp' || (v === 'comps' && !!S.compLive), action: () => go('live') },
+        { texte: 'Terminés', actif: v === 'history', action: () => go('history') },
       ] },
     ];
   }

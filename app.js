@@ -2287,16 +2287,16 @@ ${SPORT.bienvenueVous}</ul></section>
   let historyCache = null;
   function vHistory() {
     const live = S.view === 'live';
-    $('#barTitle').textContent = live ? 'Parties en cours' : 'Parties et compétitions jouées';
-    if (!live && S.compList == null && !S.compLoading) { S.compLoading = true; Store.listComps().then(l => { S.compList = l; S.compLoading = false; if (S.view === 'history') render(); }).catch(() => { S.compList = []; S.compLoading = false; }); }
+    $('#barTitle').textContent = live ? 'En cours' : 'Terminés';
+    if (S.compList == null && !S.compLoading) { S.compLoading = true; Store.listComps().then(l => { S.compList = l; S.compLoading = false; if (['history', 'live'].includes(S.view)) render(); }).catch(() => { S.compList = []; S.compLoading = false; }); }
     if (S.historyList == null) { Store.listGames().then(l => { S.historyList = l; Store.listPresence(l.map(g => g.id)).then(m => { S.presAll = m; if (S.view === 'live') render(); }); if (S.view === 'history' || S.view === 'live') render(); }).catch(e => toast(e.message)); return '<p class="note">Chargement…</p>'; }
     const list = S.historyList.filter(g => live ? g.status !== 'terminée' : g.status === 'terminée');
-    if (!live) return `<div class="seg hist-seg">${['parties', 'comps'].map(k => `<button type="button" data-histtab="${k}" aria-pressed="${(S.histTab || 'parties') === k}"><b>${k === 'parties' ? 'Parties' : 'Compétitions'}</b></button>`).join('')}</div>`
-      + ((S.histTab || 'parties') === 'comps' ? compsPlayed() : gamesPlayed(list, live));
-    return gamesPlayed(list, live);
+    // En cours et Terminés : les mêmes onglets Parties / Compétitions (demande de Francois, 3 décembre 2026)
+    return `<div class="seg hist-seg">${['parties', 'comps'].map(k => `<button type="button" data-histtab="${k}" aria-pressed="${(S.histTab || 'parties') === k}"><b>${k === 'parties' ? 'Parties' : 'Compétitions'}</b></button>`).join('')}</div>`
+      + ((S.histTab || 'parties') === 'comps' ? (live ? compsEnCours() : compsPlayed()) : gamesPlayed(list, live));
   }
   document.addEventListener('click', e => {
-    if (S.view !== 'history' || !e.target.closest) return;
+    if (!['history', 'live'].includes(S.view) || !e.target.closest) return;
     const t = e.target.closest('[data-histtab]'); if (t) { S.histTab = t.dataset.histtab; render(); return; }
     const c = e.target.closest('[data-comp]'); if (c) openComp(c.dataset.comp);
   });
@@ -4337,10 +4337,9 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
   const compSub = c => c.format === 'ryder' ? `${c.ryder.sides[0].name} contre ${c.ryder.sides[1].name}` : c.format === 'tableau' ? `${c.tableau.entrants.filter(e => e.name).length} joueurs` : `${(c.teams || []).length} équipes${nRounds(c) > 1 ? ` · ${nRounds(c)} rondes` : ''}`;
   const compItem = c => `<button class="item" data-comp="${esc(c.id)}"><b>${esc(c.name)}</b><span>${esc(dateLong(c.date))} · ${esc(fmtName(c.format))} · ${esc(c.course.name)} · ${esc(compSub(c))}</span></button>`;
 
-  function vComps() {
-    $('#barTitle').textContent = S.compLive ? 'Compétitions en cours' : 'Compétitions';
-    if (S.compList == null) { Store.listComps().then(l => { S.compList = l; if (S.view === 'comps') render(); }); return '<p class="note">Chargement…</p>'; }
-    if (S.compLive) {
+  // Compétitions en cours : même présentation que Parties en cours (onglet Compétitions de « En cours »)
+  function compsEnCours() {
+    if (S.compList == null) return '<p class="note">Chargement…</p>';
       // En cours : aujourd'hui et à venir (et la veille, pour finir d'entrer les scores) ; une compétition sur plusieurs rondes reste jusqu'à sa dernière
       const from = new Date(Date.now() - 864e5).toISOString().slice(0, 10), today = new Date().toISOString().slice(0, 10);
       const fin = c => [c.date, ...(c.rounds || []).map(r => r.date)].filter(Boolean).sort().pop() || '';
@@ -4350,7 +4349,11 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
       const jourC = d => d ? new Date(d + 'T12:00').toLocaleDateString('fr-CA', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }) : '';
       return `<div class="list">${l.map(c => `<div class="item hist"><button class="hist-open" data-comp="${esc(c.id)}" type="button"><b>${esc(jourC(c.date))} · ${esc(((c.course || {}).name || '').replace(/^Club de golf /i, ''))}</b>
         <span><span class="hist-st">${c.date === today ? 'Aujourd’hui' : (c.date || '') > today ? 'À venir' : 'En cours'}</span> ${esc(c.name)} · ${esc(fmtName(c.format))} · ${esc(compSub(c))}</span></button></div>`).join('')}</div>`;
-    }
+  }
+  function vComps() {
+    $('#barTitle').textContent = S.compLive ? 'Compétitions en cours' : 'Compétitions';
+    if (S.compList == null) { Store.listComps().then(l => { S.compList = l; if (S.view === 'comps') render(); }); return '<p class="note">Chargement…</p>'; }
+    if (S.compLive) return compsEnCours();
     return `<section class="card banque-tete"><div><h2>Les compétitions</h2><p class="note">${COMP_INFO.length} formats. Les formats de compétition, leurs règles et leur système de points. Tout se compte au brut ou au net, selon le handicap de chacun.</p></div>
         ${canOrganize() ? '<button class="btn" data-fmtnew type="button" aria-label="Ajouter un format">Ajouter</button>' : ''}</section>
       <div class="jeux jeux-grille">${COMP_INFO.map(x => `<details class="card jeu"><summary><b>${esc(x.name)}${x.ready ? '' : ' <span class="soon-tag">Bientôt</span>'}</b><span>${esc(x.who)}</span><small class="jeu-bref">${esc(x.rules[0])}</small>${ANIMS_COMPS[x.f] ? `<button class="btn small jeu-anim" type="button" data-comp-anim="${x.f}"><span aria-hidden="true">▶</span> Regarder l’animation</button>` : ''}</summary>
@@ -5000,7 +5003,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
     const nbJ = (S.players || []).length;
     let texte, bouton = null, action = null;
     if (live) { texte = `${live} partie${live > 1 ? 's' : ''} en cours${SG() ? '' : ' dans le groupe'}.`; bouton = 'Suivre en direct'; action = () => go('live'); }
-    else if (compAuj) { texte = `Une compétition se joue aujourd’hui. Bonne chance !`; bouton = 'Voir le classement'; action = () => go('comps', { compLive: true }); }
+    else if (compAuj) { texte = `Une compétition se joue aujourd’hui. Bonne chance !`; bouton = 'Voir le classement'; action = () => go('live', { histTab: 'comps' }); }
     else if (canOrganize() && nbJ < 4) { texte = `Il vous faut au moins 4 joueurs pour ${SPORT.gratuitPour}. On les invite ?`; bouton = 'Inviter des joueurs'; action = () => go('players', { pMode: 'banque' }); }
     else if (canOrganize()) { texte = SPORT.leoProchaine; bouton = SPORT.leoBouton; action = () => go(SPORT.vueDates); }
     else texte = 'Tout est en ordre. Touchez mon visage si vous avez une question.';
@@ -6157,7 +6160,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
       <p class="note">${[noms.length ? groupsText(Math.min(noms.length, p || noms.length)).replace(/quatuor/g, 'foursome') : '', libres && !fs ? `${libres} place${libres > 1 ? 's' : ''} libre${libres > 1 ? 's' : ''}` : ''].filter(Boolean).map(esc).join(' · ')}</p>
       ${fs ? `<div class="org-fs">${fs.map((g, i) => `<div class="org-f"><b>Foursome ${i + 1}</b><span>${g.joueurs.map(n => esc(n) + (n === g.responsable ? ' <i title="Responsable">★</i>' : '')).join(', ')}</span></div>`).join('')}</div>
         ${jeu ? `<p class="note">${esc(jeuTexte(jeu))}</p>` : ''}` : ''}
-      ${orga ? `<div class="row">${noms.length >= 2 ? `<button class="btn small" type="button" data-org-former="${esc(o.id)}|${dt}">${fs ? 'Modifier les foursomes' : 'Former les foursomes'}</button>` : ''}<button class="btn ghost small" type="button" data-org-preparer="${esc(o.id)}|${dt}">Préparer</button></div>` : ''}</div>`;
+      ${orga ? `<div class="row">${noms.length >= 2 ? `<button class="btn small" type="button" data-org-former="${esc(o.id)}|${dt}">${fs ? 'Modifier les foursomes' : 'Former les foursomes'}</button>` : ''}<button class="btn small org-preparer" type="button" data-org-preparer="${esc(o.id)}|${dt}">Préparer</button></div>` : ''}</div>`;
   }
   function jeuTexte(j) {
     const x = j.extras || {}, plus = [x.snake && 'Snake ' + fmt$(x.snake), x.junk && 'Junk ' + fmt$(x.junk), x.bbb && 'Bingo Bango Bongo ' + fmt$(x.bbb)].filter(Boolean);
@@ -6419,10 +6422,8 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
       { titre: 'Académie', icone: 'academie', bas: true, actif: v === 'academie', action: () => go('academie') },
       { titre: 'Laboratoire', icone: 'labo', bas: true, actif: v === 'labo', action: () => go('labo') },
       { titre: 'Résultats', icone: 'stats', items: [
-        { texte: 'Parties en cours', actif: v === 'live' || v === 'game', action: () => go('live') },
-        { texte: 'Compétitions en cours', actif: (v === 'comps' && !!S.compLive) || v === 'comp', action: () => go('comps', { compLive: true }) },
-        { texte: 'Parties terminées', actif: v === 'history' && hist === 'parties', action: () => go('history', { histTab: 'parties' }) },
-        { texte: 'Compétitions terminées', actif: v === 'history' && hist === 'comps', action: () => go('history', { histTab: 'comps' }) },
+        { texte: 'En cours', actif: v === 'live' || v === 'game' || v === 'comp' || (v === 'comps' && !!S.compLive), action: () => go('live') },
+        { texte: 'Terminés', actif: v === 'history', action: () => go('history') },
       ] },
     ];
   }
