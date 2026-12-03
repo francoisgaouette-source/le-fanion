@@ -754,7 +754,9 @@
     const ab = $('#acctBtn'), acctOk = Store.mode === 'cloud' && !!Store.email && !Store.needLogin && S.view !== 'login';
     ab.hidden = true;  // Mon compte : par le menu de Philippe (HoldingAI) ; idées et pépins : les deux icônes (gabarit.js)
     ab.classList.toggle('on', S.view === 'compte');
-    if (acctOk) { const nm = (S.players.find(p => p.id === meId()) || {}).name || ls.get('pelland.me', '') || ''; $('#acctIni').textContent = nm.split(/[\s-]+/).filter(Boolean).slice(0, 2).map(x => x[0].toUpperCase()).join('') || '👤'; ab.title = 'Mon compte' + (nm ? ' · ' + nm : ''); }
+    // Le rond du compte (barre commune) : les initiales de la personne connectée, sinon une petite silhouette
+    const ini = acctOk ? ((S.players.find(p => p.id === meId()) || {}).name || Store.nom || ls.get('pelland.me', '') || '').split(/[\s-]+/).filter(Boolean).slice(0, 2).map(x => x[0].toUpperCase()).join('') : '';
+    document.querySelectorAll('[data-initiales]').forEach(x => { if (x.textContent !== ini) x.textContent = ini; });
     $('#dbBadge').classList.toggle('offline', !navigator.onLine);
     const showDock = false; // plus d'interface vocale
     document.body.classList.toggle('view-game', S.view === 'game');
@@ -783,7 +785,7 @@
   //  - iPad paysage (900–1099 px) : la liste à gauche (MODULE.liste), le détail à droite ; iPad portrait : une colonne ;
   //  - téléphone (< 700 px) : une colonne, barre d'onglets en bas (le dernier : Compte), flèche de retour et visage du guide
   //    en haut sur l'écran d'une tâche.
-  // Le module fournit ses onglets (MODULE.onglets) ; « Mon compte » ouvre le compte commun (porte.js, data-hai-porte).
+  // Le module fournit ses onglets (MODULE.onglets) ; le rond du compte, en haut à droite, ouvre le compte commun (porte.js, data-hai-porte).
   // La mise en page est faite par styles.css ; ici, seulement les menus et les classes du <body>.
   // =====================================================================
   const ICONES = {
@@ -827,16 +829,15 @@
     if (gabaritPret) return;   // une seule fois (démarrage, puis premier rendu)
     const ong = MODULE.onglets || [];
     const lien = (o, i) => `<button type="button" data-onglet="${i}">${icone(o.icone)}<span>${esc(o.texte)}</span></button>`;
-    const compte = `<button type="button" data-hai-porte data-onglet-compte aria-label="Mon compte">${icone('compte')}<span>Compte</span></button>`;
     // Ordinateur : le module peut donner un menu en sections (MODULE.menu, refait à chaque rendu), sinon les onglets
     $('#menuLateral').innerHTML = `<button type="button" class="ml-marque" data-menu-accueil aria-label="${esc(MARQUE.nomApp)}, accueil"><span class="ml-symbole" aria-hidden="true"><svg viewBox="${MARQUE.logoVue}" width="28" height="28">${MARQUE.logo}</svg></span><span class="ml-nom"><b>${esc(MARQUE.nomApp)}</b><i>Fait à L’Établi</i></span></button>
-      ${MODULE.menu ? '<div class="ml-sections" id="mlSections"></div>' : ong.map((o, i) => `<button type="button" data-onglet="${i}">${icone(o.icone)}<span>${esc(o.long || o.texte)}</span></button>`).join('')}`;   // « Mon compte », l'ampoule et le point d'interrogation restent en haut à droite (demande de Francois, 1er décembre 2026)
-    $('#ongletsBas').innerHTML = ong.map(lien).join('') + compte;
-    // iPad : les onglets en texte dans l'en-tête, avant « Mon compte »
+      ${MODULE.menu ? '<div class="ml-sections" id="mlSections"></div>' : ong.map((o, i) => `<button type="button" data-onglet="${i}">${icone(o.icone)}<span>${esc(o.long || o.texte)}</span></button>`).join('')}`;   // l'ampoule, le point d'interrogation et le rond du compte restent en haut à droite (barre commune, 3 décembre 2026)
+    $('#ongletsBas').innerHTML = ong.map(lien).join('');   // la barre du bas garde seulement les sections de l'app
+    // iPad : les onglets en texte dans l'en-tête, avant l'ampoule
     const ne = document.createElement('nav'); ne.className = 'nav-entete'; ne.setAttribute('aria-label', 'Menu');
     ne.innerHTML = ong.map((o, i) => `<button type="button" data-onglet="${i}">${esc(o.texte)}</button>`).join('');
-    const mc = document.querySelector('.bar .mon-compte'); if (mc) mc.before(ne);
-    $('#ongletsBas').style.setProperty('--n', ong.length + 1);
+    const mc = document.querySelector('.bar [data-aide]'); if (mc) mc.before(ne);
+    $('#ongletsBas').style.setProperty('--n', ong.length);
     document.addEventListener('click', e => {
       if (!e.target.closest) return;
       if (e.target.closest('[data-menu-accueil]')) { go('home'); return; }
@@ -848,15 +849,9 @@
     });
     gabaritPret = true;
   }
-  // « Une idée? » (ampoule) et « Questions et pépins » (point d'interrogation) : icônes seules (décision du 30 novembre 2026).
-  // Avec un compte, la feuille de l'app (ideeSheet, retour.js) s'ouvre sur le bon type ; sans compte, letabli.ai dans un nouvel onglet.
-  document.addEventListener('click', e => {
-    const b = e.target.closest && e.target.closest('[data-aide]'); if (!b) return;
-    e.preventDefault();
-    const idee = b.dataset.aide === 'idee';
-    if (Store.mode === 'cloud' && Store.uid && !Store.needLogin) ideeSheet(idee ? 'idee' : 'probleme');
-    else window.open(idee ? 'https://letabli.ai/#idee' : 'https://letabli.ai/#contact', '_blank', 'noopener');
-  });
+  // « Une idée? » (ampoule) et « Questions et pépins » (point d'interrogation) : la petite fenêtre commune aide.js
+  // (identique dans toutes les apps), par-dessus la page : on reste dans l'app (barre commune, 3 décembre 2026).
+  if (window.Aide) Aide.regler({ app: MARQUE.nomApp, source: 'app.' + MARQUE.domaine, marque: MARQUE.couleur, tu: true });
   // Appelé après chaque rendu (render, src/commun/etat.js)
   function gabarit() {
     if (!gabaritPret) gabaritMenus();

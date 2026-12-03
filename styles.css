@@ -1086,8 +1086,12 @@ body.tv-mode main, body.tv-mode #view { max-width: none; padding: 0; }
 .ent-id .bar-title { flex: none; font-size: 20px; line-height: 1.1; }
 .ent-promesse { font-size: 13px; line-height: 1.3; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bar-sous { display: none; }
-.mon-compte { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 10px; border: 1px solid var(--line); border-radius: 999px; background: #FAF3E6; color: #1d1b18; font: 600 14px/1 var(--body); cursor: pointer; white-space: nowrap; }
-.mon-compte img { width: 20px; height: 20px; }
+/* Le rond du compte (barre commune de L'Établi) : les initiales, sinon une silhouette */
+.rond { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1.5px solid color-mix(in srgb, currentColor 55%, transparent); background: color-mix(in srgb, currentColor 12%, transparent); color: inherit; font: 700 15px var(--body); cursor: pointer; }
+.rond:hover { background: color-mix(in srgb, currentColor 22%, transparent); }
+.rond:focus-visible { outline: 3px solid var(--orange); outline-offset: 1px; }
+.rond .initiales:empty { display: none; }
+.rond .initiales:not(:empty) + svg { display: none; }
 .bar-back { min-width: 44px; min-height: 44px; }
 body.tache .ent-promesse, body.tache .bar > .ent-visage:not(.ent-visage-tache) { display: none; }
 .bar-title .titre-salut { display: none; }
@@ -1159,9 +1163,7 @@ body.essai main { max-width: 1040px; }
   body.connecte .onglets-bas { display: grid !important; grid-template-columns: repeat(var(--n, 5), 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); }
   .onglets-bas button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 58px; border: 0; background: none; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; padding: 0; }
   .onglets-bas .actif { color: var(--orange-fonce); }
-  body.connecte .mon-compte span { display: none; }
-  body.connecte .mon-compte { padding: 0 11px; }
-  /* « Mon compte », l'ampoule et le point d'interrogation restent en haut à droite, même sur une tâche (demande de Francois) */
+  /* L'ampoule, le point d'interrogation et le rond du compte restent en haut à droite, même sur une tâche */
   .bar-back:not([hidden]) ~ .ent-visage { display: none; }   /* avec la flèche de retour, la place va au titre */
   /* L'action principale, à portée du pouce, au-dessus des onglets */
   body.connecte .saisir-score, body.connecte .ronde-suivante { position: sticky; bottom: calc(70px + env(safe-area-inset-bottom, 0px)); z-index: 5; box-shadow: 0 6px 18px rgba(0,0,0,.18); }
@@ -1174,7 +1176,7 @@ body.essai main { max-width: 1040px; }
   .carte-resultat { padding: 10px 12px; }
   .carte-resultat .cr-icone { display: none; }
 }
-@media (max-width: 379px) { .mon-compte span { display: none; } .mon-compte { padding: 0 11px; } .ent-promesse { display: none; } }
+@media (max-width: 379px) { .ent-promesse { display: none; } }
 /* iPad : les onglets dans l'en-tête */
 @media (min-width: 700px) and (max-width: 1099px) {
   body.connecte .nav-entete { display: flex !important; gap: 2px; }
@@ -1199,8 +1201,8 @@ body.essai main { max-width: 1040px; }
   .menu-lateral button { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 0 14px; border: 0; border-radius: 10px; background: none; color: #FAF3E6; font-weight: 600; font-size: 16px; text-align: left; cursor: pointer; }
   .menu-lateral button:hover { background: rgba(250, 243, 230, .08); }
   .menu-lateral button.actif { background: rgba(250, 243, 230, .16); box-shadow: inset 3px 0 0 var(--orange); }
-  /* L'en-tête devient le titre de l'espace de travail : la marque et « Mon compte » sont dans le menu latéral */
-  body.connecte .bar { background: transparent; color: var(--ink); border-bottom: 1px solid var(--line); padding: 0 36px; position: static; }
+  /* L'en-tête devient le titre de l'espace de travail (la marque est dans le menu latéral) ; il reste visible en haut */
+  body.connecte .bar { background: var(--bg); color: var(--ink); border-bottom: 1px solid var(--line); padding: 0 36px; position: sticky; top: 0; }
   body.connecte .bar .bar-back { color: var(--ink); }
   body.connecte .bar > .ent-visage, body.connecte .ent-promesse { display: none !important; }
   body.connecte .ent-id .bar-title { font-size: 26px; }
@@ -1214,7 +1216,7 @@ body.essai main { max-width: 1040px; }
   body.avec-detail .detail { display: block !important; position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 28px 24px; background: var(--surface); border-left: 1px solid var(--line); }
   body:not(.connecte) main { padding-top: 28px; }
 }
-/* « Une idée? » et « Questions et pépins » : deux icônes seules, à côté de « Mon compte » et en bas du menu latéral */
+/* « Une idée? » et « Questions et pépins » : deux icônes seules, à gauche du rond du compte (aide.js ouvre la fenêtre) */
 .aide-btn { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
 .aide-btn:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
 .aide-btn:focus-visible { outline: 3px solid var(--orange); outline-offset: 1px; }

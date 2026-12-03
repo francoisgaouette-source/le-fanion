@@ -37,7 +37,9 @@
     const ab = $('#acctBtn'), acctOk = Store.mode === 'cloud' && !!Store.email && !Store.needLogin && S.view !== 'login';
     ab.hidden = true;  // Mon compte : par le menu de Philippe (HoldingAI) ; idées et pépins : les deux icônes (gabarit.js)
     ab.classList.toggle('on', S.view === 'compte');
-    if (acctOk) { const nm = (S.players.find(p => p.id === meId()) || {}).name || ls.get('pelland.me', '') || ''; $('#acctIni').textContent = nm.split(/[\s-]+/).filter(Boolean).slice(0, 2).map(x => x[0].toUpperCase()).join('') || '👤'; ab.title = 'Mon compte' + (nm ? ' · ' + nm : ''); }
+    // Le rond du compte (barre commune) : les initiales de la personne connectée, sinon une petite silhouette
+    const ini = acctOk ? ((S.players.find(p => p.id === meId()) || {}).name || Store.nom || ls.get('pelland.me', '') || '').split(/[\s-]+/).filter(Boolean).slice(0, 2).map(x => x[0].toUpperCase()).join('') : '';
+    document.querySelectorAll('[data-initiales]').forEach(x => { if (x.textContent !== ini) x.textContent = ini; });
     $('#dbBadge').classList.toggle('offline', !navigator.onLine);
     const showDock = false; // plus d'interface vocale
     document.body.classList.toggle('view-game', S.view === 'game');
