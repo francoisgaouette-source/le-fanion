@@ -280,7 +280,7 @@
       const d = S.draft;
       const refresh = () => {
         $('#pv').innerHTML = previewHtml(d);
-        const m = missingList(d);
+        const m = manqueTout(d);
         $('#missingNote').textContent = m.length ? 'Il manque ' + m.join(', ') + '.' : '';
         $('#create').disabled = m.length > 0;
       };
@@ -321,7 +321,10 @@
         $('#pi' + i).oninput = e => { p.index = e.target.value; refresh(); };
         $('#pt' + i).onchange = e => { p.tee = e.target.value; refresh(); };
       });
-      v.querySelectorAll('[name=resp]').forEach(r => r.onchange = () => { d.responsable = +r.value; });
+      v.querySelectorAll('[name=resp]').forEach(r => r.onchange = () => { d.responsable = +r.value; if (d.groupes) d.groupes[d.gi || 0].responsable = d.responsable; });
+      // Foursomes : en modifier un autre (le foursome ouvert est gardé), en ajouter un
+      v.querySelectorAll('[data-fs-actif]').forEach(b => b.onclick = () => { garderFoursome(d); d.gi = +b.dataset.fsActif; const g = d.groupes[d.gi]; d.players = g.players; d.responsable = g.responsable || 0; render(); });
+      v.querySelectorAll('[data-fs-ajout]').forEach(b => b.onclick = () => { garderFoursome(d); const t = (d.players[0] || {}).tee || 'II'; d.groupes.push({ players: [0, 1, 2, 3].map(() => ({ name: '', index: '', tee: t })), responsable: 0 }); d.gi = d.groupes.length - 1; d.players = d.groupes[d.gi].players; d.responsable = 0; render(); });
       v.querySelectorAll('[data-tmode]').forEach(b => b.onclick = () => {
         d.teamMode = b.dataset.tmode;
         if (d.teamMode === 'manual' && !d.teams) d.teams = [[0, 1], [2, 3]];
@@ -347,26 +350,37 @@
         el.onblur = e => { e.target.value = fmtIn(e.target.value); d[key] = e.target.value; };
         el.onfocus = e => { e.target.select(); }; });
       v.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { d.mode = b.dataset.mode; v.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-pressed', x === b)); refresh(); });
-      $('#create').onclick = async () => {
-        const pv = draftPreview(d);
-        if (!pv || !pv.ready) { const m = 'Il manque ' + missingList(d).slice(0, 2).join(' et ') + '.'; toast(m); setReply(m); Voice.say(m); return; }
-        syncCount(d); const fmtG = gamesFor(d.count).includes(d.format) ? d.format : gamesFor(d.count)[0], jeu = jeuOf(fmtG), neuf = !teamGame(fmtG, d.count), rIdx = filledIdx(d).indexOf(d.responsable);
-        if (!neuf && !d.teamMode) { toast('Choisissez la formation des équipes (étape Équipes).'); return; }
-        const names = pv.ps.map(p => L.norm(p.name));
-        if (new Set(names).size < names.length) return toast('Le même joueur est choisi deux fois.');
-        ls.set('pelland.lastPlayers', d.players);
+      // Une partie par foursome (partie préparée depuis Organiser : tous les foursomes de la date), sinon une seule
+      const creerUne = async dd => {
+        const pv = draftPreview(dd);
+        syncCount(dd); const fmtG = gamesFor(dd.count).includes(dd.format) ? dd.format : gamesFor(dd.count)[0], jeu = jeuOf(fmtG), neuf = !teamGame(fmtG, dd.count), rIdx = filledIdx(dd).indexOf(dd.responsable);
         const id = await Store.newCode();
-        const g = { id, createdAt: Date.now(), ownerUid: Store.uid, course: pv.c, courseId: pv.c.id, mode: d.mode, responsable: rIdx >= 0 ? rIdx : 0,
-          format: jeu ? 'perso' : fmtG, custom: jeu ? JSON.parse(JSON.stringify(jeu)) : null, players: pv.ps, teams: neuf ? null : draftTeams(d, pv.ps), teamMode: neuf ? null : d.teamMode, stake: money(d.stake), leadChangeValue: money(d.leadChangeValue), perPoint: String(d.perPoint || '').trim() === '' ? 1 : money(d.perPoint), par3Value: String(d.par3Value ?? '').trim() === '' ? 5 : money(d.par3Value), currentHole: d.holes === 'back' ? 10 : 1, firstHole: d.holes === 'back' ? 10 : 1, lastHole: d.holes === 'front' ? 9 : 18, scores: {}, events: {}, status: 'en cours', extras: { snake: d.xsnake ? (money(d.xsnakeV) || 1) : 0, junk: d.xjunk ? (money(d.xjunkV) || 1) : 0, bbb: d.xbbb ? (money(d.xbbbV) || 1) : 0 } };
-        try {
-          await Store.saveGame(g); markStep('partie');
-          // Responsable choisi = un autre joueur que moi : la partie lui est confiée (il la prend en l'ouvrant)
-          const mi = myIdx(g); if (Store.uid && g.responsable !== mi) { g.ownerUid = ''; await Store.saveGame(g); }
-          S.draft = null; openGame(id); toast(g.ownerUid ? 'Partie créée.' : `Partie créée : ${g.players[g.responsable].name} est le responsable.`);
-          const inGame = new Set(g.players.map(p => L.norm(p.name)));
-          Push.notify({ title: 'La partie commence', body: `${g.course.name} : suivez-la en direct, trou par trou.`, url: './?partie=' + id, tag: 'partie-' + id, playerIds: (S.players || []).filter(p => inGame.has(L.norm(p.name))).map(p => p.id) });
-        }
-        catch (e) { toast('Création impossible : ' + e.message); }
+        const g = { id, createdAt: Date.now(), ownerUid: Store.uid, course: pv.c, courseId: pv.c.id, mode: dd.mode, responsable: rIdx >= 0 ? rIdx : 0,
+          format: jeu ? 'perso' : fmtG, custom: jeu ? JSON.parse(JSON.stringify(jeu)) : null, players: pv.ps, teams: neuf ? null : draftTeams(dd, pv.ps), teamMode: neuf ? null : (dd.teamMode || 'auto'), stake: money(dd.stake), leadChangeValue: money(dd.leadChangeValue), perPoint: String(dd.perPoint || '').trim() === '' ? 1 : money(dd.perPoint), par3Value: String(dd.par3Value ?? '').trim() === '' ? 5 : money(dd.par3Value), currentHole: dd.holes === 'back' ? 10 : 1, firstHole: dd.holes === 'back' ? 10 : 1, lastHole: dd.holes === 'front' ? 9 : 18, scores: {}, events: {}, status: 'en cours', extras: { snake: dd.xsnake ? (money(dd.xsnakeV) || 1) : 0, junk: dd.xjunk ? (money(dd.xjunkV) || 1) : 0, bbb: dd.xbbb ? (money(dd.xbbbV) || 1) : 0 } };
+        await Store.saveGame(g); markStep('partie');
+        // Responsable choisi = un autre joueur que moi : la partie lui est confiée (il la prend en l'ouvrant)
+        const mi = myIdx(g); if (Store.uid && g.responsable !== mi) { g.ownerUid = ''; await Store.saveGame(g); }
+        const inGame = new Set(g.players.map(p => L.norm(p.name)));
+        Push.notify({ title: 'La partie commence', body: `${g.course.name} : suivez-la en direct, trou par trou.`, url: './?partie=' + id, tag: 'partie-' + id, playerIds: (S.players || []).filter(p => inGame.has(L.norm(p.name))).map(p => p.id) });
+        return g;
+      };
+      $('#create').onclick = async () => {
+        const lots = lotsFoursomes(d);
+        for (const { k, dd } of lots) { const m = missingList(dd); if (m.length) { const t = 'Il manque ' + m.slice(0, 2).join(' et ') + (d.groupes ? ` (foursome ${k + 1})` : '') + '.'; toast(t); setReply(t); Voice.say(t); return; } }
+        const act = lots.find(x => x.k === (d.gi || 0)) || lots[0]; syncCount(act.dd);
+        const fmtA = gamesFor(act.dd.count).includes(act.dd.format) ? act.dd.format : gamesFor(act.dd.count)[0];
+        if (teamGame(fmtA, act.dd.count) && !d.teamMode) { toast('Choisissez la formation des équipes (étape Équipes).'); return; }
+        const tous = lots.flatMap(x => filledIdx(x.dd).map(i => L.norm(x.dd.players[i].name)));
+        if (new Set(tous).size < tous.length) return toast('Le même joueur est choisi deux fois.');
+        ls.set('pelland.lastPlayers', lots.flatMap(x => filledIdx(x.dd).map(i => x.dd.players[i])));
+        const b = $('#create'); b.disabled = true;
+        const faites = [];
+        try { for (const { dd } of lots) faites.push(await creerUne(dd)); }
+        catch (e) { b.disabled = false; return toast('Création impossible : ' + e.message + (faites.length ? ` (${faites.length} partie${faites.length > 1 ? 's' : ''} déjà créée${faites.length > 1 ? 's' : ''})` : '')); }
+        S.draft = null;
+        const mienne = faites.find(g => myIdx(g) >= 0) || faites[0];
+        openGame(mienne.id);
+        toast(faites.length > 1 ? `${faites.length} parties créées, une par foursome.` : mienne.ownerUid ? 'Partie créée.' : `Partie créée : ${mienne.players[mienne.responsable].name} est le responsable.`);
       };
     },
     game(v) {

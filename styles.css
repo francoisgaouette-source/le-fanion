@@ -1560,3 +1560,10 @@ span.pl-hcp { font-size: 14px; color: var(--muted); padding: 0 6px; }
 .np-tete h2 { margin: 0; }
 .np-terrain { display: inline-flex; align-items: center; gap: 6px; margin: 6px 0 0; padding: 0; border: 0; background: none; color: var(--green); font: 600 18px var(--body, inherit); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 p.np-terrain { text-decoration: none; color: var(--muted); cursor: default; }
+/* Nouvelle partie préparée : un bloc par foursome ; celui qu'on modifie est ouvert */
+.np-fs-liste { display: grid; gap: 12px; margin: 8px 0 12px; }
+.np-fs { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--surface); }
+.np-fs.actif { border: 2px solid var(--green); }
+.np-fs h3 { margin: 0 0 6px; font-size: 18px; }
+.np-fs-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.np-fs-noms { margin: 4px 0 0; line-height: 1.5; } .np-fs-noms .manque { color: var(--red); }

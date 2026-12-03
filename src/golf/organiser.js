@@ -272,10 +272,22 @@
   function preparerPartie(o, dt) {
     if (!o) return;
     const me = monNomDans(o.groupId), l = (o.foursomes || {})[dt] || [];
-    const g = l.find(x => x.joueurs.some(n => L.norm(n) === L.norm(me))) || l[0] || { joueurs: inscrits(o, dt).slice(0, 4), responsable: '' };
-    partieRemplie(o, dt, g);
+    // Tous les foursomes de la date (ceux formés, sinon les inscrits par groupes de 4) ; le mien est ouvert
+    const p = placesDe(o), ins = inscrits(o, dt), dans = p ? ins.slice(0, p) : ins;
+    const fs = l.length ? l : Array.from({ length: Math.max(1, Math.ceil(dans.length / 4)) }, (_, k) => ({ joueurs: dans.slice(k * 4, k * 4 + 4), responsable: '' }));
+    const gi = Math.max(0, fs.findIndex(x => x.joueurs.some(n => L.norm(n) === L.norm(me))));
+    const d = partieRemplie(o, dt, fs[gi], true);
+    const tee = (d.players[0] || {}).tee || 'II';
+    d.groupes = fs.map((g, k) => {
+      if (k === gi) return { players: d.players, responsable: d.responsable };
+      const pl = [0, 1, 2, 3].map(i => ({ name: g.joueurs[i] || '', index: '', tee, custom: false }));
+      pl.forEach(x => { const fj = (S.players || []).find(y => L.norm(y.name) === L.norm(x.name)), h = fj ? hcpJoueur(fj) : ''; if (h) x.index = h.replace('.', ','); });
+      return { players: pl, responsable: Math.max(0, g.joueurs.indexOf(g.responsable)) };
+    });
+    d.gi = gi;
+    go('setup', { draft: d });
   }
-  function partieRemplie(o, dt, g) {
+  function partieRemplie(o, dt, g, sansAller) {
     const j = (o.jeux || {})[dt] || {}, d = newDraft(), c = S.courses.find(x => x.name === o.course);
     if (c) d.courseId = c.id;
     d.offre = o.id + '|' + dt;
@@ -284,6 +296,7 @@
     if (j.format) d.format = j.format;
     ['stake', 'perPoint', 'leadChangeValue', 'par3Value'].forEach(k => { if (j[k] != null && j[k] !== '') d[k] = String(j[k]); });
     const x = j.extras || {}; ['snake', 'junk', 'bbb'].forEach(k => { if (x[k]) { d['x' + k] = true; d['x' + k + 'V'] = String(x[k]); } });
+    if (sansAller) return d;
     go('setup', { draft: d });
   }
 

@@ -33,6 +33,14 @@
     });
     return out;
   }
+  // Foursomes (partie préparée depuis Organiser) : d.groupes = [{ players, responsable }] ; d.players est le foursome ouvert (d.gi)
+  function garderFoursome(d) { if (d.groupes) { const g = d.groupes[d.gi || 0]; g.players = d.players; g.responsable = d.responsable; } }
+  function lotsFoursomes(d) {
+    if (!d.groupes) return [{ k: 0, dd: d }];
+    garderFoursome(d);
+    return d.groupes.map((g, k) => ({ k, dd: { ...d, players: g.players, responsable: g.responsable || 0, teams: k === (d.gi || 0) ? d.teams : null, teamMode: k === (d.gi || 0) || d.teamMode !== 'manual' ? d.teamMode : 'auto' } })).filter(x => filledIdx(x.dd).length);
+  }
+  function manqueTout(d) { return d.groupes ? lotsFoursomes(d).flatMap(({ k, dd }) => missingList(dd).map(m => `${m} (foursome ${k + 1})`)) : missingList(d); }
   function draftPreview(d) {
     const c = S.courses.find(x => x.id === d.courseId);
     if (!c) return null;
@@ -96,6 +104,13 @@
     const c = S.courses.find(x => x.id === d.courseId) || S.courses[0];
     if (c && !c.tees.find(t => t.name === d.players[0].tee)) d.players.forEach(p => (p.tee = c.tees[0].name));
     const teeOpts = sel => (c ? c.tees : []).map(t => `<option value="${esc(t.name)}" ${t.name === sel ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
+    const lignesJoueurs = () => d.players.map((p, i) => `
+          <div class="prow">
+            <label>Joueur ${i + 1}${i === 2 ? ' <small class="opt">(vide : partie à 2, en match play)</small>' : i === 3 ? ' <small class="opt">(vide : partie à 3, le 9 points)</small>' : ''}${playerPicker(d, i)}</label>
+            <label>Index<input id="pi${i}" type="text" inputmode="decimal" value="${esc(p.index)}" placeholder="" aria-label="Index de ${esc(p.name || 'joueur ' + (i + 1))}"></label>
+            <label>Tertre<select id="pt${i}">${teeOpts(p.tee)}</select></label>
+            <label class="resp"><input type="radio" name="resp" value="${i}" ${d.responsable === i ? 'checked' : ''}> Responsable de la partie</label>
+          </div>`).join('');
     return `
       ${d.players.map((_, i) => `<datalist id="playerList${i}">${listOptions(d, i)}</datalist>`).join('')}
       ${dtOffre ? `<section class="card np-tete"><h2>${esc(jourOffre(dtOffre))}</h2>${fromOffre ? `<button class="np-terrain" type="button" data-fiche-terrain="${esc(fromOffre.id)}">${esc(fromOffre.name)} <span aria-hidden="true">›</span></button>` : od ? `<p class="np-terrain">${esc(od.course)}</p>` : ''}</section>` : ''}
@@ -105,18 +120,13 @@
         <p class="note">Le terrain n’est pas dans la liste ? Demandez-le dans <b>Terrains</b> : l’équipe du Fanion l’approuve et l’ajoute.</p>`}
       </section>`}
       <section class="card">
-        <div class="step">Joueurs</div>
+        <div class="step">${d.groupes ? 'Foursomes' : 'Joueurs'}</div>
         ${offreDates().length ? `<div class="seg src-seg"><button type="button" data-src="offre" aria-pressed="${useOffres(d)}"><b>Ceux qui ont répondu</b><small>À une date offerte</small></button><button type="button" data-src="libre" aria-pressed="${!useOffres(d)}"><b>Tous les joueurs</b><small>Partie libre</small></button></div>` : ''}
         ${useOffres(d) ? `${dtOffre ? '' : `<label>Choisir parmi ceux qui ont répondu pour cette partie<select id="offPick"><option value="">— La date de la partie —</option>${offreDates().map(x => `<option value="${x.key}" ${d.offre === x.key ? 'selected' : ''}>${esc(x.label)} (${x.names.length} dispo)</option>`).join('')}</select></label>`}
         ${d.offre ? (() => { const nm = (offreDates().find(x => x.key === d.offre) || { names: [] }).names; return `<p class="note">Disponibles : ${esc(nm.join(', ') || 'personne')}${nm.length ? `<br><b>${esc(groupsText(nm.length))}</b>` : ''}</p>${nm.length >= 3 ? `<div class="row grp-acts"><span class="note">Former les groupes :</span><button class="btn small" data-sgroups="varier" type="button">Varier les partenaires</button><button class="btn ghost small" data-sgroups="hasard" type="button">Au hasard</button><span class="note">ou choisissez les joueurs ci-dessous (manuel).</span></div>` : ''}`; })() : ''}` : ''}
-        ${(S.quatuors || []).length ? `<label>Quatuor<select id="quatPick"><option value="">— Choisir un quatuor (facultatif) —</option>${S.quatuors.map(x => `<option value="${esc(x.id)}">${esc(x.name || x.players.join(', '))}</option>`).join('')}</select></label>` : ''}
-        ${d.players.map((p, i) => `
-          <div class="prow">
-            <label>Joueur ${i + 1}${i === 2 ? ' <small class="opt">(vide : partie à 2, en match play)</small>' : i === 3 ? ' <small class="opt">(vide : partie à 3, le 9 points)</small>' : ''}${playerPicker(d, i)}</label>
-            <label>Index<input id="pi${i}" type="text" inputmode="decimal" value="${esc(p.index)}" placeholder="" aria-label="Index de ${esc(p.name || 'joueur ' + (i + 1))}"></label>
-            <label>Tertre<select id="pt${i}">${teeOpts(p.tee)}</select></label>
-            <label class="resp"><input type="radio" name="resp" value="${i}" ${d.responsable === i ? 'checked' : ''}> Responsable de la partie</label>
-          </div>`).join('')}
+        ${(S.quatuors || []).length && !d.groupes ? `<label>Quatuor<select id="quatPick"><option value="">— Choisir un quatuor (facultatif) —</option>${S.quatuors.map(x => `<option value="${esc(x.id)}">${esc(x.name || x.players.join(', '))}</option>`).join('')}</select></label>` : ''}
+        ${d.groupes ? `<div class="np-fs-liste">${d.groupes.map((g, k) => k === (d.gi || 0) ? `<div class="np-fs actif"><h3>Foursome ${k + 1}</h3>${lignesJoueurs()}</div>` : `<div class="np-fs"><div class="np-fs-h"><h3>Foursome ${k + 1}</h3><button class="btn ghost small" type="button" data-fs-actif="${k}">Modifier</button></div><p class="np-fs-noms">${g.players.filter(p => String(p.name || '').trim()).map((p, i) => `${esc(p.name)}${String(p.index || '').trim() ? ' · ' + esc(String(p.index).replace('.', ',')) : ' · <span class="manque">index ?</span>'}${(g.responsable || 0) === g.players.indexOf(p) ? ' <i title="Responsable">★</i>' : ''}`).join('<br>') || 'Personne pour l’instant'}</p></div>`).join('')}</div>
+          <button class="btn ghost small" type="button" data-fs-ajout>+ Ajouter un foursome</button>` : lignesJoueurs()}
       </section>
       <section class="card">
         <div class="step">Jeu ${info('jeu-' + d.format)}</div>
@@ -162,8 +172,8 @@
       <section class="card">
         <div class="step">${teamsUsed ? 'Coups et équipes' : 'Coups'}</div>
         <div id="pv" class="preview">${previewHtml(d)}</div>
-        <p class="note" id="missingNote">${missingList(d).length ? 'Il manque ' + esc(missingList(d).join(', ')) + '.' : ''}</p>
-        <button class="btn" id="create" type="button" ${missingList(d).length ? 'disabled' : ''}>Créer la carte de pointage</button>
+        <p class="note" id="missingNote">${manqueTout(d).length ? 'Il manque ' + esc(manqueTout(d).join(', ')) + '.' : ''}</p>
+        <button class="btn" id="create" type="button" ${manqueTout(d).length ? 'disabled' : ''}>${d.groupes && lotsFoursomes(d).length > 1 ? `Créer les ${lotsFoursomes(d).length} cartes de pointage` : 'Créer la carte de pointage'}</button>
       </section>`;
   }
   // Noms de la bibliothèque pas encore choisis dans les autres cases
@@ -174,7 +184,7 @@
     const p = d.players[i];
     const inLib = S.players.some(x => L.norm(x.name) === L.norm(p.name || ''));
     const needDate = useOffres(d), custom = !S.players.length;
-    const taken = d.players.map((q, j) => j !== i ? L.norm(q.name || '') : '').filter(Boolean);
+    const taken = d.players.map((q, j) => j !== i ? L.norm(q.name || '') : '').filter(Boolean).concat(autresFoursomes(d));
     const dispo = d.offre ? ((offreDates().find(x => x.key === d.offre) || {}).names || []).map(L.norm) : null;
     if (needDate && !d.offre) return `<select id="ps${i}" disabled><option>— Choisissez d’abord la date —</option></select>`;
     const opts = S.players.filter(x => !taken.includes(L.norm(x.name)) && (!dispo || dispo.includes(L.norm(x.name))));
@@ -183,8 +193,9 @@
     const inp = custom ? `<input id="pn${i}" type="text" value="${esc(p.name)}" placeholder="Prénom et nom" autocapitalize="words" ${S.players.length ? 'style="margin-top:6px"' : ''}>` : '';
     return sel + inp;
   }
+  const autresFoursomes = d => d.groupes ? d.groupes.filter((g, k) => k !== (d.gi || 0)).flatMap(g => g.players.map(p => L.norm(p.name || ''))).filter(Boolean) : [];
   function listOptions(d, i) {
-    const taken = d.players.map((p, j) => j !== i ? L.norm(p.name || '') : '').filter(Boolean);
+    const taken = d.players.map((p, j) => j !== i ? L.norm(p.name || '') : '').filter(Boolean).concat(autresFoursomes(d));
     return S.players.filter(p => !taken.includes(L.norm(p.name))).map(p => `<option value="${esc(p.name)}"></option>`).join('');
   }
   function money(v) { const x = parseFloat(String(v || '').replace(',', '.').replace(/[^0-9.]/g, '')); return isNaN(x) ? 0 : x; }
