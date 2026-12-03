@@ -29,7 +29,7 @@
         <p class="lk-d">${esc(x.d)}</p>
         <p class="lk-you"><b>Pour vous :</b> ${esc(x.you)}</p>
         <div class="sheet-actions"><button class="btn" data-close type="button">Compris</button></div>
-        <p class="lk-own">Envie d’organiser votre propre gang ? <button class="linkbtn" data-viral type="button">Créer mon groupe gratuit</button></p>
+        <p class="lk-own">Envie d’organiser votre propre gang ? <button class="linkbtn" data-viral type="button">${SG() ? 'Organiser mes parties, gratuit' : 'Créer mon groupe gratuit'}</button></p>
       </div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
   }
   document.addEventListener('click', async e => { const b = e.target.closest && e.target.closest('[data-copyuid]'); if (!b) return; try { await navigator.clipboard.writeText(b.dataset.copyuid); toast('Identifiant copié.'); } catch (x) { toast('Sélectionnez le code pour le copier.'); } });
@@ -55,18 +55,18 @@
       <div class="wl-cols">
         <section class="wl-you"><h2>Ce que vous faites</h2><ul>
 ${SPORT.bienvenueVous}</ul></section>
-        <section class="wl-org"><h2>Ce que ${org ? esc(firstName(org.name)) : 'l’organisateur'} fait pour le groupe</h2><ul>
+        <section class="wl-org"><h2>Ce que ${org ? esc(firstName(org.name)) : 'l’organisateur'} ${SG() ? 'organise pour vous' : 'fait pour le groupe'}</h2><ul>
           ${SPORT.bienvenueOrg}</ul>
           <p>Ces tuiles sont grisées pour vous. Touchez-en une pour voir à quoi elle sert.</p></section>
       </div>
-      <p class="wl-notif">🔔 En entrant, les notifications du groupe s’activent : nouvelles dates, rappels, parties et résultats. Elles restent actives tant que vous êtes membre du groupe.</p>
-      <button class="btn wl-go" id="wlGo" type="button">Entrer dans le groupe</button>
-      <p class="wl-own">Envie d’organiser votre propre gang ? <button class="linkbtn" id="wlOwn" type="button">Créer mon groupe gratuit</button></p>
+      <p class="wl-notif">🔔 En entrant, les notifications s’activent : nouvelles dates, rappels, parties et résultats. ${SG() ? 'Elles restent actives tant que l’organisateur vous invite.' : 'Elles restent actives tant que vous êtes membre du groupe.'}</p>
+      <button class="btn wl-go" id="wlGo" type="button">${SG() ? 'Entrer' : 'Entrer dans le groupe'}</button>
+      <p class="wl-own">Envie d’organiser votre propre gang ? <button class="linkbtn" id="wlOwn" type="button">${SG() ? 'Organiser mes parties, gratuit' : 'Créer mon groupe gratuit'}</button></p>
     </div>`;
     document.body.appendChild(wrap);
     const close = () => { try { ls.set(welcomeKey(), Date.now()); } catch (e) { } wrap.classList.add('out'); setTimeout(() => wrap.remove(), 250); };
     // Notifications du groupe : activées d'office en entrant (le geste du joueur permet de demander la permission au téléphone)
-    wrap.querySelector('#wlGo').onclick = () => { close(); if (Push.supported() && !Push.needsInstall() && Push.perm() !== 'denied') Push.enable().then(() => toast('Notifications du groupe activées.')).catch(() => Push.signaler()).then(() => render()); else Push.signaler(); };
+    wrap.querySelector('#wlGo').onclick = () => { close(); if (Push.supported() && !Push.needsInstall() && Push.perm() !== 'denied') Push.enable().then(() => toast(SG() ? 'Notifications activées.' : 'Notifications du groupe activées.')).catch(() => Push.signaler()).then(() => render()); else Push.signaler(); };
     wrap.querySelector('#wlOwn').onclick = () => { close(); setTimeout(newGroupSheet, 260); };
     wrap.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
     wrap.tabIndex = -1; setTimeout(() => { wrap.scrollTop = 0; wrap.focus({ preventScroll: true }); }, 50);

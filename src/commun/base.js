@@ -1,3 +1,6 @@
+  // Sans groupe (Le Fanion, 3 décembre 2026) : le groupe reste dans la base, mais ne se voit plus à l'écran.
+  // Chaque organisateur a son coin (ses joueurs, ses terrains, ses jeux) ; un joueur voit tout ensemble.
+  function SG() { return !!(typeof SPORT !== 'undefined' && SPORT.sansGroupe); }
 
   // =====================================================================
   // Base de données : Supabase (projet « Le Fanion ») avec le compte HoldingAI ; sinon stockage local
@@ -166,6 +169,8 @@
     },
     // Nouveau groupe, créé par la personne connectée (son compte HoldingAI a son cellulaire confirmé)
     async createGroup(groupName, name, ref) {
+      // Sans groupe : le coin de l'organisateur porte un nom caché, tiré de son prénom
+      if (SG() && !String(groupName || '').trim() && String(name || '').trim()) groupName = 'Les joueurs de ' + String(name).trim().split(' ')[0];
       if (!String(groupName || '').trim()) throw new Error('Donnez un nom au groupe.');
       if (!String(name || '').trim()) throw new Error('Entrez votre prénom et nom.');
       const pid = slug(name) + '-' + Math.random().toString(36).slice(2, 6);
@@ -175,7 +180,7 @@
         if (!this.uid || !this.e164) throw new Error('Votre compte L’Établi doit avoir un cellulaire confirmé. Ouvrez « Mon compte » chez Philippe.');
         // Forfait Gratuit : un seul groupe gratuit par compte (vérifié par la base)
         const gratuit = await this.groupeGratuit();
-        if (gratuit) throw Object.assign(new Error(`Avec le forfait Gratuit, vous avez droit à un groupe de 4 joueurs : vous avez déjà « ${gratuit.name} ». Passez ce groupe au forfait Groupe pour en créer un autre.`), { code: 'local/gratuit' });
+        if (gratuit) throw Object.assign(new Error(SG() ? 'Vous organisez déjà vos parties avec le forfait Gratuit.' : `Avec le forfait Gratuit, vous avez droit à un groupe de 4 joueurs : vous avez déjà « ${gratuit.name} ». Passez ce groupe au forfait Groupe pour en créer un autre.`), { code: 'local/gratuit' });
         try { await this.sb.from('gratuits').delete().eq('uid', this.uid); } catch (e) { }
         const { id, owner, nPlayers, ...gdata } = gr;
         ok(await this.sb.rpc('creer_groupe', { p_groupe: gr.id, p_joueur: pid, p_donnees_groupe: gdata,
@@ -204,11 +209,13 @@
     // Demandes d'ajout de jeux : table demandes (envoi seulement ; lues par l'équipe Fanion)
     // Jeux maison du groupe
     // Offres de parties : { id, groupId, course, dates:[ms], deadline:ms, by, createdAt, rep_<joueur>: { name, dates:[ms], at } }
+    // Sans groupe (Le Fanion) : toutes les invitations de tous mes organisateurs (la base ne montre que les miennes)
     async listOffres() {
       if (this.mode === 'cloud') {
-        try { return (ok(await this.sb.from('offres').select('id, data').eq('group_id', this.gid)) || []).map(r => ({ ...(r.data || {}), id: r.id })).sort((a, b) => b.createdAt - a.createdAt); } catch (e) { return []; }
+        try { let q = this.sb.from('offres').select('id, group_id, data'); if (!SG()) q = q.eq('group_id', this.gid);
+          return (ok(await q) || []).map(r => ({ ...(r.data || {}), id: r.id, groupId: r.group_id })).sort((a, b) => b.createdAt - a.createdAt); } catch (e) { return []; }
       }
-      return Object.values(ls.get('pelland.offres', {})).filter(o => (o.groupId || 'pelland') === this.gid).sort((a, b) => b.createdAt - a.createdAt);
+      return Object.values(ls.get('pelland.offres', {})).filter(o => SG() || (o.groupId || 'pelland') === this.gid).sort((a, b) => b.createdAt - a.createdAt);
     },
     async getOffre(id) {
       if (this.mode === 'cloud') { try { const r = ok(await this.sb.from('offres').select('id, group_id, data').eq('id', id).maybeSingle()); return r ? { ...(r.data || {}), id: r.id, groupId: r.group_id } : null; } catch (e) { return null; } }
@@ -233,7 +240,7 @@
       const p = { id: slug(name) + '-' + Math.random().toString(36).slice(2, 6), name: name.trim(), groupId: this.gid, membre: !!membre, createdAt: Date.now(), updatedAt: Date.now() };
       if (this.mode === 'cloud') {
         const r = await this.sb.from('joueurs').insert({ id: p.id, group_id: this.gid, data: p });
-        if (r.error) throw /64|maximum/i.test(r.error.message) ? new Error('La banque du groupe est pleine (64 joueurs).') : /row-level|violates/i.test(r.error.message) ? new Error('Seul le propriétaire du groupe ajoute des joueurs.') : new Error(r.error.message);
+        if (r.error) throw /64|maximum/i.test(r.error.message) ? new Error(SG() ? 'Votre liste est pleine (64 joueurs).' : 'La banque du groupe est pleine (64 joueurs).') : /row-level|violates/i.test(r.error.message) ? new Error(SG() ? 'Seul l’organisateur ajoute des joueurs.' : 'Seul le propriétaire du groupe ajoute des joueurs.') : new Error(r.error.message);
         return p;
       }
       const list = ls.get('pelland.players', []); list.push(p); ls.set('pelland.players', list); return p;
@@ -263,7 +270,7 @@
     async deletePlayer(id) {
       if (this.mode === 'cloud') {
         const r = ok(await this.sb.from('joueurs').delete().eq('id', id).select('id'));
-        if (!r || !r.length) throw new Error('Seul le propriétaire du groupe retire des joueurs.');
+        if (!r || !r.length) throw new Error(SG() ? 'Seul l’organisateur retire des joueurs.' : 'Seul le propriétaire du groupe retire des joueurs.');
         return;
       }
       ls.set('pelland.players', ls.get('pelland.players', []).filter(x => x.id !== id));

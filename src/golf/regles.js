@@ -438,7 +438,7 @@
       ] },
     invite: { titre: 'Membre-invité', vue: '0 0 400 230', fond: AJ_FOND,
       etapes: [
-        { texte: 'Chaque équipe : un membre du groupe et son invité.', svg: AJ(140, 60, 'Membre', '') + AJ(260, 60, 'Invité', '') },
+        { texte: 'Chaque équipe : un membre et son invité.', svg: AJ(140, 60, 'Membre', '') + AJ(260, 60, 'Invité', '') },
         { texte: 'Comme le membre-membre, en classes selon le handicap d’équipe.', svg: ABOX(110, 104, 180, 36, 'Classes') },
         { texte: 'Au choix : match play, Stableford ou en coups.', svg: AT(200, 172, 'Match · Stableford · Coups', 'gros') },
         { texte: 'Le classement de chaque classe désigne le gagnant.', svg: AT(200, 210, 'Classement en direct') },
@@ -457,7 +457,7 @@
         { texte: 'Aucun minimum de coups de départ par joueur.', svg: AT(200, 180, 'Pas de minimum') },
         { texte: 'Un seul score par équipe ; le plus bas total net gagne.', svg: AT(200, 212, 'Le plus bas gagne', 'gros') },
       ] },
-    ryder: { titre: 'Coupe Ryder du groupe', vue: '0 0 400 230', fond: AJ_FOND + AEQ,
+    ryder: { titre: 'Coupe Ryder entre amis', vue: '0 0 400 230', fond: AJ_FOND + AEQ,
       etapes: [
         { texte: 'Deux camps : les Rouges contre les Bleus.', svg: ABOX(40, 50, 120, 44, 'Rouges', 'aj-boite aj-e0') + ABOX(240, 50, 120, 44, 'Bleus', 'aj-boite aj-e1') },
         { texte: 'Plusieurs sessions de matchs : quatre balles, coups alternés, puis simples.', svg: AT(200, 130, '4 balles · Coups alternés · Simples') },

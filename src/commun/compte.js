@@ -12,17 +12,18 @@
     const mine = S.acctGroups.find(g => g.gid === Store.gid) || S.acctGroups[0];
     if (mine && !S.fromLogin) ls.set('pelland.me', mine.playerName);
     return `<section class="card"><h2>${esc(mine ? mine.playerName : ls.get('pelland.me', '') || '')}</h2>
-        ${S.fromLogin ? '<p class="note"><b>Bienvenue !</b> Choisissez votre groupe.</p>' : ''}
+        ${S.fromLogin && !SG() ? '<p class="note"><b>Bienvenue !</b> Choisissez votre groupe.</p>' : ''}
         <p class="note">${cell ? 'Cellulaire confirmé : ' + esc(fmtPhone(cell)) : 'Votre compte L’Établi n’a pas de cellulaire confirmé : ajoutez-le dans « Mon compte L’Établi ».'}</p>
         ${u.uid ? `<p class="note uid-ligne">Identifiant du compte : <code>${esc(u.uid)}</code> <button class="linkbtn" data-copyuid="${esc(u.uid)}" type="button">Copier</button>${P.admin ? ' · <b>approbateur des terrains ✓</b>' : ''}</p>` : ''}</section>
       ${S.fromLogin ? '' : forfaitHtml()}
+      ${SG() && !S.fromLogin ? aidesHtml() : ''}
       <h3 class="acct-h">Compte L’Établi</h3>
       <div class="acct-box acct-g"><div><b>Cellulaire et mot de passe</b><small>Votre compte L’Établi sert dans toutes les apps de L’Établi. Philippe s’en occupe.</small></div><a class="btn ghost small" href="${esc(HoldingAI.compteUrl)}">Gérer</a></div>
-      <h3 class="acct-h acct-h-act"><span>Mes groupes (${S.acctGroups.filter(x => !x.archived).length})</span><button class="btn ghost small" data-viral type="button">+ Créer un groupe</button></h3>
+      ${SG() ? organiserMoiHtml() : `<h3 class="acct-h acct-h-act"><span>Mes groupes (${S.acctGroups.filter(x => !x.archived).length})</span><button class="btn ghost small" data-viral type="button">+ Créer un groupe</button></h3>
       ${groupRows(S.acctGroups.filter(x => !x.archived), S.fromLogin ? null : Store.gid, S.acctGroups).replace(S.fromLogin ? /Ouvrir/g : /^$/, 'Entrer')}
       ${S.acctGroups.some(x => x.archived) ? `<h3 class="acct-h">Groupes archivés (${S.acctGroups.filter(x => x.archived).length})</h3>
         ${groupRows(S.acctGroups.filter(x => x.archived), S.fromLogin ? null : Store.gid, S.acctGroups)}<p class="note">Un groupe archivé garde ses joueurs, ses parties et ses résultats. Son propriétaire peut le rétablir.</p>` : ''}
-      <p class="note">Ce sont les groupes où votre cellulaire est inscrit. Pour en rejoindre un autre, demandez à son organisateur de vous ajouter dans Joueurs.</p>
+      <p class="note">Ce sont les groupes où votre cellulaire est inscrit. Pour en rejoindre un autre, demandez à son organisateur de vous ajouter dans Joueurs.</p>`}
       <div class="row acct-actions"><button class="btn ghost small" type="button" data-hai-inviter>💌 Inviter quelqu’un</button><button class="btn ghost small" data-avis type="button">Donner mon avis</button><button class="btn ghost small" data-idee type="button">💡 Une idée ?</button></div>
       <button class="btn ghost danger-txt acct-logout" id="logout2" type="button">Se déconnecter</button>`;
   }
@@ -31,12 +32,22 @@
     const pl = planOf(), n = (S.players || []).length, meOwner = !!meId() && meId() === ownerId();
     const own = (S.players || []).find(p => p.id === ownerId());
     const until = pl.until ? 'jusqu’au ' + new Date(pl.until).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long', year: 'numeric' }) : pl.expired ? 'saison terminée' : 'sans limite de temps';
-    return `<h3 class="acct-h">Forfait · ${esc(groupName())}</h3>
+    return `<h3 class="acct-h">${SG() ? 'Forfait' : 'Forfait · ' + esc(groupName())}</h3>
       <div class="acct-box">
         <div class="forfait-l"><b>${pl.name}</b><span class="${n > pl.max ? 'over' : ''}">${n} / ${pl.max} joueurs</span><span>${until}</span></div>
-        <p class="note">${pl.paid ? 'Le forfait Groupe permet jusqu’à 16 joueurs.' : 'Le forfait Gratuit permet 4 joueurs. Le forfait Groupe va jusqu’à 16.'} ${meOwner ? 'Vous êtes le propriétaire : c’est vous qui gérez le forfait.' : 'Le forfait est géré par le propriétaire du groupe' + (own ? ' (' + esc(own.name) + ')' : '') + '.'}</p>
+        <p class="note">${pl.paid ? 'Le forfait Groupe permet jusqu’à 16 joueurs.' : 'Le forfait Gratuit permet 4 joueurs. Le forfait Groupe va jusqu’à 16.'} ${meOwner ? (SG() ? 'C’est vous qui gérez le forfait.' : 'Vous êtes le propriétaire : c’est vous qui gérez le forfait.') : (SG() ? 'Le forfait est géré par l’organisateur' : 'Le forfait est géré par le propriétaire du groupe') + (own ? ' (' + esc(own.name) + ')' : '') + '.'}</p>
         ${meOwner ? `<a class="btn small" href="${buyUrl()}" target="_blank" rel="noopener">${pl.paid ? 'Renouveler ou gérer' : 'Passer au forfait Groupe'}</a>` : ''}
       </div>`;
+  }
+  // Sans groupe : l'organisateur nomme ses aides ; quelqu'un qui n'organise pas encore peut commencer
+  function aidesHtml() {
+    if (!meId() || meId() !== ownerId()) return '';
+    const aide = (S.players || []).find(p => p.id === (curGroup().organizers || [])[0]);
+    return `<h3 class="acct-h">Mon aide</h3><div class="acct-box acct-g"><div><b>${aide ? esc(aide.name) : 'Personne'}</b><small>Votre aide peut inviter vos joueurs et former les foursomes à votre place.</small></div><button class="btn ghost small" data-pickorg type="button">${aide ? 'Changer' : 'Nommer un aide'}</button></div>`;
+  }
+  function organiserMoiHtml() {
+    if (ownsAGroup()) return '';
+    return `<h3 class="acct-h">Organiser mes parties</h3><div class="acct-box acct-g"><div><b>Vous aussi, invitez vos joueurs</b><small>Gratuit pour 4 joueurs. Vous gardez vos invitations actuelles.</small></div><button class="btn small" data-viral type="button">Commencer</button></div>`;
   }
   // Gérer le groupe actif : archiver / rétablir / supprimer (propriétaire seulement)
   function manageGroupHtml() {

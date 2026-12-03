@@ -20,8 +20,9 @@
       return `<button class="mp-partie" type="button" data-go="quatuors"><span class="mp-quand">${{ ouvert: 'Inscriptions avant le ' + esc(new Date(o.deadline).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' })), relance: 'Relance : il reste de la place', ferme: 'Inscriptions fermées' }[etatOffre(o).phase]}</span><b>${esc(court(o.course))}</b><small>${(o.dates || []).length} date${(o.dates || []).length > 1 ? 's' : ''} offerte${(o.dates || []).length > 1 ? 's' : ''} · ${reps} réponse${reps > 1 ? 's' : ''}</small><span class="mp-aller" aria-hidden="true">›</span></button>`; };
     // Dates offertes où je n'ai pas encore répondu (avant la date butoir)
     const moi = L.norm(ls.get('pelland.me', '') || '');
-    const aRepondre = moi ? (S.offres || []).filter(o => Date.now() <= o.deadline && !offreReps(o).some(r => L.norm(r.name || '') === moi)) : [];
-    const repondre = o => `<button class="mp-partie mp-urgent" type="button" data-accueil-offre="${esc(o.id)}"><span class="mp-quand">Réponds avant le ${esc(new Date(o.deadline).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' }))}</span><b>${esc(court(o.course))}</b><small>${(o.dates || []).length} date${(o.dates || []).length > 1 ? 's' : ''} offerte${(o.dates || []).length > 1 ? 's' : ''} : dis lesquelles te conviennent</small><span class="mp-aller" aria-hidden="true">›</span></button>`;
+    // Toutes mes invitations, de tous mes organisateurs (mon nom peut être écrit autrement chez chacun)
+    const aRepondre = moi ? (S.offres || []).filter(o => Date.now() <= o.deadline && !offreReps(o).some(r => L.norm(r.name || '') === L.norm(monNomDans(o.groupId)))) : [];
+    const repondre = o => `<button class="mp-partie mp-urgent" type="button" data-accueil-offre="${esc(o.id)}"><span class="mp-quand">Réponds avant le ${esc(new Date(o.deadline).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' }))}</span><b>${esc(court(o.course))}</b><small>${(o.dates || []).length} date${(o.dates || []).length > 1 ? 's' : ''} offerte${(o.dates || []).length > 1 ? 's' : ''} : réponds Oui ou Non</small><span class="mp-aller" aria-hidden="true">›</span></button>`;
     // Compétitions en cours : aujourd'hui, à venir, ou d'hier (pour finir d'entrer les scores)
     const hier = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
     const finComp = c => [c.date, ...(c.rounds || []).map(r => r.date)].filter(Boolean).sort().pop() || '';
@@ -52,11 +53,11 @@
       : 'Aucune partie de prévue. On en monte une?';
     $('#barTitle').innerHTML = `<span class="titre-app">${esc(APP)}</span><span class="titre-salut">${esc([prenom ? `Salut ${prenom}.` : 'Salut!', suite].filter(Boolean).join(' '))}</span>`;
     return `
-      ${Store.needLogin ? '' : `<div class="accueil-sans-menu"><button type="button" class="accueil-groupe" data-accueil-groupe><small>Groupe</small><b>${esc(groupName())}</b><span aria-hidden="true">▾</span></button><button class="btn small" type="button" data-typepartie>Créer une partie</button></div>`}
-      ${!Store.needLogin && Store.mode === 'cloud' && S.players && S.players.length && !meId() ? `<div class="warn">Vous êtes dans la banque de joueurs de ce groupe, mais pas encore membre : l’organisateur vous ajoutera au groupe quand il y aura une place.</div>` : ''}
+      ${Store.needLogin ? '' : `${canOrganize() ? '<div class="accueil-sans-menu"><button class="btn small" type="button" data-typepartie>Créer une partie</button><button class="btn ghost small" type="button" data-go="quatuors">Organiser</button></div>' : ''}`}
+      ${!Store.needLogin && Store.mode === 'cloud' && S.players && S.players.length && !meId() ? `<div class="warn">Vous êtes dans la réserve de l’organisateur : il vous ajoutera à ses joueurs quand il y aura une place.</div>` : ''}
       ${P.admin && P.todo.length ? `<button class="warn approve-band" data-go="courses" type="button">🏌️ ${P.todo.length} terrain${P.todo.length > 1 ? 's' : ''} à approuver pour la banque · Voir</button>` : ''}
-      ${curGroup().archived ? `<div class="warn archived-band">Ce groupe est archivé.${meId() && meId() === ownerId() ? ' <button class="linkbtn" data-go="compte" type="button">Le rétablir dans Mon compte</button>' : ' Son propriétaire peut le rétablir.'}</div>` : ''}
-      <section class="mp-bloc"><h2>Quoi de neuf</h2>${neuf.length ? `<div class="mp-neufs">${neuf.map(nouveaute).join('')}</div>` : '<p class="note mp-vide">Rien de nouveau dans le groupe ces 30 derniers jours.</p>'}</section>
+      ${curGroup().archived ? `<div class="warn archived-band">Ces parties sont mises de côté.${meId() && meId() === ownerId() ? ' <button class="linkbtn" data-go="compte" type="button">Les rétablir dans Mon compte</button>' : ''}</div>` : ''}
+      <section class="mp-bloc"><h2>Quoi de neuf</h2>${neuf.length ? `<div class="mp-neufs">${neuf.map(nouveaute).join('')}</div>` : '<p class="note mp-vide">Rien de nouveau ces 30 derniers jours.</p>'}</section>
       ${aRepondre.length ? `<section class="mp-bloc"><h2>À répondre</h2><div class="mp-liste">${aRepondre.map(repondre).join('')}</div></section>` : ''}
       ${enCours.length ? `<section class="mp-bloc"><h2>En cours</h2><div class="mp-liste">${enCours.map(partie).join('')}</div></section>` : ''}
       <section class="mp-bloc"><h2>Les parties qui se préparent</h2>

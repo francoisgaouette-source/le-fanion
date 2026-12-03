@@ -13,7 +13,7 @@
       const out = $('#haiOut'); if (out) out.onclick = () => Store.logout();
       const nc = $('#ngCreate'); if (nc) nc.onclick = async () => {
         nc.disabled = true; say('Création…');
-        try { await Store.createGroup($('#ngName').value, $('#ngMe').value); done(); } catch (e) { nc.disabled = false; say(e.message); }
+        try { await Store.createGroup($('#ngName') ? $('#ngName').value : '', $('#ngMe').value); done(); } catch (e) { nc.disabled = false; say(e.message); }
       };
     },
     offre(v) {
@@ -62,7 +62,7 @@
       v.querySelectorAll('[data-membre]').forEach(b => b.onclick = async () => {
         if (roomLeft() <= 0) return limitSheet(S.players.length + 1);
         b.disabled = true; const p = (S.bank || []).find(x => x.id === b.dataset.membre);
-        try { await Store.setMembre(b.dataset.membre, true); S.players = await Store.listPlayers(); S.bank = await Store.listBank().catch(() => S.bank); toast(`${p ? p.name : 'Le joueur'} est dans le groupe.`); render(); }
+        try { await Store.setMembre(b.dataset.membre, true); S.players = await Store.listPlayers(); S.bank = await Store.listBank().catch(() => S.bank); toast(`${p ? p.name : 'Le joueur'} ${SG() ? 'est dans vos joueurs' : 'est dans le groupe'}.`); render(); }
         catch (e) { b.disabled = false; toast('Impossible : ' + e.message); }
       });
       v.querySelectorAll('[data-bankdel]').forEach(b => b.onclick = async () => {
@@ -76,13 +76,13 @@
       if (canOrganize() && !S.retiredPlAt) { S.retiredPlAt = 1; Store.retiredPlayers().then(l => { S.retiredPl = l; if (l.length && S.view === 'players') render(); }).catch(() => { }); }
       v.querySelectorAll('[data-remettre]').forEach(b => b.onclick = async () => {
         const x = S.retiredPl[+b.dataset.remettre]; if (!x) return;
-        if (roomLeft() <= 0) return toast(`Le groupe est complet (${S.players.length} / ${planOf().max}).`);
+        if (roomLeft() <= 0) return toast(`${SG() ? 'Votre liste est complète' : 'Le groupe est complet'} (${S.players.length} / ${planOf().max}).`);
         b.disabled = true;
         try {
           const np = await Store.savePlayer(x.name, S.players.length);
           if (x.phone && x.phone.length >= 10) { try { await Store.setPhone(np, x.phone); } catch (e) { } }
           S.retiredPl = S.retiredPl.filter(y => y !== x); await Store.setRetiredPlayers(S.retiredPl);
-          S.players = await Store.listPlayers(); S.bank = await Store.listBank().catch(() => S.bank); toast(`${x.name} est de retour dans le groupe.`); render();
+          S.players = await Store.listPlayers(); S.bank = await Store.listBank().catch(() => S.bank); toast(`${x.name} est de retour ${SG() ? 'dans vos joueurs' : 'dans le groupe'}.`); render();
           if (x.phone) inviteText(x.name, x.phone, np && np.id);
         } catch (e) { b.disabled = false; toast('Impossible : ' + e.message); }
       });
@@ -95,7 +95,7 @@
         openSheet(`<h3>Téléphone de ${esc(pl.name)}</h3>
           <p class="note">${pl.phone ? `Numéro actuel : <b style="font-size:20px">${esc(fmtPhone(pl.phone))}</b>` : pl.authEmail ? `Numéro actuel : se termine par <b>${esc(pl.phoneHint || '')}</b>. Entrez le numéro complet une fois ci-dessous et touchez Enregistrer : il s’affichera ensuite.` : 'Aucun numéro pour l’instant.'}</p>
           <label>${pl.authEmail ? 'Nouveau numéro' : 'Numéro'}<input id="phIn" type="tel" inputmode="tel" placeholder="450 555-1234" value="${esc(pl.phone ? fmtPhone(pl.phone) : '')}"></label>
-          <p class="note">Ce numéro sert à se connecter. Il est visible seulement par les joueurs du groupe.</p>
+          <p class="note">Ce numéro sert à se connecter. Il est visible seulement par ${SG() ? 'les joueurs de l’organisateur' : 'les joueurs du groupe'}.</p>
           ${Store.phonesBlocked ? '<div class="warn">La base a refusé d’enregistrer ce numéro. Réessayez, ou écrivez à ' + MARQUE.courriel + '.</div>' : ''}
           <div class="row"><button class="btn small" id="phSave" type="button">Enregistrer</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
           sh.querySelector('[data-close]').onclick = closeSheet;
@@ -116,7 +116,7 @@
           sh.querySelector('#rnSave').onclick = async () => {
             const nm = sh.querySelector('#rnIn').value.trim().replace(/\s+/g, ' ');
             if (!nm) return toast('Entrez un nom.');
-            if (S.players.some(x => x.id !== pl.id && L.norm(x.name) === L.norm(nm))) return toast('Ce nom est déjà dans le groupe.');
+            if (S.players.some(x => x.id !== pl.id && L.norm(x.name) === L.norm(nm))) return toast(SG() ? 'Ce nom est déjà dans vos joueurs.' : 'Ce nom est déjà dans le groupe.');
             try { const self = pl.id === meId(); await Store.renamePlayer(pl.id, nm); if (self) ls.set('pelland.me', nm); closeSheet(); S.players = await Store.listPlayers(); S.bank = await Store.listBank().catch(() => S.bank); toast('Nom modifié.'); render(); }
             catch (e) { toast('Impossible : ' + e.message); }
           };
@@ -137,7 +137,7 @@
       v.querySelectorAll('[data-canceldel]').forEach(b => b.onclick = () => { S.confirmDel = null; render(); });
       v.querySelectorAll('[data-delp]').forEach(b => b.onclick = async () => {
         const p = S.players.find(x => x.id === b.dataset.delp);
-        try { await Store.setMembre(b.dataset.delp, false); S.players = await Store.listPlayers(); S.bank = await Store.listBank().catch(() => S.bank); S.confirmDel = null; toast(`${p ? p.name : 'Le joueur'} est retiré du groupe ; il reste dans la banque.`); render(); } catch (e) { toast('Retrait impossible : ' + e.message); }
+        try { await Store.setMembre(b.dataset.delp, false); S.players = await Store.listPlayers(); S.bank = await Store.listBank().catch(() => S.bank); S.confirmDel = null; toast(`${p ? p.name : 'Le joueur'} ${SG() ? 'est retiré de vos joueurs ; il reste dans la réserve' : 'est retiré du groupe ; il reste dans la banque'}.`); render(); } catch (e) { toast('Retrait impossible : ' + e.message); }
       });
     },
   };

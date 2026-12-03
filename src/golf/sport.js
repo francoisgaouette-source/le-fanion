@@ -2,11 +2,13 @@
   // Contenu propre au golf, lu par le tronc commun (accueil, aperçus, Samuel, textes d'invitation)
   // =====================================================================
   const SPORT = {
+    // Plus de groupe à l'écran (décision de Francois, 3 décembre 2026) : l'organisateur invite ses joueurs (« Mes joueurs »)
+    sansGroupe: true,
     // Tuiles réservées à l'organisateur : explication, aperçu dessiné et fiche
     verrous: {
-      courses: 'Réservé à l’organisateur : il ajoute et corrige les terrains du groupe.',
+      courses: 'Réservé à l’organisateur : il ajoute et corrige ses terrains.',
       players: 'Réservé à l’organisateur : il ajoute les joueurs et leur cellulaire.',
-      jeux: 'Réservé à l’organisateur : il choisit les jeux, les règles et les montants du groupe.',
+      jeux: 'Réservé à l’organisateur : il choisit les jeux, les règles et les montants.',
       quatuors: 'Réservé à l’organisateur : il offre les dates et forme les quatuors. Vous répondez avec le lien reçu par texto.',
       setup: 'Réservé à l’organisateur : il crée les parties. Vous les suivez en direct dans Parties en cours.',
     },
@@ -27,7 +29,7 @@
       players: { t: 'Inviter des joueurs', d: 'L’organisateur ajoute chaque joueur avec son cellulaire ; l’invitation part par texto.', you: 'Vous avez reçu cette invitation : votre compte est créé.' },
       quatuors: { t: 'Parties à préparer', d: 'L’organisateur offre des dates ; l’app voit qui est disponible et forme les quatuors.', you: 'Vous recevez un texto avec un lien : cochez vos dates, c’est tout.' },
       setup: { t: 'Créer une partie', d: 'Terrain, joueurs, équipes, jeu et montants : l’organisateur lance la partie et entre les scores.', you: 'Vous suivez la partie en direct dans Parties en cours.' },
-      courses: { t: 'Banque de terrains', d: 'Les terrains du groupe, avec leurs normales, la difficulté de chaque trou et leurs tertres.', you: 'Les coups de handicap de chacun en découlent automatiquement.' },
+      courses: { t: 'Banque de terrains', d: 'Les terrains de l’organisateur, avec leurs normales, la difficulté de chaque trou et leurs tertres.', you: 'Les coups de handicap de chacun en découlent automatiquement.' },
       jeux: { t: 'Banque de jeux', d: 'Les règles et les montants de chaque jeu : la game à Pelland, Nassau, Vegas, skins, Wolf…', you: 'Les règles détaillées sont aussi sur lefanion.ai/regles.' },
     },
     // Accueil du participant
@@ -46,19 +48,19 @@
     questionsLeo: ['Comment inviter mes joueurs ?', 'Comment marche la press ?', 'Combien coûte le forfait Groupe ?'],
     leoAccueil: 'Posez-moi vos questions sur l’app, les règles des jeux ou les forfaits.',
     visite: nom => [
-      { puce: 'Bonjour !', titre: `Bienvenue${nom ? ', ' + nom : ''} ! Moi, c’est Samuel, votre caddie.`, texte: `Je vous fais faire le tour de « ${groupName()} » en six coups. Ça prend une minute.` },
-      { puce: 'Étape 1', titre: 'Inviter des joueurs', texte: 'Le nom et le cellulaire de chacun : l’invitation part par texto. Chaque joueur crée son compte une fois, pour tous ses groupes.' },
+      { puce: 'Bonjour !', titre: `Bienvenue${nom ? ', ' + nom : ''} ! Moi, c’est Samuel, votre caddie.`, texte: `Je vous fais faire le tour de l’app en six coups. Ça prend une minute.` },
+      { puce: 'Étape 1', titre: 'Inviter des joueurs', texte: 'Le nom et le cellulaire de chacun : l’invitation part par texto. Chaque joueur crée son compte une fois, pour toutes ses invitations.' },
       { puce: 'Étape 2', titre: 'Parties à préparer', texte: 'Offrez quelques dates. Chacun coche les siennes, et je forme les quatuors à la date butoir.' },
       { puce: 'Étapes 3 et 4', titre: 'Créer une partie, la suivre en direct', texte: 'Terrain, équipes, jeu et montants. Un joueur entre les scores ; les autres suivent la partie sur leur téléphone.' },
       { puce: 'Étapes 5 et 6', titre: 'Compétitions et résultats', texte: 'Membre-membre, membre-invité, scrambles, Coupe Ryder ou tableau à élimination, avec le classement en direct. À la fin, je dis qui doit quoi à qui.' },
-      { puce: 'Les banques', titre: 'Joueurs, terrains, jeux, compétitions', texte: 'Tout ce que le groupe bâtit reste là pour la prochaine saison : vos terrains, vos jeux maison, vos formats.' },
+      { puce: 'Les banques', titre: 'Joueurs, terrains, jeux, compétitions', texte: 'Tout ce que vous bâtissez reste là pour la prochaine saison : vos terrains, vos jeux maison, vos formats.' },
     ],
     // Textes
-    parrainage: app => `On organise notre golf avec ${app} : invitations par texto, quatuors, pointage et gageures calculées. Crée ton groupe, c’est gratuit pour un quatuor :`,
+    parrainage: app => `On organise notre golf avec ${app} : invitations par texto, quatuors, pointage et gageures calculées. Invite tes joueurs, c’est gratuit pour un quatuor :`,
     avisExemple: 'ex. Plus besoin de 40 textos pour former les quatuors.',
     lieuExemple: 'ex. Golf Simulateur Laval, baies 2 et 3',
     amiJoueur: 'un ami golfeur',
-    autreGroupe: 'un autre groupe de golf',
+    autreGroupe: 'un autre organisateur de golf',
     gratuitPour: 'un quatuor',
     quatuors: 'quatuors',
     atouts: 'invitations par texto, quatuors, pointage et argent calculés',

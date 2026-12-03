@@ -2,9 +2,9 @@
   // Organiser des parties (demande de Francois, 2 décembre 2026). Le déroulement :
   //  1. L'organisateur propose un terrain et une ou plusieurs dates (chaque date = une partie), le nombre de foursomes
   //     réservés par date, une date butoir, des rappels et le délai de relance.
-  //  2. Les membres du groupe sont invités (notification et texto) et répondent Oui ou Non à chaque date ; tout le monde voit en direct
+  //  2. Les joueurs de l'organisateur (« Mes joueurs ») sont invités (notification et texto) et répondent Oui ou Non à chaque date ; tout le monde voit en direct
   //     qui vient (l'écran se met à jour tout seul).
-  //  3. À la date butoir, si une date n'a pas des foursomes complets (ex. 11 inscrits), le groupe est relancé : il a le
+  //  3. À la date butoir, si une date n'a pas des foursomes complets (ex. 11 inscrits), les joueurs sont relancés : ils ont le
   //     délai choisi par l'organisateur pour s'ajouter. Ensuite, on peut encore s'ajouter à la dernière minute s'il reste
   //     de la place.
   //  4. L'organisateur forme les foursomes, nomme un responsable par foursome, choisit le jeu, les montants et, s'il le
@@ -20,6 +20,10 @@
   ];
   const RELANCES = [[0, 'Ne pas relancer'], [6, '6 heures'], [12, '12 heures'], [24, '24 heures'], [48, '48 heures']];
   const court = n => String(n || '').replace(/^Club de golf /i, '');
+  // Une invitation de mon propre coin (je l'organise) ou d'un autre organisateur (j'y réponds seulement)
+  const monCoin = o => !o.groupId || o.groupId === Store.gid;
+  // Mon nom chez cet organisateur (chacun a pu l'écrire à sa façon)
+  function monNomDans(gid) { const x = (S.myPlayers || []).find(y => y.gid === (gid || Store.gid)); return (x && x.playerName) || ls.get('pelland.me', '') || ''; }
   const inscrits = (o, dt) => offreReps(o).filter(r => (r.dates || []).includes(dt)).sort((a, b) => (a.at || 0) - (b.at || 0)).map(r => r.name);
   const placesDe = o => (+o.departs || 0) * 4;   // 0 : pas de limite (anciennes offres)
   function etatOffre(o, now = Date.now()) {
@@ -50,8 +54,8 @@
       <div class="org-2"><label>Date butoir<input type="date" id="ofDeadline" value="${esc(f.deadline)}"></label><label>Heure<input type="time" id="ofHeure" value="${esc(f.heure)}"></label></div>
       <div class="lbl">Rappels à ceux qui n’ont pas répondu</div>
       ${RAPPELS.map(r => `<label class="org-coche"><input type="checkbox" data-ofr="${r.k}" ${f.rappels.includes(r.k) ? 'checked' : ''}> ${r.nom}</label>`).join('')}
-      <label>S’il manque des joueurs à la date butoir, le groupe est relancé et a :<select id="ofRelance">${RELANCES.map(([h, t]) => `<option value="${h}" ${+f.relanceH === h ? 'selected' : ''}>${t}${h ? ' pour répondre' : ''}</option>`).join('')}</select></label>
-      <div class="row"><button class="btn sms-btn" type="button" data-of="envoyer">Envoyer l’invitation au groupe</button><button class="btn ghost small" type="button" data-of="annuler">Annuler</button></div></section>`;
+      <label>S’il manque des joueurs à la date butoir, tes joueurs sont relancés et ont :<select id="ofRelance">${RELANCES.map(([h, t]) => `<option value="${h}" ${+f.relanceH === h ? 'selected' : ''}>${t}${h ? ' pour répondre' : ''}</option>`).join('')}</select></label>
+      <div class="row"><button class="btn sms-btn" type="button" data-of="envoyer">Envoyer l’invitation à mes joueurs</button><button class="btn ghost small" type="button" data-of="annuler">Annuler</button></div></section>`;
   }
   function lireFormulaire() {
     const f = S.orgDraft; if (!f) return;
@@ -101,7 +105,7 @@
     return `Jeu : ${fmtLabel(j.format)}${j.stake ? ' · ' + fmt$(money(j.stake)) + ' la game' : ''}${j.perPoint ? ' · ' + fmt$(money(j.perPoint)) + ' par point' : ''}${plus.length ? ' · en plus : ' + plus.join(', ') : ''}`;
   }
   function invitationHtml(o) {
-    const e = etatOffre(o), orga = canOrganize();
+    const e = etatOffre(o), orga = canOrganize() && monCoin(o);
     const prochains = (o.rappels || []).map(k => RAPPELS.find(r => r.k === k)).filter(r => r && r.quand(o) > Date.now() && !(o.rappelsEnvoyes || {})[r.k]);
     const aRelancer = !e.ouvert && !o.relance && +o.relanceH > 0 && o.dates.some(dt => incomplet(o, dt));
     return `<section class="card org-inv"><div class="org-inv-h"><div><h2>${esc(court(o.course))}</h2><p class="org-etat org-${e.phase}">${esc(etatTexte(o))}</p></div>
@@ -109,24 +113,24 @@
       ${o.dates.map(dt => dateHtml(o, dt, orga)).join('')}
       ${orga ? `<div class="org-suivi">
         ${prochains.length ? `<p class="note">Prochain rappel : ${esc(fmtHeure(prochains[0].quand(o)))}.</p>` : ''}
-        ${+o.relanceH ? `<p class="note">${o.relance ? `Relance envoyée le ${esc(fmtHeure(o.relance.at))}.` : `Si des foursomes sont incomplets à la date butoir, le groupe aura ${o.relanceH} h pour s’ajouter.`}</p>` : ''}
-        ${aRelancer ? `<button class="btn small" type="button" data-org-relancer="${esc(o.id)}">Relancer le groupe maintenant</button>` : ''}
+        ${+o.relanceH ? `<p class="note">${o.relance ? `Relance envoyée le ${esc(fmtHeure(o.relance.at))}.` : `Si des foursomes sont incomplets à la date butoir, tes joueurs auront ${o.relanceH} h pour s’ajouter.`}</p>` : ''}
+        ${aRelancer ? `<button class="btn small" type="button" data-org-relancer="${esc(o.id)}">Relancer mes joueurs maintenant</button>` : ''}
         <div class="row"><button class="btn ghost small" data-orem="${esc(o.id)}" type="button">Rappel</button><button class="btn ghost small" data-osms="${esc(o.id)}" type="button">Renvoyer le texto</button><button class="btn ghost small" data-odel="${esc(o.id)}" type="button">${S.confirmDelO === o.id ? 'Confirmer' : 'Retirer'}</button></div></div>` : ''}</section>`;
   }
   function organiserHtml() {
     const actives = (S.offres || []).filter(o => o.dates.some(dt => dt > Date.now() - 864e5));
     return `${S.orgDraft ? formulaireHtml(S.orgDraft) : canOrganize() ? `<section class="card org-intro"><h2>Organiser des parties</h2>
-        <p class="note">Propose un terrain et des dates. Le groupe est invité et voit les inscriptions en direct. À la date butoir, tu formes les foursomes.</p>
+        <p class="note">Propose un terrain et des dates. Tes joueurs sont invités et voient les inscriptions en direct. À la date butoir, tu formes les foursomes.</p>
         <button class="btn" type="button" data-of="nouvelle">Nouvelle invitation</button></section>` : ''}
-      ${actives.length ? actives.map(invitationHtml).join('') : S.orgDraft ? '' : `<section class="card"><p class="note">Aucune partie en préparation.${canOrganize() ? '' : ' Le propriétaire ou l’organisateur du groupe envoie les invitations.'}</p></section>`}`;
+      ${actives.length ? actives.map(invitationHtml).join('') : S.orgDraft ? '' : `<section class="card"><p class="note">Aucune partie en préparation.${canOrganize() ? '' : ' L’organisateur envoie les invitations.'}</p></section>`}`;
   }
 
-  // ---------- Relancer le groupe ----------
+  // ---------- Relancer les joueurs ----------
   async function relancer(o) {
     const at = Date.now(), relance = { at, fin: at + (+o.relanceH || 24) * 3600e3, par: 'organisateur' };
-    try { await Store.saveOffre({ id: o.id, relance }, true); o.relance = relance; render(); } catch (e) { return toast('Relance impossible : ' + e.message); }
+    try { await Store.saveOffre({ id: o.id, groupId: o.groupId, relance }, true); o.relance = relance; render(); } catch (e) { return toast('Relance impossible : ' + e.message); }
     const manque = o.dates.filter(dt => incomplet(o, dt)).map(dt => `${fmtDate(dt)} : ${placesLibres(o, dt)} place${placesLibres(o, dt) > 1 ? 's' : ''}`).join(' ; ');
-    const txt = `${groupName()} – il reste de la place à ${court(o.course)} (${manque}). Tu as jusqu’au ${fmtHeure(relance.fin)} pour t’ajouter : ${lienOffre(o)}`;
+    const txt = `Il reste de la place à ${court(o.course)} (${manque}). Tu as jusqu’au ${fmtHeure(relance.fin)} pour t’ajouter : ${lienOffre(o)}`;
     Push.notify({ title: 'Il reste de la place – ' + court(o.course), body: `Tu as jusqu’au ${fmtHeure(relance.fin)} pour t’ajouter.`, url: './?offre=' + o.id, tag: 'relance-' + o.id });
     const me = L.norm(ls.get('pelland.me', '') || ''), nums = (S.players || []).filter(p => p.phone && L.norm(p.name) !== me).map(p => p.phone);
     openSms(nums, txt);
@@ -168,7 +172,7 @@
       q('[data-fsave]').onclick = async () => {
         lire();
         const foursomes = { ...(o.foursomes || {}), [dt]: groupes }, jeux = { ...(o.jeux || {}), [dt]: jeu };
-        try { await Store.saveOffre({ id: o.id, foursomes, jeux }, true); o.foursomes = foursomes; o.jeux = jeux; closeSheet(); render(); }
+        try { await Store.saveOffre({ id: o.id, groupId: o.groupId, foursomes, jeux }, true); o.foursomes = foursomes; o.jeux = jeux; closeSheet(); render(); }
         catch (e) { return toast('Enregistrement impossible : ' + e.message); }
         Push.notify({ title: 'Les foursomes sont prêts – ' + court(o.course), body: `${fmtDate(dt)}. Regarde ton foursome et ton responsable.`, url: './?offre=' + o.id, tag: 'foursomes-' + o.id });
         toast('Foursomes enregistrés. Les joueurs sont prévenus.');
@@ -184,7 +188,7 @@
     if (o === undefined) { Store.getOffre(S.offreId).then(x => { S.offre = x; if (S.view === 'offre') render(); }); return '<p class="note">Chargement…</p>'; }
     if (!o) return '<section class="card"><h2>Invitation introuvable</h2><p class="note">Elle a peut-être été retirée.</p></section>';
     // Réponse par date : Oui ou Non, rien d'autre (décision de Francois, 2 décembre 2026). Un toucher enregistre tout de suite.
-    const me = ls.get('pelland.me', '') || '', key = 'rep_' + presKey(me), rep = o[key] || {}, mine = rep.dates || [], non = rep.non || [], e = etatOffre(o);
+    const me = monNomDans(o.groupId), key = 'rep_' + presKey(me), rep = o[key] || {}, mine = rep.dates || [], non = rep.non || [], e = etatOffre(o);
     const ligne = dt => {
       const noms = inscrits(o, dt), coche = mine.includes(dt), ditNon = non.includes(dt), libres = placesLibres(o, dt), passe = dt < Date.now();
       const absents = offreReps(o).filter(r => (r.non || []).includes(dt)).map(r => r.name);
@@ -207,14 +211,14 @@
   }
   // Oui ou Non pour une date, enregistré tout de suite
   async function enregistrerReponse(dt, oui) {
-    const o = S.offre, me = ls.get('pelland.me', '') || ''; if (!me) return toast('Connecte-toi d’abord.');
+    const o = S.offre, me = monNomDans(o.groupId); if (!me) return toast('Connecte-toi d’abord.');
     const e = etatOffre(o), key = 'rep_' + presKey(me), avant = o[key] || {}, dates = (avant.dates || []).filter(x => x !== dt), non = (avant.non || []).filter(x => x !== dt);
     const ajout = oui && !(avant.dates || []).includes(dt), retrait = !oui && (avant.dates || []).includes(dt);
     // Après la fermeture : on ne peut dire Oui que s'il reste de la place
     if (ajout && !e.ouvert && placesLibres(o, dt) <= 0) return toast('Désolé, il n’y a plus de place à cette date.');
     (oui ? dates : non).push(dt);
     const rep = { name: me, dates: dates.sort(), non: non.sort(), at: avant.at || Date.now(), maj: Date.now(), ...(avant.tard || (!e.ouvert && ajout) ? { tard: true } : {}) };
-    const patch = { id: o.id, [key]: rep }, fs0 = (o.foursomes || {})[dt];
+    const patch = { id: o.id, groupId: o.groupId, [key]: rep }, fs0 = (o.foursomes || {})[dt];
     // Foursomes déjà formés : un Oui de dernière minute entre dans le premier foursome incomplet (ou un nouveau) ;
     // un Non retire le joueur de son foursome (s'il était responsable, le suivant le devient)
     if (fs0 && (ajout || retrait)) {
@@ -229,7 +233,7 @@
   }
   // Le responsable commence la partie : Nouvelle partie déjà remplie (terrain, foursome, responsable, jeu, montants, jeux de plus)
   function commencerPartie(o, dt) {
-    const me = ls.get('pelland.me', '') || '', g = ((o.foursomes || {})[dt] || []).find(x => x.joueurs.some(n => L.norm(n) === L.norm(me))); if (!g) return;
+    const me = monNomDans(o.groupId), g = ((o.foursomes || {})[dt] || []).find(x => x.joueurs.some(n => L.norm(n) === L.norm(me))); if (!g) return;
     const j = (o.jeux || {})[dt] || {}, d = newDraft(), c = S.courses.find(x => x.name === o.course);
     if (c) d.courseId = c.id;
     d.offre = o.id + '|' + dt;

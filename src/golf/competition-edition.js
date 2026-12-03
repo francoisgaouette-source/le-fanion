@@ -4,7 +4,7 @@
   function newCompDraft(format) {
     const c0 = S.courses[0] || { id: '', tees: [] }, y = new Date().getFullYear();
     const d = { format, jeu: 'match', name: '', date: new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10), courseId: c0.id, tee: (c0.tees[0] || {}).name, allowance: 90, flights: 2, rounds: [], teams: [] };
-    d.name = { match: 'Membre-membre', stableford: 'Membre-membre Stableford', coups: 'Membre-membre en coups', invite: 'Membre-invité', texas: 'Texas scramble', scramble: 'Scramble à 4', ryder: 'Coupe Ryder', tableau: 'Championnat du groupe' }[format] + ' ' + y;
+    d.name = { match: 'Membre-membre', stableford: 'Membre-membre Stableford', coups: 'Membre-membre en coups', invite: 'Membre-invité', texas: 'Texas scramble', scramble: 'Scramble à 4', ryder: 'Coupe Ryder', tableau: 'Championnat maison' }[format] + ' ' + y;
     d.allowance = format === 'match' || format === 'invite' ? 90 : ['texas', 'scramble'].includes(format) ? 100 : 85;
     if (format === 'texas') { d.teamSize = 4; d.minDrives = 3; d.flights = 1; }
     if (format === 'scramble') { d.teamSize = 4; d.minDrives = 0; d.flights = 1; }
@@ -58,7 +58,7 @@
       const T = d.tableau;
       body = `<section class="card"><h2>Les joueurs (${T.entrants.filter(e => e.name).length})</h2>
           <div class="cm-team">${T.entrants.map((p, j) => pRow('tb', j, p, 'Joueur ' + (j + 1))).join('')}</div>
-          <div class="row"><button class="btn ghost small" id="tbAdd" type="button">+ 4 joueurs</button><button class="btn ghost small" data-balance="tableau" type="button">Prendre les joueurs du groupe</button></div>
+          <div class="row"><button class="btn ghost small" id="tbAdd" type="button">+ 4 joueurs</button><button class="btn ghost small" data-balance="tableau" type="button">Prendre mes joueurs</button></div>
           <label>Têtes de série<select id="tbSeed"><option value="index" ${T.seeding === 'index' ? 'selected' : ''}>Selon l’index (le plus bas est no 1)</option><option value="tirage" ${T.seeding === 'tirage' ? 'selected' : ''}>Tirage au sort</option><option value="ordre" ${T.seeding === 'ordre' ? 'selected' : ''}>Dans l’ordre de la liste</option></select></label>
           <label class="chk"><input id="tbConso" type="checkbox" ${T.consolation ? 'checked' : ''}> Tableau de consolation pour les perdants de la première ronde</label>
           <p class="note">Il faut au moins 3 joueurs. S’il en manque pour remplir le tableau (8, 16, 32), les meilleures têtes de série sont exemptées de la première ronde.</p></section>`;
@@ -81,7 +81,7 @@
     const size = kind === 'teams' ? teamSizeOf(d) : 1;
     openSheet(`<h3>${kind === 'ryder' ? 'Deux camps équilibrés' : kind === 'tableau' ? 'Joueurs du tableau' : 'Former les équipes'}</h3>
       <p class="note">${kind === 'teams' ? `Cochez les joueurs (équipes de ${size}). Équilibrées : les joueurs sont classés par index et répartis en groupes A, B, C, D ; chaque équipe reçoit un joueur de chaque groupe, en serpentin, pour des handicaps d’équipe semblables.` : kind === 'ryder' ? 'Cochez les joueurs : ils sont classés par index et répartis en serpentin entre les deux camps.' : 'Cochez les joueurs du tableau.'}</p>
-      <div class="bal-list">${(S.players || []).map((p, i) => `<label class="bal-row"><input type="checkbox" data-bk="${i}" checked><span>${esc(p.name)}</span><input data-bi="${i}" type="text" inputmode="decimal" placeholder="Index" value="${esc(idxOf(p.name))}"></label>`).join('') || '<p class="note">Aucun joueur dans le groupe.</p>'}</div>
+      <div class="bal-list">${(S.players || []).map((p, i) => `<label class="bal-row"><input type="checkbox" data-bk="${i}" checked><span>${esc(p.name)}</span><input data-bi="${i}" type="text" inputmode="decimal" placeholder="Index" value="${esc(idxOf(p.name))}"></label>`).join('') || '<p class="note">Aucun joueur pour l’instant.</p>'}</div>
       ${kind === 'teams' ? '<div class="seg bal-mode"><button class="on" data-bm="eq" type="button">Équilibrées</button><button data-bm="tirage" type="button">Tirage au sort</button></div>' : ''}
       <div class="sheet-actions"><button class="btn" id="balGo" type="button">${kind === 'teams' ? 'Former les équipes' : kind === 'ryder' ? 'Répartir' : 'Ajouter au tableau'}</button><button class="btn ghost" data-close type="button">Annuler</button></div>`, sh => {
       let mode = 'eq';

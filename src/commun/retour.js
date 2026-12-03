@@ -53,7 +53,7 @@
         <p class="note">0 = pas du tout, 10 = sans hésiter. Une seule question.</p>
         <div class="nps" role="group" aria-label="Note de 0 à 10">${Array.from({ length: 11 }, (_, n) => `<button type="button" class="nps-n" data-note="${n}">${n}</button>`).join('')}</div>
         <div class="row"><button class="linkbtn" type="button" data-retour="sondage-plus-tard">Plus tard</button></div></section>`;
-    const n = R.sondage.note, q = n >= 9 ? 'Merci ! Qu’est-ce que vous aimez le plus ?' : n >= 7 ? 'Merci ! Qu’est-ce qui le rendrait parfait pour votre groupe ?' : 'Merci de votre franchise. Qu’est-ce qui accroche le plus ?';
+    const n = R.sondage.note, q = n >= 9 ? 'Merci ! Qu’est-ce que vous aimez le plus ?' : n >= 7 ? (SG() ? 'Merci ! Qu’est-ce qui le rendrait parfait pour vos parties ?' : 'Merci ! Qu’est-ce qui le rendrait parfait pour votre groupe ?') : 'Merci de votre franchise. Qu’est-ce qui accroche le plus ?';
     return `<section class="card retour-carte"><b>${esc(q)}</b>
         <textarea id="sondageRaison" rows="3" maxlength="2000" placeholder="Facultatif, mais ça nous aide beaucoup"></textarea>
         <div class="row"><button class="btn small" type="button" data-retour="sondage-envoyer">Envoyer</button><button class="linkbtn" type="button" data-retour="sondage-passer">Passer</button></div></section>`;

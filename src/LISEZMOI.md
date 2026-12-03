@@ -35,6 +35,10 @@ Chaque module ajoute ses méthodes de base de données (`Object.assign(Store, �
 - `MODULE` (`golf/module.js`, `raquette/module.js`) : ses écrans, ce qu'il fait quand on change d'écran ou qu'on
   touche Retour, les données chargées au démarrage, les liens d'ouverture (`?partie=…`, `?soiree=…`).
 - `SPORT` (`golf/sport.js`, `raquette/sport.js`) : les textes du tronc commun qui dépendent du sport.
+  `SPORT.sansGroupe` (Le Fanion, depuis le 3 décembre 2026) : le groupe ne se voit plus à l'écran. Il reste dans
+  la base comme le « coin » de chaque organisateur (ses joueurs = « Mes joueurs », ses terrains, ses jeux) ; un
+  joueur voit les invitations et les parties de tous ses organisateurs ensemble. Dans le tronc commun, `SG()`
+  (`commun/base.js`) choisit les textes ; L'Échange garde ses groupes.
 
 Le tronc commun ne doit appeler aucune fonction d'un module directement : seulement `MODULE` et `SPORT`.
 

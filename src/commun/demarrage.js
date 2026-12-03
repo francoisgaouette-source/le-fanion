@@ -38,7 +38,7 @@
       // Sans compte : pas de barrière, l'essai reste visible (le menu offre seulement de se connecter)
       window.HOLDINGAI_PORTE = Store.uid
         ? { app: MARQUE.id, nomApp: MARQUE.nomApp, personnage: MARQUE.personnage, prenom: Store.nom || '', connecte: true,
-            liens: Store.noGroup ? [] : [{ texte: 'Mes groupes et forfait', action: () => go('compte') }], surDeconnexion: () => Store.logout() }
+            liens: Store.noGroup ? [] : [{ texte: SG() ? 'Mon forfait' : 'Mes groupes et forfait', action: () => go('compte') }], surDeconnexion: () => Store.logout() }
         : { app: MARQUE.id, nomApp: MARQUE.nomApp, personnage: MARQUE.personnage, connecte: false };
     }
     if (Store.needLogin) {
@@ -67,11 +67,15 @@
     // (le compteur de joueurs est tenu par la base)
     Push.refresh().catch(() => { });
     // Groupes du joueur (sans les groupes supprimés ni archivés pour le lien « Changer de groupe »)
-    Store.myGroupList().then(l => { S.myPlayers = l; if (S.view === 'home' && l.some(x => !x.archived && x.gid !== Store.gid)) render(); }).catch(() => { });
+    Store.myGroupList().then(l => { S.myPlayers = l;
+      // Sans groupe : celui qui organise ouvre l'app dans son propre coin (ses joueurs, ses terrains, ses jeux)
+      if (SG()) { const cur = l.find(x => x.gid === Store.gid), mien = l.find(x => x.owner && !x.archived) || l.find(x => x.organizer && !x.archived);
+        if (mien && mien.gid !== Store.gid && !(cur && cur.organizer)) { Store.switchGroup(mien).then(() => { location.href = location.pathname + location.search; }).catch(() => { }); return; } }
+      if (S.view === 'home' && l.some(x => !x.archived && x.gid !== Store.gid)) render(); }).catch(() => { });
     const params = new URLSearchParams(location.search);
     const offreId = params.get('offre');
     if (params.get('compte')) { history.replaceState(null, '', location.pathname); go('compte', { fromLogin: true }); return; }
-    if (curGroup().deleted) { toast('Ce groupe a été supprimé par son propriétaire. Choisissez un autre groupe.'); go('compte', { fromLogin: true }); return; }
+    if (curGroup().deleted) { toast(SG() ? 'Cet organisateur a tout effacé.' : 'Ce groupe a été supprimé par son propriétaire. Choisissez un autre groupe.'); go('compte', { fromLogin: true }); return; }
     if (offreId) go('offre', { offreId });
     else if (MODULE.lien(params)) { }
     else if (!snap || (S.view === 'home' && !document.querySelector('#sheetWrap:not([hidden]), #welcome'))) render();

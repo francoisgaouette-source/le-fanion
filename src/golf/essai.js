@@ -54,8 +54,8 @@
         <p class="note">Nassau : ${esc(chef)} gagne l’aller avec ${meilleur} (${meilleur - par > 0 ? '+' : ''}${meilleur - par}). Le retour commence au trou 10.</p>
       </section>
       <section class="card essai-fin">
-        <p><b>À ton tour.</b> Crée ton groupe, écris ta première partie et invite ta gang par texto.</p>
-        <button class="btn" data-act="commencer" type="button">Créer mon groupe</button>
+        <p><b>À ton tour.</b> Écris ta première partie et invite ta gang par texto.</p>
+        <button class="btn" data-act="commencer" type="button">Commencer</button>
         <p class="note">Gratuit pour ${SPORT.gratuitPour}. Un seul compte pour toutes les apps de L’Établi.</p>
         <p class="note"><button class="linkbtn" data-act="commencer" type="button">J’ai déjà un compte</button></p>
       </section>

@@ -18,7 +18,7 @@
   // « 1 quatuor de 4 et 1 de 3 · 1 en attente »
   function groupsText(n) {
     const z = groupSizes(n), q4 = z.filter(x => x === 4).length, q3 = z.filter(x => x === 3).length, wait = n - z.reduce((a, b) => a + b, 0);
-    if (!z.length) return n ? `${n} disponible${n > 1 ? 's' : ''} : pas assez pour un groupe` : '';
+    if (!z.length) return n ? `${n} disponible${n > 1 ? 's' : ''} : pas assez pour un quatuor` : '';
     const parts = []; if (q4) parts.push(`${q4} quatuor${q4 > 1 ? 's' : ''} de 4`); if (q3) parts.push(`${q3} quatuor${q3 > 1 ? 's' : ''} de 3`);
     return parts.join(' et ') + (wait ? ` · ${wait} en attente` : '');
   }
