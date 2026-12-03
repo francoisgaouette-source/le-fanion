@@ -2517,7 +2517,7 @@ ${SPORT.bienvenueVous}</ul></section>
         <div class="row" style="flex-wrap:nowrap"><input id="newPhone" type="tel" inputmode="tel" placeholder="Cellulaire" style="flex:1;min-width:0"><button class="btn small" id="addPlayer" type="button">Ajouter</button></div>
         <div class="import-row"><label class="btn ghost small" for="xlsFile">Importer un fichier Excel</label><input id="xlsFile" type="file" accept=".xlsx,.xls,.csv,.ods" hidden><span class="note">Deux colonnes : le nom et le cellulaire.</span></div>`}
         </section>`}
-      ${canOrganize() && S.notifs ? (() => { const sans = S.players.filter(p => hasAccepted(p) && p.id !== meId() && (S.notifs[p.id] || 'a_activer') !== 'actif'); const bl = sans.filter(p => ['bloque', 'non_supporte'].includes(S.notifs[p.id]));
+      ${canOrganize() && S.notifs && !SG() ? (() => { const sans = S.players.filter(p => hasAccepted(p) && p.id !== meId() && (S.notifs[p.id] || 'a_activer') !== 'actif'); const bl = sans.filter(p => ['bloque', 'non_supporte'].includes(S.notifs[p.id]));
         return sans.length ? `<div class="warn notif-warn"><b>${sans.length} joueur${sans.length > 1 ? 's ne reçoivent' : ' ne reçoit'} pas les notifications :</b> ${sans.map(p => esc(p.name) + ' (' + NOTIF[S.notifs[p.id] || 'a_activer'][1].replace(/^🔕 /, '').toLowerCase() + ')').join(', ')}.
           ${bl.length ? 'Ils ne verront ni les dates, ni les rappels, ni les parties : parlez-leur, ou retirez-les ' + (SG() ? 'de vos joueurs.' : 'du groupe.') : 'Rappelez-leur d’ouvrir l’app et d’accepter les notifications.'}</div>` : ''; })() : ''}
       ${(() => { const dups = duplicateMap(S.players); const nd = Object.keys(dups).length; return nd ? `<div class="warn">${nd} joueurs semblent en double. Vérifiez les noms marqués « Doublon ? » et retirez celui de trop.</div>` : ''; })()}
@@ -2550,14 +2550,16 @@ ${SPORT.bienvenueVous}</ul></section>
     } catch (e) { S.notifs = {}; }
     if (S.view === 'players') render();
   }
+  // Le Fanion : les notifications sont obligatoires, on n'affiche plus leur statut (décision de Francois, 3 décembre 2026)
   function notifStatus(p) {
-    if (!S.notifs || !hasAccepted(p)) return '';
+    if (SG() || !S.notifs || !hasAccepted(p)) return '';
     const n = NOTIF[S.notifs[p.id] || 'a_activer'];
     return ` <span class="pl-st notif-${n[0]}" title="${esc(n[2])}">${n[1]}</span>`;
   }
   function plStatus(p) {
     if (hasAccepted(p)) return ' <span class="pl-st ok" title="Invitation acceptée : compte créé">✓ Compte créé</span>' + notifStatus(p);
-    if (p.phone || p.phoneHint) return ' <span class="pl-st wait" title="Le texto d’invitation a pu être envoyé ; le joueur n’a pas encore créé son compte">Invité · en attente</span>';
+    // Le Fanion : le cellulaire est obligatoire pour ajouter un joueur et créer son compte, donc pas de « Sans cellulaire »
+    if (p.phone || p.phoneHint || SG()) return ' <span class="pl-st wait" title="Le texto d’invitation a pu être envoyé ; le joueur n’a pas encore créé son compte">Invité · en attente</span>';
     return ' <span class="pl-st none" title="Ajoutez son cellulaire pour l’inviter">Sans cellulaire</span>';
   }
   // ==== src/golf/terrains.js ====
@@ -3038,7 +3040,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
       };
     },
     players(v) {
-      if (!S.notifsAt || Date.now() - S.notifsAt > 60e3) { S.notifsAt = Date.now(); chargerNotifs(); }
+      if (!SG() && (!S.notifsAt || Date.now() - S.notifsAt > 60e3)) { S.notifsAt = Date.now(); chargerNotifs(); }
       if (S.pMode === 'inviter' && !S.pFocused && roomLeft() > 0) { S.pFocused = true; setTimeout(() => { const i = $('#newPlayer'); if (i) i.focus(); else if (SG() && isProprio()) ajoutJoueurSheet(); }, 80); }
       v.querySelectorAll('[data-org]').forEach(b => b.onclick = async () => {
         // un seul organisateur (en plus du propriétaire) : en nommer un nouveau remplace l'ancien

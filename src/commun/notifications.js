@@ -10,13 +10,15 @@
     } catch (e) { S.notifs = {}; }
     if (S.view === 'players') render();
   }
+  // Le Fanion : les notifications sont obligatoires, on n'affiche plus leur statut (décision de Francois, 3 décembre 2026)
   function notifStatus(p) {
-    if (!S.notifs || !hasAccepted(p)) return '';
+    if (SG() || !S.notifs || !hasAccepted(p)) return '';
     const n = NOTIF[S.notifs[p.id] || 'a_activer'];
     return ` <span class="pl-st notif-${n[0]}" title="${esc(n[2])}">${n[1]}</span>`;
   }
   function plStatus(p) {
     if (hasAccepted(p)) return ' <span class="pl-st ok" title="Invitation acceptée : compte créé">✓ Compte créé</span>' + notifStatus(p);
-    if (p.phone || p.phoneHint) return ' <span class="pl-st wait" title="Le texto d’invitation a pu être envoyé ; le joueur n’a pas encore créé son compte">Invité · en attente</span>';
+    // Le Fanion : le cellulaire est obligatoire pour ajouter un joueur et créer son compte, donc pas de « Sans cellulaire »
+    if (p.phone || p.phoneHint || SG()) return ' <span class="pl-st wait" title="Le texto d’invitation a pu être envoyé ; le joueur n’a pas encore créé son compte">Invité · en attente</span>';
     return ' <span class="pl-st none" title="Ajoutez son cellulaire pour l’inviter">Sans cellulaire</span>';
   }
