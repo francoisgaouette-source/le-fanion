@@ -2098,10 +2098,10 @@ ${SPORT.bienvenueVous}</ul></section>
         ${!S.courses.length ? `<p class="note">Aucun terrain dans la banque pour l’instant.</p><button class="btn" data-go="courses" type="button">Ajouter un terrain</button>` : `<select id="course">${S.courses.map(x => `<option value="${esc(x.id)}" ${x.id === d.courseId ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
         <p class="note">Le terrain n’est pas dans la liste ? Demandez-le dans <b>Terrains</b> : l’équipe du Fanion l’approuve et l’ajoute.</p>`}
       </section>`}
-      <section class="card">
+      ${d.offre ? '' : `<section class="card">
         <div class="step">On joue</div>
         <div class="seg holes-seg">${[['18', '18 trous', '1 à 18'], ['front', '9 trous aller', '1 à 9'], ['back', '9 trous retour', '10 à 18']].map(([k, t, r]) => `<button type="button" data-holes="${k}" aria-pressed="${(d.holes || '18') === k}"><b>${t}</b><small>Trous ${r}</small></button>`).join('')}</div>
-      </section>
+      </section>`}
       <section class="card">
         <div class="step">${d.groupes ? nomGroupe(d) + 's' : 'Joueurs'}</div>
         ${offreDates().length ? `<div class="seg src-seg"><button type="button" data-src="offre" aria-pressed="${useOffres(d)}"><b>Joueurs qui ont dit oui</b><small>À une date offerte</small></button><button type="button" data-src="libre" aria-pressed="${!useOffres(d)}"><b>Tous les joueurs actifs</b><small>Partie libre</small></button></div>` : ''}
