@@ -2108,7 +2108,7 @@ ${SPORT.bienvenueVous}</ul></section>
         <div class="step">${teamsUsed ? 'Coups et équipes' : 'Coups'}</div>
         <div id="pv" class="preview">${previewHtml(d)}</div>
         <p class="note" id="missingNote">${manqueTout(d).length ? 'Il manque ' + esc(manqueTout(d).join(', ')) + '.' : ''}</p>
-        <button class="btn" id="create" type="button" ${manqueTout(d).length ? 'disabled' : ''}>${d.groupes && lotsFoursomes(d).length > 1 ? `Créer les ${lotsFoursomes(d).length} cartes de pointage` : 'Créer la carte de pointage'}</button>
+        <button class="btn" id="create" type="button" ${manqueTout(d).length ? 'disabled' : ''}>${d.cartes ? (lotsFoursomes(d).length > 1 ? 'Enregistrer les cartes' : 'Enregistrer la carte') : d.groupes && lotsFoursomes(d).length > 1 ? `Créer les ${lotsFoursomes(d).length} cartes de pointage` : 'Créer la carte de pointage'}</button>
         ${d.offre ? `<div class="row np-suite"><button class="btn ghost small" type="button" data-np-pause>Mettre sur pause</button><button class="btn ghost small danger-txt" type="button" data-np-effacer>${S.confirmEffPrep ? 'Effacer pour de vrai ?' : 'Effacer'}</button></div>
         <p class="note">Sur pause : tu reprends plus tard avec « Reprendre » dans Organiser. Effacer : on oublie cette préparation (l’invitation et les réponses restent).</p>` : ''}
       </section>`;
@@ -3732,15 +3732,25 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
         el.onfocus = e => { e.target.select(); }; });
       v.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { d.mode = b.dataset.mode; v.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-pressed', x === b)); refresh(); });
       // Une partie par foursome (partie préparée depuis Organiser : tous les foursomes de la date), sinon une seule
-      const creerUne = async dd => {
+      // ancienId : la carte existe déjà (Modifier la carte) ; on la met à jour en gardant ses scores
+      const creerUne = async (dd, ancienId) => {
         const pv = draftPreview(dd);
         syncCount(dd); const fmtG = gamesFor(dd.count).includes(dd.format) ? dd.format : gamesFor(dd.count)[0], rIdx = filledIdx(dd).indexOf(dd.responsable);
         // Pas de jeu : le pointage seulement (un jeu maison chacun pour soi, sans points ni argent)
         const jeu = dd.sansJeu ? { id: 'sansjeu', name: 'Pas de jeu', mode: 'solo', ranks: '', birdie: 0, skin: 0 } : jeuOf(fmtG), neuf = dd.sansJeu || !teamGame(fmtG, dd.count);
         if (dd.sansJeu) { dd.stake = ''; dd.perPoint = '0'; dd.leadChangeValue = ''; dd.xsnake = dd.xjunk = dd.xbbb = false; }
-        const id = await Store.newCode();
+        let ancien = null; if (ancienId) { try { ancien = await Store.getGame(ancienId); } catch (e) { } }
+        const id = ancien ? ancien.id : await Store.newCode();
         const g = { id, createdAt: Date.now(), ownerUid: Store.uid, course: pv.c, courseId: pv.c.id, mode: dd.mode, responsable: rIdx >= 0 ? rIdx : 0,
           format: jeu ? 'perso' : fmtG, custom: jeu ? JSON.parse(JSON.stringify(jeu)) : null, players: pv.ps, teams: neuf ? null : draftTeams(dd, pv.ps), teamMode: neuf ? null : (dd.teamMode || 'auto'), stake: money(dd.stake), leadChangeValue: money(dd.leadChangeValue), perPoint: String(dd.perPoint || '').trim() === '' ? 1 : money(dd.perPoint), par3Value: String(dd.par3Value ?? '').trim() === '' ? 5 : money(dd.par3Value), currentHole: dd.holes === 'back' ? 10 : 1, firstHole: dd.holes === 'back' ? 10 : 1, lastHole: dd.holes === 'front' ? 9 : 18, scores: {}, events: {}, status: 'en cours', extras: { snake: dd.xsnake ? (money(dd.xsnakeV) || 1) : 0, junk: dd.xjunk ? (money(dd.xjunkV) || 1) : 0, bbb: dd.xbbb ? (money(dd.xbbbV) || 1) : 0 } };
+        if (ancien) {
+          // Les scores suivent chaque joueur (par son nom), même si l'ordre change
+          const pos = g.players.map(p => ancien.players.findIndex(x => L.norm(x.name) === L.norm(p.name)));
+          Object.keys(ancien.scores || {}).forEach(h => { const row = ancien.scores[h] || {}, r = {}; pos.forEach((o, i) => { if (o >= 0 && row[o] != null) r[i] = row[o]; }); if (Object.keys(r).length) g.scores[h] = r; });
+          Object.assign(g, { createdAt: ancien.createdAt || g.createdAt, ownerUid: ancien.ownerUid, events: ancien.events || {}, status: ancien.status || g.status,
+            currentHole: ancien.currentHole >= g.firstHole && ancien.currentHole <= g.lastHole ? ancien.currentHole : g.currentHole });
+          await Store.saveGame(g); return g;
+        }
         await Store.saveGame(g); markStep('partie');
         // Responsable choisi = un autre joueur que moi : la partie lui est confiée (il la prend en l'ouvrant)
         const mi = myIdx(g); if (Store.uid && g.responsable !== mi) { g.ownerUid = ''; await Store.saveGame(g); }
@@ -3771,13 +3781,20 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
         ls.set('pelland.lastPlayers', lots.flatMap(x => filledIdx(x.dd).map(i => x.dd.players[i])));
         const b = $('#create'); b.disabled = true;
         const faites = [];
-        try { for (const { dd } of lots) faites.push(await creerUne(dd)); }
+        const anciens = d.cartes || [];
+        try { for (const [i, { dd }] of lots.entries()) faites.push(await creerUne(dd, anciens[i])); }
         catch (e) { b.disabled = false; return toast('Création impossible : ' + e.message + (faites.length ? ` (${faites.length} partie${faites.length > 1 ? 's' : ''} déjà créée${faites.length > 1 ? 's' : ''})` : '')); }
-        if (d.offre) { try { await brouillon(null); } catch (e) { } }
+        // La préparation est terminée : on garde les cartes et ce qui a été choisi, pour pouvoir modifier la carte plus tard
+        if (d.offre) { try { const [oid, dt] = String(d.offre).split('|'), o = (S.offres || []).find(x => x.id === oid);
+          if (o) { garderFoursome(d); const b = { ...(o.brouillons || {}) }; delete b[dt];
+            const prep = JSON.parse(JSON.stringify(d)); delete prep.cartes;
+            const cartes = { ...(o.cartes || {}), [dt]: { ids: faites.map(g => g.id), prep, at: Date.now() } };
+            await Store.saveOffre({ id: o.id, groupId: o.groupId, brouillons: b, cartes }, true); o.brouillons = b; o.cartes = cartes; } } catch (e) { } }
+        const modif = !!d.cartes;
         S.draft = null; S.confirmEffPrep = false;
         const mienne = faites.find(g => myIdx(g) >= 0) || faites[0];
         openGame(mienne.id);
-        toast(faites.length > 1 ? `${faites.length} parties créées, une par ${nomGroupe(d).toLowerCase()}.` : mienne.ownerUid ? 'Partie créée.' : `Partie créée : ${mienne.players[mienne.responsable].name} est le responsable.`);
+        toast(modif ? (faites.length > 1 ? 'Cartes modifiées.' : 'Carte modifiée.') : faites.length > 1 ? `${faites.length} parties créées, une par ${nomGroupe(d).toLowerCase()}.` : mienne.ownerUid ? 'Partie créée.' : `Partie créée : ${mienne.players[mienne.responsable].name} est le responsable.`);
       };
     },
     game(v) {
@@ -6316,7 +6333,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
   function dateHtml(o, dt, orga) {
     const noms = inscrits(o, dt), p = placesDe(o), dans = p ? noms.slice(0, p) : noms, attente = p ? noms.slice(p) : [];
     const fs = (o.foursomes || {})[dt], jeu = (o.jeux || {})[dt], libres = placesLibres(o, dt);
-    return `<div class="org-date"><div class="org-date-h"><b>${esc(fmtDate(dt))}</b><span class="cnt ${noms.length && noms.length % 4 === 0 ? 'ok' : ''}">${noms.length}${p ? ' / ' + p : ''}</span></div>
+    return `<div class="org-date"><div class="org-date-h"><b>${esc(fmtDate(dt))}</b>${orga ? `<span class="org-prep ${(o.cartes || {})[dt] ? 'fini' : ''}">${(o.cartes || {})[dt] ? 'Terminé' : 'En cours'}</span>` : ''}<span class="cnt ${noms.length && noms.length % 4 === 0 ? 'ok' : ''}">${noms.length}${p ? ' / ' + p : ''}</span></div>
       ${p ? `<div class="org-barre" aria-hidden="true"><span style="width:${Math.min(100, Math.round(100 * noms.length / p))}%"></span></div>` : ''}
       <p class="org-noms">${dans.length ? esc(dans.join(', ')) : 'Personne pour l’instant'}</p>
       ${attente.length ? `<p class="note">En attente : ${esc(attente.join(', '))}</p>` : ''}
@@ -6324,7 +6341,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
       <p class="note">${[noms.length ? groupsText(Math.min(noms.length, p || noms.length)).replace(/quatuor/g, 'foursome') : '', libres && !fs ? `${libres} place${libres > 1 ? 's' : ''} libre${libres > 1 ? 's' : ''}` : ''].filter(Boolean).map(esc).join(' · ')}</p>
       ${fs ? `<div class="org-fs">${fs.map((g, i) => `<div class="org-f"><b>Foursome ${i + 1}</b><span>${g.joueurs.map(n => esc(n) + (n === g.responsable ? ' <i title="Responsable">★</i>' : '')).join(', ')}</span></div>`).join('')}</div>
         ${jeu ? `<p class="note">${esc(jeuTexte(jeu))}</p>` : ''}` : ''}
-      ${orga ? `<div class="row">${noms.length >= 2 ? `<button class="btn small" type="button" data-org-former="${esc(o.id)}|${dt}">${fs ? 'Modifier les foursomes' : 'Former les foursomes'}</button>` : ''}<button class="btn small org-preparer" type="button" data-org-preparer="${esc(o.id)}|${dt}">${(o.brouillons || {})[dt] ? 'Reprendre' : 'Préparer'}</button></div>` : ''}</div>`;
+      ${orga ? `<div class="row">${noms.length >= 2 && !(o.cartes || {})[dt] ? `<button class="btn small" type="button" data-org-former="${esc(o.id)}|${dt}">${fs ? 'Modifier les foursomes' : 'Former les foursomes'}</button>` : ''}<button class="btn small org-preparer" type="button" data-org-preparer="${esc(o.id)}|${dt}">${(o.brouillons || {})[dt] ? 'Reprendre' : (o.cartes || {})[dt] ? 'Modifier la carte' : 'Préparer'}</button></div>` : ''}</div>`;
   }
   function jeuTexte(j) {
     const x = j.extras || {}, plus = [x.snake && 'Snake ' + fmt$(x.snake), x.junk && 'Junk ' + fmt$(x.junk), x.bbb && 'Bingo Bango Bongo ' + fmt$(x.bbb)].filter(Boolean);
@@ -6504,6 +6521,9 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
     if (!o) return;
     S.confirmEffPrep = false;
     // Une préparation sur pause : on la reprend telle quelle
+    // Cartes déjà créées : on rouvre ce qui avait été choisi, et on enregistre sur les mêmes cartes
+    const ca = (o.cartes || {})[dt];
+    if (ca && !(o.brouillons || {})[dt]) { const d = JSON.parse(JSON.stringify(ca.prep)); d.cartes = ca.ids; if (d.groupes) d.players = d.groupes[d.gi || 0].players; go('setup', { draft: d }); return; }
     const br = (o.brouillons || {})[dt]; if (br) { const d = JSON.parse(JSON.stringify(br)); if (d.groupes) d.players = d.groupes[d.gi || 0].players; go('setup', { draft: d }); return; }
     const me = monNomDans(o.groupId), l = (o.foursomes || {})[dt] || [];
     // Tous les foursomes de la date (ceux formés, sinon les inscrits par groupes de 4) ; le mien est ouvert

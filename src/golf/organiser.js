@@ -139,7 +139,7 @@
   function dateHtml(o, dt, orga) {
     const noms = inscrits(o, dt), p = placesDe(o), dans = p ? noms.slice(0, p) : noms, attente = p ? noms.slice(p) : [];
     const fs = (o.foursomes || {})[dt], jeu = (o.jeux || {})[dt], libres = placesLibres(o, dt);
-    return `<div class="org-date"><div class="org-date-h"><b>${esc(fmtDate(dt))}</b><span class="cnt ${noms.length && noms.length % 4 === 0 ? 'ok' : ''}">${noms.length}${p ? ' / ' + p : ''}</span></div>
+    return `<div class="org-date"><div class="org-date-h"><b>${esc(fmtDate(dt))}</b>${orga ? `<span class="org-prep ${(o.cartes || {})[dt] ? 'fini' : ''}">${(o.cartes || {})[dt] ? 'Terminé' : 'En cours'}</span>` : ''}<span class="cnt ${noms.length && noms.length % 4 === 0 ? 'ok' : ''}">${noms.length}${p ? ' / ' + p : ''}</span></div>
       ${p ? `<div class="org-barre" aria-hidden="true"><span style="width:${Math.min(100, Math.round(100 * noms.length / p))}%"></span></div>` : ''}
       <p class="org-noms">${dans.length ? esc(dans.join(', ')) : 'Personne pour l’instant'}</p>
       ${attente.length ? `<p class="note">En attente : ${esc(attente.join(', '))}</p>` : ''}
@@ -147,7 +147,7 @@
       <p class="note">${[noms.length ? groupsText(Math.min(noms.length, p || noms.length)).replace(/quatuor/g, 'foursome') : '', libres && !fs ? `${libres} place${libres > 1 ? 's' : ''} libre${libres > 1 ? 's' : ''}` : ''].filter(Boolean).map(esc).join(' · ')}</p>
       ${fs ? `<div class="org-fs">${fs.map((g, i) => `<div class="org-f"><b>Foursome ${i + 1}</b><span>${g.joueurs.map(n => esc(n) + (n === g.responsable ? ' <i title="Responsable">★</i>' : '')).join(', ')}</span></div>`).join('')}</div>
         ${jeu ? `<p class="note">${esc(jeuTexte(jeu))}</p>` : ''}` : ''}
-      ${orga ? `<div class="row">${noms.length >= 2 ? `<button class="btn small" type="button" data-org-former="${esc(o.id)}|${dt}">${fs ? 'Modifier les foursomes' : 'Former les foursomes'}</button>` : ''}<button class="btn small org-preparer" type="button" data-org-preparer="${esc(o.id)}|${dt}">${(o.brouillons || {})[dt] ? 'Reprendre' : 'Préparer'}</button></div>` : ''}</div>`;
+      ${orga ? `<div class="row">${noms.length >= 2 && !(o.cartes || {})[dt] ? `<button class="btn small" type="button" data-org-former="${esc(o.id)}|${dt}">${fs ? 'Modifier les foursomes' : 'Former les foursomes'}</button>` : ''}<button class="btn small org-preparer" type="button" data-org-preparer="${esc(o.id)}|${dt}">${(o.brouillons || {})[dt] ? 'Reprendre' : (o.cartes || {})[dt] ? 'Modifier la carte' : 'Préparer'}</button></div>` : ''}</div>`;
   }
   function jeuTexte(j) {
     const x = j.extras || {}, plus = [x.snake && 'Snake ' + fmt$(x.snake), x.junk && 'Junk ' + fmt$(x.junk), x.bbb && 'Bingo Bango Bongo ' + fmt$(x.bbb)].filter(Boolean);
@@ -327,6 +327,9 @@
     if (!o) return;
     S.confirmEffPrep = false;
     // Une préparation sur pause : on la reprend telle quelle
+    // Cartes déjà créées : on rouvre ce qui avait été choisi, et on enregistre sur les mêmes cartes
+    const ca = (o.cartes || {})[dt];
+    if (ca && !(o.brouillons || {})[dt]) { const d = JSON.parse(JSON.stringify(ca.prep)); d.cartes = ca.ids; if (d.groupes) d.players = d.groupes[d.gi || 0].players; go('setup', { draft: d }); return; }
     const br = (o.brouillons || {})[dt]; if (br) { const d = JSON.parse(JSON.stringify(br)); if (d.groupes) d.players = d.groupes[d.gi || 0].players; go('setup', { draft: d }); return; }
     const me = monNomDans(o.groupId), l = (o.foursomes || {})[dt] || [];
     // Tous les foursomes de la date (ceux formés, sinon les inscrits par groupes de 4) ; le mien est ouvert
