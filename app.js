@@ -1960,24 +1960,27 @@ ${SPORT.bienvenueVous}</ul></section>
     syncCount(d);
     const games = gamesFor(d.count); if (!games.includes(d.format)) d.format = games[0];
     const teamsUsed = teamGame(d.format, d.count);
-    let stepN = 5; const stepNo = () => ++stepN;   // étapes 6, 7, 8… numérotées selon le jeu choisi
     const od = d.offre ? offreDates().find(x => x.key === d.offre) : null;
     const fromOffre = od ? S.courses.find(x => x.name === od.course) : null;
+    // Partie préparée depuis Organiser : en-tête « date » puis le terrain (on touche le terrain pour voir sa fiche)
+    const dtOffre = d.offre ? +String(d.offre).split('|')[1] || 0 : 0;
+    const jourOffre = ms => { const t = new Date(ms).toLocaleString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).replace(' h 00', ' h').replace(/(\d+):(\d+)/, '$1 h $2'); return t.charAt(0).toUpperCase() + t.slice(1); };
     if (fromOffre) d.courseId = fromOffre.id;
     const c = S.courses.find(x => x.id === d.courseId) || S.courses[0];
     if (c && !c.tees.find(t => t.name === d.players[0].tee)) d.players.forEach(p => (p.tee = c.tees[0].name));
     const teeOpts = sel => (c ? c.tees : []).map(t => `<option value="${esc(t.name)}" ${t.name === sel ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
     return `
       ${d.players.map((_, i) => `<datalist id="playerList${i}">${listOptions(d, i)}</datalist>`).join('')}
-      <section class="card">
-        <div class="step">1 · Terrain</div>
-        ${fromOffre ? `<p class="fixed-course"><b>${esc(fromOffre.name)}</b><span class="note">Choisi dans Parties à préparer</span></p>` : !S.courses.length ? `<p class="note">Aucun terrain dans la banque pour l’instant.</p><button class="btn" data-go="courses" type="button">Ajouter un terrain</button>` : `<select id="course">${S.courses.map(x => `<option value="${esc(x.id)}" ${x.id === d.courseId ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
+      ${dtOffre ? `<section class="card np-tete"><h2>${esc(jourOffre(dtOffre))}</h2>${fromOffre ? `<button class="np-terrain" type="button" data-fiche-terrain="${esc(fromOffre.id)}">${esc(fromOffre.name)} <span aria-hidden="true">›</span></button>` : od ? `<p class="np-terrain">${esc(od.course)}</p>` : ''}</section>` : ''}
+      ${fromOffre || (dtOffre && od) ? '' : `<section class="card">
+        <div class="step">Terrain</div>
+        ${!S.courses.length ? `<p class="note">Aucun terrain dans la banque pour l’instant.</p><button class="btn" data-go="courses" type="button">Ajouter un terrain</button>` : `<select id="course">${S.courses.map(x => `<option value="${esc(x.id)}" ${x.id === d.courseId ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
         <p class="note">Le terrain n’est pas dans la liste ? Demandez-le dans <b>Terrains</b> : l’équipe du Fanion l’approuve et l’ajoute.</p>`}
-      </section>
+      </section>`}
       <section class="card">
-        <div class="step">2 à 5 · Joueurs, responsable, index, tertre</div>
+        <div class="step">Joueurs</div>
         ${offreDates().length ? `<div class="seg src-seg"><button type="button" data-src="offre" aria-pressed="${useOffres(d)}"><b>Ceux qui ont répondu</b><small>À une date offerte</small></button><button type="button" data-src="libre" aria-pressed="${!useOffres(d)}"><b>Tous les joueurs</b><small>Partie libre</small></button></div>` : ''}
-        ${useOffres(d) ? `<label>Choisir parmi ceux qui ont répondu pour cette partie<select id="offPick"><option value="">— La date de la partie —</option>${offreDates().map(x => `<option value="${x.key}" ${d.offre === x.key ? 'selected' : ''}>${esc(x.label)} (${x.names.length} dispo)</option>`).join('')}</select></label>
+        ${useOffres(d) ? `${dtOffre ? '' : `<label>Choisir parmi ceux qui ont répondu pour cette partie<select id="offPick"><option value="">— La date de la partie —</option>${offreDates().map(x => `<option value="${x.key}" ${d.offre === x.key ? 'selected' : ''}>${esc(x.label)} (${x.names.length} dispo)</option>`).join('')}</select></label>`}
         ${d.offre ? (() => { const nm = (offreDates().find(x => x.key === d.offre) || { names: [] }).names; return `<p class="note">Disponibles : ${esc(nm.join(', ') || 'personne')}${nm.length ? `<br><b>${esc(groupsText(nm.length))}</b>` : ''}</p>${nm.length >= 3 ? `<div class="row grp-acts"><span class="note">Former les groupes :</span><button class="btn small" data-sgroups="varier" type="button">Varier les partenaires</button><button class="btn ghost small" data-sgroups="hasard" type="button">Au hasard</button><span class="note">ou choisissez les joueurs ci-dessous (manuel).</span></div>` : ''}`; })() : ''}` : ''}
         ${(S.quatuors || []).length ? `<label>Quatuor<select id="quatPick"><option value="">— Choisir un quatuor (facultatif) —</option>${S.quatuors.map(x => `<option value="${esc(x.id)}">${esc(x.name || x.players.join(', '))}</option>`).join('')}</select></label>` : ''}
         ${d.players.map((p, i) => `
@@ -1989,14 +1992,14 @@ ${SPORT.bienvenueVous}</ul></section>
           </div>`).join('')}
       </section>
       <section class="card">
-        <div class="step">${stepNo()} · Jeu ${info('jeu-' + d.format)}</div>
+        <div class="step">Jeu ${info('jeu-' + d.format)}</div>
         <div class="seg holes-seg">${[['18', '18 trous', '1-18'], ['front', 'Aller', '1-9'], ['back', 'Retour', '10-18']].map(([k, t, r]) => `<button type="button" data-holes="${k}" aria-pressed="${(d.holes || '18') === k}"><b>${t}</b><small>${r}</small></button>`).join('')}</div>
         <div class="games">${games.map(x => `<button type="button" data-game="${x}" aria-pressed="${d.format === x}">${esc(fmtLabel(x))}</button>`).join('')}</div>
         ${d.format === 'wolf' ? `<p class="note">Le loup tourne dans l’ordre des joueurs : joueur 1 au trou 1, joueur 2 au trou 2, etc.</p>` : ''}
         ${d.format === 'sixes' ? `<p class="note">Équipes : joueurs 1+2 contre 3+4 (trous 1 à 6), 1+3 contre 2+4 (7 à 12), 1+4 contre 2+3 (13 à 18) ; sur 9 trous, on change aux 3 trous.</p>` : ''}
       </section>
       ${!teamsUsed ? '' : `<section class="card">
-        <div class="step">${stepNo()} · Équipes ${info('equipes')}</div>
+        <div class="step">Équipes ${info('equipes')}</div>
         <p class="note step-for">${esc(pourJeu(d.format))} : deux équipes de deux, pour toute la partie.</p>
         <div class="seg">
           <button type="button" data-tmode="auto" aria-pressed="${d.teamMode === 'auto'}"><b>Meilleur + Pire</b><small>Les deux du milieu ensemble</small></button>
@@ -2005,7 +2008,7 @@ ${SPORT.bienvenueVous}</ul></section>
         ${d.teamMode === 'manual' ? `<label>Partenaire de ${esc(d.players[0].name || 'joueur 1')}<select id="partner">${[1, 2, 3].map(i => `<option value="${i}" ${d.teams && d.teams[0].includes(i) ? 'selected' : ''}>${esc(d.players[i].name || 'Joueur ' + (i + 1))}</option>`).join('')}</select></label>` : ''}
       </section>`}
       <section class="card">
-        <div class="step">${stepNo()} · Handicap ${info('handicap')}</div>
+        <div class="step">Handicap ${info('handicap')}</div>
         <p class="note step-for">${esc(hcpAdvice(d))}</p>
         <div class="seg">
           <button type="button" data-mode="bas" aria-pressed="${d.mode === 'bas'}"><b>Bas handicap</b><small>Le plus bas joue à 0, les autres reçoivent la différence</small></button>
@@ -2013,7 +2016,7 @@ ${SPORT.bienvenueVous}</ul></section>
         </div>
       </section>
       <section class="card">
-        <div class="step">${stepNo()} · Argent ${info(d.format === 'pelland' ? 'argent' : 'jeu-' + d.format)}</div>
+        <div class="step">Argent ${info(d.format === 'pelland' ? 'argent' : 'jeu-' + d.format)}</div>
         ${d.format !== 'pelland' ? `<div class="row" style="flex-wrap:nowrap"><label style="flex:1">${({ neuf: 'Par point', bestball: 'Par trou gagné', match: 'Pour la partie', nassau: 'Par pari', vegas: 'Par point', wolf: 'Par point', sixes: 'Par tranche gagnée', skins: 'Par skin' })[d.format] || 'Par point'}<span class="money-in"><input id="ppt" type="text" inputmode="decimal" placeholder="1" value="${esc(fmtIn(d.perPoint))}"><i>$</i></span></label><span style="flex:1"></span></div>
         <p class="note">${esc(ruleText(fakeG(d.format)))} ${esc(gainRule({ ...fakeG(d.format), perPoint: d.perPoint }))}.</p>` : `<div class="row" style="flex-wrap:nowrap">
           <label style="flex:1">La game commence à<span class="money-in"><input id="stake" type="text" inputmode="decimal" placeholder="0" value="${esc(fmtIn(d.stake))}"><i>$</i></span></label>
@@ -2025,12 +2028,12 @@ ${SPORT.bienvenueVous}</ul></section>
         </div>`}
       </section>
       <section class="card">
-        <div class="step">${stepNo()} · Extras, en plus du jeu</div>
+        <div class="step">Extras, en plus du jeu</div>
         <p class="note step-for">Facultatif : ils se jouent par-dessus le jeu choisi.</p>
         <div class="extras-choix">${[['snake', 'Snake', 'Celui qui fait 3 roulés prend le serpent ; à la fin, il paie chaque joueur.'], ['junk', 'Junk', 'Oiselet, sandy, greenie, chippy, poley, barkie : chacun reçoit le montant de chaque joueur.'], ['bbb', 'Bingo Bango Bongo', 'Trois points par trou : premier sur le vert, plus près du drapeau, premier dans le trou. Chaque point d’écart vaut le montant.']].map(([k, nom, txt]) => `<label class="extra-ligne"><input type="checkbox" data-extra-on="${k}" ${d['x' + k] ? 'checked' : ''}><span><b>${nom}</b><small>${txt}</small></span><span class="money-in"><input type="text" inputmode="decimal" data-extra-val="${k}" placeholder="1" value="${esc(fmtIn(d['x' + k + 'V'] || ''))}"><i>$</i></span></label>`).join('')}</div>
       </section>
       <section class="card">
-        <div class="step">${stepNo()} · ${teamsUsed ? 'Coups et équipes' : 'Coups'}</div>
+        <div class="step">${teamsUsed ? 'Coups et équipes' : 'Coups'}</div>
         <div id="pv" class="preview">${previewHtml(d)}</div>
         <p class="note" id="missingNote">${missingList(d).length ? 'Il manque ' + esc(missingList(d).join(', ')) + '.' : ''}</p>
         <button class="btn" id="create" type="button" ${missingList(d).length ? 'disabled' : ''}>Créer la carte de pointage</button>
@@ -2745,6 +2748,18 @@ ${SPORT.bienvenueVous}</ul></section>
       };
     });
   }
+  // La fiche d'un terrain, ouverte d'un autre écran (ex. Nouvelle partie : on touche le nom du terrain)
+  function ficheTerrainSheet(c) {
+    const n = (c.holes || []).length, par = (c.holes || []).reduce((s, h) => s + (Number(h.par) || 0), 0), tees = (c.tees || []).filter(x => x && x.name);
+    const lien = c.site ? (/^https?:/i.test(c.site) ? c.site : 'https://' + c.site) : '';
+    openSheet(`${c.photo ? `<img class="terr-photo" src="${c.photo}" alt="${esc(c.name)}">` : ''}
+      <h3>${esc(c.name)}</h3><p class="note">${esc([c.city, c.region].filter(Boolean).join(' · ') || 'Québec')}</p>
+      ${c.descriptif ? `<p class="terr-desc">${esc(c.descriptif)}</p>` : ''}
+      <div class="terr-chiffres"><span><b>${n || '–'}</b> trous</span><span><b>${par || '–'}</b> normale</span><span><b>${tees.length || '–'}</b> tertre${tees.length > 1 ? 's' : ''}</span></div>
+      ${tees.length ? `<div class="terr-tertres">${tees.map(x => `<span class="chip alt">${esc(x.name)}${x.rating ? ` · ${esc(String(x.rating).replace('.', ','))}/${esc(x.slope || '')}` : ''}</span>`).join('')}</div>` : ''}
+      <div class="row">${lien ? `<a class="btn small" href="${esc(lien)}" target="_blank" rel="noopener">Site du club</a>` : ''}<button class="btn ghost small" data-close type="button">Fermer</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
+  }
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-fiche-terrain]'); if (!b) return; const c = S.courses.find(x => x.id === b.dataset.ficheTerrain); if (c) ficheTerrainSheet(c); });
   // Équipe du Fanion : la photo et le descriptif préparés par Samuel, à accepter avant qu'ils s'affichent
   function ficheProposee(c) {
     const fp = c.ficheProposee;

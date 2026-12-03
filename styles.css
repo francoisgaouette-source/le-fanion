@@ -1556,3 +1556,7 @@ span.pl-hcp { font-size: 14px; color: var(--muted); padding: 0 6px; }
 .etiq-ligne input { flex: 1; min-width: 0; }
 .etiq-choix { display: grid; gap: 4px; margin: 8px 0 12px; }
 .org-preparer { margin-left: auto; }
+/* Nouvelle partie préparée : la date en titre, le terrain en dessous (on le touche pour voir sa fiche) */
+.np-tete h2 { margin: 0; }
+.np-terrain { display: inline-flex; align-items: center; gap: 6px; margin: 6px 0 0; padding: 0; border: 0; background: none; color: var(--green); font: 600 18px var(--body, inherit); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+p.np-terrain { text-decoration: none; color: var(--muted); cursor: default; }
