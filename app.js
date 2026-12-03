@@ -6176,9 +6176,8 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
   }
   function organiserHtml() {
     const actives = (S.offres || []).filter(o => o.dates.some(dt => dt > Date.now() - 864e5));
-    return `${S.orgDraft ? formulaireHtml(S.orgDraft) : canOrganize() ? `<section class="card org-intro"><h2>Organiser des parties</h2>
-        <p class="note">Propose un terrain et des dates. Tes joueurs sont invités et voient les inscriptions en direct. À la date butoir, tu formes les foursomes.</p>
-        <button class="btn" type="button" data-of="nouvelle">Nouvelle invitation</button></section>` : ''}
+    return `${S.orgDraft ? formulaireHtml(S.orgDraft) : canOrganize() ? `<section class="card banque-tete"><div><h2>Organiser des parties</h2><p class="note">${actives.length} partie${actives.length > 1 ? 's' : ''} en préparation. Propose un terrain et des dates : tes joueurs voient les inscriptions en direct. À la date butoir, tu formes les foursomes.</p></div>
+        <button class="btn" type="button" data-of="nouvelle" aria-label="Ajouter une invitation">Ajouter</button></section>` : ''}
       ${actives.length ? actives.map(invitationHtml).join('') : S.orgDraft ? '' : `<section class="card"><p class="note">Aucune partie en préparation.${canOrganize() ? '' : ' L’organisateur envoie les invitations.'}</p></section>`}`;
   }
 
