@@ -1511,3 +1511,11 @@ body.tache .bar > .ent-symbole, .bar-back:not([hidden]) ~ .ent-symbole { display
 
 /* Terrains : boutons de Samuel (3 décembre 2026) */
 .terr-boutons { gap: 8px; flex-wrap: wrap; } .terr-samuel { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; } .terr-attente { color: var(--orange-fonce); margin: 4px 0; }
+
+/* Organiser : les invités et leur réponse (3 décembre 2026) */
+.org-invites { margin: 8px 0; } .org-invites summary { cursor: pointer; font-weight: 700; font-size: .92rem; padding: 4px 0; }
+.org-invites ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px; }
+.org-invites li { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); }
+.org-invites li small { font-weight: 700; font-size: .78rem; }
+.org-inv-oui { border-color: #2fb36b !important; } .org-inv-oui small { color: #1f8a50; }
+.org-inv-non small { color: #b3412f; } .org-inv-attente { opacity: .75; } .org-inv-attente small { color: var(--muted, #777); }

@@ -73,7 +73,7 @@
     if (isNaN(deadline)) return toast('Choisis la date butoir.');
     if (deadline > dates[0]) return toast('La date butoir doit être avant la première partie.');
     const o = { id: Date.now().toString(36), course: f.course, place: '', dates, deadline, departs: f.departs, rappels: RAPPELS.filter(r => f.rappels.includes(r.k)).map(r => r.k), relanceH: f.relanceH,
-      by: ls.get('pelland.me', '') || '', groupId: Store.gid, createdAt: Date.now() };
+      by: ls.get('pelland.me', '') || '', groupId: Store.gid, createdAt: Date.now(), invites: (S.players || []).map(p => p.name) };
     try {
       await Store.saveOffre(o); S.offres = [o].concat(S.offres || []); S.orgDraft = null; markStep('offre'); render();
       Push.notify({ title: 'Nouvelles parties – ' + court(o.course), body: `${o.dates.length > 1 ? o.dates.length + ' dates' : fmtDate(o.dates[0])}. Inscris-toi avant le ${fmtHeure(o.deadline)}.`, url: './?offre=' + o.id, tag: 'offre-' + o.id });
@@ -88,6 +88,20 @@
       : e.phase === 'relance' ? `Relance : on peut s’ajouter jusqu’au ${fmtHeure(o.relance.fin)}`
       : 'Inscriptions fermées';
   }
+  // Les invités et leur réponse pour une date (demande de Francois, 3 décembre 2026) : Oui, Non ou pas encore répondu.
+  // Les invités : la liste gardée à l'envoi ; pour les anciennes invitations, mes joueurs d'aujourd'hui. Ceux qui ont
+  // répondu sans être sur la liste (ajout de dernière minute) s'ajoutent.
+  function invitesHtml(o, dt) {
+    const reps = offreReps(o), base = o.invites || (monCoin(o) ? (S.players || []).map(p => p.name) : []);
+    const noms = [...base]; reps.forEach(r => { if (r.name && !noms.some(n => L.norm(n) === L.norm(r.name))) noms.push(r.name); });
+    if (!noms.length) return '';
+    const etat = n => { const r = reps.find(x => L.norm(x.name || '') === L.norm(n)); return !r ? 'attente' : (r.dates || []).includes(dt) ? 'oui' : (r.non || []).includes(dt) ? 'non' : r.non ? 'attente' : 'non'; };   // anciennes réponses (cases à cocher) : date non cochée = non
+    const l = noms.map(n => ({ n, e: etat(n) })), ordre = { oui: 0, non: 1, attente: 2 };
+    l.sort((a, b) => ordre[a.e] - ordre[b.e] || a.n.localeCompare(b.n, 'fr'));
+    const nb = k => l.filter(x => x.e === k).length, mot = { oui: 'Oui', non: 'Non', attente: 'Pas encore répondu' };
+    return `<details class="org-invites" open><summary>Invités (${l.length}) : ${nb('oui')} oui · ${nb('non')} non · ${nb('attente')} sans réponse</summary>
+      <ul>${l.map(x => `<li class="org-inv-${x.e}"><span>${esc(x.n)}</span><small>${mot[x.e]}</small></li>`).join('')}</ul></details>`;
+  }
   function dateHtml(o, dt, orga) {
     const noms = inscrits(o, dt), p = placesDe(o), dans = p ? noms.slice(0, p) : noms, attente = p ? noms.slice(p) : [];
     const fs = (o.foursomes || {})[dt], jeu = (o.jeux || {})[dt], libres = placesLibres(o, dt);
@@ -95,6 +109,7 @@
       ${p ? `<div class="org-barre" aria-hidden="true"><span style="width:${Math.min(100, Math.round(100 * noms.length / p))}%"></span></div>` : ''}
       <p class="org-noms">${dans.length ? esc(dans.join(', ')) : 'Personne pour l’instant'}</p>
       ${attente.length ? `<p class="note">En attente : ${esc(attente.join(', '))}</p>` : ''}
+      ${invitesHtml(o, dt)}
       <p class="note">${[noms.length ? groupsText(Math.min(noms.length, p || noms.length)).replace(/quatuor/g, 'foursome') : '', libres && !fs ? `${libres} place${libres > 1 ? 's' : ''} libre${libres > 1 ? 's' : ''}` : ''].filter(Boolean).map(esc).join(' · ')}</p>
       ${fs ? `<div class="org-fs">${fs.map((g, i) => `<div class="org-f"><b>Foursome ${i + 1}</b><span>${g.joueurs.map(n => esc(n) + (n === g.responsable ? ' <i title="Responsable">★</i>' : '')).join(', ')}</span></div>`).join('')}</div>
         ${jeu ? `<p class="note">${esc(jeuTexte(jeu))}</p>` : ''}` : ''}
