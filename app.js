@@ -4345,9 +4345,11 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
       const from = new Date(Date.now() - 864e5).toISOString().slice(0, 10), today = new Date().toISOString().slice(0, 10);
       const fin = c => [c.date, ...(c.rounds || []).map(r => r.date)].filter(Boolean).sort().pop() || '';
       const l = S.compList.filter(c => fin(c) >= from || c.format === 'tableau' && !(tbBrackets(c).main.champion)).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-      return `<p class="note">Touchez une compétition pour voir son classement en direct et entrer les scores de votre équipe.</p>
-        <div class="list">${l.map(c => compItem(c).replace('</b>', c.date === today ? ' <span class="live-tag">Aujourd’hui</span></b>' : '</b>')).join('') || `<p class="note">Aucune compétition en cours.</p>`}</div>
-        <button class="btn ghost" data-go="comps" type="button">Voir la Banque de compétitions</button>`;
+      // Même présentation que Parties en cours (demande de Francois, 3 décembre 2026) : « date · terrain », puis l'état et le détail
+      if (!l.length) return '<section class="card"><h2>Aucune compétition en cours</h2><p class="note">Les compétitions apparaissent ici dès leur création, jusqu’au lendemain de leur dernière ronde.</p></section>';
+      const jourC = d => d ? new Date(d + 'T12:00').toLocaleDateString('fr-CA', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }) : '';
+      return `<div class="list">${l.map(c => `<div class="item hist"><button class="hist-open" data-comp="${esc(c.id)}" type="button"><b>${esc(jourC(c.date))} · ${esc(((c.course || {}).name || '').replace(/^Club de golf /i, ''))}</b>
+        <span><span class="hist-st">${c.date === today ? 'Aujourd’hui' : (c.date || '') > today ? 'À venir' : 'En cours'}</span> ${esc(c.name)} · ${esc(fmtName(c.format))} · ${esc(compSub(c))}</span></button></div>`).join('')}</div>`;
     }
     return `<section class="card banque-tete"><div><h2>Les compétitions</h2><p class="note">${COMP_INFO.length} formats. Les formats de compétition, leurs règles et leur système de points. Tout se compte au brut ou au net, selon le handicap de chacun.</p></div>
         ${canOrganize() ? '<button class="btn" data-fmtnew type="button" aria-label="Ajouter un format">Ajouter</button>' : ''}</section>
