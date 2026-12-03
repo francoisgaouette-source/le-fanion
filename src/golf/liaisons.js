@@ -383,7 +383,7 @@
         if (ancien) {
           // Les scores suivent chaque joueur (par son nom), même si l'ordre change
           const pos = g.players.map(p => ancien.players.findIndex(x => L.norm(x.name) === L.norm(p.name)));
-          Object.keys(ancien.scores || {}).forEach(h => { const row = ancien.scores[h] || {}, r = {}; pos.forEach((o, i) => { if (o >= 0 && row[o] != null) r[i] = row[o]; }); if (Object.keys(r).length) g.scores[h] = r; });
+          Object.keys(ancien.scores || {}).forEach(h => { const row = ancien.scores[h] || [], r = pos.map(o => o >= 0 && row[o] != null ? row[o] : null); if (r.some(x => x != null)) g.scores[h] = r; });
           Object.assign(g, { createdAt: ancien.createdAt || g.createdAt, ownerUid: ancien.ownerUid, events: ancien.events || {}, status: ancien.status || g.status,
             currentHole: ancien.currentHole >= g.firstHole && ancien.currentHole <= g.lastHole ? ancien.currentHole : g.currentHole });
           await Store.saveGame(g); return g;
