@@ -1521,3 +1521,15 @@ body.tache .bar > .ent-symbole, .bar-back:not([hidden]) ~ .ent-symbole { display
 .org-invites li small { font-weight: 700; font-size: .78rem; }
 .org-inv-oui { border-color: #2fb36b !important; } .org-inv-oui small { color: #1f8a50; }
 .org-inv-non small { color: #b3412f; } .org-inv-attente { opacity: .75; } .org-inv-attente small { color: var(--muted, #777); }
+/* Mes joueurs (Le Fanion) : sections Actifs et Inactifs, avec le handicap de chacun */
+.pl-sec { font-size: 24px; margin: 22px 0 6px; display: flex; align-items: baseline; gap: 10px; }
+.pl-sec small { font: 600 15px var(--body); color: var(--muted); }
+.pl-head .pl-sec { margin: 0; }
+.pl-hcp { white-space: nowrap; }
+span.pl-hcp { font-size: 14px; color: var(--muted); padding: 0 6px; }
+@media (max-width: 699px) {
+  /* Téléphone : le nom sur toute la largeur, les boutons (téléphone, handicap, inactif) en dessous */
+  .pl-row:not(.sel-row) { flex-wrap: wrap; }
+  .pl-row:not(.sel-row) > b, .pl-row:not(.sel-row) > div { flex: 1 1 100%; }
+  .pl-row:not(.sel-row) > .row { flex-wrap: wrap !important; flex: 1 1 100% !important; gap: 6px; }
+}

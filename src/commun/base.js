@@ -245,6 +245,10 @@
       }
       const list = ls.get('pelland.players', []); list.push(p); ls.set('pelland.players', list); return p;
     },
+    async majJoueur(id, patch) {
+      if (this.mode === 'cloud') { ok(await this.sb.rpc('joueur_maj', { p_id: id, p_patch: { ...patch, updatedAt: Date.now() } })); return; }
+      ls.set('pelland.players', ls.get('pelland.players', []).map(x => x.id === id ? { ...x, ...patch } : x));
+    },
     async renamePlayer(id, name) {
       if (this.mode === 'cloud') { ok(await this.sb.rpc('joueur_maj', { p_id: id, p_patch: { name: name.trim(), updatedAt: Date.now() } })); return; }
       ls.set('pelland.players', ls.get('pelland.players', []).map(x => x.id === id ? { ...x, name: name.trim() } : x));

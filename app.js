@@ -336,6 +336,10 @@
       }
       const list = ls.get('pelland.players', []); list.push(p); ls.set('pelland.players', list); return p;
     },
+    async majJoueur(id, patch) {
+      if (this.mode === 'cloud') { ok(await this.sb.rpc('joueur_maj', { p_id: id, p_patch: { ...patch, updatedAt: Date.now() } })); return; }
+      ls.set('pelland.players', ls.get('pelland.players', []).map(x => x.id === id ? { ...x, ...patch } : x));
+    },
     async renamePlayer(id, name) {
       if (this.mode === 'cloud') { ok(await this.sb.rpc('joueur_maj', { p_id: id, p_patch: { name: name.trim(), updatedAt: Date.now() } })); return; }
       ls.set('pelland.players', ls.get('pelland.players', []).map(x => x.id === id ? { ...x, name: name.trim() } : x));
@@ -1909,6 +1913,33 @@ ${SPORT.bienvenueVous}</ul></section>
   }
   // Conseil de handicap selon le jeu choisi (étape Handicap de Nouvelle partie)
   const pourJeu = f => { const n = fmtLabel(f) || ''; return 'Pour ' + (/^(La|Le|Les) /.test(n) ? n[0].toLowerCase() + n.slice(1) : 'le ' + n); };
+  // Handicap (index) d'un joueur : celui de sa fiche, sinon celui de sa dernière partie sur cet appareil
+  function hcpJoueur(p) {
+    if (p && p.index != null && String(p.index).trim() !== '') return String(p.index);
+    const x = (ls.get('pelland.lastPlayers', []) || []).find(q => q && L.norm(q.name || '') === L.norm((p && p.name) || ''));
+    return x && x.index != null && String(x.index).trim() !== '' ? String(x.index) : '';
+  }
+  function hcpBouton(p) {
+    const h = hcpJoueur(p), txt = h ? 'Hcp ' + esc(h.replace('.', ',')) : (canOrganize() ? '+ Handicap' : 'Hcp —');
+    return canOrganize() ? `<button class="btn ghost small pl-hcp" data-hcp="${esc(p.id)}" type="button" aria-label="Handicap de ${esc(p.name)}">${txt}</button>` : `<span class="pl-hcp">${txt}</span>`;
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-hcp]'); if (!b) return;
+    const p = [...(S.players || []), ...(S.bank || [])].find(x => x.id === b.dataset.hcp); if (!p) return;
+    openSheet(`<h3>Handicap de ${esc(p.name)}</h3>
+      <label>Index<input id="hcIn" type="text" inputmode="decimal" placeholder="ex. 12,4" value="${esc(hcpJoueur(p).replace('.', ','))}"></label>
+      <p class="note">Il se remplit tout seul en créant une partie. On peut le changer pour une partie.</p>
+      <div class="row"><button class="btn small" id="hcSave" type="button">Enregistrer</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
+      sh.querySelector('[data-close]').onclick = closeSheet;
+      sh.querySelector('#hcSave').onclick = async () => {
+        const v = sh.querySelector('#hcIn').value.trim();
+        if (v && !validIndex(v)) return toast('Entrez un index valide (ex. 12,4).');
+        try { await Store.majJoueur(p.id, { index: v ? v.replace(',', '.') : '' }); closeSheet(); S.players = await Store.listPlayers(); S.bank = await Store.listBank().catch(() => S.bank); toast('Handicap enregistré.'); render(); }
+        catch (er) { toast('Impossible : ' + er.message); }
+      };
+      setTimeout(() => { const i = sh.querySelector('#hcIn'); if (i) { i.focus(); i.select(); } }, 50);
+    });
+  });
   function hcpAdvice(d) {
     const f = d.format, n = d.count;
     if (f === 'match') return 'Pour le match play : en bas handicap, le meilleur joue à 0 et l’autre reçoit la différence de coups. C’est la façon habituelle.';
@@ -2419,12 +2450,12 @@ ${SPORT.bienvenueVous}</ul></section>
   function banqueHtml() {
     if (!canOrganize() || !S.bank) return '';
     const hors = S.bank.filter(p => p.membre === false), conf = hors.filter(hasAccepted), att = hors.filter(p => !hasAccepted(p)), room = roomLeft();
-    const ligne = (p, act) => `<div class="item pl-row bank-row"><div><b>${esc(p.name)}</b><span>${hasAccepted(p) ? '<span class="pl-st ok">✓ Confirmé</span>' : '<span class="pl-st wait">En attente de confirmation</span>'}${p.phone ? ' · ☎ ' + esc(fmtPhone(p.phone)) : ''}</span></div><span class="row" style="flex-wrap:nowrap;flex:none">${act}</span></div>`;
-    const tete = SG() ? `<h3 class="acct-h">Réserve : joueurs inactifs (${hors.length})</h3>
-      <p class="note"><b>${S.bank.length} / ${BANQUE_MAX} joueurs en tout.</b> Actifs : ${S.players.length} / ${planOf().max} (forfait ${planOf().name}). ${room > 0 ? `Activez les joueurs confirmés (il reste ${room} place${room > 1 ? 's' : ''}).` : 'Pour en activer un, rendez-en un autre inactif, ou passez au forfait suivant.'}</p>` : `<h3 class="acct-h">Banque de joueurs : hors du groupe (${hors.length})</h3>
+    const ligne = (p, act) => `<div class="item pl-row bank-row"><div><b>${esc(p.name)}</b><span>${hasAccepted(p) ? '<span class="pl-st ok">✓ Confirmé</span>' : '<span class="pl-st wait">En attente de confirmation</span>'}${p.phone ? ' · ☎ ' + esc(fmtPhone(p.phone)) : SG() ? ' · Pas de numéro' : ''}</span></div><span class="row" style="flex-wrap:nowrap;flex:none">${MODULE.joueurInfo ? MODULE.joueurInfo(p) : ''}${act}</span></div>`;
+    const tete = SG() ? `<h2 class="pl-sec">Inactifs <small>${hors.length}</small></h2>
+      <p class="note">${room > 0 ? `Il reste ${room} place${room > 1 ? 's' : ''} parmi les actifs : activez un joueur confirmé.` : 'Pour en activer un, rendez-en un autre inactif, ou passez au forfait suivant.'} ${S.bank.length} / ${BANQUE_MAX} joueurs en tout.</p>` : `<h3 class="acct-h">Banque de joueurs : hors du groupe (${hors.length})</h3>
       <p class="note"><b>Banque : ${S.bank.length} / ${BANQUE_MAX} joueurs.</b> Le groupe compte ${S.players.length} / ${planOf().max} membres. ${room > 0 ? `Ajoutez au groupe les joueurs confirmés (il reste ${room} place${room > 1 ? 's' : ''}).` : 'Le groupe est complet.'}</p>`;
     return `${tete}
-      ${conf.length ? `<div class="list">${conf.map(p => ligne(p, `<button class="btn small" data-membre="${esc(p.id)}" type="button">${SG() ? 'Activer' : 'Ajouter au groupe'}</button>${isProprio() && p.id !== ownerId() ? `<button class="btn ghost small" data-bankdel="${esc(p.id)}" type="button" aria-label="Enlever ${esc(p.name)} de la banque">✕</button>` : ''}`)).join('')}</div>` : `<p class="note">Aucun joueur confirmé ${SG() ? 'dans la réserve' : 'hors du groupe'}.</p>`}
+      ${conf.length ? `<div class="list">${conf.map(p => ligne(p, `<button class="btn small" data-membre="${esc(p.id)}" type="button">${SG() ? 'Activer' : 'Ajouter au groupe'}</button>${isProprio() && p.id !== ownerId() ? `<button class="btn ghost small" data-bankdel="${esc(p.id)}" type="button" aria-label="Enlever ${esc(p.name)} de la banque">✕</button>` : ''}`)).join('')}</div>` : (att.length && SG() ? '' : `<p class="note">${SG() ? 'Aucun joueur inactif.' : 'Aucun joueur confirmé hors du groupe.'}</p>`)}
       ${att.length ? `<h4 class="bank-h">En attente de confirmation (${att.length})</h4><p class="note">Ils doivent créer leur compte avec le texto d’invitation avant ${SG() ? 'd’être ajoutés à vos joueurs' : 'd’entrer dans le groupe'}.</p>
         <div class="list">${att.map(p => ligne(p, `${p.phone && isProprio() ? `<button class="btn ghost small" data-reinv="${esc(p.id)}" type="button">Texto</button>` : ''}${isProprio() ? `<button class="btn ghost small" data-bankdel="${esc(p.id)}" type="button" aria-label="Enlever ${esc(p.name)} de la banque">✕</button>` : ''}`)).join('')}</div>` : ''}`;
   }
@@ -2445,11 +2476,11 @@ ${SPORT.bienvenueVous}</ul></section>
           ${bl.length ? 'Ils ne verront ni les dates, ni les rappels, ni les parties : parlez-leur, ou retirez-les ' + (SG() ? 'de vos joueurs.' : 'du groupe.') : 'Rappelez-leur d’ouvrir l’app et d’accepter les notifications.'}</div>` : ''; })() : ''}
       ${(() => { const dups = duplicateMap(S.players); const nd = Object.keys(dups).length; return nd ? `<div class="warn">${nd} joueurs semblent en double. Vérifiez les noms marqués « Doublon ? » et retirez celui de trop.</div>` : ''; })()}
       ${!SG() && !ownerId() && S.players.length ? `<div class="warn">Le groupe n’a pas encore de propriétaire (la personne qui l’administre et paie l’abonnement). <button class="linkbtn" id="claimOwner" type="button">C’est moi</button></div>` : ''}
-      ${S.players.length ? `<div class="row pl-head"><p class="pl-count"><b>${S.players.length}</b> joueur${S.players.length > 1 ? 's' : ''} ${SG() ? `actif${S.players.length > 1 ? 's' : ''} sur ${planOf().max}` : 'dans le groupe'}</p>${canOrganize() ? `<button class="btn ghost small" data-selmode type="button">${S.selMode ? 'Terminer' : 'Sélectionner'}</button>` : ''}</div>` : ''}
+      ${SG() && !inviter ? `<div class="row pl-head"><h2 class="pl-sec">Actifs <small>${S.players.length} / ${planOf().max}</small></h2>${canOrganize() && S.players.length ? `<button class="btn ghost small" data-selmode type="button">${S.selMode ? 'Terminer' : 'Sélectionner'}</button>` : ''}</div>` : ''}${S.players.length && !(SG() && !inviter) ? `<div class="row pl-head"><p class="pl-count"><b>${S.players.length}</b> joueur${S.players.length > 1 ? 's' : ''} ${SG() ? `actif${S.players.length > 1 ? 's' : ''} sur ${planOf().max}` : 'dans le groupe'}</p>${canOrganize() ? `<button class="btn ghost small" data-selmode type="button">${S.selMode ? 'Terminer' : 'Sélectionner'}</button>` : ''}</div>` : ''}
       ${S.selMode ? (() => { const sel = S.sel || [], removable = S.players.filter(p => canRemove(p)); return `<div class="sel-bar"><button class="linkbtn" data-selall type="button">${sel.length === removable.length && removable.length ? 'Tout désélectionner' : 'Tout sélectionner'}</button><span class="note">${sel.length} sélectionné${sel.length > 1 ? 's' : ''}</span>${sel.length ? (S.confirmBulk ? `<button class="btn small" data-bulkdel type="button" style="background:var(--red)">Confirmer : retirer ${sel.length}</button><button class="btn ghost small" data-bulkcancel type="button">Annuler</button>` : `<button class="btn small" data-bulkask type="button" style="background:var(--red)">Retirer (${sel.length})</button>`) : ''}</div>`; })() : ''}
       <div class="list">${S.players.length ? (() => { const dups = duplicateMap(S.players); return S.players.map((p, n) => S.selMode ? `<label class="item pl-row sel-row ${dups[p.id] ? 'dup' : ''}">${canRemove(p) ? `<input type="checkbox" data-selp="${esc(p.id)}" ${(S.sel || []).includes(p.id) ? 'checked' : ''}>` : '<span class="sel-lock" title="Ne peut pas être retiré">—</span>'}<b><span class="pl-n">${n + 1}.</span> ${esc(p.name)}${p.id === ownerId() ? (SG() ? ' <span class="owner-tag">Organisateur</span>' : ' <span class="owner-tag">Propriétaire</span>') : ''}${p.id === meId() ? ' <span class="note">(vous)</span>' : ''}</b></label>` : `<div class="item pl-row ${dups[p.id] ? 'dup' : ''}"><b><span class="pl-n">${n + 1}.</span> ${canOrganize() || p.id === meId() ? `<button class="name-btn" data-rename="${esc(p.id)}" type="button">${esc(p.name)}</button>` : esc(p.name)}${p.id === ownerId() ? (SG() ? ' <span class="owner-tag">Organisateur</span>' : ' <span class="owner-tag">Propriétaire</span>') : !ownerId() ? '' : meId() === ownerId() ? ` <button class="role-chip ${isOrganizer(p.id) ? 'on' : ''}" data-org="${esc(p.id)}" type="button" ${!isOrganizer(p.id) && !hasAccepted(p) ? 'disabled title="Invitation pas encore acceptée"' : ''}>${isOrganizer(p.id) ? (SG() ? 'Aide ✓' : 'Organisateur ✓') : (SG() ? '+ Aide' : '+ Organisateur')}</button>` : isOrganizer(p.id) ? (SG() ? ' <span class="org-tag">Aide</span>' : ' <span class="org-tag">Organisateur</span>') : ''}${dups[p.id] ? ` <span class="dup-flag" title="Ressemble à ${esc(dups[p.id].join(', '))}">Doublon ?</span>` : ''}${plStatus(p)}</b>${S.confirmDel === p.id
         ? `<span class="row"><button class="btn small" data-delp="${esc(p.id)}" type="button" style="background:var(--red)">Confirmer</button><button class="btn ghost small" data-canceldel type="button">Annuler</button></span>`
-        : `<span class="row" style="flex-wrap:nowrap;flex:none"><button class="btn ghost small" data-phone="${esc(p.id)}" type="button">${p.phone ? '☎ ' + esc(fmtPhone(p.phone)) : p.authEmail ? '☎ ••' + esc(p.phoneHint || '') : '+ Téléphone'}</button>${p.id === ownerId() || !canOrganize() ? '' : `<button class="btn ghost small" data-askdel="${esc(p.id)}" type="button">${SG() ? 'Rendre inactif' : 'Retirer'}</button>`}</span>`}</div>`).join(''); })() : '<p class="note">Aucun joueur pour l\'instant.</p>'}</div>
+        : `<span class="row" style="flex-wrap:nowrap;flex:none"><button class="btn ghost small" data-phone="${esc(p.id)}" type="button">${p.phone ? '☎ ' + esc(fmtPhone(p.phone)) : p.authEmail ? '☎ ••' + esc(p.phoneHint || '') : '+ Téléphone'}</button>${MODULE.joueurInfo ? MODULE.joueurInfo(p) : ''}${p.id === ownerId() || !canOrganize() ? '' : `<button class="btn ghost small" data-askdel="${esc(p.id)}" type="button">${SG() ? 'Rendre inactif' : 'Retirer'}</button>`}</span>`}</div>`).join(''); })() : `<p class="note">${SG() ? 'Aucun joueur actif pour l’instant.' : 'Aucun joueur pour l\'instant.'}</p>`}</div>
       ${inviter ? '' : banqueHtml()}
       ${isProprio() && (S.retiredPl || []).length ? `<h3 class="acct-h">Anciens joueurs (${S.retiredPl.length})</h3><p class="note"><b>Banque : ${S.players.length + S.retiredPl.length} / ${BANQUE_MAX} joueurs</b> (${SG() ? 'vos joueurs et les retirés' : 'groupe et retirés'} ; au-delà, les plus anciens retirés sont oubliés). Ils ne font plus partie du groupe : plus de notifications ni d’accès. Leur nom et leur cellulaire restent ici pour les remettre en un geste.</p>
         <div class="list">${S.retiredPl.map((x, i) => `<div class="item pl-row retire-row"><div><b>${esc(x.name)}</b><span>${x.phone ? '☎ ' + esc(fmtPhone(x.phone)) + ' · ' : ''}retiré le ${new Date(x.retireLe).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' })}</span></div>
@@ -3394,7 +3425,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
         if (ps) ps.onchange = e => {
           const v = e.target.value;
           if (v === '__other') { p.custom = true; p.name = ''; }
-          else { p.custom = false; p.name = v; }
+          else { p.custom = false; p.name = v; if (!String(p.index || '').trim()) { const fj = (S.players || []).find(x => x.name === v); const h = fj ? hcpJoueur(fj) : ''; if (h) p.index = h.replace('.', ','); } }
           render();
           if (v === '__other') setTimeout(() => $('#pn' + i) && $('#pn' + i).focus(), 50);
         };
@@ -6263,6 +6294,8 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
     groupesTexte(n) { return groupsText(n); },
     // Rendre un joueur inactif (décision de Francois, 3 décembre 2026) : permis, sauf s'il est invité à une partie pas
     // encore jouée (une de mes invitations avec une date à venir) ou s'il est dans une partie pas finie. Rend la raison, ou ''.
+    // Mes joueurs : le handicap de chaque joueur (actifs et inactifs)
+    joueurInfo: p => hcpBouton(p),
     async bloqueInactif(p) {
       const n = L.norm(p.name || ''), now = Date.now();
       const offres = await Store.listOffres().catch(() => S.offres || []);

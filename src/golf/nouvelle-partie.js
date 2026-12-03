@@ -43,6 +43,33 @@
   }
   // Conseil de handicap selon le jeu choisi (étape Handicap de Nouvelle partie)
   const pourJeu = f => { const n = fmtLabel(f) || ''; return 'Pour ' + (/^(La|Le|Les) /.test(n) ? n[0].toLowerCase() + n.slice(1) : 'le ' + n); };
+  // Handicap (index) d'un joueur : celui de sa fiche, sinon celui de sa dernière partie sur cet appareil
+  function hcpJoueur(p) {
+    if (p && p.index != null && String(p.index).trim() !== '') return String(p.index);
+    const x = (ls.get('pelland.lastPlayers', []) || []).find(q => q && L.norm(q.name || '') === L.norm((p && p.name) || ''));
+    return x && x.index != null && String(x.index).trim() !== '' ? String(x.index) : '';
+  }
+  function hcpBouton(p) {
+    const h = hcpJoueur(p), txt = h ? 'Hcp ' + esc(h.replace('.', ',')) : (canOrganize() ? '+ Handicap' : 'Hcp —');
+    return canOrganize() ? `<button class="btn ghost small pl-hcp" data-hcp="${esc(p.id)}" type="button" aria-label="Handicap de ${esc(p.name)}">${txt}</button>` : `<span class="pl-hcp">${txt}</span>`;
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-hcp]'); if (!b) return;
+    const p = [...(S.players || []), ...(S.bank || [])].find(x => x.id === b.dataset.hcp); if (!p) return;
+    openSheet(`<h3>Handicap de ${esc(p.name)}</h3>
+      <label>Index<input id="hcIn" type="text" inputmode="decimal" placeholder="ex. 12,4" value="${esc(hcpJoueur(p).replace('.', ','))}"></label>
+      <p class="note">Il se remplit tout seul en créant une partie. On peut le changer pour une partie.</p>
+      <div class="row"><button class="btn small" id="hcSave" type="button">Enregistrer</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
+      sh.querySelector('[data-close]').onclick = closeSheet;
+      sh.querySelector('#hcSave').onclick = async () => {
+        const v = sh.querySelector('#hcIn').value.trim();
+        if (v && !validIndex(v)) return toast('Entrez un index valide (ex. 12,4).');
+        try { await Store.majJoueur(p.id, { index: v ? v.replace(',', '.') : '' }); closeSheet(); S.players = await Store.listPlayers(); S.bank = await Store.listBank().catch(() => S.bank); toast('Handicap enregistré.'); render(); }
+        catch (er) { toast('Impossible : ' + er.message); }
+      };
+      setTimeout(() => { const i = sh.querySelector('#hcIn'); if (i) { i.focus(); i.select(); } }, 50);
+    });
+  });
   function hcpAdvice(d) {
     const f = d.format, n = d.count;
     if (f === 'match') return 'Pour le match play : en bas handicap, le meilleur joue à 0 et l’autre reçoit la différence de coups. C’est la façon habituelle.';

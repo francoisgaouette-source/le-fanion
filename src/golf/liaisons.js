@@ -305,7 +305,7 @@
         if (ps) ps.onchange = e => {
           const v = e.target.value;
           if (v === '__other') { p.custom = true; p.name = ''; }
-          else { p.custom = false; p.name = v; }
+          else { p.custom = false; p.name = v; if (!String(p.index || '').trim()) { const fj = (S.players || []).find(x => x.name === v); const h = fj ? hcpJoueur(fj) : ''; if (h) p.index = h.replace('.', ','); } }
           render();
           if (v === '__other') setTimeout(() => $('#pn' + i) && $('#pn' + i).focus(), 50);
         };

@@ -45,6 +45,8 @@
     groupesTexte(n) { return groupsText(n); },
     // Rendre un joueur inactif (décision de Francois, 3 décembre 2026) : permis, sauf s'il est invité à une partie pas
     // encore jouée (une de mes invitations avec une date à venir) ou s'il est dans une partie pas finie. Rend la raison, ou ''.
+    // Mes joueurs : le handicap de chaque joueur (actifs et inactifs)
+    joueurInfo: p => hcpBouton(p),
     async bloqueInactif(p) {
       const n = L.norm(p.name || ''), now = Date.now();
       const offres = await Store.listOffres().catch(() => S.offres || []);
