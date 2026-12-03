@@ -438,8 +438,18 @@ export default {
       if (data.action === 'region' && data.region.length < 2) return json({ error: 'Région manquante.' }, 400, origin);
       if (['carte', 'fiche'].includes(data.action) && String(data.nom || '').trim().length < 3) return json({ error: 'Nom du club manquant.' }, 400, origin);
       if (!['region', 'carte', 'fiche'].includes(data.action)) return json({ error: 'Action inconnue.' }, 400, origin);
-      // La fiche (photo et descriptif) est préparée pour l'équipe du Fanion seulement
-      if (data.action === 'fiche') { let adm = []; try { adm = await sbGet(tk, 'admins?select=uid&uid=eq.' + encodeURIComponent(who.user_id || who.sub)); } catch (e) { } if (!adm.length) return json({ error: 'Réservé à l’équipe du Fanion.' }, 403, origin); }
+      // La fiche (photo et descriptif) : l'équipe du Fanion et, depuis le 3 décembre 2026, les organisateurs (bouton
+      // « Samuel : description » ; la proposition attend l'approbation de l'équipe dans l'app)
+      if (data.action === 'fiche') {
+        let permis = false;
+        try { permis = (await sbGet(tk, 'admins?select=uid&uid=eq.' + encodeURIComponent(who.user_id || who.sub))).length > 0; } catch (e) { }
+        if (!permis) try {
+          const r = await fetch(APPS.fanion.sb + '/rest/v1/rpc/mes_groupes', { method: 'POST', headers: { apikey: APPS.fanion.sbKey, Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, body: '{}' });
+          const l = r.ok ? await r.json() : [];
+          permis = l.some(x => x.player_id && (x.owner === x.player_id || (x.organizers || []).includes(x.player_id)));
+        } catch (e) { }
+        if (!permis) return json({ error: 'Réservé aux organisateurs.' }, 403, origin);
+      }
       // Mémoire de 14 jours : la même région ou la même carte ne relance pas la recherche
       const cache = caches.default, ck = new Request('https://lefanion.ai/__terrains/' + encodeURIComponent(cle.slice(0, 200)));
       if (!data.frais) { const hit = await cache.match(ck); if (hit) return json(await hit.json(), 200, origin); }

@@ -1508,3 +1508,6 @@ body.tache .bar > .ent-symbole, .bar-back:not([hidden]) ~ .ent-symbole { display
 .org-rep.oui[aria-pressed=true] { background: #2fb36b; border-color: #2fb36b; color: #fff; }
 .org-rep.non[aria-pressed=true] { background: #b3412f; border-color: #b3412f; color: #fff; }
 .org-rep:disabled { opacity: .4; cursor: default; }
+
+/* Terrains : boutons de Samuel (3 décembre 2026) */
+.terr-boutons { gap: 8px; flex-wrap: wrap; } .terr-samuel { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; } .terr-attente { color: var(--orange-fonce); margin: 4px 0; }

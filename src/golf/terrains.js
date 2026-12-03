@@ -28,10 +28,11 @@
         <div class="terr-haut"><h3>${esc(c.name)}</h3><span class="note">${esc([c.city, c.region].filter(Boolean).join(' · ') || 'Québec')}</span></div>
         ${c.descriptif ? `<p class="terr-desc">${esc(c.descriptif)}</p>` : ''}
         ${c.photo && c.photoSource && c.photoSource.page ? `<a class="terr-credit" href="${esc(c.photoSource.page)}" target="_blank" rel="noopener">Photo : ${esc(c.photoSource.credit || c.photoSource.domaine)}</a>` : ''}
-        ${P.admin ? ficheProposee(c) : ''}
+        ${P.admin ? ficheProposee(c) : c.ficheProposee && isProprio() ? '<p class="note terr-attente">Description de Samuel en attente d’approbation.</p>' : ''}
         <div class="terr-chiffres"><span><b>${n || '–'}</b> trous</span><span><b>${par || '–'}</b> normale</span><span><b>${tees.length || '–'}</b> tertre${tees.length > 1 ? 's' : ''}</span></div>
         ${tees.length ? `<div class="terr-tertres">${tees.map(x => `<span class="chip alt">${esc(x.name)}${x.rating ? ` · ${esc(String(x.rating).replace('.', ','))}/${esc(x.slope || '')}` : ''}</span>`).join('')}</div>` : ''}
         <div class="terr-tags">${c.sim ? '<span class="tag">Simulateur</span>' : ''}${c.catalog ? '<span class="tag">Catalogue Québec</span>' : ''}${c.source === 'web' ? '<span class="tag">Carte trouvée sur le web</span>' : ''}${quand ? `<span class="tag ok">Vérifié ${esc(ilya(quand))}</span>` : ''}</div>
+        ${isProprio() && !c.sim ? `<div class="terr-samuel"><button class="btn ghost small" data-samuel-desc="${esc(c.id)}" type="button">Samuel : description</button><button class="btn ghost small" data-samuel-verif="${esc(c.id)}" type="button">Samuel : vérifier la carte</button></div>` : ''}
         <div class="terr-actions"><button class="btn small" data-edit="${esc(c.id)}" type="button">Voir la carte</button>${lien ? `<a class="btn ghost small" href="${esc(lien)}" target="_blank" rel="noopener">Site du club</a>` : ''}
           ${S.confirmDelCourse === c.id ? `<span class="note">Effacer « ${esc(c.name)} » ?</span><button class="btn small" data-delcourse-ok="${esc(c.id)}" type="button" style="background:var(--red)">Effacer</button><button class="btn ghost small" data-delcourse-no type="button">Annuler</button>`
             : isProprio() ? `<button class="btn ghost small danger-txt" data-delcourse="${esc(c.id)}" type="button" aria-label="Effacer ${esc(c.name)}">Effacer</button>` : ''}</div>
@@ -39,7 +40,7 @@
     };
     const tri = S.courses.slice().sort((a, b) => a.name.localeCompare(b.name, 'fr'));
     return `<section class="card banque-tete"><div><h2>Les terrains</h2><p class="note">${S.courses.length} terrain${S.courses.length > 1 ? 's' : ''} dans la banque : trous, normale, tertres (évaluation/slope).</p></div>
-        ${isProprio() ? '<button class="btn" data-addcourse type="button">Demander l’ajout d’un nouveau terrain</button>' : ''}</section>
+        ${isProprio() ? '<div class="row terr-boutons"><button class="btn" data-samuel-ajout type="button">Samuel ajoute un terrain</button><button class="btn ghost" data-addcourse type="button">Demander avec la carte de pointage</button></div><p class="note">Samuel cherche sur le web et prépare la carte, la description ou la mise à jour. Tout passe par l’équipe du Fanion avant d’entrer dans la banque.</p>' : ''}</section>
       ${P.admin && aApprouver.length ? `<section class="card"><h3>Demandes reçues${nAtt ? ' (' + nAtt + ')' : ''}</h3><p class="note">Équipe du Fanion : créez le terrain à partir de la carte de pointage envoyée.</p><div class="list">${aApprouver.map(ligneProp).join('')}</div></section>` : ''}
       <div class="terr-grille">${tri.map(carte).join('') || '<p class="note">Aucun terrain pour l’instant.</p>'}</div>
       ${(Store.retired || []).length ? `<section class="card"><h3>Terrains effacés</h3><p class="note">Ils n’apparaissent plus dans la banque ni dans Nouvelle partie. Les parties déjà jouées gardent leur terrain.</p>

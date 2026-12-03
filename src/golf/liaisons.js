@@ -124,7 +124,18 @@
     },
     courses(v) {
       commonNav(v);
-      const ac = v.querySelector('[data-addcourse]'); if (ac) ac.onclick = demanderTerrainSheet;   // tout le monde demande : site web du club et carte de pointage
+      const ac = v.querySelector('[data-addcourse]'); if (ac) ac.onclick = demanderTerrainSheet;
+      // Boutons Samuel (3 décembre 2026) : ajouter un terrain (recherche sur le web), description, vérifier la carte. Tout est à approuver.
+      const sa = v.querySelector('[data-samuel-ajout]'); if (sa) sa.onclick = ajoutTerrainSheet;
+      v.querySelectorAll('[data-samuel-desc]').forEach(b => b.onclick = () => { const c = S.courses.find(x => x.id === b.dataset.samuelDesc); if (!c) return; b.disabled = true; b.textContent = 'Samuel cherche…'; preparerFiche(c, true, true); });
+      v.querySelectorAll('[data-samuel-verif]').forEach(b => b.onclick = async () => {
+        const c = S.courses.find(x => x.id === b.dataset.samuelVerif); if (!c) return; b.disabled = true; b.textContent = 'Samuel compare… (une minute)';
+        try { const r = await verifierCarte(c, false);
+          toast(r.etat === 'ajour' ? `✓ La carte de « ${c.name} » est à jour.` : r.etat === 'incertain' ? 'Samuel n’a pas trouvé de carte complète et fiable : rien n’a changé.' : r.etat === 'deja' ? 'Une mise à jour attend déjà l’approbation.'
+            : `La carte a changé (${r.changes.length} différence${r.changes.length > 1 ? 's' : ''}) : la mise à jour est envoyée à l’équipe pour approbation.`);
+          if (r.etat === 'ajour') S.courses = await Store.listCourses();
+        } catch (e) { toast('Vérification impossible : ' + e.message); }
+        render(); });   // tout le monde demande : site web du club et carte de pointage
       v.querySelectorAll('[data-delprop]').forEach(b => b.onclick = () => { S.confirmDelProp = b.dataset.delprop; render(); });
       v.querySelectorAll('[data-delprop-no]').forEach(b => b.onclick = () => { S.confirmDelProp = null; render(); });
       v.querySelectorAll('[data-delprop-ok]').forEach(b => b.onclick = async () => {

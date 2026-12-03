@@ -10,15 +10,20 @@
   }
   // Après l'approbation d'un terrain : Samuel prépare un petit descriptif et une photo du parcours, avec leur source.
   // Ils attendent dans « ficheProposee » : rien ne s'affiche pour les joueurs avant que l'équipe accepte (Terrains).
-  async function preparerFiche(c, demande) {
-    if (!P.admin || !c || (c.photo && c.descriptif)) return;
+  // Le bouton « Samuel : description » des organisateurs (décision de Francois, 3 décembre 2026) : même chemin, la
+  // proposition attend l'approbation de l'équipe ; avec nouveau = true, Samuel réécrit aussi un descriptif existant.
+  async function preparerFiche(c, demande, nouveau) {
+    if (!c || (!nouveau && c.photo && c.descriptif) || (!P.admin && !isProprio())) return;
+    if (c.ficheProposee && !P.admin) { toast('Une description de Samuel attend déjà l’approbation de l’équipe.'); render(); return; }
     try {
       const f = await terrainsApi({ action: 'fiche', nom: c.name, ville: c.city || '', site: c.site || '' });
-      const fp = { descriptif: c.descriptif ? '' : f.descriptif || '', photo: c.photo ? null : f.photo || null, sources: f.sources || [], notes: f.notes || '', cree: Date.now() };
+      const fp = { descriptif: c.descriptif && !nouveau ? '' : f.descriptif || '', photo: c.photo ? null : f.photo || null, sources: f.sources || [], notes: f.notes || '', cree: Date.now() };
       const cur = S.courses.find(x => x.id === c.id) || c;
       if (!fp.descriptif && !fp.photo) { if (demande) { toast(`Samuel n’a rien trouvé de fiable pour « ${c.name} ».`); render(); } return; }
       await Store.saveCourse({ ...cur, ficheProposee: fp }); S.courses = await Store.listCourses();
-      toast(`Samuel propose ${fp.photo && fp.descriptif ? 'une photo et un descriptif' : fp.photo ? 'une photo' : 'un descriptif'} pour « ${c.name} » : à accepter dans Terrains.`);
+      toast(`Samuel propose ${fp.photo && fp.descriptif ? 'une photo et un descriptif' : fp.photo ? 'une photo' : 'un descriptif'} pour « ${c.name} » : ${P.admin ? 'à accepter dans Terrains' : 'envoyé à l’équipe pour approbation'}.`);
+      if (!P.admin) demanderAjout('Description de terrain', c.name, `Samuel propose une description${fp.photo ? ' et une photo' : ''}, à accepter dans l’app (Terrains).
+Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
       if (S.view === 'courses') render();
     } catch (e) { if (demande) { toast('Samuel n’a pas pu préparer la fiche : ' + e.message); render(); } }
   }
@@ -128,7 +133,7 @@
         : `<div class="region-moi"><span class="note">${etat.refus ? 'Position non disponible : choisissez une région ou tapez un lieu.' : 'Choisissez une région ou tapez un lieu.'}</span>
             ${etat.refus || etat.echec ? '<button class="btn ghost small" data-relocal type="button">📍 Utiliser ma position</button>' : ''}</div>`;
       return `<h3>Ajouter un terrain</h3>
-        <p class="note">Samuel cherche sur le web tous les clubs de golf de la région et prépare la carte de pointage du terrain choisi. Vous la vérifiez, puis l’approuvez ou la refusez avant qu’elle entre dans la banque.</p>
+        <p class="note">Samuel cherche sur le web tous les clubs de golf de la région et prépare la carte de pointage du terrain choisi. Vous la vérifiez, puis ${P.admin ? 'l’approuvez ou la refusez avant qu’elle entre dans la banque' : 'l’envoyez à l’équipe du Fanion, qui l’approuve avant qu’elle entre dans la banque'}.</p>
         ${tete}
         <form class="region-libre" data-libre><input id="regionLibre" type="text" maxlength="80" placeholder="Autre lieu (ville, pays)" autocomplete="off"><button class="btn small" type="submit">Chercher</button></form>
         <h4 class="region-autres">${r && REGIONS_QC.includes(r) ? 'Autres régions du Québec' : 'Régions du Québec'}</h4>
@@ -182,7 +187,7 @@
     if (!W.charge) return `<section class="card leo-cherche"><div class="spin"></div><p><b>Samuel cherche les clubs de golf · ${esc(W.region)}</b></p><p class="note">Recherche sur le web, ça prend de 20 à 60 secondes.</p></section>`;
     if (W.prep) return `<section class="card leo-cherche"><div class="spin"></div><p><b>Samuel prépare la carte de pointage</b></p><p>${esc(W.prep)}</p><p class="note">Il lit le site du club et les sites de cartes de pointage : normales, handicaps, tertres, évaluation et slope. Comptez jusqu’à une minute.</p></section>`;
     return `${W.err ? `<p class="note err-txt">${esc(W.err)}</p>` : ''}
-      ${W.clubs.length ? `<p class="note">${W.clubs.length} club${W.clubs.length > 1 ? 's' : ''} trouvé${W.clubs.length > 1 ? 's' : ''}. Touchez un parcours : Samuel prépare sa carte, vous la vérifiez puis l’approuvez.</p>
+      ${W.clubs.length ? `<p class="note">${W.clubs.length} club${W.clubs.length > 1 ? 's' : ''} trouvé${W.clubs.length > 1 ? 's' : ''}. Touchez un parcours : Samuel prépare sa carte, vous la vérifiez puis ${P.admin ? 'l’approuvez' : 'l’envoyez à l’équipe pour approbation'}.</p>
       <div class="list">${W.clubs.map((c, i) => { const deja = enBanque(c); const pcs = c.parcours && c.parcours.length > 1 ? c.parcours : null;
         return `<div class="item club-item${deja ? ' deja' : ''}"><div><b>${esc(c.nom)}</b><span>${esc(c.ville || '')}${c.prive ? ' · privé' : ''}${deja ? ' · déjà dans la banque' : ''}</span></div>
           <div class="club-pcs">${pcs ? pcs.map((p, j) => `<button class="btn ghost small" data-club="${i}" data-pc="${j}" type="button">${esc(p.nom || 'Parcours ' + (j + 1))}${p.trous && p.trous !== 18 ? ' (' + p.trous + ' t.)' : ''}</button>`).join('') : `<button class="btn ghost small" data-club="${i}" type="button">${deja ? 'Préparer quand même' : 'Préparer la carte'}</button>`}</div></div>`; }).join('')}</div>` : (W.err ? '' : '<p class="note">Aucun club trouvé pour cette région.</p>')}
@@ -221,7 +226,7 @@
       ${prop.changes && prop.changes.length ? `<ul class="maj-liste">${prop.changes.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</section>` : '';
     const webBand = w ? `<section class="card web-band conf-${esc(w.confiance)}">
         <h2>Carte préparée par Samuel · à réviser</h2>
-        <p>Trouvée sur le web (fiabilité ${w.confiance === 'haute' ? 'élevée' : w.confiance === 'moyenne' ? 'moyenne' : 'faible'}). Comparez chaque normale, handicap, évaluation et slope avec la carte officielle du club, corrigez au besoin, puis approuvez ou refusez.</p>
+        <p>Trouvée sur le web (fiabilité ${w.confiance === 'haute' ? 'élevée' : w.confiance === 'moyenne' ? 'moyenne' : 'faible'}). Comparez chaque normale, handicap, évaluation et slope avec la carte officielle du club, corrigez au besoin, puis ${admin ? 'approuvez ou refusez' : 'demandez l’ajout : l’équipe du Fanion l’approuve avant qu’il entre dans la banque'}.</p>
         ${carteSourceHtml(w.carte, w.cartePage)}
         ${w.alertes.length ? `<ul class="web-alertes">${w.alertes.map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}
         ${w.notes ? `<p class="note">${esc(w.notes)}</p>` : ''}
