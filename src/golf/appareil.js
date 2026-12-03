@@ -53,12 +53,10 @@
         { texte: 'Jeux', actif: ['jeux', 'jeuEdit'].includes(v), action: () => go('jeux') },
         { texte: 'Compétitions', actif: (v === 'comps' && !S.compLive) || (v === 'compEdit' && !!(S.compDraft || {}).id), action: () => go('comps', { compLive: false }) },
       ] },
-      { titre: 'Parties', icone: 'parties', items: [
-        { texte: 'Organiser', actif: v === 'quatuors', action: () => go('quatuors') },
-      ] },
-      // Compétitions : « Organiser » ouvre une nouvelle compétition (format au choix). Celles en cours sont sous Résultats.
-      { titre: 'Compétitions', icone: 'trophee', items: [
-        { texte: 'Organiser', actif: v === 'compEdit' && !(S.compDraft || {}).id, action: () => isProprio() ? go('compEdit', { compDraft: newCompDraft('match') }) : toast('Seul l’organisateur peut organiser une compétition.') },
+      // Organiser : des parties ou une compétition (nouvelle compétition, format au choix ; celles en cours sont sous Résultats)
+      { titre: 'Organiser', icone: 'parties', items: [
+        { texte: 'Parties', actif: v === 'quatuors', action: () => go('quatuors') },
+        { texte: 'Compétitions', actif: v === 'compEdit' && !(S.compDraft || {}).id, action: () => isProprio() ? go('compEdit', { compDraft: newCompDraft('match') }) : toast('Seul l’organisateur peut organiser une compétition.') },
       ] },
       // En bas à gauche, toujours visibles : Règles, Étiquette, Académie, Laboratoire (apprendre.js ; demande de Francois, 2 décembre 2026)
       { titre: 'Règles', icone: 'regles', bas: true, actif: v === 'regles', action: () => go('regles') },
