@@ -125,7 +125,7 @@
       <p class="note">${[noms.length ? groupsText(Math.min(noms.length, p || noms.length)).replace(/quatuor/g, 'foursome') : '', libres && !fs ? `${libres} place${libres > 1 ? 's' : ''} libre${libres > 1 ? 's' : ''}` : ''].filter(Boolean).map(esc).join(' · ')}</p>
       ${fs ? `<div class="org-fs">${fs.map((g, i) => `<div class="org-f"><b>Foursome ${i + 1}</b><span>${g.joueurs.map(n => esc(n) + (n === g.responsable ? ' <i title="Responsable">★</i>' : '')).join(', ')}</span></div>`).join('')}</div>
         ${jeu ? `<p class="note">${esc(jeuTexte(jeu))}</p>` : ''}` : ''}
-      ${orga && noms.length >= 2 ? `<div class="row"><button class="btn small" type="button" data-org-former="${esc(o.id)}|${dt}">${fs ? 'Modifier les foursomes' : 'Former les foursomes'}</button></div>` : ''}</div>`;
+      ${orga ? `<div class="row">${noms.length >= 2 ? `<button class="btn small" type="button" data-org-former="${esc(o.id)}|${dt}">${fs ? 'Modifier les foursomes' : 'Former les foursomes'}</button>` : ''}<button class="btn ghost small" type="button" data-org-preparer="${esc(o.id)}|${dt}">Préparer</button></div>` : ''}</div>`;
   }
   function jeuTexte(j) {
     const x = j.extras || {}, plus = [x.snake && 'Snake ' + fmt$(x.snake), x.junk && 'Junk ' + fmt$(x.junk), x.bbb && 'Bingo Bango Bongo ' + fmt$(x.bbb)].filter(Boolean);
@@ -261,10 +261,21 @@
   // Le responsable commence la partie : Nouvelle partie déjà remplie (terrain, foursome, responsable, jeu, montants, jeux de plus)
   function commencerPartie(o, dt) {
     const me = monNomDans(o.groupId), g = ((o.foursomes || {})[dt] || []).find(x => x.joueurs.some(n => L.norm(n) === L.norm(me))); if (!g) return;
+    partieRemplie(o, dt, g);
+  }
+  // L'organisateur prépare la partie d'une date (bouton « Préparer », demande de Francois, 3 décembre 2026) : Nouvelle partie
+  // remplie avec le terrain, le jeu, les montants et un foursome (le sien, sinon le premier ; sans foursome, les 4 premiers inscrits)
+  function preparerPartie(o, dt) {
+    if (!o) return;
+    const me = monNomDans(o.groupId), l = (o.foursomes || {})[dt] || [];
+    const g = l.find(x => x.joueurs.some(n => L.norm(n) === L.norm(me))) || l[0] || { joueurs: inscrits(o, dt).slice(0, 4), responsable: '' };
+    partieRemplie(o, dt, g);
+  }
+  function partieRemplie(o, dt, g) {
     const j = (o.jeux || {})[dt] || {}, d = newDraft(), c = S.courses.find(x => x.name === o.course);
     if (c) d.courseId = c.id;
     d.offre = o.id + '|' + dt;
-    g.joueurs.slice(0, 4).forEach((n, i) => { d.players[i].name = n; d.players[i].custom = false; });
+    g.joueurs.slice(0, 4).forEach((n, i) => { d.players[i].name = n; d.players[i].custom = false; const fj = (S.players || []).find(x => L.norm(x.name) === L.norm(n)), h = fj ? hcpJoueur(fj) : ''; if (h && !String(d.players[i].index || '').trim()) d.players[i].index = h.replace('.', ','); });
     d.responsable = Math.max(0, g.joueurs.indexOf(g.responsable));
     if (j.format) d.format = j.format;
     ['stake', 'perPoint', 'leadChangeValue', 'par3Value'].forEach(k => { if (j[k] != null && j[k] !== '') d[k] = String(j[k]); });
@@ -295,6 +306,7 @@
     }
     const dx = e.target.closest('[data-ofdx]'); if (dx) { lireFormulaire(); S.orgDraft.dates.splice(+dx.dataset.ofdx, 1); if (!S.orgDraft.dates.length) S.orgDraft.dates.push(''); render(); return; }
     const fo = e.target.closest('[data-org-former]'); if (fo) { const [id, dt] = fo.dataset.orgFormer.split('|'); formerFoursomes(S.offres.find(x => x.id === id), +dt); return; }
+    const pr = e.target.closest('[data-org-preparer]'); if (pr) { const [id, dt] = pr.dataset.orgPreparer.split('|'); preparerPartie(S.offres.find(x => x.id === id), +dt); return; }
     const re = e.target.closest('[data-org-relancer]'); if (re) { relancer(S.offres.find(x => x.id === re.dataset.orgRelancer)); return; }
     if (S.view !== 'offre') return;
     const rp = e.target.closest('[data-orep]'); if (rp) { const [dt, oui] = rp.dataset.orep.split('|'); enregistrerReponse(+dt, oui === '1'); return; }
