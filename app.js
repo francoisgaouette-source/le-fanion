@@ -6818,7 +6818,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
     return [
       { titre: 'Accueil', icone: 'accueil', actif: v === 'home', action: () => go('home') },
       { titre: 'Banques', icone: 'banques', items: [
-        { texte: 'Mes joueurs', actif: v === 'players', action: () => go('players', { pMode: 'banque' }) },
+        { texte: 'Joueurs', actif: v === 'players', action: () => go('players', { pMode: 'banque' }) },
         { texte: 'Terrains', actif: ['courses', 'course', 'clubs'].includes(v), action: () => go('courses') },
         { texte: 'Jeux', actif: ['jeux', 'jeuEdit'].includes(v), action: () => go('jeux') },
         { texte: 'Compétitions', actif: (v === 'comps' && !S.compLive) || (v === 'compEdit' && !!(S.compDraft || {}).id), action: () => go('comps', { compLive: false }) },
@@ -6838,7 +6838,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
         { texte: 'En cours', actif: v === 'live' || v === 'game' || v === 'comp' || (v === 'comps' && !!S.compLive), action: () => go('live') },
         { texte: 'Terminés', actif: v === 'history', action: () => go('history') },
       ] },
-    ];
+    ].map(m => m.items ? { ...m, items: [...m.items].sort((x, y) => x.texte.localeCompare(y.texte, 'fr')) } : m);   // sous-menus en ordre alphabétique (demande de Francois, 3 décembre 2026)
   }
   // ==== src/golf/module.js ====
   // =====================================================================
