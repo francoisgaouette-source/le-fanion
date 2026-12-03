@@ -136,13 +136,13 @@
     const prochains = (o.rappels || []).map(k => RAPPELS.find(r => r.k === k)).filter(r => r && r.quand(o) > Date.now() && !(o.rappelsEnvoyes || {})[r.k]);
     const aRelancer = !e.ouvert && !o.relance && +o.relanceH > 0 && o.dates.some(dt => incomplet(o, dt));
     return `<section class="card org-inv"><div class="org-inv-h"><div><h2>${esc(court(o.course))}</h2><p class="org-etat org-${e.phase}">${esc(etatTexte(o))}</p></div>
-        <button class="btn ghost small" type="button" data-accueil-offre="${esc(o.id)}">Ma réponse</button></div>
+        <div class="row org-inv-act"><button class="btn ghost small" type="button" data-accueil-offre="${esc(o.id)}">Ma réponse</button>${orga ? `<button class="btn ghost small" data-orem="${esc(o.id)}" type="button">Rappel</button><button class="btn ghost small" data-odel="${esc(o.id)}" type="button">${S.confirmDelO === o.id ? 'Confirmer' : 'Retirer'}</button>` : ''}</div></div>
       ${o.dates.map(dt => dateHtml(o, dt, orga)).join('')}
       ${orga ? `<div class="org-suivi">
         ${prochains.length ? `<p class="note">Prochain rappel : ${esc(fmtHeure(prochains[0].quand(o)))}.</p>` : ''}
         ${+o.relanceH ? `<p class="note">${o.relance ? `Relance envoyée le ${esc(fmtHeure(o.relance.at))}.` : `Si des foursomes sont incomplets à la date butoir, tes joueurs auront ${o.relanceH} h pour s’ajouter.`}</p>` : ''}
         ${aRelancer ? `<button class="btn small" type="button" data-org-relancer="${esc(o.id)}">Relancer mes joueurs maintenant</button>` : ''}
-        <div class="row"><button class="btn ghost small" data-orem="${esc(o.id)}" type="button">Rappel</button><button class="btn ghost small" data-osms="${esc(o.id)}" type="button">Renvoyer le texto</button><button class="btn ghost small" data-odel="${esc(o.id)}" type="button">${S.confirmDelO === o.id ? 'Confirmer' : 'Retirer'}</button></div></div>` : ''}</section>`;
+        <div class="row"><button class="btn ghost small" data-osms="${esc(o.id)}" type="button">Renvoyer le texto</button></div></div>` : ''}</section>`;
   }
   function organiserHtml() {
     const actives = (S.offres || []).filter(o => o.dates.some(dt => dt > Date.now() - 864e5));
