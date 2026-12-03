@@ -240,7 +240,7 @@
       const p = { id: slug(name) + '-' + Math.random().toString(36).slice(2, 6), name: name.trim(), groupId: this.gid, membre: !!membre, createdAt: Date.now(), updatedAt: Date.now() };
       if (this.mode === 'cloud') {
         const r = await this.sb.from('joueurs').insert({ id: p.id, group_id: this.gid, data: p });
-        if (r.error) throw /64|maximum/i.test(r.error.message) ? new Error(SG() ? 'Votre liste est pleine (64 joueurs).' : 'La banque du groupe est pleine (64 joueurs).') : /row-level|violates/i.test(r.error.message) ? new Error(SG() ? 'Seul l’organisateur ajoute des joueurs.' : 'Seul le propriétaire du groupe ajoute des joueurs.') : new Error(r.error.message);
+        if (r.error) throw /64|500|maximum/i.test(r.error.message) ? new Error(SG() ? `Votre liste est pleine (${BANQUE_MAX} joueurs).` : 'La banque du groupe est pleine (64 joueurs).') : /row-level|violates/i.test(r.error.message) ? new Error(SG() ? 'Seul l’organisateur ajoute des joueurs.' : 'Seul le propriétaire du groupe ajoute des joueurs.') : new Error(r.error.message);
         return p;
       }
       const list = ls.get('pelland.players', []); list.push(p); ls.set('pelland.players', list); return p;
@@ -325,7 +325,8 @@
   };
   // Approbateur des terrains (compte) et taille maximale de la banque de joueurs
   const P = { admin: false, mine: [], todo: [], charge: false };
-  const BANQUE_MAX = 64;
+  // Liste de joueurs (actifs et inactifs) : 500 au Fanion depuis le 3 décembre 2026 (aussi dans la base), 64 à L'Échange
+  const BANQUE_MAX = SG() ? 500 : 64;
   const presKey = name => L.norm(name).replace(/[^a-z0-9]+/g, '-');
   function slug(s) { return L.norm(s).replace(/\s+/g, '-').slice(0, 30) || 'terrain'; }
   const byName = (a, b) => a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' });

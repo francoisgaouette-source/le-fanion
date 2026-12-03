@@ -50,7 +50,7 @@
         if (near && S.confirmAdd !== n) { S.confirmAdd = n; return toast(`Ressemble à ${near.join(', ')}. Touchez Ajouter de nouveau pour confirmer.`); }
         S.confirmAdd = null;
         if (roomLeft() <= 0) return limitSheet();
-        if ((S.bank || S.players).length >= BANQUE_MAX) return toast(`La banque de joueurs est pleine (${BANQUE_MAX}).`);
+        if ((S.bank || S.players).length >= BANQUE_MAX) return toast(SG() ? `Votre liste est pleine (${BANQUE_MAX}).` : `La banque de joueurs est pleine (${BANQUE_MAX}).`);
         try { const np = await Store.savePlayer(n, (S.bank || S.players).length); const ph = $('#newPhone').value.trim(); if (ph) await Store.setPhone(np, ph); S.players = await Store.listPlayers(); S.bank = await Store.listBank().catch(() => S.bank); render(); if (ph) inviteText(n, ph, np.id); else setTimeout(() => $('#newPlayer') && $('#newPlayer').focus(), 50); }
         catch (e) { toast('Ajout impossible : ' + e.message); }
       };
@@ -130,14 +130,21 @@
       const bc = v.querySelector('[data-bulkcancel]'); if (bc) bc.onclick = () => { S.confirmBulk = false; render(); };
       const bd = v.querySelector('[data-bulkdel]'); if (bd) bd.onclick = async () => {
         const ids = (S.sel || []).slice(); let ok = 0;
-        for (const id of ids) { try { await Store.setMembre(id, false); ok++; } catch (e) { } }
+        // Un joueur invité à une partie pas encore jouée reste actif (MODULE.bloqueInactif, Le Fanion)
+        const bloques = [];
+        for (const id of ids) { const p = S.players.find(x => x.id === id); const raison = MODULE.bloqueInactif && p ? await MODULE.bloqueInactif(p) : '';
+          if (raison) { bloques.push(p.name); continue; } try { await Store.setMembre(id, false); ok++; } catch (e) { } }
+        if (bloques.length) { S.players = await Store.listPlayers(); S.bank = await Store.listBank().catch(() => S.bank); S.sel = []; S.confirmBulk = false; S.selMode = false; render();
+          return toast(`${ok} passé${ok > 1 ? 's' : ''} dans la réserve. Ne peuvent pas passer dans la réserve, car invités à une partie pas encore jouée : ${bloques.join(', ')}.`); }
         S.players = await Store.listPlayers(); S.bank = await Store.listBank().catch(() => S.bank); S.sel = []; S.confirmBulk = false; S.selMode = false;
         toast(ok === ids.length ? `${ok} joueur${ok > 1 ? 's' : ''} retiré${ok > 1 ? 's' : ''}.` : `${ok} sur ${ids.length} retirés : réessayez pour les autres.`); render();
       };
       v.querySelectorAll('[data-canceldel]').forEach(b => b.onclick = () => { S.confirmDel = null; render(); });
       v.querySelectorAll('[data-delp]').forEach(b => b.onclick = async () => {
         const p = S.players.find(x => x.id === b.dataset.delp);
-        try { await Store.setMembre(b.dataset.delp, false); S.players = await Store.listPlayers(); S.bank = await Store.listBank().catch(() => S.bank); S.confirmDel = null; toast(`${p ? p.name : 'Le joueur'} ${SG() ? 'est retiré de vos joueurs ; il reste dans la réserve' : 'est retiré du groupe ; il reste dans la banque'}.`); render(); } catch (e) { toast('Retrait impossible : ' + e.message); }
+        const raison = MODULE.bloqueInactif && p ? await MODULE.bloqueInactif(p) : '';
+        if (raison) { S.confirmDel = null; render(); return toast(`${p.name} ne peut pas passer dans la réserve : ${raison}.`); }
+        try { await Store.setMembre(b.dataset.delp, false); S.players = await Store.listPlayers(); S.bank = await Store.listBank().catch(() => S.bank); S.confirmDel = null; toast(`${p ? p.name : 'Le joueur'} ${SG() ? 'passe dans la réserve des joueurs inactifs' : 'est retiré du groupe ; il reste dans la banque'}.`); render(); } catch (e) { toast('Retrait impossible : ' + e.message); }
       });
     },
   };

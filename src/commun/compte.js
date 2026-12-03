@@ -35,8 +35,9 @@
     return `<h3 class="acct-h">${SG() ? 'Forfait' : 'Forfait · ' + esc(groupName())}</h3>
       <div class="acct-box">
         <div class="forfait-l"><b>${pl.name}</b><span class="${n > pl.max ? 'over' : ''}">${n} / ${pl.max} joueurs</span><span>${until}</span></div>
-        <p class="note">${pl.paid ? 'Le forfait Groupe permet jusqu’à 16 joueurs.' : 'Le forfait Gratuit permet 4 joueurs. Le forfait Groupe va jusqu’à 16.'} ${meOwner ? (SG() ? 'C’est vous qui gérez le forfait.' : 'Vous êtes le propriétaire : c’est vous qui gérez le forfait.') : (SG() ? 'Le forfait est géré par l’organisateur' : 'Le forfait est géré par le propriétaire du groupe') + (own ? ' (' + esc(own.name) + ')' : '') + '.'}</p>
-        ${meOwner ? `<a class="btn small" href="${buyUrl()}" target="_blank" rel="noopener">${pl.paid ? 'Renouveler ou gérer' : 'Passer au forfait Groupe'}</a>` : ''}
+        ${SPORT.forfaits ? forfaitsListe() : ''}
+        <p class="note">${SPORT.forfaits ? `Le forfait ${pl.name} permet ${pl.max} joueurs actifs ; les autres restent inactifs dans la réserve.` : pl.paid ? 'Le forfait Groupe permet jusqu’à 16 joueurs.' : 'Le forfait Gratuit permet 4 joueurs. Le forfait Groupe va jusqu’à 16.'} ${meOwner ? (SG() ? 'C’est vous qui gérez le forfait.' : 'Vous êtes le propriétaire : c’est vous qui gérez le forfait.') : (SG() ? 'Le forfait est géré par l’organisateur' : 'Le forfait est géré par le propriétaire du groupe') + (own ? ' (' + esc(own.name) + ')' : '') + '.'}</p>
+        ${meOwner ? (SPORT.forfaits ? `<div class="row">${pl.paid ? `<a class="btn ghost small" href="${buyUrl(pl.plan)}" target="_blank" rel="noopener">Renouveler</a>` : ''}${forfaitSuivant(pl) ? `<a class="btn small" href="${buyUrl(forfaitSuivant(pl).plan)}" target="_blank" rel="noopener">Passer au forfait ${forfaitSuivant(pl).nom}</a>` : ''}</div>` : `<a class="btn small" href="${buyUrl()}" target="_blank" rel="noopener">${pl.paid ? 'Renouveler ou gérer' : 'Passer au forfait Groupe'}</a>`) : ''}
       </div>`;
   }
   // Sans groupe : l'organisateur nomme ses aides ; quelqu'un qui n'organise pas encore peut commencer

@@ -224,13 +224,13 @@ begin
 end $$;
 create trigger proteger_groupe before update on public.groupes for each row execute function public.proteger_groupe();
 
--- Compteur de joueurs du groupe (banque de 64 au plus)
+-- Compteur de joueurs du groupe (liste de 500 au plus, depuis le 3 décembre 2026)
 create or replace function public.compter_joueurs() returns trigger language plpgsql security definer set search_path = public as $$
 begin
   if tg_op = 'INSERT' then
     update groupes set n_players = n_players + 1 where id = new.group_id;
-    if (select n_players from groupes where id = new.group_id) > 64 then
-      raise exception 'Maximum de 64 joueurs dans la banque du groupe.';
+    if (select n_players from groupes where id = new.group_id) > 500 then
+      raise exception 'Maximum de 500 joueurs dans la liste.';
     end if;
     return new;
   else

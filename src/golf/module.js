@@ -43,6 +43,17 @@
     ouvrir(id) { openGame(id); },
     nouvellePartie() { typePartieSheet(); },
     groupesTexte(n) { return groupsText(n); },
+    // Rendre un joueur inactif (décision de Francois, 3 décembre 2026) : permis, sauf s'il est invité à une partie pas
+    // encore jouée (une de mes invitations avec une date à venir) ou s'il est dans une partie pas finie. Rend la raison, ou ''.
+    async bloqueInactif(p) {
+      const n = L.norm(p.name || ''), now = Date.now();
+      const offres = await Store.listOffres().catch(() => S.offres || []);
+      const o = offres.find(x => (!x.groupId || x.groupId === Store.gid) && (x.dates || []).some(d => d > now) && (x.invites ? x.invites.some(m => L.norm(m) === n) : offreReps(x).some(r => L.norm(r.name || '') === n)));
+      if (o) return `invitation à ${o.course || 'une partie'} (${fmtDate((o.dates || []).find(d => d > now))})`;
+      const parties = await Store.listGames().catch(() => S.historyList || []);
+      const g = parties.find(x => x.status !== 'terminée' && (x.players || []).some(y => L.norm(y.name || '') === n));
+      return g ? `partie pas encore finie (${(g.course || {}).name || 'partie'})` : '';
+    },
     // Démarrage : copie gardée sur l'appareil, puis chargement à jour
     depuisCopie(snap) {
       Object.assign(S, { quatuors: snap.quatuors || [], jeux: snap.jeux || [], courses: [...(snap.courses || []), ...(window.QC_COURSES || []).filter(q => !(snap.courses || []).some(c => c.id === q.id) && !(snap.retired || []).includes(q.id))].sort((x, y) => x.name.localeCompare(y.name, 'fr')) });

@@ -4,6 +4,9 @@
   const SPORT = {
     // Plus de groupe à l'écran (décision de Francois, 3 décembre 2026) : l'organisateur invite ses joueurs (« Mes joueurs »)
     sansGroupe: true,
+    // Forfaits payants : le nombre de joueurs actifs (décision de Francois, 3 décembre 2026). Le Gratuit : 4.
+    // « plan » est la valeur que l'équipe inscrit dans la base après le paiement.
+    forfaits: [{ plan: 'groupe', nom: 'Groupe', max: 32, prix: 49 }, { plan: 'club', nom: 'Club', max: 64, prix: 89 }, { plan: 'ligue', nom: 'Ligue', max: 128, prix: 149 }],
     // Tuiles réservées à l'organisateur : explication, aperçu dessiné et fiche
     verrous: {
       courses: 'Réservé à l’organisateur : il ajoute et corrige ses terrains.',
