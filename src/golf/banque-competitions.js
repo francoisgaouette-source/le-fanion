@@ -44,7 +44,7 @@
         <button class="btn ghost" data-go="comps" type="button">Voir la Banque de compétitions</button>`;
     }
     return `<section class="card banque-tete"><div><h2>Les compétitions</h2><p class="note">${COMP_INFO.length} formats : qui joue, les règles et le classement. Tout se compte au net.</p></div>
-        ${canOrganize() ? '<button class="btn" data-fmtnew type="button">Demander un format</button>' : ''}</section>
+        ${canOrganize() ? '<button class="btn" data-fmtnew type="button" aria-label="Ajouter un format">Ajouter</button>' : ''}</section>
 <p class="note">Les formats de compétition, leurs règles et leur pointage. Tout se compte au net, avec le handicap de chacun.</p>
       <div class="jeux jeux-grille">${COMP_INFO.map(x => `<details class="card jeu"><summary><b>${esc(x.name)}${x.ready ? '' : ' <span class="soon-tag">Bientôt</span>'}</b><span>${esc(x.who)}</span><small class="jeu-bref">${esc(x.rules[0])}</small>${ANIMS_COMPS[x.f] ? `<button class="btn small jeu-anim" type="button" data-comp-anim="${x.f}"><span aria-hidden="true">▶</span> Regarder l’animation</button>` : ''}</summary>
         <h3>Règles</h3><ul>${x.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
@@ -55,7 +55,7 @@
   }
   // Nouveau format de compétition : une demande, approuvée par l'équipe du Fanion dans la console de L'Établi
   function demanderFormat() {
-    openSheet(`<h3>Demander un nouveau format</h3>
+    openSheet(`<h3>Ajouter un format</h3>
       <label>Nom du format<input id="nfName" type="text" placeholder="ex. Chapman, Shamble, Cayenne"></label>
       <label>Site web avec les règles (facultatif)<input id="nfSite" type="url" inputmode="url" placeholder="https://…"></label>
       <label>Comment ça se joue et comment on compte<textarea id="nfTxt" rows="6" placeholder="Équipes de combien ? Qui frappe, quelle balle compte ? Comment on classe ?"></textarea></label>

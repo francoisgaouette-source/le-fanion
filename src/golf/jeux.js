@@ -35,7 +35,7 @@
   function vJeux() {
     $('#barTitle').textContent = 'Les jeux';
     return `<section class="card banque-tete"><div><h2>Les jeux</h2><p class="note">${GAMES_INFO.length + (S.jeux || []).length} jeux : pour combien de joueurs, comment on compte, comment l’argent se règle.</p></div>
-        ${canOrganize() ? '<button class="btn" data-jnew type="button">Demander un jeu</button>' : ''}</section>
+        ${canOrganize() ? '<button class="btn" data-jnew type="button" aria-label="Ajouter un jeu">Ajouter</button>' : ''}</section>
 <p class="note">Le jeu se choisit en créant la partie. Tout se compte au net, avec les coups de handicap de chacun.</p>
       <div class="jeux jeux-grille">${GAMES_INFO.map(x => `<details class="card jeu"><summary><b>${esc(x.nom || L.FORMATS[x.f])}${x.extra ? ' <span class="soon-tag">En plus du jeu</span>' : ''}</b><span>${esc(x.who)}</span><small class="jeu-bref">${esc(x.rules[0])}</small>${ANIMS_JEUX[x.f] ? `<button class="btn small jeu-anim" type="button" data-jeu-anim="${x.f}"><span aria-hidden="true">▶</span> Regarder l’animation</button>` : ''}</summary>
         <h3>Règles</h3><ul>${x.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
@@ -49,7 +49,7 @@
   // Demander un jeu (tout le monde, l'équipe comprise) : le nom, et un site web et/ou des explications ; la demande va
   // dans la console de L'Établi, et l'équipe du Fanion ajoute le jeu à la banque (décision de Francois, 1er décembre 2026)
   function askNewGame() {
-    openSheet(`<h3>Demander un jeu</h3>
+    openSheet(`<h3>Ajouter un jeu</h3>
       <p class="note">Donne le site web où les règles sont expliquées, ou explique le jeu toi-même (ou les deux). L’équipe du Fanion l’ajoute à la banque ; la réponse s’affiche dans l’app.</p>
       <label>Nom du jeu<input id="ngName" type="text" placeholder="ex. Le Bingo Bango Bongo"></label>
       <label>Site web avec les règles<input id="ngUrl" type="url" inputmode="url" placeholder="https://…"></label>
