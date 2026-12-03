@@ -48,13 +48,15 @@
   // ---------- Le formulaire de l'organisateur ----------
   function nouvelleInvitation() {
     const dl = new Date(Date.now() + 3 * 864e5);
-    S.orgDraft = { etiquette: '', course: (S.courses[0] || {}).name || '', place: '', dates: [''], departs: 2, deadline: dl.toISOString().slice(0, 10), heure: '18:00', rappels: ['veille', 'matin'], relanceH: 24 };
+    S.orgDraft = { etiquette: '', course: (S.courses[0] || {}).name || '', place: '', dates: [''], departs: 2, deadline: dl.toISOString().slice(0, 10), heure: '18:00', rappels: ['veille', 'matin'], relanceH: 24, trous: '18' };
     render();
   }
   function formulaireHtml(f) {
     return `<section class="card org-form"><h2>Nouvelle invitation</h2>
       ${etiquettes().length ? `<label>Qui inviter<select id="ofEtiq"><option value="">Tous mes joueurs actifs (${invitesDe('').length})</option>${etiquettes().map(x => `<option value="${esc(x.id)}" ${f.etiquette === x.id ? 'selected' : ''}>${esc(x.nom)} (${invitesDe(x.id).length})</option>`).join('')}</select></label>` : ''}
       <label>Terrain<select id="ofCourse">${S.courses.map(c => `<option value="${esc(c.name)}" ${c.name === f.course ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
+      <div class="lbl">On joue</div>
+      <div class="seg holes-seg">${[['18', '18 trous', '1 à 18'], ['front', '9 trous aller', '1 à 9'], ['back', '9 trous retour', '10 à 18']].map(([k, t, r]) => `<button type="button" data-oftrous="${k}" aria-pressed="${(f.trous || '18') === k}"><b>${t}</b><small>Trous ${r}</small></button>`).join('')}</div>
       <div class="lbl">Les parties (une par date)</div>
       ${f.dates.map((d, i) => `<div class="row" style="flex-wrap:nowrap"><input type="datetime-local" data-ofd="${i}" value="${esc(d)}" style="flex:1;min-width:0"><button class="x" type="button" data-ofdx="${i}" aria-label="Retirer cette date">×</button></div>`).join('')}
       <button class="btn ghost small" type="button" data-of="date">+ Ajouter une date</button>
@@ -84,7 +86,7 @@
     if (deadline > dates[0]) return toast('La date butoir doit être avant la première partie.');
     const et = etiquettes().find(x => x.id === f.etiquette), liste = invitesDe(et ? et.id : '');
     if (et && !liste.length) return toast(`Aucun joueur actif n’a l’étiquette « ${et.nom} ».`);
-    const o = { id: Date.now().toString(36), course: f.course, place: '', dates, deadline, departs: f.departs, rappels: RAPPELS.filter(r => f.rappels.includes(r.k)).map(r => r.k), relanceH: f.relanceH,
+    const o = { id: Date.now().toString(36), course: f.course, place: '', dates, deadline, departs: f.departs, rappels: RAPPELS.filter(r => f.rappels.includes(r.k)).map(r => r.k), relanceH: f.relanceH, trous: f.trous || '18',
       by: ls.get('pelland.me', '') || '', groupId: Store.gid, createdAt: Date.now(), invites: liste.map(p => p.name), ...(et ? { etiquette: { id: et.id, nom: et.nom } } : {}) };
     try {
       await Store.saveOffre(o); S.offres = [o].concat(S.offres || []); S.orgDraft = null; markStep('offre'); render();
@@ -141,7 +143,7 @@
     const e = etatOffre(o), orga = canOrganize() && monCoin(o);
     const prochains = (o.rappels || []).map(k => RAPPELS.find(r => r.k === k)).filter(r => r && r.quand(o) > Date.now() && !(o.rappelsEnvoyes || {})[r.k]);
     const aRelancer = !e.ouvert && !o.relance && +o.relanceH > 0 && o.dates.some(dt => incomplet(o, dt));
-    return `<section class="card org-inv"><div class="org-inv-h"><div><h2>${esc(titreDates(o))}</h2><p class="org-terrain">${esc(court(o.course))}</p><p class="org-etat org-${e.phase}">${esc(etatTexte(o))}</p></div>
+    return `<section class="card org-inv"><div class="org-inv-h"><div><h2>${esc(titreDates(o))}</h2><p class="org-terrain">${esc(court(o.course))}${o.trous === 'front' ? ' · 9 trous aller' : o.trous === 'back' ? ' · 9 trous retour' : ' · 18 trous'}</p><p class="org-etat org-${e.phase}">${esc(etatTexte(o))}</p></div>
         <div class="row org-inv-act"><button class="btn ghost small" type="button" data-accueil-offre="${esc(o.id)}">Ma réponse</button></div></div>
       ${o.dates.map(dt => dateHtml(o, dt, orga)).join('')}
       ${orga && (prochains.length || +o.relanceH || aRelancer) ? `<div class="org-suivi">
@@ -294,6 +296,7 @@
     g.joueurs.slice(0, 4).forEach((n, i) => { d.players[i].name = n; d.players[i].custom = false; const fj = (S.players || []).find(x => L.norm(x.name) === L.norm(n)), h = fj ? hcpJoueur(fj) : ''; if (h && !String(d.players[i].index || '').trim()) d.players[i].index = h.replace('.', ','); });
     d.responsable = Math.max(0, g.joueurs.indexOf(g.responsable));
     if (j.format) d.format = j.format;
+    if (o.trous) d.holes = o.trous;
     ['stake', 'perPoint', 'leadChangeValue', 'par3Value'].forEach(k => { if (j[k] != null && j[k] !== '') d[k] = String(j[k]); });
     const x = j.extras || {}; ['snake', 'junk', 'bbb'].forEach(k => { if (x[k]) { d['x' + k] = true; d['x' + k + 'V'] = String(x[k]); } });
     if (sansAller) return d;
@@ -321,6 +324,7 @@
       else if (a === 'envoyer') envoyerInvitation();
       return;
     }
+    const tr = e.target.closest('[data-oftrous]'); if (tr && S.orgDraft) { lireFormulaire(); S.orgDraft.trous = tr.dataset.oftrous; render(); return; }
     const dx = e.target.closest('[data-ofdx]'); if (dx) { lireFormulaire(); S.orgDraft.dates.splice(+dx.dataset.ofdx, 1); if (!S.orgDraft.dates.length) S.orgDraft.dates.push(''); render(); return; }
     const fo = e.target.closest('[data-org-former]'); if (fo) { const [id, dt] = fo.dataset.orgFormer.split('|'); formerFoursomes(S.offres.find(x => x.id === id), +dt); return; }
     const pr = e.target.closest('[data-org-preparer]'); if (pr) { const [id, dt] = pr.dataset.orgPreparer.split('|'); preparerPartie(S.offres.find(x => x.id === id), +dt); return; }

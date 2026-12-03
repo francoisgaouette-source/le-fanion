@@ -549,7 +549,7 @@ table.sc tr.calc-row td:last-child::after { content: ' ›'; color: var(--muted)
 .lb-money b { font-family: var(--display); font-size: 28px; }
 .lb-detail { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .lb-detail i { font-style: normal; }
-.sms-btn { background: #2f7cf6; color: #fff; width: 100%; max-width: 640px; }
+.sms-btn { background: var(--green); color: var(--green-ink); width: 100%; max-width: 640px; }
 /* Présences */
 .presence h2 { display: flex; justify-content: space-between; align-items: baseline; }
 .presence h2 small { font-size: 15px; color: var(--muted); font-weight: 600; }
@@ -1568,3 +1568,5 @@ p.np-terrain { text-decoration: none; color: var(--muted); cursor: default; }
 .np-fs-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .np-fs-noms { margin: 4px 0 0; line-height: 1.5; } .np-fs-noms .manque { color: var(--red); }
 .np-lbl { font-size: 14px; color: var(--muted); font-weight: 500; margin: 12px 0 6px; } .np-taille { margin-bottom: 12px; }
+/* Cases à cocher et boutons radio : la couleur de l app, jamais le bleu du navigateur */
+input[type=checkbox], input[type=radio] { accent-color: var(--green); }
