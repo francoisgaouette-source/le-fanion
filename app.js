@@ -1907,13 +1907,31 @@ ${SPORT.bienvenueVous}</ul></section>
     return out;
   }
   // Foursomes (partie préparée depuis Organiser) : d.groupes = [{ players, responsable }] ; d.players est le foursome ouvert (d.gi)
+  const nomGroupe = d => ({ 2: 'Duo', 3: 'Trio' })[d.taille] || 'Foursome';
+  // Refaire les groupes avec n joueurs chacun (2, 3 ou 4), en gardant l'ordre, l'index, le tertre et les responsables ;
+  // les groupes sont équilibrés (7 joueurs en trios : 3, 2 et 2)
+  function regrouper(d, n) {
+    garderFoursome(d);
+    const resp = new Set(d.groupes.map(g => L.norm((g.players[g.responsable || 0] || {}).name || '')).filter(Boolean));
+    const tous = d.groupes.flatMap(g => g.players.filter(p => String(p.name || '').trim()));
+    let k = Math.max(1, Math.ceil(tous.length / n)); while (k > 1 && Math.floor(tous.length / k) < 2) k--;   // jamais un joueur seul : il rejoint un autre groupe
+    const base = Math.floor(tous.length / k), plus = tous.length % k, tee = (tous[0] || d.players[0] || {}).tee || 'II';
+    let at = 0;
+    d.groupes = Array.from({ length: k }, (_, i) => { const t = base + (i < plus ? 1 : 0), pl = tous.slice(at, at + t); at += t;
+      while (pl.length < 4) pl.push({ name: '', index: '', tee });
+      return { players: pl, responsable: Math.max(0, pl.findIndex(p => resp.has(L.norm(p.name || '')))) }; });
+    d.taille = n;
+    const me = L.norm(ls.get('pelland.me', '') || '');
+    d.gi = Math.max(0, d.groupes.findIndex(g => g.players.some(p => L.norm(p.name || '') === me)));
+    d.players = d.groupes[d.gi].players; d.responsable = d.groupes[d.gi].responsable;
+  }
   function garderFoursome(d) { if (d.groupes) { const g = d.groupes[d.gi || 0]; g.players = d.players; g.responsable = d.responsable; } }
   function lotsFoursomes(d) {
     if (!d.groupes) return [{ k: 0, dd: d }];
     garderFoursome(d);
     return d.groupes.map((g, k) => ({ k, dd: { ...d, players: g.players, responsable: g.responsable || 0, teams: k === (d.gi || 0) ? d.teams : null, teamMode: k === (d.gi || 0) || d.teamMode !== 'manual' ? d.teamMode : 'auto' } })).filter(x => filledIdx(x.dd).length);
   }
-  function manqueTout(d) { return d.groupes ? lotsFoursomes(d).flatMap(({ k, dd }) => missingList(dd).map(m => `${m} (foursome ${k + 1})`)) : missingList(d); }
+  function manqueTout(d) { return d.groupes ? lotsFoursomes(d).flatMap(({ k, dd }) => missingList(dd).map(m => `${m} (${nomGroupe(d).toLowerCase()} ${k + 1})`)) : missingList(d); }
   function draftPreview(d) {
     const c = S.courses.find(x => x.id === d.courseId);
     if (!c) return null;
@@ -1993,13 +2011,14 @@ ${SPORT.bienvenueVous}</ul></section>
         <p class="note">Le terrain n’est pas dans la liste ? Demandez-le dans <b>Terrains</b> : l’équipe du Fanion l’approuve et l’ajoute.</p>`}
       </section>`}
       <section class="card">
-        <div class="step">${d.groupes ? 'Foursomes' : 'Joueurs'}</div>
+        <div class="step">${d.groupes ? nomGroupe(d) + 's' : 'Joueurs'}</div>
         ${offreDates().length ? `<div class="seg src-seg"><button type="button" data-src="offre" aria-pressed="${useOffres(d)}"><b>Ceux qui ont répondu</b><small>À une date offerte</small></button><button type="button" data-src="libre" aria-pressed="${!useOffres(d)}"><b>Tous les joueurs actifs</b><small>Partie libre</small></button></div>` : ''}
         ${useOffres(d) ? `${dtOffre ? '' : `<label>Choisir parmi ceux qui ont répondu pour cette partie<select id="offPick"><option value="">— La date de la partie —</option>${offreDates().map(x => `<option value="${x.key}" ${d.offre === x.key ? 'selected' : ''}>${esc(x.label)} (${x.names.length} dispo)</option>`).join('')}</select></label>`}
         ${d.offre ? (() => { const nm = (offreDates().find(x => x.key === d.offre) || { names: [] }).names; return `<p class="note">Disponibles : ${esc(nm.join(', ') || 'personne')}${nm.length ? `<br><b>${esc(groupsText(nm.length))}</b>` : ''}</p>${nm.length >= 3 ? `<div class="row grp-acts"><span class="note">Former les groupes :</span><button class="btn small" data-sgroups="varier" type="button">Varier les partenaires</button><button class="btn ghost small" data-sgroups="hasard" type="button">Au hasard</button><span class="note">ou choisissez les joueurs ci-dessous (manuel).</span></div>` : ''}`; })() : ''}` : ''}
         ${(S.quatuors || []).length && !d.groupes ? `<label>Quatuor<select id="quatPick"><option value="">— Choisir un quatuor (facultatif) —</option>${S.quatuors.map(x => `<option value="${esc(x.id)}">${esc(x.name || x.players.join(', '))}</option>`).join('')}</select></label>` : ''}
-        ${d.groupes ? `<div class="np-fs-liste">${d.groupes.map((g, k) => k === (d.gi || 0) ? `<div class="np-fs actif"><h3>Foursome ${k + 1}</h3>${lignesJoueurs()}</div>` : `<div class="np-fs"><div class="np-fs-h"><h3>Foursome ${k + 1}</h3><button class="btn ghost small" type="button" data-fs-actif="${k}">Modifier</button></div><p class="np-fs-noms">${g.players.filter(p => String(p.name || '').trim()).map((p, i) => `${esc(p.name)}${String(p.index || '').trim() ? ' · ' + esc(String(p.index).replace('.', ',')) : ' · <span class="manque">index ?</span>'}${(g.responsable || 0) === g.players.indexOf(p) ? ' <i title="Responsable">★</i>' : ''}`).join('<br>') || 'Personne pour l’instant'}</p></div>`).join('')}</div>
-          <button class="btn ghost small" type="button" data-fs-ajout>+ Ajouter un foursome</button>` : lignesJoueurs()}
+        ${d.groupes ? `<div class="lbl np-lbl">Des groupes de combien de joueurs ?</div><div class="seg np-taille">${[2, 3, 4].map(n => `<button type="button" data-fs-taille="${n}" aria-pressed="${(d.taille || 4) === n}"><b>${n} joueurs</b><small>${n === 4 ? 'Foursomes' : n === 3 ? 'Trios' : 'Duos'}</small></button>`).join('')}</div>
+        <div class="np-fs-liste">${d.groupes.map((g, k) => k === (d.gi || 0) ? `<div class="np-fs actif"><h3>${nomGroupe(d)} ${k + 1}</h3>${lignesJoueurs()}</div>` : `<div class="np-fs"><div class="np-fs-h"><h3>${nomGroupe(d)} ${k + 1}</h3><button class="btn ghost small" type="button" data-fs-actif="${k}">Modifier</button></div><p class="np-fs-noms">${g.players.filter(p => String(p.name || '').trim()).map((p, i) => `${esc(p.name)}${String(p.index || '').trim() ? ' · ' + esc(String(p.index).replace('.', ',')) : ' · <span class="manque">index ?</span>'}${(g.responsable || 0) === g.players.indexOf(p) ? ' <i title="Responsable">★</i>' : ''}`).join('<br>') || 'Personne pour l’instant'}</p></div>`).join('')}</div>
+          <button class="btn ghost small" type="button" data-fs-ajout>+ Ajouter un ${nomGroupe(d).toLowerCase()}</button>` : lignesJoueurs()}
       </section>
       <section class="card">
         <div class="step">Jeu ${info('jeu-' + d.format)}</div>
@@ -3623,6 +3642,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
       v.querySelectorAll('[name=resp]').forEach(r => r.onchange = () => { d.responsable = +r.value; if (d.groupes) d.groupes[d.gi || 0].responsable = d.responsable; });
       // Foursomes : en modifier un autre (le foursome ouvert est gardé), en ajouter un
       v.querySelectorAll('[data-fs-actif]').forEach(b => b.onclick = () => { garderFoursome(d); d.gi = +b.dataset.fsActif; const g = d.groupes[d.gi]; d.players = g.players; d.responsable = g.responsable || 0; render(); });
+      v.querySelectorAll('[data-fs-taille]').forEach(b => b.onclick = () => { regrouper(d, +b.dataset.fsTaille); render(); });
       v.querySelectorAll('[data-fs-ajout]').forEach(b => b.onclick = () => { garderFoursome(d); const t = (d.players[0] || {}).tee || 'II'; d.groupes.push({ players: [0, 1, 2, 3].map(() => ({ name: '', index: '', tee: t })), responsable: 0 }); d.gi = d.groupes.length - 1; d.players = d.groupes[d.gi].players; d.responsable = 0; render(); });
       v.querySelectorAll('[data-tmode]').forEach(b => b.onclick = () => {
         d.teamMode = b.dataset.tmode;
@@ -3665,7 +3685,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
       };
       $('#create').onclick = async () => {
         const lots = lotsFoursomes(d);
-        for (const { k, dd } of lots) { const m = missingList(dd); if (m.length) { const t = 'Il manque ' + m.slice(0, 2).join(' et ') + (d.groupes ? ` (foursome ${k + 1})` : '') + '.'; toast(t); setReply(t); Voice.say(t); return; } }
+        for (const { k, dd } of lots) { const m = missingList(dd); if (m.length) { const t = 'Il manque ' + m.slice(0, 2).join(' et ') + (d.groupes ? ` (${nomGroupe(d).toLowerCase()} ${k + 1})` : '') + '.'; toast(t); setReply(t); Voice.say(t); return; } }
         const act = lots.find(x => x.k === (d.gi || 0)) || lots[0]; syncCount(act.dd);
         const fmtA = gamesFor(act.dd.count).includes(act.dd.format) ? act.dd.format : gamesFor(act.dd.count)[0];
         if (teamGame(fmtA, act.dd.count) && !d.teamMode) { toast('Choisissez la formation des équipes (étape Équipes).'); return; }
@@ -3679,7 +3699,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
         S.draft = null;
         const mienne = faites.find(g => myIdx(g) >= 0) || faites[0];
         openGame(mienne.id);
-        toast(faites.length > 1 ? `${faites.length} parties créées, une par foursome.` : mienne.ownerUid ? 'Partie créée.' : `Partie créée : ${mienne.players[mienne.responsable].name} est le responsable.`);
+        toast(faites.length > 1 ? `${faites.length} parties créées, une par ${nomGroupe(d).toLowerCase()}.` : mienne.ownerUid ? 'Partie créée.' : `Partie créée : ${mienne.players[mienne.responsable].name} est le responsable.`);
       };
     },
     game(v) {

@@ -324,6 +324,7 @@
       v.querySelectorAll('[name=resp]').forEach(r => r.onchange = () => { d.responsable = +r.value; if (d.groupes) d.groupes[d.gi || 0].responsable = d.responsable; });
       // Foursomes : en modifier un autre (le foursome ouvert est gardé), en ajouter un
       v.querySelectorAll('[data-fs-actif]').forEach(b => b.onclick = () => { garderFoursome(d); d.gi = +b.dataset.fsActif; const g = d.groupes[d.gi]; d.players = g.players; d.responsable = g.responsable || 0; render(); });
+      v.querySelectorAll('[data-fs-taille]').forEach(b => b.onclick = () => { regrouper(d, +b.dataset.fsTaille); render(); });
       v.querySelectorAll('[data-fs-ajout]').forEach(b => b.onclick = () => { garderFoursome(d); const t = (d.players[0] || {}).tee || 'II'; d.groupes.push({ players: [0, 1, 2, 3].map(() => ({ name: '', index: '', tee: t })), responsable: 0 }); d.gi = d.groupes.length - 1; d.players = d.groupes[d.gi].players; d.responsable = 0; render(); });
       v.querySelectorAll('[data-tmode]').forEach(b => b.onclick = () => {
         d.teamMode = b.dataset.tmode;
@@ -366,7 +367,7 @@
       };
       $('#create').onclick = async () => {
         const lots = lotsFoursomes(d);
-        for (const { k, dd } of lots) { const m = missingList(dd); if (m.length) { const t = 'Il manque ' + m.slice(0, 2).join(' et ') + (d.groupes ? ` (foursome ${k + 1})` : '') + '.'; toast(t); setReply(t); Voice.say(t); return; } }
+        for (const { k, dd } of lots) { const m = missingList(dd); if (m.length) { const t = 'Il manque ' + m.slice(0, 2).join(' et ') + (d.groupes ? ` (${nomGroupe(d).toLowerCase()} ${k + 1})` : '') + '.'; toast(t); setReply(t); Voice.say(t); return; } }
         const act = lots.find(x => x.k === (d.gi || 0)) || lots[0]; syncCount(act.dd);
         const fmtA = gamesFor(act.dd.count).includes(act.dd.format) ? act.dd.format : gamesFor(act.dd.count)[0];
         if (teamGame(fmtA, act.dd.count) && !d.teamMode) { toast('Choisissez la formation des équipes (étape Équipes).'); return; }
@@ -380,7 +381,7 @@
         S.draft = null;
         const mienne = faites.find(g => myIdx(g) >= 0) || faites[0];
         openGame(mienne.id);
-        toast(faites.length > 1 ? `${faites.length} parties créées, une par foursome.` : mienne.ownerUid ? 'Partie créée.' : `Partie créée : ${mienne.players[mienne.responsable].name} est le responsable.`);
+        toast(faites.length > 1 ? `${faites.length} parties créées, une par ${nomGroupe(d).toLowerCase()}.` : mienne.ownerUid ? 'Partie créée.' : `Partie créée : ${mienne.players[mienne.responsable].name} est le responsable.`);
       };
     },
     game(v) {

@@ -1567,3 +1567,4 @@ p.np-terrain { text-decoration: none; color: var(--muted); cursor: default; }
 .np-fs h3 { margin: 0 0 6px; font-size: 18px; }
 .np-fs-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .np-fs-noms { margin: 4px 0 0; line-height: 1.5; } .np-fs-noms .manque { color: var(--red); }
+.np-lbl { font-size: 14px; color: var(--muted); font-weight: 500; margin: 12px 0 6px; } .np-taille { margin-bottom: 12px; }
