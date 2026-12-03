@@ -1584,3 +1584,4 @@ input[type=checkbox], input[type=radio] { accent-color: var(--green); }
 .org-prep { margin-left: auto; font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--douce, #DFDFCE); color: var(--ink, #1d2a22); } .org-prep.fini { background: var(--green); color: #fff; }
 .np-resp { margin-top: 8px; }
 .np-ptees { display: grid; gap: 6px; margin-bottom: 10px; } .np-ptee { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; } .np-ptee span { font-weight: 600; } .np-ptee select { width: auto; min-width: 140px; }
+.revanche-btn { width: 100%; margin: 10px 0; }

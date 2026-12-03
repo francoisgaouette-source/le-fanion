@@ -104,7 +104,7 @@
         <tbody>${scoreRows(g, row, sumRow)}</tbody>
       </table></div>
       <button class="btn sms-btn" data-sms type="button">Texto aux joueurs</button>
-      ${g.status === 'terminée' ? avisCard('game') + viralCard('game') : ''}
+      ${g.status === 'terminée' ? '<button class="btn revanche-btn" data-revanche type="button">Proposer la revanche</button>' + avisCard('game') + viralCard('game') : ''}
         ${owner ? `<div class="row game-actions bottom-actions">${g.status === 'terminée'
           ? '<span class="note">Partie terminée.</span><button class="btn ghost small" data-reopen type="button">Rouvrir</button>'
           : '<button class="btn small" data-finish type="button">Terminer la partie</button>'}

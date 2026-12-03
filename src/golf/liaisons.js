@@ -502,6 +502,7 @@
           go('home');
         } catch (e) { toast('Impossible de terminer : ' + e.message); }
       };
+      const rv = v.querySelector('[data-revanche]'); if (rv) rv.onclick = () => { go('setup', { draft: revancheDraft(S.game) }); toast('La revanche : mêmes joueurs, même jeu. Vérifiez, puis créez la carte.'); };
       const reo = v.querySelector('[data-reopen]'); if (reo) reo.onclick = async () => { const ng = JSON.parse(JSON.stringify(S.game)); ng.status = 'en cours'; delete ng.finishedAt; S.game = ng; render(); await Store.saveGame(ng); };
       const ask = v.querySelector('[data-askdelthis]'); if (ask) ask.onclick = () => { S.confirmDelGame = S.game.id; render(); };
       const can = v.querySelector('[data-canceldelgame]'); if (can) can.onclick = () => { S.confirmDelGame = null; render(); };

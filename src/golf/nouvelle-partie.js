@@ -1,4 +1,22 @@
   // ---------------- Nouvelle partie ----------------
+  // La revanche (recommandations 2027) : mêmes joueurs, même terrain, même jeu et mêmes montants ; l'index est repris du profil
+  function revancheDraft(g) {
+    const d = newDraft(), c = S.courses.find(x => x.id === (g.courseId || (g.course || {}).id)) || S.courses.find(x => x.name === (g.course || {}).name);
+    if (c) d.courseId = c.id;
+    d.players = [0, 1, 2, 3].map(i => { const p = g.players[i]; if (!p) return { name: '', index: '', tee: 'II' };
+      const fj = (S.players || []).find(x => L.norm(x.name) === L.norm(p.name)), h = fj ? hcpJoueur(fj) : '';
+      return { name: p.name, index: h ? h.replace('.', ',') : String(p.index ?? '').replace('.', ','), tee: p.tee, custom: !fj }; });
+    d.src = 'libre'; d.responsable = g.responsable || 0; d.mode = g.mode || 'bas';
+    d.holes = g.firstHole === 10 ? 'back' : g.lastHole === 9 ? 'front' : '18';
+    if (g.custom && g.custom.id === 'sansjeu') { d.sansJeu = true; d.mode = 'full'; }
+    else { d.sansJeu = false; d.format = g.format === 'perso' && g.custom ? g.custom.id : g.format;
+      const s = v => v == null || v === '' ? '' : String(v).replace('.', ',');
+      d.stake = s(g.stake); d.leadChangeValue = s(g.leadChangeValue); d.perPoint = s(g.perPoint); d.par3Value = s(g.par3Value);
+      const x = g.extras || {}; ['snake', 'junk', 'bbb'].forEach(k => { if (x[k]) { d['x' + k] = true; d['x' + k + 'V'] = s(x[k]); } });
+      if (g.teamMode) d.teamMode = g.teamMode; if (g.teamMode === 'manual' && g.teams) d.teams = JSON.parse(JSON.stringify(g.teams)); }
+    d.teeTous = (g.players[0] || {}).tee;
+    return d;
+  }
   function newDraft() {
     return {
       courseId: (S.courses[0] || {}).id || '', sansJeu: true, mode: 'full', responsable: 0, teamMode: 'auto', teams: null, stake: '', leadChangeValue: '', perPoint: '1', par3Value: '5', count: 4,

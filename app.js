@@ -1912,6 +1912,24 @@ ${SPORT.bienvenueVous}</ul></section>
   }
   // ==== src/golf/nouvelle-partie.js ====
   // ---------------- Nouvelle partie ----------------
+  // La revanche (recommandations 2027) : mêmes joueurs, même terrain, même jeu et mêmes montants ; l'index est repris du profil
+  function revancheDraft(g) {
+    const d = newDraft(), c = S.courses.find(x => x.id === (g.courseId || (g.course || {}).id)) || S.courses.find(x => x.name === (g.course || {}).name);
+    if (c) d.courseId = c.id;
+    d.players = [0, 1, 2, 3].map(i => { const p = g.players[i]; if (!p) return { name: '', index: '', tee: 'II' };
+      const fj = (S.players || []).find(x => L.norm(x.name) === L.norm(p.name)), h = fj ? hcpJoueur(fj) : '';
+      return { name: p.name, index: h ? h.replace('.', ',') : String(p.index ?? '').replace('.', ','), tee: p.tee, custom: !fj }; });
+    d.src = 'libre'; d.responsable = g.responsable || 0; d.mode = g.mode || 'bas';
+    d.holes = g.firstHole === 10 ? 'back' : g.lastHole === 9 ? 'front' : '18';
+    if (g.custom && g.custom.id === 'sansjeu') { d.sansJeu = true; d.mode = 'full'; }
+    else { d.sansJeu = false; d.format = g.format === 'perso' && g.custom ? g.custom.id : g.format;
+      const s = v => v == null || v === '' ? '' : String(v).replace('.', ',');
+      d.stake = s(g.stake); d.leadChangeValue = s(g.leadChangeValue); d.perPoint = s(g.perPoint); d.par3Value = s(g.par3Value);
+      const x = g.extras || {}; ['snake', 'junk', 'bbb'].forEach(k => { if (x[k]) { d['x' + k] = true; d['x' + k + 'V'] = s(x[k]); } });
+      if (g.teamMode) d.teamMode = g.teamMode; if (g.teamMode === 'manual' && g.teams) d.teams = JSON.parse(JSON.stringify(g.teams)); }
+    d.teeTous = (g.players[0] || {}).tee;
+    return d;
+  }
   function newDraft() {
     return {
       courseId: (S.courses[0] || {}).id || '', sansJeu: true, mode: 'full', responsable: 0, teamMode: 'auto', teams: null, stake: '', leadChangeValue: '', perPoint: '1', par3Value: '5', count: 4,
@@ -2374,7 +2392,7 @@ ${SPORT.bienvenueVous}</ul></section>
         <tbody>${scoreRows(g, row, sumRow)}</tbody>
       </table></div>
       <button class="btn sms-btn" data-sms type="button">Texto aux joueurs</button>
-      ${g.status === 'terminée' ? avisCard('game') + viralCard('game') : ''}
+      ${g.status === 'terminée' ? '<button class="btn revanche-btn" data-revanche type="button">Proposer la revanche</button>' + avisCard('game') + viralCard('game') : ''}
         ${owner ? `<div class="row game-actions bottom-actions">${g.status === 'terminée'
           ? '<span class="note">Partie terminée.</span><button class="btn ghost small" data-reopen type="button">Rouvrir</button>'
           : '<button class="btn small" data-finish type="button">Terminer la partie</button>'}
@@ -3897,6 +3915,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
           go('home');
         } catch (e) { toast('Impossible de terminer : ' + e.message); }
       };
+      const rv = v.querySelector('[data-revanche]'); if (rv) rv.onclick = () => { go('setup', { draft: revancheDraft(S.game) }); toast('La revanche : mêmes joueurs, même jeu. Vérifiez, puis créez la carte.'); };
       const reo = v.querySelector('[data-reopen]'); if (reo) reo.onclick = async () => { const ng = JSON.parse(JSON.stringify(S.game)); ng.status = 'en cours'; delete ng.finishedAt; S.game = ng; render(); await Store.saveGame(ng); };
       const ask = v.querySelector('[data-askdelthis]'); if (ask) ask.onclick = () => { S.confirmDelGame = S.game.id; render(); };
       const can = v.querySelector('[data-canceldelgame]'); if (can) can.onclick = () => { S.confirmDelGame = null; render(); };
@@ -4245,7 +4264,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
         <tr class="sum"><td colspan="3">${f === 'skins' ? 'Skins' : f === 'neuf' || f === 'wolf' || f === 'vegas' ? 'Points' : 'Trous'}</td>${pts.map(x => `<td>${(x > 0 && f !== 'neuf' ? '+' : '') + fmtPts(x)}</td>`).join('')}</tr></tbody>
       </table></div>
       <button class="btn sms-btn" data-sms type="button">Texto aux joueurs</button>
-      ${g.status === 'terminée' ? avisCard('game') + viralCard('game') : ''}
+      ${g.status === 'terminée' ? '<button class="btn revanche-btn" data-revanche type="button">Proposer la revanche</button>' + avisCard('game') + viralCard('game') : ''}
       ${owner ? `<div class="row game-actions bottom-actions">${g.status === 'terminée'
         ? '<span class="note">Partie terminée.</span><button class="btn ghost small" data-reopen type="button">Rouvrir</button>'
         : '<button class="btn small" data-finish type="button">Terminer la partie</button>'}
