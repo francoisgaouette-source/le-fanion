@@ -207,16 +207,16 @@
         </div>
         ${d.teamMode === 'manual' ? `<label>Partenaire de ${esc(d.players[0].name || 'joueur 1')}<select id="partner">${[1, 2, 3].map(i => `<option value="${i}" ${d.teams && d.teams[0].includes(i) ? 'selected' : ''}>${esc(d.players[i].name || 'Joueur ' + (i + 1))}</option>`).join('')}</select></label>` : ''}
       </section>`}
-      <section class="card">
+      ${d.sansJeu ? '' : `<section class="card">
         <div class="step">Handicap ${info('handicap')}</div>
         <p class="note step-for">${esc(hcpAdvice(d))}</p>
         <div class="seg">
           <button type="button" data-mode="bas" aria-pressed="${d.mode === 'bas'}"><b>Bas handicap</b><small>Le plus bas joue à 0, les autres reçoivent la différence</small></button>
           <button type="button" data-mode="full" aria-pressed="${d.mode === 'full'}"><b>Full handicap</b><small>Chacun reçoit son handicap de parcours</small></button>
         </div>
-      </section>
+      </section>`}
       <section class="card">
-        <div class="step">${teamsUsed ? 'Coups et équipes' : 'Coups'}</div>
+        <div class="step">${teamsUsed && !d.sansJeu ? 'Coups et équipes' : 'Coups'}</div>
         <div id="pv" class="preview">${previewHtml(d)}</div>
         <p class="note" id="missingNote">${manqueTout(d).length ? 'Il manque ' + esc(manqueTout(d).join(', ')) + '.' : ''}</p>
         <button class="btn" id="create" type="button" ${manqueTout(d).length ? 'disabled' : ''}>${d.cartes ? (lotsFoursomes(d).length > 1 ? 'Enregistrer les cartes' : 'Enregistrer la carte') : d.groupes && lotsFoursomes(d).length > 1 ? `Créer les ${lotsFoursomes(d).length} cartes de pointage` : 'Créer la carte de pointage'}</button>

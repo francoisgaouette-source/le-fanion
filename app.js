@@ -2110,16 +2110,16 @@ ${SPORT.bienvenueVous}</ul></section>
         </div>
         ${d.teamMode === 'manual' ? `<label>Partenaire de ${esc(d.players[0].name || 'joueur 1')}<select id="partner">${[1, 2, 3].map(i => `<option value="${i}" ${d.teams && d.teams[0].includes(i) ? 'selected' : ''}>${esc(d.players[i].name || 'Joueur ' + (i + 1))}</option>`).join('')}</select></label>` : ''}
       </section>`}
-      <section class="card">
+      ${d.sansJeu ? '' : `<section class="card">
         <div class="step">Handicap ${info('handicap')}</div>
         <p class="note step-for">${esc(hcpAdvice(d))}</p>
         <div class="seg">
           <button type="button" data-mode="bas" aria-pressed="${d.mode === 'bas'}"><b>Bas handicap</b><small>Le plus bas joue à 0, les autres reçoivent la différence</small></button>
           <button type="button" data-mode="full" aria-pressed="${d.mode === 'full'}"><b>Full handicap</b><small>Chacun reçoit son handicap de parcours</small></button>
         </div>
-      </section>
+      </section>`}
       <section class="card">
-        <div class="step">${teamsUsed ? 'Coups et équipes' : 'Coups'}</div>
+        <div class="step">${teamsUsed && !d.sansJeu ? 'Coups et équipes' : 'Coups'}</div>
         <div id="pv" class="preview">${previewHtml(d)}</div>
         <p class="note" id="missingNote">${manqueTout(d).length ? 'Il manque ' + esc(manqueTout(d).join(', ')) + '.' : ''}</p>
         <button class="btn" id="create" type="button" ${manqueTout(d).length ? 'disabled' : ''}>${d.cartes ? (lotsFoursomes(d).length > 1 ? 'Enregistrer les cartes' : 'Enregistrer la carte') : d.groupes && lotsFoursomes(d).length > 1 ? `Créer les ${lotsFoursomes(d).length} cartes de pointage` : 'Créer la carte de pointage'}</button>
@@ -3734,7 +3734,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
       // Tertres : les joueurs choisissent (en répondant Oui) ou l'organisateur choisit pour eux
       v.querySelectorAll('[data-np-tmode]').forEach(b => b.onclick = () => { d.tertreMode = b.dataset.npTmode; render(); });
       v.querySelectorAll('[data-np-tee]').forEach(b => b.onclick = () => { garderFoursome(d); (d.groupes ? d.groupes.flatMap(g => g.players) : d.players).forEach(p => { p.tee = b.dataset.npTee; }); d.teeTous = b.dataset.npTee; render(); });
-      v.querySelectorAll('[data-sansjeu]').forEach(b => b.onclick = () => { d.sansJeu = b.dataset.sansjeu === '1'; render(); });
+      v.querySelectorAll('[data-sansjeu]').forEach(b => b.onclick = () => { d.sansJeu = b.dataset.sansjeu === '1'; if (d.sansJeu) d.mode = 'full'; /* Pas de jeu : le net avec le handicap complet de chacun */ render(); });
       v.querySelectorAll('[data-holes]').forEach(b => b.onclick = () => { d.holes = b.dataset.holes; render(); });
       v.querySelectorAll('[data-count]').forEach(b => b.onclick = () => {
         const n = +b.dataset.count; if (n === (d.count || 4)) return;
@@ -3752,11 +3752,11 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
       // Une partie par foursome (partie préparée depuis Organiser : tous les foursomes de la date), sinon une seule
       // ancienId : la carte existe déjà (Modifier la carte) ; on la met à jour en gardant ses scores
       const creerUne = async (dd, ancienId) => {
-        const pv = draftPreview(dd);
+        if (dd.sansJeu) dd.mode = 'full'; const pv = draftPreview(dd);
         syncCount(dd); const fmtG = gamesFor(dd.count).includes(dd.format) ? dd.format : gamesFor(dd.count)[0], rIdx = filledIdx(dd).indexOf(dd.responsable);
         // Pas de jeu : le pointage seulement (un jeu maison chacun pour soi, sans points ni argent)
         const jeu = dd.sansJeu ? { id: 'sansjeu', name: 'Pas de jeu', mode: 'solo', ranks: '', birdie: 0, skin: 0 } : jeuOf(fmtG), neuf = dd.sansJeu || !teamGame(fmtG, dd.count);
-        if (dd.sansJeu) { dd.stake = ''; dd.perPoint = '0'; dd.leadChangeValue = ''; dd.xsnake = dd.xjunk = dd.xbbb = false; }
+        if (dd.sansJeu) { dd.mode = 'full'; dd.stake = ''; dd.perPoint = '0'; dd.leadChangeValue = ''; dd.xsnake = dd.xjunk = dd.xbbb = false; }
         let ancien = null; if (ancienId) { try { ancien = await Store.getGame(ancienId); } catch (e) { } }
         const id = ancien ? ancien.id : await Store.newCode();
         const g = { id, createdAt: Date.now(), ownerUid: Store.uid, course: pv.c, courseId: pv.c.id, mode: dd.mode, responsable: rIdx >= 0 ? rIdx : 0,
