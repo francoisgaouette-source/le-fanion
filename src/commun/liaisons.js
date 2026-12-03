@@ -29,7 +29,7 @@
     },
     players(v) {
       if (!S.notifsAt || Date.now() - S.notifsAt > 60e3) { S.notifsAt = Date.now(); chargerNotifs(); }
-      if (S.pMode === 'inviter' && !S.pFocused && roomLeft() > 0) { S.pFocused = true; setTimeout(() => { const i = $('#newPlayer'); if (i) i.focus(); }, 80); }
+      if (S.pMode === 'inviter' && !S.pFocused && roomLeft() > 0) { S.pFocused = true; setTimeout(() => { const i = $('#newPlayer'); if (i) i.focus(); else if (SG() && isProprio()) ajoutJoueurSheet(); }, 80); }
       v.querySelectorAll('[data-org]').forEach(b => b.onclick = async () => {
         // un seul organisateur (en plus du propriétaire) : en nommer un nouveau remplace l'ancien
         const gr = { ...curGroup() }, id = b.dataset.org, cur = (gr.organizers || [])[0];
@@ -55,6 +55,7 @@
         catch (e) { toast('Ajout impossible : ' + e.message); }
       };
       if ($('#addPlayer')) $('#addPlayer').onclick = add;
+      v.querySelectorAll('[data-ajoutj]').forEach(b => b.onclick = ajoutJoueurSheet);
       const xf = $('#xlsFile'); if (xf) xf.onchange = async () => { const f = xf.files[0]; xf.value = ''; if (f) importPlayersFile(f); };
       if ($('#newPlayer')) $('#newPlayer').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); add(); } };
       v.querySelectorAll('[data-askdel]').forEach(b => b.onclick = () => { S.confirmDel = b.dataset.askdel; render(); });

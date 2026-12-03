@@ -2412,7 +2412,7 @@ ${SPORT.bienvenueVous}</ul></section>
       return { name, phone: cPhone >= 0 ? phoneDigits(r[cPhone]) : '' };
     }).filter(x => x.name);
   }
-  async function importPlayersFile(file) {
+  async function importPlayersFile(file, actif) {
     let rows;
     try {
       if (/\.csv$/i.test(file.name)) { const t = await file.text(); const sep = (t.split('\n')[0].match(/;/g) || []).length > (t.split('\n')[0].match(/,/g) || []).length ? ';' : ','; rows = t.split(/\r?\n/).map(l => l.split(sep).map(c => c.replace(/^"|"$/g, ''))); }
@@ -2423,10 +2423,11 @@ ${SPORT.bienvenueVous}</ul></section>
     const seen = new Set(S.players.map(p => L.norm(p.name)));
     const items = list.map(x => { const dup = seen.has(L.norm(x.name)); seen.add(L.norm(x.name)); const bad = x.phone && x.phone.length !== 10; return { ...x, dup, bad, on: !dup && !bad }; });
     const draw = sh => {
-      const n = items.filter(x => x.on).length, room = roomLeft(), over = n > room;
+      const n = items.filter(x => x.on).length, room = SG() && !actif ? BANQUE_MAX - (S.bank || S.players).length : roomLeft(), over = n > room;
       sh.innerHTML = `<h3>Importer des joueurs</h3><p class="note">${items.length} ligne${items.length > 1 ? 's' : ''} lue${items.length > 1 ? 's' : ''} dans « ${esc(file.name)} ». Décochez ceux à ne pas ajouter.</p>
         <div class="imp-list">${items.map((x, i) => `<label class="imp-row ${x.dup || x.bad ? 'warnrow' : ''}"><input type="checkbox" data-imp="${i}" ${x.on ? 'checked' : ''} ${x.dup ? 'disabled' : ''}><span><b>${esc(x.name)}</b><small>${x.phone ? esc(fmtPhone(x.phone)) : 'Pas de numéro'}${x.dup ? ' · déjà dans le groupe' : x.bad ? ' · numéro à vérifier' : ''}</small></span></label>`).join('')}</div>
-        ${over ? `<div class="warn">Votre forfait ${planOf().name} permet ${planOf().max} joueurs : il reste ${Math.max(0, room)} place${room > 1 ? 's' : ''}. Décochez-en ${n - Math.max(0, room)} ou <button class="linkbtn" data-limit type="button">passez au forfait Groupe</button>.</div>` : ''}
+        ${SG() ? `<p class="note">Ils iront dans les <b>${actif ? 'actifs' : 'inactifs'}</b>.</p>` : ''}
+        ${over && SG() && !actif ? `<div class="warn">Votre liste est presque pleine : il reste ${Math.max(0, room)} place${room > 1 ? 's' : ''} sur ${BANQUE_MAX}. Décochez-en ${n - Math.max(0, room)}.</div>` : over ? `<div class="warn">Votre forfait ${planOf().name} permet ${planOf().max} joueurs : il reste ${Math.max(0, room)} place${room > 1 ? 's' : ''}. Décochez-en ${n - Math.max(0, room)} ou <button class="linkbtn" data-limit type="button">passez au forfait Groupe</button>.</div>` : ''}
         <p class="note">Les invitations par texto s’envoient ensuite depuis la liste, avec le bouton ☎ de chaque joueur.</p>
         <div class="row"><button class="btn small" id="impGo" type="button" ${n && !over ? '' : 'disabled'}>Importer (${n})</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`;
       sh.querySelectorAll('[data-imp]').forEach(c => c.onchange = () => { items[+c.dataset.imp].on = c.checked; draw(sh); });
@@ -2437,13 +2438,55 @@ ${SPORT.bienvenueVous}</ul></section>
         const btn = sh.querySelector('#impGo'); btn.disabled = true;
         for (const x of todo) {
           btn.textContent = `Ajout… ${ok + 1}/${todo.length}`;
-          try { const np = await Store.savePlayer(x.name, S.players.length + ok); ok++; if (x.phone && x.phone.length >= 10) { try { await Store.setPhone(np, x.phone); } catch (e) { phErr++; } } } catch (e) { }
+          try { const np = await Store.savePlayer(x.name, S.players.length + ok, SG() && !!actif); ok++; if (x.phone && x.phone.length >= 10) { try { await Store.setPhone(np, x.phone); } catch (e) { phErr++; } } } catch (e) { }
         }
         S.players = await Store.listPlayers(); S.bank = await Store.listBank().catch(() => S.bank); closeSheet(); render();
         toast(`${ok} joueur${ok > 1 ? 's' : ''} ajouté${ok > 1 ? 's' : ''}${phErr ? ` · ${phErr} numéro${phErr > 1 ? 's' : ''} à refaire` : ''}.`);
       };
     };
     openSheet('', sh => draw(sh));
+  }
+  // Le Fanion : ajouter un joueur (prénom, nom, cellulaire facultatif) dans les actifs ou les inactifs, ou importer un fichier Excel
+  function ajoutJoueurSheet() {
+    const room = roomLeft(), plein = (S.bank || S.players).length >= BANQUE_MAX;
+    let actif = room > 0;
+    if (plein) return toast(`Votre liste est pleine (${BANQUE_MAX}). Enlevez un joueur inactif pour en ajouter un autre.`);
+    openSheet(`<h3>Ajouter un joueur</h3>
+      <div class="aj-rang"><label>Prénom<input id="ajPrenom" type="text" autocapitalize="words" autocomplete="off"></label><label>Nom<input id="ajNom" type="text" autocapitalize="words" autocomplete="off"></label></div>
+      <label>Cellulaire (facultatif)<input id="ajTel" type="tel" inputmode="tel" placeholder="Pour lui envoyer l’invitation par texto"></label>
+      <fieldset class="aj-ou"><legend>Il va dans</legend>
+        <label><input type="radio" name="ajOu" value="actif" ${actif ? 'checked' : ''} ${room > 0 ? '' : 'disabled'}> Actifs <small>${S.players.length} / ${planOf().max}</small></label>
+        <label><input type="radio" name="ajOu" value="inactif" ${actif ? '' : 'checked'}> Inactifs</label></fieldset>
+      ${room > 0 ? '' : `<p class="note">Les actifs sont complets (forfait ${planOf().name}) : le joueur va dans les inactifs. Vous pourrez l’échanger avec un actif.</p>`}
+      <div class="row"><button class="btn small" id="ajGo" type="button">Ajouter</button><button class="btn ghost small" data-close type="button">Annuler</button></div>
+      <div class="aj-import"><p class="note"><b>Plusieurs joueurs ?</b> Importez un fichier Excel : le nom (ou le prénom et le nom) et le cellulaire. Ils iront au même endroit.</p>
+        <label class="btn ghost small" for="ajXls">Importer un fichier Excel</label><input id="ajXls" type="file" accept=".xlsx,.xls,.csv,.ods" hidden></div>`, sh => {
+      const q = s => sh.querySelector(s);
+      q('[data-close]').onclick = closeSheet;
+      sh.querySelectorAll('[name=ajOu]').forEach(r => r.onchange = () => { actif = r.value === 'actif' && r.checked; });
+      q('#ajXls').onchange = () => { const f = q('#ajXls').files[0]; if (!f) return; closeSheet(); setTimeout(() => importPlayersFile(f, actif), 50); };
+      const go = async () => {
+        const n = [q('#ajPrenom').value, q('#ajNom').value].map(x => x.trim().replace(/\s+/g, ' ')).filter(Boolean).join(' ');
+        if (!q('#ajPrenom').value.trim()) { q('#ajPrenom').focus(); return toast('Entrez le prénom.'); }
+        const tous = S.bank || S.players;
+        if (tous.some(p => L.norm(p.name) === L.norm(n))) return toast(`${n} est déjà dans votre liste.`);
+        const near = duplicateMap(tous.concat([{ id: '__new', name: n }]))['__new'];
+        if (near && S.confirmAdd !== n) { S.confirmAdd = n; return toast(`Ressemble à ${near.join(', ')}. Touchez Ajouter de nouveau pour confirmer.`); }
+        S.confirmAdd = null;
+        if (actif && roomLeft() <= 0) { closeSheet(); return limitSheet(); }
+        const b = q('#ajGo'); b.disabled = true;
+        try {
+          const np = await Store.savePlayer(n, tous.length, actif), ph = q('#ajTel').value.trim();
+          if (ph) await Store.setPhone(np, ph);
+          S.players = await Store.listPlayers(); S.bank = await Store.listBank().catch(() => S.bank); closeSheet(); render();
+          toast(`${n} est dans les ${actif ? 'actifs' : 'inactifs'}.`);
+          if (ph) inviteText(n, ph, np.id);
+        } catch (e) { b.disabled = false; toast('Ajout impossible : ' + e.message); }
+      };
+      q('#ajGo').onclick = go;
+      sh.querySelectorAll('input[type=text], input[type=tel]').forEach(i => i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+      setTimeout(() => q('#ajPrenom').focus(), 50);
+    });
   }
   // Peut être retiré en lot : ni le propriétaire, ni soi-même
   // Banque de joueurs hors du groupe : confirmés (compte créé) que l'organisateur peut ajouter au groupe, et en attente de confirmation
@@ -2465,7 +2508,7 @@ ${SPORT.bienvenueVous}</ul></section>
     $('#barTitle').textContent = inviter ? 'Inviter des joueurs' : SG() ? 'Mes joueurs' : 'Banque de joueurs';
     // Seul le propriétaire du groupe ajoute des joueurs (nom, cellulaire, import Excel, remettre un retiré)
     const proprio = isProprio(), banque = (S.bank || S.players).length;
-    return `${inviter ? `<p class="note"><b>${SG() ? 'Choisissez vos joueurs parmi les joueurs confirmés de la réserve.' : 'Choisissez les membres du groupe parmi les joueurs confirmés de la banque.'}</b> Un joueur est confirmé quand il a créé son compte avec le texto d’invitation.</p>` + banqueHtml() : ''}${!proprio ? `<p class="note">${SG() ? 'Seul l’organisateur' : 'Seul le propriétaire du groupe'}${(S.players.find(p => p.id === ownerId()) || {}).name ? ' (' + esc(S.players.find(p => p.id === ownerId()).name) + ')' : ''} peut ajouter des joueurs${SG() ? '' : ' à la banque'}.</p>` : `<section class="card"><h2>${SG() ? 'Ajouter un joueur' : 'Ajouter un joueur à la banque'}</h2>
+    return `${inviter ? `<p class="note"><b>${SG() ? 'Choisissez vos joueurs parmi les joueurs confirmés de la réserve.' : 'Choisissez les membres du groupe parmi les joueurs confirmés de la banque.'}</b> Un joueur est confirmé quand il a créé son compte avec le texto d’invitation.</p>` + banqueHtml() : ''}${!proprio ? `<p class="note">${SG() ? 'Seul l’organisateur' : 'Seul le propriétaire du groupe'}${(S.players.find(p => p.id === ownerId()) || {}).name ? ' (' + esc(S.players.find(p => p.id === ownerId()).name) + ')' : ''} peut ajouter des joueurs${SG() ? '' : ' à la banque'}.</p>` : SG() ? `<div class="row pl-ajout"><button class="btn" data-ajoutj type="button">Ajouter</button></div>` : `<section class="card"><h2>Ajouter un joueur à la banque</h2>
         ${banque >= BANQUE_MAX ? `<div class="full-box"><b>${SG() ? 'Votre liste est pleine' : 'La banque de joueurs est pleine'} : ${banque} / ${BANQUE_MAX}.</b><p>Enlevez un joueur ${SG() ? 'de la réserve' : 'de la banque'} pour en ajouter un autre.</p></div>`
         : `<p class="note">Entrez le nom et le cellulaire : un texto d’invitation est prêt à envoyer. Une fois son compte créé, le joueur est confirmé et peut être ajouté ${SG() ? 'à vos joueurs' : 'au groupe'}.</p>        <input id="newPlayer" type="text" placeholder="Prénom et nom" autocapitalize="words">
         <div class="row" style="flex-wrap:nowrap"><input id="newPhone" type="tel" inputmode="tel" placeholder="Cellulaire" style="flex:1;min-width:0"><button class="btn small" id="addPlayer" type="button">Ajouter</button></div>
@@ -2993,7 +3036,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
     },
     players(v) {
       if (!S.notifsAt || Date.now() - S.notifsAt > 60e3) { S.notifsAt = Date.now(); chargerNotifs(); }
-      if (S.pMode === 'inviter' && !S.pFocused && roomLeft() > 0) { S.pFocused = true; setTimeout(() => { const i = $('#newPlayer'); if (i) i.focus(); }, 80); }
+      if (S.pMode === 'inviter' && !S.pFocused && roomLeft() > 0) { S.pFocused = true; setTimeout(() => { const i = $('#newPlayer'); if (i) i.focus(); else if (SG() && isProprio()) ajoutJoueurSheet(); }, 80); }
       v.querySelectorAll('[data-org]').forEach(b => b.onclick = async () => {
         // un seul organisateur (en plus du propriétaire) : en nommer un nouveau remplace l'ancien
         const gr = { ...curGroup() }, id = b.dataset.org, cur = (gr.organizers || [])[0];
@@ -3019,6 +3062,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
         catch (e) { toast('Ajout impossible : ' + e.message); }
       };
       if ($('#addPlayer')) $('#addPlayer').onclick = add;
+      v.querySelectorAll('[data-ajoutj]').forEach(b => b.onclick = ajoutJoueurSheet);
       const xf = $('#xlsFile'); if (xf) xf.onchange = async () => { const f = xf.files[0]; xf.value = ''; if (f) importPlayersFile(f); };
       if ($('#newPlayer')) $('#newPlayer').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); add(); } };
       v.querySelectorAll('[data-askdel]').forEach(b => b.onclick = () => { S.confirmDel = b.dataset.askdel; render(); });
