@@ -2421,11 +2421,11 @@ ${SPORT.bienvenueVous}</ul></section>
     const list = rowsToPlayers(rows);
     if (!list.length) return toast('Aucun nom trouvé dans le fichier.');
     const seen = new Set(S.players.map(p => L.norm(p.name)));
-    const items = list.map(x => { const dup = seen.has(L.norm(x.name)); seen.add(L.norm(x.name)); const bad = x.phone && x.phone.length !== 10; return { ...x, dup, bad, on: !dup && !bad }; });
+    const items = list.map(x => { const dup = seen.has(L.norm(x.name)); seen.add(L.norm(x.name)); const bad = SG() ? (x.phone || '').length !== 10 : x.phone && x.phone.length !== 10; return { ...x, dup, bad, on: !dup && !bad }; });
     const draw = sh => {
       const n = items.filter(x => x.on).length, room = SG() && !actif ? BANQUE_MAX - (S.bank || S.players).length : roomLeft(), over = n > room;
       sh.innerHTML = `<h3>Importer des joueurs</h3><p class="note">${items.length} ligne${items.length > 1 ? 's' : ''} lue${items.length > 1 ? 's' : ''} dans « ${esc(file.name)} ». Décochez ceux à ne pas ajouter.</p>
-        <div class="imp-list">${items.map((x, i) => `<label class="imp-row ${x.dup || x.bad ? 'warnrow' : ''}"><input type="checkbox" data-imp="${i}" ${x.on ? 'checked' : ''} ${x.dup ? 'disabled' : ''}><span><b>${esc(x.name)}</b><small>${x.phone ? esc(fmtPhone(x.phone)) : 'Pas de numéro'}${x.dup ? ' · déjà dans le groupe' : x.bad ? ' · numéro à vérifier' : ''}</small></span></label>`).join('')}</div>
+        <div class="imp-list">${items.map((x, i) => `<label class="imp-row ${x.dup || x.bad ? 'warnrow' : ''}"><input type="checkbox" data-imp="${i}" ${x.on ? 'checked' : ''} ${x.dup || (SG() && x.bad) ? 'disabled' : ''}><span><b>${esc(x.name)}</b><small>${x.phone ? esc(fmtPhone(x.phone)) : 'Pas de numéro'}${x.dup ? (SG() ? ' · déjà dans votre liste' : ' · déjà dans le groupe') : x.bad ? (SG() && !x.phone ? ' · cellulaire obligatoire' : ' · numéro à vérifier') : ''}</small></span></label>`).join('')}</div>
         ${SG() ? `<p class="note">Ils iront dans les <b>${actif ? 'actifs' : 'inactifs'}</b>.</p>` : ''}
         ${over && SG() && !actif ? `<div class="warn">Votre liste est presque pleine : il reste ${Math.max(0, room)} place${room > 1 ? 's' : ''} sur ${BANQUE_MAX}. Décochez-en ${n - Math.max(0, room)}.</div>` : over ? `<div class="warn">Votre forfait ${planOf().name} permet ${planOf().max} joueurs : il reste ${Math.max(0, room)} place${room > 1 ? 's' : ''}. Décochez-en ${n - Math.max(0, room)} ou <button class="linkbtn" data-limit type="button">passez au forfait Groupe</button>.</div>` : ''}
         <p class="note">Les invitations par texto s’envoient ensuite depuis la liste, avec le bouton ☎ de chaque joueur.</p>
@@ -2453,13 +2453,13 @@ ${SPORT.bienvenueVous}</ul></section>
     if (plein) return toast(`Votre liste est pleine (${BANQUE_MAX}). Enlevez un joueur inactif pour en ajouter un autre.`);
     openSheet(`<h3>Ajouter un joueur</h3>
       <div class="aj-rang"><label>Prénom<input id="ajPrenom" type="text" autocapitalize="words" autocomplete="off"></label><label>Nom<input id="ajNom" type="text" autocapitalize="words" autocomplete="off"></label></div>
-      <label>Cellulaire (facultatif)<input id="ajTel" type="tel" inputmode="tel" placeholder="Pour lui envoyer l’invitation par texto"></label>
+      <label>Cellulaire<input id="ajTel" type="tel" inputmode="tel" autocomplete="off" placeholder="Pour lui envoyer l’invitation par texto"></label>
       <fieldset class="aj-ou"><legend>Il va dans</legend>
         <label><input type="radio" name="ajOu" value="actif" ${actif ? 'checked' : ''} ${room > 0 ? '' : 'disabled'}> Actifs <small>${S.players.length} / ${planOf().max}</small></label>
         <label><input type="radio" name="ajOu" value="inactif" ${actif ? '' : 'checked'}> Inactifs</label></fieldset>
       ${room > 0 ? '' : `<p class="note">Les actifs sont complets (forfait ${planOf().name}) : le joueur va dans les inactifs. Vous pourrez l’échanger avec un actif.</p>`}
       <div class="row"><button class="btn small" id="ajGo" type="button">Ajouter</button><button class="btn ghost small" data-close type="button">Annuler</button></div>
-      <div class="aj-import"><p class="note"><b>Plusieurs joueurs ?</b> Importez un fichier Excel : le nom (ou le prénom et le nom) et le cellulaire. Ils iront au même endroit.</p>
+      <div class="aj-import"><p class="note"><b>Plusieurs joueurs ?</b> Importez un fichier Excel : le nom (ou le prénom et le nom) et le cellulaire, obligatoire. Ils iront au même endroit.</p>
         <label class="btn ghost small" for="ajXls">Importer un fichier Excel</label><input id="ajXls" type="file" accept=".xlsx,.xls,.csv,.ods" hidden></div>`, sh => {
       const q = s => sh.querySelector(s);
       q('[data-close]').onclick = closeSheet;
@@ -2468,6 +2468,9 @@ ${SPORT.bienvenueVous}</ul></section>
       const go = async () => {
         const n = [q('#ajPrenom').value, q('#ajNom').value].map(x => x.trim().replace(/\s+/g, ' ')).filter(Boolean).join(' ');
         if (!q('#ajPrenom').value.trim()) { q('#ajPrenom').focus(); return toast('Entrez le prénom.'); }
+        // Le cellulaire est obligatoire (demande de Francois) : 10 chiffres, avec ou sans le 1 devant
+        const tel = q('#ajTel').value.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+        if (tel.length !== 10) { q('#ajTel').focus(); return toast('Entrez le cellulaire (10 chiffres).'); }
         const tous = S.bank || S.players;
         if (tous.some(p => L.norm(p.name) === L.norm(n))) return toast(`${n} est déjà dans votre liste.`);
         const near = duplicateMap(tous.concat([{ id: '__new', name: n }]))['__new'];
@@ -2476,7 +2479,7 @@ ${SPORT.bienvenueVous}</ul></section>
         if (actif && roomLeft() <= 0) { closeSheet(); return limitSheet(); }
         const b = q('#ajGo'); b.disabled = true;
         try {
-          const np = await Store.savePlayer(n, tous.length, actif), ph = q('#ajTel').value.trim();
+          const np = await Store.savePlayer(n, tous.length, actif), ph = tel;
           if (ph) await Store.setPhone(np, ph);
           S.players = await Store.listPlayers(); S.bank = await Store.listBank().catch(() => S.bank); closeSheet(); render();
           toast(`${n} est dans les ${actif ? 'actifs' : 'inactifs'}.`);
