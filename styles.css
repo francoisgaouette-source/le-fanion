@@ -1414,6 +1414,7 @@ body.tache .bar > .ent-symbole, .bar-back:not([hidden]) ~ .ent-symbole { display
 .mp-neuf { display: flex; align-items: flex-start; gap: 12px; text-align: left; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 14px; min-height: 60px; cursor: pointer; }
 .mp-neuf:hover { border-color: var(--marque); }
 .mp-neuf-ic { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--douce); color: var(--marque); }
+.jeu summary .jeu-duree { display: block; font-size: 14.5px; color: var(--ink); margin-top: 4px; } .jeu summary .jeu-duree b { color: var(--marque); }
 .ar-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .ar-liste li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .ar-liste li:last-child { border-bottom: 0; }
