@@ -139,6 +139,8 @@
           if (q.has('connexion')) { q.delete('connexion'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
             if (!dep.session && await commencer('connexion')) { this.redirecting = true; return; } }
           if (dep.session) this.setUser(dep.session); else this.needLogin = true;
+          // Testeurs bêta (compte commun, 4 décembre 2026) : le mode choisi pour cette app (gratuit, payant, organisateur)
+          if (dep.session && HoldingAI.testeur) await this.chargerTesteur();
         } catch (e) { console.error(e); this.mode = 'local'; this.error = 'Base injoignable : ' + (e.message || e); toast('Base partagée injoignable : mode local.'); }
       }
       if (this.mode === 'local') {
@@ -156,6 +158,9 @@
     phoneE164(phone) { let d = String(phone || '').replace(/\D/g, ''); if (d.length === 10) d = '1' + d; return d.length === 11 ? '+' + d : ''; },
     setUser(s) { this.uid = s ? s.uid : null; this.e164 = s ? this.phoneE164(s.phone) || null : null; this.email = s ? (s.email || this.e164 || s.uid) : null; this.nom = s ? s.nom || '' : ''; },
     async token() { return window.HoldingAI ? await HoldingAI.jeton() : null; },
+    // Testeur bêta : { testeur, modes, mode(app) } ; sans code, testeur = false et l'app est normale
+    testeur: null,
+    async chargerTesteur() { try { this.testeur = await HoldingAI.testeur(); } catch (e) { this.testeur = null; } return this.testeur; },
     async ensureMember(player) {
       if (this.mode !== 'cloud' || !this.uid) return;
       try {
@@ -798,12 +803,14 @@
   function groupName() { return curGroup().name; }
   const ownerId = () => curGroup().owner || null;
   // Banques (joueurs, terrains, compétitions) : seul le propriétaire du groupe ajoute ou enlève
-  const isProprio = () => !ownerId() || (!!meId() && meId() === ownerId());
+  const isProprio = () => !['gratuit', 'payant'].includes(modeBeta()) && (!ownerId() || (!!meId() && meId() === ownerId()));
   const meId = () => ((S.players || []).find(p => L.norm(p.name) === L.norm(ls.get('pelland.me', '') || '')) || {}).id;
   // Le Fanion : seul le propriétaire du compte organise ses parties, sans aide (décision de Francois, 3 décembre 2026)
   const isOrganizer = id => !ownerId() || id === ownerId() || (!SG() && (curGroup().organizers || []).includes(id));
   // Qui peut organiser : le propriétaire et les organisateurs qu'il nomme (tout le monde tant qu'il n'y a pas de propriétaire)
-  const canOrganize = () => isOrganizer(meId());
+  // Testeur bêta : en mode « gratuit » ou « payant », il voit l'app comme un joueur, même s'il possède un groupe
+  const modeBeta = () => (Store.testeur && Store.testeur.testeur && Store.testeur.mode()) || null;
+  const canOrganize = () => !['gratuit', 'payant'].includes(modeBeta()) && isOrganizer(meId());
   // ==== src/commun/gabarit.js ====
   // =====================================================================
   // L'app selon l'appareil (gabarit commun de L'Établi, 29 novembre 2026) :
@@ -6979,11 +6986,35 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
   const reglesProfil = recs => { const r = {}; recs.forEach(x => Object.entries(x.regles || {}).forEach(([k, t]) => { r[k] = Math.max(r[k] || 0, t); })); return r; };
   const tertresConnus = () => [...new Set((S.courses || []).flatMap(c => (c.tees || []).map(t => t.name)).filter(Boolean))];
 
+  // Testeur bêta (demande de Francois, 4 décembre 2026) : un code reçu de Francois, entré une fois, puis le mode
+  // qu'il veut essayer (gratuit, payant, organisateur), changeable en tout temps. Les codes sont dans la console de L'Établi.
+  const MODES_BETA = [['gratuit', 'Gratuit', 'Profil, invitations, cartes'], ['payant', 'Payant', 'Compte joueur à 9,99 $ la saison'], ['organisateur', 'Organisateur', 'Organise et efface tout']];
+  function carteTesteur() {
+    if (Store.mode !== 'cloud' || !window.HoldingAI || !HoldingAI.testeur) return '';
+    const t = Store.testeur;
+    if (!t || !t.testeur) return `<section class="card pf-beta"><h2>Testeur bêta</h2>
+        ${S.pfCodeOuvert ? `<div class="row pf-code"><input id="pfCode" type="text" autocapitalize="characters" autocomplete="off" placeholder="ex. BETA-7K2Q" aria-label="Code de testeur"><button class="btn small" type="button" data-pf-code>Activer</button></div>
+          <p class="note">Le code reçu de l’équipe du Fanion. Il s’entre une seule fois.</p>` : '<button class="linkbtn" type="button" data-pf-codeouvrir>J’ai un code de testeur</button>'}</section>`;
+    const m = t.mode() || 'organisateur';
+    return `<section class="card pf-beta"><h2>Mode bêta</h2><p class="note">Vous êtes testeur : essayez l’app comme chaque type de compte. Changez quand vous voulez.</p>
+      <div class="seg fs-mode">${MODES_BETA.map(([k, tt, st]) => `<button type="button" data-pf-mode="${k}" aria-pressed="${m === k}"><b>${tt}</b><small>${st}</small></button>`).join('')}</div>
+      ${m === 'payant' ? '<p class="note">Le compte payant est en préparation : pour l’instant, il donne la même chose que le gratuit.</p>' : ''}
+      ${m === 'organisateur' && ownerId() && meId() !== ownerId() ? '<p class="note">Pour organiser, il vous faut votre propre groupe.</p><button class="btn small" type="button" data-pf-groupe>Créer mon groupe</button>' : ''}</section>`;
+  }
+  async function activerCode() {
+    const c = ($('#pfCode') || {}).value || ''; if (!c.trim()) return toast('Entrez votre code.');
+    try { Store.testeur = await HoldingAI.activerTesteur(c); S.pfCodeOuvert = false; toast('Bienvenue parmi les testeurs !'); render(); }
+    catch (e) { toast(e.message || 'Ce code ne fonctionne pas.'); }
+  }
+  async function choisirModeBeta(m) {
+    try { Store.testeur = await HoldingAI.modeTesteur(null, m); toast({ gratuit: 'Mode gratuit.', payant: 'Mode payant.', organisateur: 'Mode organisateur.' }[m]); render(); }
+    catch (e) { toast(e.message || 'Impossible de changer de mode.'); }
+  }
   function vProfil() {
     $('#barTitle').textContent = 'Profil';
     if (!S.profil) { if (!S.profilCharge) { S.profilCharge = true; chargerProfil().finally(() => { S.profilCharge = false; }); } return '<p class="note">Chargement…</p>'; }
     const P = S.profil;
-    if (!P.recs.length) return `<section class="card"><h2>Profil</h2><p class="note">Votre profil apparaît quand un organisateur vous a ajouté à ses joueurs et que vous êtes connecté à votre compte avec ce cellulaire.</p></section>`;
+    if (!P.recs.length) return `<section class="card"><h2>Profil</h2><p class="note">Votre profil apparaît quand un organisateur vous a ajouté à ses joueurs et que vous êtes connecté à votre compte avec ce cellulaire.</p></section>${carteTesteur()}`;
     const f = S.profilForm || (S.profilForm = { nom: P.recs[0].name || '', photo: premier(P.recs, 'photo'), index: String(premier(P.recs, 'index')).replace('.', ','), tertre: premier(P.recs, 'tertreDefaut'), terrain: premier(P.recs, 'terrainPrincipal') });
     // Les tertres du terrain principal (sinon de tous les terrains connus)
     const tp = (S.courses || []).find(c => c.name === f.terrain), tees = tp && (tp.tees || []).length ? tp.tees.map(t => t.name) : tertresConnus(); if (f.tertre && !tees.includes(f.tertre)) tees.unshift(f.tertre);
@@ -7009,7 +7040,8 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
           ${dois.length ? `<div class="lbl">Vous leur devez</div><ul class="pf-soldes">${dois.map(ligne).join('')}</ul>` : ''}
           <p class="note">Selon les parties terminées où il y avait de l’argent en jeu. « Réglé » remet le compte à zéro avec ce joueur.</p>`
         : '<p class="note">Personne ne vous doit rien et vous ne devez rien à personne.</p>'}
-      </section>`;
+      </section>
+      ${carteTesteur()}`;
   }
 
   function lireProfil() {
@@ -7053,6 +7085,10 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
   }
   document.addEventListener('click', e => {
     if (S.view !== 'profil' || !e.target.closest) return;
+    if (e.target.closest('[data-pf-codeouvrir]')) { lireProfil(); S.pfCodeOuvert = true; render(); setTimeout(() => { const i = $('#pfCode'); if (i) i.focus(); }, 50); return; }
+    if (e.target.closest('[data-pf-code]')) { lireProfil(); activerCode(); return; }
+    const pm = e.target.closest('[data-pf-mode]'); if (pm) { lireProfil(); choisirModeBeta(pm.dataset.pfMode); return; }
+    if (e.target.closest('[data-pf-groupe]')) { newGroupSheet(); return; }
     if (e.target.closest('[data-pf-enreg]')) { enregistrerProfil(); return; }
     if (e.target.closest('[data-pf-photox]')) { lireProfil(); S.profilForm.photo = ''; render(); return; }
     const r = e.target.closest('[data-pf-regle]'); if (r) { lireProfil(); reglerProfil(r.dataset.pfRegle); }

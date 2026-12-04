@@ -56,9 +56,11 @@
   function groupName() { return curGroup().name; }
   const ownerId = () => curGroup().owner || null;
   // Banques (joueurs, terrains, compétitions) : seul le propriétaire du groupe ajoute ou enlève
-  const isProprio = () => !ownerId() || (!!meId() && meId() === ownerId());
+  const isProprio = () => !['gratuit', 'payant'].includes(modeBeta()) && (!ownerId() || (!!meId() && meId() === ownerId()));
   const meId = () => ((S.players || []).find(p => L.norm(p.name) === L.norm(ls.get('pelland.me', '') || '')) || {}).id;
   // Le Fanion : seul le propriétaire du compte organise ses parties, sans aide (décision de Francois, 3 décembre 2026)
   const isOrganizer = id => !ownerId() || id === ownerId() || (!SG() && (curGroup().organizers || []).includes(id));
   // Qui peut organiser : le propriétaire et les organisateurs qu'il nomme (tout le monde tant qu'il n'y a pas de propriétaire)
-  const canOrganize = () => isOrganizer(meId());
+  // Testeur bêta : en mode « gratuit » ou « payant », il voit l'app comme un joueur, même s'il possède un groupe
+  const modeBeta = () => (Store.testeur && Store.testeur.testeur && Store.testeur.mode()) || null;
+  const canOrganize = () => !['gratuit', 'payant'].includes(modeBeta()) && isOrganizer(meId());

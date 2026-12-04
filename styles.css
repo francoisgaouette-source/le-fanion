@@ -1635,3 +1635,5 @@ input[type=checkbox], input[type=radio] { accent-color: var(--green); }
 .pf-ligne label { min-width: 0; } .pf-ligne select, .pf-ligne input { width: 100%; }
 /* Résultats : à l'ordinateur, Parties et Compétitions sont dans le menu de gauche */
 @media (min-width: 1100px) { body.connecte .hist-type { display: none; } }
+/* Profil : testeur bêta */
+.pf-code { flex-wrap: nowrap; } .pf-code input { flex: 1; min-width: 0; text-transform: uppercase; }
