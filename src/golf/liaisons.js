@@ -294,6 +294,7 @@
         });
         if (b.dataset.sgroups === 'hasard') { const h = document.querySelector('#sheet [data-gmode="hasard"]'); if (h) h.click(); }
       });
+      v.querySelectorAll('[data-np-vue]').forEach(b => b.onclick = () => { d.vueNon = b.dataset.npVue === 'non'; render(); });
       v.querySelectorAll('[data-src]').forEach(b => b.onclick = () => { d.src = b.dataset.src; if (d.src === 'libre') d.offre = null; render(); });
       const op = $('#offPick'); if (op) op.onchange = e => { d.offre = e.target.value || null;
         if (d.offre) { const x = offreDates().find(y => y.key === d.offre), ok = (x ? x.names : []).map(L.norm); d.players.forEach(p => { if (p.name && !ok.includes(L.norm(p.name))) { p.name = ''; p.custom = false; } }); }
