@@ -54,7 +54,7 @@
       const n = L.norm(p.name || ''), now = Date.now();
       const offres = await Store.listOffres().catch(() => S.offres || []);
       const o = offres.find(x => (!x.groupId || x.groupId === Store.gid) && (x.dates || []).some(d => d > now) && (x.invites ? x.invites.some(m => L.norm(m) === n) : offreReps(x).some(r => L.norm(r.name || '') === n)));
-      if (o) return `invitation à ${o.course || 'une partie'} (${fmtDate((o.dates || []).find(d => d > now))})`;
+      if (o) return `invitation à ${o.course || 'une partie'} (${fmtDate((o.dates || []).find(d => d > now), o)})`;
       const parties = await Store.listGames().catch(() => S.historyList || []);
       const g = parties.find(x => x.status !== 'terminée' && (x.players || []).some(y => L.norm(y.name || '') === n));
       return g ? `partie pas encore finie (${(g.course || {}).name || 'partie'})` : '';

@@ -1588,3 +1588,5 @@ input[type=checkbox], input[type=radio] { accent-color: var(--green); }
 .voy-joueurs { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 2px 12px; margin-bottom: 8px; }
 .voy-classe { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 6px; }
 .voy-table { width: 100%; border-collapse: collapse; font-size: 15px; } .voy-table th, .voy-table td { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: left; } .voy-table .n { text-align: right; } .voy-table th { font-size: 13px; color: var(--muted, #6b6b5e); font-weight: 600; }
+/* Invitation : plage horaire des départs (dernier départ à côté de la date) */
+.org-dt + .org-dt { margin-top: 10px; } .org-form .org-fin { margin: 6px 0 0; display: flex; align-items: center; gap: 10px; } .org-fin span { font-size: 14px; color: var(--muted, #6b665e); white-space: nowrap; } .org-fin input { width: 130px; flex: 0 0 auto; }
