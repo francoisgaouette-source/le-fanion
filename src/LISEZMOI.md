@@ -61,7 +61,7 @@ Le tronc commun ne doit appeler aucune fonction d'un module directement : seulem
   `MODULE.onglets` ; `MODULE.liste` (iPad paysage) et `MODULE.detail` (colonne de droite, ordinateur) viennent de
   `golf/appareil.js` et `raquette/appareil.js`. En-tête commun : visage de Samuel (`samuel.webp`), nom et promesse
   (`promesse` dans `apps/<app>.json`), puis à droite 💡, ? et le rond du compte (barre commune de L'Établi, 3 décembre 2026 :
-  initiales, `data-hai-porte`). 💡 et ? ouvrent la petite fenêtre commune `aide.js` (racine, copiée telle quelle de
+  initiales ; depuis le 4 décembre 2026, un lien vers `https://compte.letabli.ai/compte?app=fanion` (L'Échange : `?app=lechange`), qui ouvre la page du compte commun sur l'onglet de l'app). 💡 et ? ouvrent la petite fenêtre commune `aide.js` (racine, copiée telle quelle de
   `maquettes-letabli/commun/aide.js`, identique dans toutes les apps ; `Aide.regler` dans `commun/gabarit.js`). Plus de cadre iPhone
   sur ordinateur. Actions principales : « Saisir le score » (partie) et « Passer à la ronde suivante » (soirée).
 

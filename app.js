@@ -822,7 +822,7 @@
   //  - iPad paysage (900–1099 px) : la liste à gauche (MODULE.liste), le détail à droite ; iPad portrait : une colonne ;
   //  - téléphone (< 700 px) : une colonne, barre d'onglets en bas (le dernier : Compte), flèche de retour et visage du guide
   //    en haut sur l'écran d'une tâche.
-  // Le module fournit ses onglets (MODULE.onglets) ; le rond du compte, en haut à droite, ouvre le compte commun (porte.js, data-hai-porte).
+  // Le module fournit ses onglets (MODULE.onglets) ; le rond du compte, en haut à droite, ouvre la page du compte commun sur l'onglet de l'app (lien compte.letabli.ai/compte?app=…, 4 décembre 2026 ; avant : porte.js).
   // La mise en page est faite par styles.css ; ici, seulement les menus et les classes du <body>.
   // =====================================================================
   const ICONES = {
