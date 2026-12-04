@@ -83,7 +83,7 @@
     render();
   }
   function formulaireHtml(f) {
-    return `<section class="card org-form"><h2>${f.comp ? 'Nouvelle compétition' : 'Nouvelle invitation'}</h2>
+    return `<section class="card org-form"><h2>Nouvelle invitation</h2>
       ${f.comp ? `<label>Format<select id="ofFmt">${FMT_COMP().map(x => `<option value="${x.f}" ${x.f === f.comp ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : ''}
       ${etiquettes().length ? `<label>Qui inviter<select id="ofEtiq"><option value="">Tous mes joueurs actifs (${invitesDe('').length})</option>${etiquettes().map(x => `<option value="${esc(x.id)}" ${f.etiquette === x.id ? 'selected' : ''}>${esc(x.nom)} (${invitesDe(x.id).length})</option>`).join('')}</select></label>` : ''}
       <label>Terrain<span class="org-terrain-l"><select id="ofCourse">${(() => { const pr = terrainPrincipal(); return [...S.courses].sort((a, b) => (b.name === pr) - (a.name === pr)).map(c => `<option value="${esc(c.name)}" ${c.name === f.course ? 'selected' : ''}>${esc(c.name)}${c.name === pr ? ' ★ principal' : ''}</option>`).join(''); })()}</select>

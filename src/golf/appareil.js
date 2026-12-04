@@ -4,11 +4,11 @@
   // =====================================================================
   const ONGLETS_GOLF = [
     // Un compte joueur (pas organisateur) : Accueil, Résultats et Apprendre (décision de Francois, 3 décembre 2026)
-    { texte: 'Accueil', vue: 'home', icone: 'accueil', get vues() { return ['home', ...(canOrganize() ? ['live', 'history'] : []), 'game', 'setup', 'quatuors', 'join', 'offre', 'profil']; } },
+    { texte: 'Accueil', vue: 'home', icone: 'accueil', get vues() { return ['home', ...(canOrganize() ? ['live', 'history', 'argent'] : []), 'game', 'setup', 'quatuors', 'join', 'offre', 'profil']; } },
     { texte: 'Parcours', vue: 'courses', icone: 'parcours', vues: ['courses', 'course', 'clubs'], visible: () => canOrganize() },
     { texte: 'Joueurs', vue: 'players', icone: 'joueurs', vues: ['players'], visible: () => canOrganize() },
     { texte: 'Stats', long: 'Statistiques', vue: 'comps', icone: 'stats', vues: ['comps', 'compOrg', 'comp', 'compEdit', 'jeux', 'jeuEdit'], visible: () => canOrganize() },
-    { texte: 'Résultats', vue: 'history', icone: 'stats', vues: ['live', 'history', 'comps', 'comp'], visible: () => !canOrganize() },
+    { texte: 'Résultats', vue: 'history', icone: 'stats', vues: ['live', 'history', 'argent', 'comps', 'comp'], visible: () => !canOrganize() },
     // Téléphone et iPad (sans menu de gauche) : Règles, Étiquette, Académie et Laboratoire sous « Apprendre » (2 décembre 2026)
     { texte: 'Apprendre', vue: 'apprendre', icone: 'academie', vues: ['apprendre', 'regles', 'etiquette', 'academie', 'labo'] },
   ];
@@ -74,6 +74,7 @@
       { titre: 'Résultats', icone: 'stats', items: [
         // Résultats : Parties et Compétitions en sous-menus ; En cours / Terminés en onglets dans la page (demande de Francois, 4 décembre 2026)
         { texte: 'Parties', actif: (['live', 'history'].includes(v) && hist === 'parties') || v === 'game', action: () => go(v === 'history' ? 'history' : 'live', { histTab: 'parties' }) },
+        { texte: 'Argent', actif: v === 'argent', action: () => go('argent') },
         { texte: 'Compétitions', actif: (['live', 'history'].includes(v) && hist === 'comps') || v === 'comp' || (v === 'comps' && !!S.compLive), action: () => go(v === 'history' ? 'history' : 'live', { histTab: 'comps' }) },
       ] },
     ].map(m => m.items ? { ...m, items: [...m.items].sort((x, y) => x.texte.localeCompare(y.texte, 'fr')) } : m);   // sous-menus en ordre alphabétique (demande de Francois, 3 décembre 2026)

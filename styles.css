@@ -850,7 +850,7 @@ textarea { font-family: inherit; line-height: 1.4; resize: vertical; }
 .av-pick button.on { color: var(--orange); }
 .av-ok { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; line-height: 1.4; margin: 6px 0 4px; }
 .av-ok input { width: 20px; height: 20px; flex: none; margin-top: 1px; accent-color: var(--green); }
-.hist-seg { margin: 0 0 12px; } .hist-seg button { text-align: center; min-height: 44px; }
+.hist-seg { margin: 0 0 12px; } .hist-seg button { text-align: center; min-height: 44px; } .hist-type { grid-template-columns: repeat(3, 1fr); }
 /* Léo, le caddie */
 .cad-ico svg, .cad-av svg { width: 100%; height: 100%; display: block; }
 .cad-ico img, .cad-av img { width: 100%; height: 100%; display: block; object-fit: cover; border-radius: 50%; }
@@ -1414,6 +1414,12 @@ body.tache .bar > .ent-symbole, .bar-back:not([hidden]) ~ .ent-symbole { display
 .mp-neuf { display: flex; align-items: flex-start; gap: 12px; text-align: left; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 14px; min-height: 60px; cursor: pointer; }
 .mp-neuf:hover { border-color: var(--marque); }
 .mp-neuf-ic { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--douce); color: var(--marque); }
+.ar-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.ar-liste li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.ar-liste li:last-child { border-bottom: 0; }
+.ar-rang { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--douce); color: var(--marque); font-weight: 800; font-size: 14px; }
+.ar-nom { flex: 1; min-width: 0; font-weight: 600; } .ar-nom small { display: block; font-weight: 400; color: var(--muted); font-size: 13px; }
+.ar-liste b { font-size: 17px; } .ar-liste b.plus { color: var(--marque); } .ar-liste b.moins { color: var(--red); }
 .mp-neuf-quand { display: block; font-style: normal; font-size: 13px; color: var(--muted); margin-top: 2px; }
 .mp-neuf small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12.5px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--orange-fonce); }
 .mp-neuf b { display: block; font-size: 16.5px; }

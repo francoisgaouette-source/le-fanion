@@ -1,6 +1,6 @@
   // =====================================================================
   // Profil du joueur (demande de Francois, 4 décembre 2026) : nom, photo, index, tertre par défaut,
-  // et l'argent des parties terminées : qui me doit, à qui je dois.
+  // (l'argent des parties est passé sous Résultats > Argent le 4 décembre 2026 : vArgent, plus bas).
   // Rangé dans la fiche du joueur chez chacun de ses organisateurs (table joueurs, champ data :
   // name, photo, index, tertreDefaut, regles, anciensNoms). Pas de nouvelle table.
   // =====================================================================
@@ -44,7 +44,7 @@
       else { const me = L.norm(ls.get('pelland.me', '') || ''); P.recs = me ? (await Store.listPlayers(true, true)).filter(p => L.norm(p.name) === me) : []; }
     } catch (e) { }
     try { P.jeux = await Store.listGames(); } catch (e) { }
-    S.profil = P; S.profilForm = null; if (S.view === 'profil') render();
+    S.profil = P; S.profilForm = null; if (['profil', 'argent'].includes(S.view)) render();
   }
   const premier = (recs, k) => (recs.map(x => x[k]).find(v => v != null && String(v).trim() !== '') || '');
   const reglesProfil = recs => { const r = {}; recs.forEach(x => Object.entries(x.regles || {}).forEach(([k, t]) => { r[k] = Math.max(r[k] || 0, t); })); return r; };
@@ -83,8 +83,6 @@
     // Les tertres du terrain principal (sinon de tous les terrains connus)
     const tp = (S.courses || []).find(c => c.name === f.terrain), tees = tp && (tp.tees || []).length ? tp.tees.map(t => t.name) : tertresConnus(); if (f.tertre && !tees.includes(f.tertre)) tees.unshift(f.tertre);
     const noms = [f.nom, ...P.recs.map(x => x.name), ...P.recs.flatMap(x => x.anciensNoms || [])];
-    const so = soldesProfil(P.jeux, noms, reglesProfil(P.recs)), doivent = so.filter(x => x.m > 0), dois = so.filter(x => x.m < 0);
-    const ligne = x => `<li class="pf-solde"><span>${esc(x.nom)}</span><b class="${x.m > 0 ? 'plus' : 'moins'}">${fmt$(Math.abs(x.m))}</b><button class="btn ghost small" type="button" data-pf-regle="${esc(x.k)}">${S.pfConfirme === x.k ? 'Confirmer ?' : 'Réglé'}</button></li>`;
     return `<section class="card pf-tete">
         <label class="pf-photo" aria-label="Changer ma photo">${f.photo ? `<img src="${esc(f.photo)}" alt="">` : `<span>${esc((f.nom || '?').trim().charAt(0).toUpperCase())}</span>`}<input type="file" id="pfPhoto" accept="image/*" hidden></label>
         <div><h2>${esc(f.nom || 'Profil')}</h2><p class="note">${f.photo ? '<button class="linkbtn" type="button" data-pf-photox>Enlever la photo</button>' : 'Touchez le rond pour ajouter une photo.'}</p></div>
@@ -97,13 +95,6 @@
         <label>Tertre<select id="pfTertre"><option value="">— Aucun —</option>${tees.map(t => `<option value="${esc(t)}" ${f.tertre === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label></div>
         <p class="note">Vos organisateurs voient ces infos. Votre tertre par défaut sert quand vous n’en choisissez pas en répondant Oui.${P.recs.length > 1 ? ` Le profil est le même chez vos ${P.recs.length} organisateurs.` : ''}</p>
         <button class="btn" type="button" data-pf-enreg>Enregistrer</button>
-      </section>
-      <section class="card pf-argent">
-        <h2>L’argent des parties</h2>
-        ${so.length ? `${doivent.length ? `<div class="lbl">Ils vous doivent</div><ul class="pf-soldes">${doivent.map(ligne).join('')}</ul>` : ''}
-          ${dois.length ? `<div class="lbl">Vous leur devez</div><ul class="pf-soldes">${dois.map(ligne).join('')}</ul>` : ''}
-          <p class="note">Selon les parties terminées où il y avait de l’argent en jeu. « Réglé » remet le compte à zéro avec ce joueur.</p>`
-        : '<p class="note">Personne ne vous doit rien et vous ne devez rien à personne.</p>'}
       </section>
       ${carteTesteur()}`;
   }
@@ -140,6 +131,40 @@
       toast('Profil enregistré.'); render();
     } catch (e) { toast('Impossible d’enregistrer : ' + (e.message || e)); }
   }
+  // ---------- Résultats > Argent (demande de Francois, 4 décembre 2026) ----------
+  // L'argent des parties quitte le Profil. D'abord les joueurs en ordre de gain (toutes les parties terminées où il y
+  // avait de l'argent en jeu), ensuite mes comptes : qui me doit, à qui je dois, avec « Réglé ».
+  function gainsJoueurs(games) {
+    const b = {};
+    (games || []).filter(g => g.status === 'terminée').forEach(g => {
+      const t = gainsPartie(g); if (!t.some(v => Math.abs(v) >= 0.01)) return;
+      (g.players || []).forEach((p, i) => { const k = L.norm(p.name || ''); if (!k) return; b[k] = b[k] || { nom: p.name, m: 0, n: 0 }; b[k].m += t[i] || 0; b[k].n++; });
+    });
+    return Object.values(b).map(x => ({ ...x, m: Math.round(x.m * 100) / 100 })).sort((x, y) => y.m - x.m || x.nom.localeCompare(y.nom, 'fr'));
+  }
+  function vArgent() {
+    $('#barTitle').textContent = 'Argent';
+    const haut = `<div class="seg hist-seg hist-type">${[['parties', 'Parties'], ['comps', 'Compétitions'], ['argent', 'Argent']].map(([k, t]) => `<button type="button" data-histtab="${k}" aria-pressed="${k === 'argent'}"><b>${t}</b></button>`).join('')}</div>`;
+    if (!S.profil) { if (!S.profilCharge) { S.profilCharge = true; chargerProfil().finally(() => { S.profilCharge = false; }); } return haut + '<p class="note">Chargement…</p>'; }
+    const P = S.profil, gj = gainsJoueurs(P.jeux);
+    const signe = m => (m > 0 ? '+' : m < 0 ? '−' : '') + fmt$(Math.abs(m));
+    const classement = `<section class="card ar-gains"><h2>Les gains</h2>
+      ${gj.length ? `<ol class="ar-liste">${gj.map((x, i) => `<li><span class="ar-rang">${i + 1}</span><span class="ar-nom">${esc(x.nom)}<small>${x.n} partie${x.n > 1 ? 's' : ''}</small></span><b class="${x.m > 0 ? 'plus' : x.m < 0 ? 'moins' : ''}">${signe(x.m)}</b></li>`).join('')}</ol>
+        <p class="note">Le total de chaque joueur, pour toutes les parties terminées où il y avait de l’argent en jeu (le jeu et les extras).</p>`
+      : '<p class="note">Aucune partie terminée avec de l’argent en jeu pour l’instant.</p>'}</section>`;
+    let comptes = '';
+    if (P.recs.length) {
+      const noms = [P.recs[0].name, ...P.recs.map(x => x.name), ...P.recs.flatMap(x => x.anciensNoms || [])];
+      const so = soldesProfil(P.jeux, noms, reglesProfil(P.recs)), doivent = so.filter(x => x.m > 0), dois = so.filter(x => x.m < 0);
+      const ligne = x => `<li class="pf-solde"><span>${esc(x.nom)}</span><b class="${x.m > 0 ? 'plus' : 'moins'}">${fmt$(Math.abs(x.m))}</b><button class="btn ghost small" type="button" data-pf-regle="${esc(x.k)}">${S.pfConfirme === x.k ? 'Confirmer ?' : 'Réglé'}</button></li>`;
+      comptes = `<section class="card pf-argent"><h2>Mes comptes</h2>
+        ${so.length ? `${doivent.length ? `<div class="lbl">Ils vous doivent</div><ul class="pf-soldes">${doivent.map(ligne).join('')}</ul>` : ''}
+          ${dois.length ? `<div class="lbl">Vous leur devez</div><ul class="pf-soldes">${dois.map(ligne).join('')}</ul>` : ''}
+          <p class="note">Qui vous doit et à qui vous devez, selon les parties terminées : chaque perdant paie les gagnants, au prorata. « Réglé » remet le compte à zéro avec ce joueur.</p>`
+        : '<p class="note">Personne ne vous doit rien et vous ne devez rien à personne.</p>'}</section>`;
+    }
+    return haut + classement + comptes;
+  }
   async function reglerProfil(k) {
     const P = S.profil; if (!P) return;
     if (S.pfConfirme !== k) { S.pfConfirme = k; render(); return; }
@@ -148,6 +173,11 @@
     catch (e) { toast('Impossible d’enregistrer : ' + (e.message || e)); }
   }
   document.addEventListener('click', e => {
+    if (S.view === 'argent' && e.target.closest) {
+      const r = e.target.closest('[data-pf-regle]'); if (r) { reglerProfil(r.dataset.pfRegle); return; }
+      const ty = e.target.closest('[data-histtab]'); if (ty && ty.dataset.histtab !== 'argent') go('live', { histTab: ty.dataset.histtab });
+      return;
+    }
     if (S.view !== 'profil' || !e.target.closest) return;
     if (e.target.closest('[data-pf-codeouvrir]')) { lireProfil(); S.pfCodeOuvert = true; render(); setTimeout(() => { const i = $('#pfCode'); if (i) i.focus(); }, 50); return; }
     if (e.target.closest('[data-pf-code]')) { lireProfil(); activerCode(); return; }

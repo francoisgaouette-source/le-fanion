@@ -8,13 +8,13 @@
     const list = S.historyList.filter(g => live ? g.status !== 'terminée' : g.status === 'terminée');
     // Parties et Compétitions sont dans le menu ; ici, les onglets En cours / Terminés (demande de Francois, 4 décembre 2026)
     // Téléphone et iPad (sans menu de gauche) : on garde le choix Parties / Compétitions au-dessus
-    return `<div class="seg hist-seg hist-type">${[['parties', 'Parties'], ['comps', 'Compétitions']].map(([k, t]) => `<button type="button" data-histtab="${k}" aria-pressed="${(S.histTab || 'parties') === k}"><b>${t}</b></button>`).join('')}</div>`
+    return `<div class="seg hist-seg hist-type">${[['parties', 'Parties'], ['comps', 'Compétitions'], ['argent', 'Argent']].map(([k, t]) => `<button type="button" data-histtab="${k}" aria-pressed="${(S.histTab || 'parties') === k}"><b>${t}</b></button>`).join('')}</div>`
       + `<div class="seg hist-seg">${[['live', 'En cours'], ['history', 'Terminés']].map(([k, t]) => `<button type="button" data-histvue="${k}" aria-pressed="${S.view === k}"><b>${t}</b></button>`).join('')}</div>`
       + ((S.histTab || 'parties') === 'comps' ? (live ? compsEnCours() : compsPlayed()) : gamesPlayed(list, live));
   }
   document.addEventListener('click', e => {
     if (!['history', 'live'].includes(S.view) || !e.target.closest) return;
-    const ty = e.target.closest('[data-histtab]'); if (ty) { S.histTab = ty.dataset.histtab; render(); return; }
+    const ty = e.target.closest('[data-histtab]'); if (ty) { if (ty.dataset.histtab === 'argent') go('argent'); else { S.histTab = ty.dataset.histtab; render(); } return; }
     const t = e.target.closest('[data-histvue]'); if (t) { if (S.view !== t.dataset.histvue) go(t.dataset.histvue, { histTab: S.histTab || 'parties' }); return; }
     const c = e.target.closest('[data-comp]'); if (c) openComp(c.dataset.comp);
   });
