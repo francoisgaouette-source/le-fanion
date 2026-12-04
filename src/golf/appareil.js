@@ -3,7 +3,7 @@
   // et les détails de la partie (colonne de droite sur ordinateur). Aucun calcul ici : tout vient de logic.js.
   // =====================================================================
   const ONGLETS_GOLF = [
-    { texte: 'Accueil', vue: 'home', icone: 'accueil', vues: ['home', 'live', 'history', 'game', 'setup', 'quatuors', 'join', 'offre'] },
+    { texte: 'Accueil', vue: 'home', icone: 'accueil', vues: ['home', 'live', 'history', 'game', 'setup', 'quatuors', 'join', 'offre', 'profil'] },
     { texte: 'Parcours', vue: 'courses', icone: 'parcours', vues: ['courses', 'course', 'clubs'] },
     { texte: 'Joueurs', vue: 'players', icone: 'joueurs', vues: ['players'] },
     { texte: 'Stats', long: 'Statistiques', vue: 'comps', icone: 'stats', vues: ['comps', 'comp', 'compEdit', 'jeux', 'jeuEdit'] },
@@ -46,6 +46,8 @@
   function menuGolf() {
     const v = S.view, hist = S.histTab || 'parties';
     return [
+      // En haut à gauche : le profil du joueur (nom, photo, index, tertre par défaut, l'argent des parties)
+      { titre: 'Profil', icone: 'compte', actif: v === 'profil', action: () => go('profil') },
       { titre: 'Accueil', icone: 'accueil', actif: v === 'home', action: () => go('home') },
       { titre: 'Banques', icone: 'banques', items: [
         { texte: 'Joueurs', actif: v === 'players', action: () => go('players', { pMode: 'banque' }) },

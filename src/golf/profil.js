@@ -1,0 +1,133 @@
+  // =====================================================================
+  // Profil du joueur (demande de Francois, 4 décembre 2026) : nom, photo, index, tertre par défaut,
+  // et l'argent des parties terminées : qui me doit, à qui je dois.
+  // Rangé dans la fiche du joueur chez chacun de ses organisateurs (table joueurs, champ data :
+  // name, photo, index, tertreDefaut, regles, anciensNoms). Pas de nouvelle table.
+  // =====================================================================
+
+  // Ce que chaque joueur gagne (+) ou paie (−) dans une partie : le jeu et les extras
+  function gainsPartie(g) {
+    const n = (g.players || []).length, t = Array(n).fill(0);
+    if (!n || (g.custom && g.custom.id === 'sansjeu')) return t;
+    try {
+      if (isAlt(g)) neufGains(g).forEach((v, i) => { t[i] += +v || 0; });
+      else { const m = leaderMoney(g); if (!m.tie && m.tot) g.players.forEach((p, i) => { const e = teamOf(g, i); if (e >= 0) t[i] += e === m.k ? m.tot : -m.tot; }); }
+      if (g.extras) L.extrasGains(g).forEach((x, i) => { t[i] += +x.total || 0; });
+    } catch (e) { }
+    return t;
+  }
+  // Qui doit à qui dans une partie : chaque perdant paie les gagnants, au prorata de leurs gains
+  function dettesPartie(g) {
+    const t = gainsPartie(g), pos = t.reduce((a, v) => a + Math.max(0, v), 0), out = [];
+    if (!pos) return out;
+    t.forEach((v, i) => { if (v < 0) t.forEach((w, j) => { if (w > 0) out.push({ de: g.players[i].name, a: g.players[j].name, m: -v * w / pos }); }); });
+    return out;
+  }
+  // Mes soldes avec chaque joueur (+ : il me doit ; − : je lui dois), depuis le dernier « Réglé » avec lui
+  function soldesProfil(games, noms, regles) {
+    const moi = noms.filter(Boolean).map(L.norm), b = {};
+    (games || []).filter(g => g.status === 'terminée').forEach(g => {
+      const quand = g.finishedAt || g.updatedAt || g.createdAt || 0;
+      dettesPartie(g).forEach(x => {
+        const d = moi.includes(L.norm(x.de)), a = moi.includes(L.norm(x.a)); if (d === a) return;
+        const autre = d ? x.a : x.de, k = L.norm(autre); if ((regles[k] || 0) >= quand) return;
+        b[k] = b[k] || { k, nom: autre, m: 0 }; b[k].m += a ? x.m : -x.m;
+      });
+    });
+    return Object.values(b).map(x => ({ ...x, m: Math.round(x.m * 100) / 100 })).filter(x => Math.abs(x.m) >= 0.01).sort((x, y) => y.m - x.m);
+  }
+
+  async function chargerProfil() {
+    const P = { recs: [], jeux: [] };
+    try {
+      if (Store.mode === 'cloud') P.recs = await Store.myPlayers();
+      else { const me = L.norm(ls.get('pelland.me', '') || ''); P.recs = me ? (await Store.listPlayers(true, true)).filter(p => L.norm(p.name) === me) : []; }
+    } catch (e) { }
+    try { P.jeux = await Store.listGames(); } catch (e) { }
+    S.profil = P; S.profilForm = null; if (S.view === 'profil') render();
+  }
+  const premier = (recs, k) => (recs.map(x => x[k]).find(v => v != null && String(v).trim() !== '') || '');
+  const reglesProfil = recs => { const r = {}; recs.forEach(x => Object.entries(x.regles || {}).forEach(([k, t]) => { r[k] = Math.max(r[k] || 0, t); })); return r; };
+  const tertresConnus = () => [...new Set((S.courses || []).flatMap(c => (c.tees || []).map(t => t.name)).filter(Boolean))];
+
+  function vProfil() {
+    $('#barTitle').textContent = 'Profil';
+    if (!S.profil) { if (!S.profilCharge) { S.profilCharge = true; chargerProfil().finally(() => { S.profilCharge = false; }); } return '<p class="note">Chargement…</p>'; }
+    const P = S.profil;
+    if (!P.recs.length) return `<section class="card"><h2>Profil</h2><p class="note">Votre profil apparaît quand un organisateur vous a ajouté à ses joueurs et que vous êtes connecté à votre compte avec ce cellulaire.</p></section>`;
+    const f = S.profilForm || (S.profilForm = { nom: P.recs[0].name || '', photo: premier(P.recs, 'photo'), index: String(premier(P.recs, 'index')).replace('.', ','), tertre: premier(P.recs, 'tertreDefaut') });
+    const tees = tertresConnus(); if (f.tertre && !tees.includes(f.tertre)) tees.unshift(f.tertre);
+    const noms = [f.nom, ...P.recs.map(x => x.name), ...P.recs.flatMap(x => x.anciensNoms || [])];
+    const so = soldesProfil(P.jeux, noms, reglesProfil(P.recs)), doivent = so.filter(x => x.m > 0), dois = so.filter(x => x.m < 0);
+    const ligne = x => `<li class="pf-solde"><span>${esc(x.nom)}</span><b class="${x.m > 0 ? 'plus' : 'moins'}">${fmt$(Math.abs(x.m))}</b><button class="btn ghost small" type="button" data-pf-regle="${esc(x.k)}">${S.pfConfirme === x.k ? 'Confirmer ?' : 'Réglé'}</button></li>`;
+    return `<section class="card pf-tete">
+        <label class="pf-photo" aria-label="Changer ma photo">${f.photo ? `<img src="${esc(f.photo)}" alt="">` : `<span>${esc((f.nom || '?').trim().charAt(0).toUpperCase())}</span>`}<input type="file" id="pfPhoto" accept="image/*" hidden></label>
+        <div><h2>${esc(f.nom || 'Profil')}</h2><p class="note">${f.photo ? '<button class="linkbtn" type="button" data-pf-photox>Enlever la photo</button>' : 'Touchez le rond pour ajouter une photo.'}</p></div>
+      </section>
+      <section class="card pf-form">
+        <label>Nom<input id="pfNom" type="text" value="${esc(f.nom)}" autocomplete="name"></label>
+        <div class="org-2"><label>Index<input id="pfIndex" type="text" inputmode="decimal" placeholder="ex. 12,4" value="${esc(f.index)}"></label>
+        <label>Tertre par défaut<select id="pfTertre"><option value="">— Aucun —</option>${tees.map(t => `<option value="${esc(t)}" ${f.tertre === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label></div>
+        <p class="note">Vos organisateurs voient ces infos. Votre tertre par défaut sert quand vous n’en choisissez pas en répondant Oui.${P.recs.length > 1 ? ` Le profil est le même chez vos ${P.recs.length} organisateurs.` : ''}</p>
+        <button class="btn" type="button" data-pf-enreg>Enregistrer</button>
+      </section>
+      <section class="card pf-argent">
+        <h2>L’argent des parties</h2>
+        ${so.length ? `${doivent.length ? `<div class="lbl">Ils vous doivent</div><ul class="pf-soldes">${doivent.map(ligne).join('')}</ul>` : ''}
+          ${dois.length ? `<div class="lbl">Vous leur devez</div><ul class="pf-soldes">${dois.map(ligne).join('')}</ul>` : ''}
+          <p class="note">Selon les parties terminées où il y avait de l’argent en jeu. « Réglé » remet le compte à zéro avec ce joueur.</p>`
+        : '<p class="note">Personne ne vous doit rien et vous ne devez rien à personne.</p>'}
+      </section>`;
+  }
+
+  function lireProfil() {
+    const f = S.profilForm; if (!f) return;
+    const v = s => { const e = $(s); return e ? e.value : null; };
+    if (v('#pfNom') != null) f.nom = v('#pfNom'); if (v('#pfIndex') != null) f.index = v('#pfIndex'); if (v('#pfTertre') != null) f.tertre = v('#pfTertre');
+  }
+  // Photo : un carré de 200 px, en JPEG (une quinzaine de Ko)
+  function photoProfil(fichier) {
+    return new Promise(res => {
+      const img = new Image(), url = URL.createObjectURL(fichier);
+      img.onload = () => { const c = document.createElement('canvas'), n = 200, s = Math.min(img.width, img.height); c.width = c.height = n;
+        c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, n, n); URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.82)); };
+      img.onerror = () => { URL.revokeObjectURL(url); res(''); };
+      img.src = url;
+    });
+  }
+  async function enregistrerProfil() {
+    lireProfil(); const f = S.profilForm, P = S.profil; if (!f || !P) return;
+    const nom = f.nom.trim(); if (!nom) return toast('Écrivez votre nom.');
+    const idx = String(f.index || '').trim().replace(',', '.');
+    if (idx && (isNaN(+idx) || +idx < -10 || +idx > 54)) return toast('L’index doit être entre -10 et 54.');
+    const patch = { index: idx, tertreDefaut: f.tertre || '', photo: f.photo || '' };
+    try {
+      for (const r of P.recs) {
+        const p2 = { ...patch };
+        if (r.name !== nom) { p2.name = nom; p2.anciensNoms = [...new Set([...(r.anciensNoms || []), r.name].filter(Boolean))]; }
+        await Store.majJoueur(r.id, p2); Object.assign(r, p2);
+      }
+      if (L.norm(ls.get('pelland.me', '') || '') !== L.norm(nom)) ls.set('pelland.me', nom);
+      S.myPlayers = null; try { S.players = await Store.listPlayers(); } catch (e) { }
+      toast('Profil enregistré.'); render();
+    } catch (e) { toast('Impossible d’enregistrer : ' + (e.message || e)); }
+  }
+  async function reglerProfil(k) {
+    const P = S.profil; if (!P) return;
+    if (S.pfConfirme !== k) { S.pfConfirme = k; render(); return; }
+    S.pfConfirme = null; const regles = { ...reglesProfil(P.recs), [k]: Date.now() };
+    try { for (const r of P.recs) { await Store.majJoueur(r.id, { regles }); r.regles = regles; } toast('C’est réglé.'); render(); }
+    catch (e) { toast('Impossible d’enregistrer : ' + (e.message || e)); }
+  }
+  document.addEventListener('click', e => {
+    if (S.view !== 'profil' || !e.target.closest) return;
+    if (e.target.closest('[data-pf-enreg]')) { enregistrerProfil(); return; }
+    if (e.target.closest('[data-pf-photox]')) { lireProfil(); S.profilForm.photo = ''; render(); return; }
+    const r = e.target.closest('[data-pf-regle]'); if (r) { lireProfil(); reglerProfil(r.dataset.pfRegle); }
+  });
+  document.addEventListener('change', async e => {
+    if (S.view !== 'profil' || !e.target || e.target.id !== 'pfPhoto') return;
+    const fi = e.target.files && e.target.files[0]; if (!fi) return;
+    lireProfil(); const ph = await photoProfil(fi); if (!ph) return toast('Cette image ne s’ouvre pas.');
+    S.profilForm.photo = ph; render();
+  });

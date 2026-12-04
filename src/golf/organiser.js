@@ -51,7 +51,7 @@
   const tertreTexte = o => o.tertreChoix === 'joueur' ? 'chaque joueur choisit son tertre' : o.tertre ? 'tertre ' + o.tertre : '';
   // Le joueur dit Oui : on lui demande son tertre
   function choisirTertre(o, dt) {
-    const me = monNomDans(o.groupId), avant = (o['rep_' + presKey(me)] || {}).tertre, tees = (o.tertres && o.tertres.length) ? o.tertres : teesDu(o.course);
+    const me = monNomDans(o.groupId), moiJ = (S.players || []).find(x => L.norm(x.name) === L.norm(me)), avant = (o['rep_' + presKey(me)] || {}).tertre || (moiJ && moiJ.tertreDefaut), tees = (o.tertres && o.tertres.length) ? o.tertres : teesDu(o.course);
     if (!tees.length) return enregistrerReponse(dt, true);
     openSheet(`<h3>Quel tertre ?</h3><p class="note">${esc(court(o.course))} · ${esc(fmtDate(dt, o))}. Choisis ton tertre pour dire Oui.</p>
       <div class="seg org-tees">${tees.map(t => `<button type="button" data-ttee="${esc(t)}" aria-pressed="${t === avant}"><b>${esc(t)}</b></button>`).join('')}</div>
