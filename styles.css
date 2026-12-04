@@ -1608,3 +1608,4 @@ input[type=checkbox], input[type=radio] { accent-color: var(--green); }
 .terr-filtres { display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 12px; } .terr-filtres input { flex: 2 1 220px; min-width: 0; } .terr-filtres select { flex: 1 1 180px; min-width: 0; }
 .terr-carte[hidden] { display: none !important; }
 .etiq-barre .etiq-creer { width: auto; margin: 0; min-height: 40px; }
+.np-jeu-choix { margin-bottom: 10px; }
