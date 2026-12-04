@@ -60,7 +60,7 @@
         <div class="row"><label style="flex:1">Date<input type="date" data-voy-d="${i}" value="${esc(j.date)}"></label><label style="flex:2">Terrain<select data-voy-c="${i}">${S.courses.map(c => `<option value="${esc(c.id)}" ${c.id === j.courseId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label></div></div>`).join('')}
       <button class="btn ghost small" type="button" data-voy="jour">+ Ajouter un jour</button>
       <div class="row"><button class="btn" type="button" data-voy="enregistrer">Enregistrer le voyage</button><button class="btn ghost small" type="button" data-voy="annuler">Annuler</button></div>
-      ${f.id ? `<div class="row"><button class="btn ghost small danger-txt" type="button" data-voy="effacer">${S.confirmEffVoy ? 'Effacer pour de vrai ?' : 'Effacer ce voyage'}</button></div>` : ''}</section>`;
+      ${f.id && canOrganize() ? `<div class="row"><button class="btn ghost small danger-txt" type="button" data-voy="effacer">${S.confirmEffVoy ? 'Effacer pour de vrai ?' : 'Effacer ce voyage'}</button></div>` : ''}</section>`;
   }
   function lireVoyage() {
     const f = S.voyageEdit; if (!f) return;
@@ -102,7 +102,7 @@
       else if (a === 'jour') { lireVoyage(); const f = S.voyageEdit, der = f.jours[f.jours.length - 1] || {}; const nd = der.date ? new Date(new Date(der.date + 'T12:00').getTime() + 864e5).toISOString().slice(0, 10) : '';
         f.jours.push({ date: nd, courseId: der.courseId || (S.courses[0] || {}).id || '' }); render(); }
       else if (a === 'enregistrer') enregistrerVoyage();
-      else if (a === 'effacer') { if (!S.confirmEffVoy) { S.confirmEffVoy = true; render(); return; }
+      else if (a === 'effacer') { if (!canOrganize()) return toast('Seul le propriétaire du compte organisateur peut effacer un voyage.'); if (!S.confirmEffVoy) { S.confirmEffVoy = true; render(); return; }
         const id = S.voyageEdit.id, liste = (S.voyages || []).filter(x => x.id !== id);
         Store.saveVoyages(liste).then(() => { S.voyages = liste; S.voyageEdit = null; S.confirmEffVoy = false; render(); toast('Voyage effacé. Les cartes de pointage restent dans les résultats.'); }).catch(x => toast('Impossible : ' + x.message)); }
       else if (a === 'preparer' && v) preparerJour(v, +b.dataset.voyJour);

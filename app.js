@@ -2237,7 +2237,7 @@ ${SPORT.bienvenueVous}</ul></section>
         <div id="pv" class="preview">${previewHtml(d)}</div>
         <p class="note" id="missingNote">${manqueTout(d).length ? 'Il manque ' + esc(manqueTout(d).join(', ')) + '.' : ''}</p>
         <button class="btn" id="create" type="button" ${manqueTout(d).length ? 'disabled' : ''}>${d.cartes ? (lotsFoursomes(d).length > 1 ? 'Enregistrer les cartes' : 'Enregistrer la carte') : d.groupes && lotsFoursomes(d).length > 1 ? `Créer les ${lotsFoursomes(d).length} cartes de pointage` : 'Créer la carte de pointage'}</button>
-        ${d.offre ? `<div class="row np-suite"><button class="btn ghost small" type="button" data-np-pause>Pause</button><button class="btn ghost small danger-txt" type="button" data-np-effacer>${S.confirmEffPrep ? 'Effacer pour de vrai ?' : 'Effacer'}</button></div>
+        ${d.offre && canOrganize() ? `<div class="row np-suite"><button class="btn ghost small" type="button" data-np-pause>Pause</button><button class="btn ghost small danger-txt" type="button" data-np-effacer>${S.confirmEffPrep ? 'Effacer pour de vrai ?' : 'Effacer'}</button></div>
         <p class="note">Sur pause : tu reprends plus tard avec « Reprendre » dans Organiser. Effacer : on oublie cette préparation (l’invitation et les réponses restent).</p>` : ''}
       </section>`;
   }
@@ -3941,7 +3941,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
         garderFoursome(d);
         try { await brouillon(JSON.parse(JSON.stringify(d))); S.draft = null; S.confirmEffPrep = false; go('quatuors'); toast('Préparation sur pause. Touche « Reprendre » pour continuer.'); }
         catch (e) { toast('Impossible : ' + e.message); } };
-      const ef = v.querySelector('[data-np-effacer]'); if (ef) ef.onclick = async () => {
+      const ef = v.querySelector('[data-np-effacer]'); if (ef) ef.onclick = async () => { if (!canOrganize()) return toast('Seul le propriétaire du compte organisateur peut effacer.');
         if (!S.confirmEffPrep) { S.confirmEffPrep = true; render(); return; }
         try { await brouillon(null); } catch (e) { }
         S.draft = null; S.confirmEffPrep = false; go('quatuors'); toast('Préparation effacée.'); };
@@ -4738,6 +4738,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
   const pRow = (pre, id, p, ph) => `<div class="cm-p"><input data-${pre}n="${id}" type="text" list="cmNames" placeholder="${esc(ph)}" value="${esc(p.name)}" autocapitalize="words"><input data-${pre}i="${id}" type="text" inputmode="decimal" placeholder="Index" value="${esc(p.index)}"></div>`;
   function vCompEdit() {
     const d = S.compDraft; $('#barTitle').textContent = d.id ? 'Modifier la compétition' : 'Nouvelle compétition';
+    if (!canOrganize()) return '<section class="card"><p class="note">Seul le propriétaire du compte organisateur organise les compétitions.</p></section>';
     if (!S.courses.length) return `<p class="note">Il faut d’abord un terrain dans la banque de terrains.</p><button class="btn" data-go="courses" type="button">Ajouter un terrain</button>`;
     const f = d.format, stroke = ['coups', 'stableford', 'texas', 'scramble'].includes(f) || f === 'invite' && d.jeu !== 'match';
     const fmtSel = `<select id="cmFmt">${COMP_INFO.map(x => `<option value="${x.f}" ${x.f === f ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`;
@@ -5070,7 +5071,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
       const sel = v.querySelector('#cmTeamSel'); if (sel) sel.onchange = () => { S.compTeam = sel.value; render(); };
       const ed = v.querySelector('[data-cedit]'); if (ed) ed.onclick = () => go('compEdit', { compDraft: draftOf(S.comp) });
       const dl = v.querySelector('[data-cdel]'); if (dl) dl.onclick = () => { S.confirmDelComp = true; render(); };
-      const dok = v.querySelector('[data-cdelok]'); if (dok) dok.onclick = async () => { try { await Store.deleteComp(S.comp.id); if (S.unwatchComp) { S.unwatchComp(); S.unwatchComp = null; } go('comps', { compList: null }); toast('Compétition effacée.'); } catch (e) { toast('Impossible : ' + e.message); } };
+      const dok = v.querySelector('[data-cdelok]'); if (dok) dok.onclick = async () => { if (!canOrganize() || !isProprio()) return toast('Seul le propriétaire du compte organisateur peut effacer une compétition.'); try { await Store.deleteComp(S.comp.id); if (S.unwatchComp) { S.unwatchComp(); S.unwatchComp = null; } go('comps', { compList: null }); toast('Compétition effacée.'); } catch (e) { toast('Impossible : ' + e.message); } };
       const tv = v.querySelector('[data-tv]'); if (tv) tv.onclick = () => { go('compTv'); try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => { }); } catch (e) { } };
       v.querySelectorAll('[data-print]').forEach(b => b.onclick = () => imprimer(S.comp, b.dataset.print));
       v.querySelectorAll('[data-mscore]').forEach(b => b.onclick = () => { S.compMatch = b.dataset.mscore; render(); window.scrollTo(0, 0); });
@@ -6845,7 +6846,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
         <div class="row"><label style="flex:1">Date<input type="date" data-voy-d="${i}" value="${esc(j.date)}"></label><label style="flex:2">Terrain<select data-voy-c="${i}">${S.courses.map(c => `<option value="${esc(c.id)}" ${c.id === j.courseId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label></div></div>`).join('')}
       <button class="btn ghost small" type="button" data-voy="jour">+ Ajouter un jour</button>
       <div class="row"><button class="btn" type="button" data-voy="enregistrer">Enregistrer le voyage</button><button class="btn ghost small" type="button" data-voy="annuler">Annuler</button></div>
-      ${f.id ? `<div class="row"><button class="btn ghost small danger-txt" type="button" data-voy="effacer">${S.confirmEffVoy ? 'Effacer pour de vrai ?' : 'Effacer ce voyage'}</button></div>` : ''}</section>`;
+      ${f.id && canOrganize() ? `<div class="row"><button class="btn ghost small danger-txt" type="button" data-voy="effacer">${S.confirmEffVoy ? 'Effacer pour de vrai ?' : 'Effacer ce voyage'}</button></div>` : ''}</section>`;
   }
   function lireVoyage() {
     const f = S.voyageEdit; if (!f) return;
@@ -6887,7 +6888,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
       else if (a === 'jour') { lireVoyage(); const f = S.voyageEdit, der = f.jours[f.jours.length - 1] || {}; const nd = der.date ? new Date(new Date(der.date + 'T12:00').getTime() + 864e5).toISOString().slice(0, 10) : '';
         f.jours.push({ date: nd, courseId: der.courseId || (S.courses[0] || {}).id || '' }); render(); }
       else if (a === 'enregistrer') enregistrerVoyage();
-      else if (a === 'effacer') { if (!S.confirmEffVoy) { S.confirmEffVoy = true; render(); return; }
+      else if (a === 'effacer') { if (!canOrganize()) return toast('Seul le propriétaire du compte organisateur peut effacer un voyage.'); if (!S.confirmEffVoy) { S.confirmEffVoy = true; render(); return; }
         const id = S.voyageEdit.id, liste = (S.voyages || []).filter(x => x.id !== id);
         Store.saveVoyages(liste).then(() => { S.voyages = liste; S.voyageEdit = null; S.confirmEffVoy = false; render(); toast('Voyage effacé. Les cartes de pointage restent dans les résultats.'); }).catch(x => toast('Impossible : ' + x.message)); }
       else if (a === 'preparer' && v) preparerJour(v, +b.dataset.voyJour);
@@ -7089,11 +7090,12 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
         { texte: 'Compétitions', actif: (v === 'comps' && !S.compLive) || (v === 'compEdit' && !!(S.compDraft || {}).id), action: () => go('comps', { compLive: false }) },
       ] },
       // Organiser : des parties ou une compétition (nouvelle compétition, format au choix ; celles en cours sont sous Résultats)
-      { titre: 'Organiser', icone: 'parties', items: [
+      // Seul le propriétaire du compte organisateur organise (et efface) parties, voyages et compétitions (décision de Francois, 3 décembre 2026)
+      ...(!canOrganize() ? [] : [{ titre: 'Organiser', icone: 'parties', items: [
         { texte: 'Parties', actif: v === 'quatuors', action: () => go('quatuors') },
         { texte: 'Voyages', actif: v === 'voyages', action: () => go('voyages') },
         { texte: 'Compétitions', actif: v === 'compEdit' && !(S.compDraft || {}).id, action: () => isProprio() ? go('compEdit', { compDraft: newCompDraft('match') }) : toast('Seul l’organisateur peut organiser une compétition.') },
-      ] },
+      ] }]),
       // En bas à gauche, toujours visibles : Règles, Étiquette, Académie, Laboratoire (apprendre.js ; demande de Francois, 2 décembre 2026)
       { titre: 'Règles', icone: 'regles', bas: true, actif: v === 'regles', action: () => go('regles') },
       { titre: 'Étiquette', icone: 'etiquette', bas: true, actif: v === 'etiquette', action: () => go('etiquette') },

@@ -429,7 +429,7 @@
         garderFoursome(d);
         try { await brouillon(JSON.parse(JSON.stringify(d))); S.draft = null; S.confirmEffPrep = false; go('quatuors'); toast('Préparation sur pause. Touche « Reprendre » pour continuer.'); }
         catch (e) { toast('Impossible : ' + e.message); } };
-      const ef = v.querySelector('[data-np-effacer]'); if (ef) ef.onclick = async () => {
+      const ef = v.querySelector('[data-np-effacer]'); if (ef) ef.onclick = async () => { if (!canOrganize()) return toast('Seul le propriétaire du compte organisateur peut effacer.');
         if (!S.confirmEffPrep) { S.confirmEffPrep = true; render(); return; }
         try { await brouillon(null); } catch (e) { }
         S.draft = null; S.confirmEffPrep = false; go('quatuors'); toast('Préparation effacée.'); };
