@@ -213,7 +213,11 @@
           // Non présents : les invités qui ont dit Non à cette date, ou qui n'ont pas répondu
           const reps = oPrep ? offreReps(oPrep) : [], ouiN = oui.map(L.norm), nonL = d.vueNon && oPrep ? (oPrep.invites || reps.map(r => r.name)).filter(n => !ouiN.includes(L.norm(n))).map(n => { const r = reps.find(x => L.norm(x.name || '') === L.norm(n)); return esc(n) + (r ? ' (non)' : ' (pas répondu)'); }) : null;
           return `<div class="np-oui"><p class="np-oui-noms">${nonL ? (nonL.length ? nonL.join(', ') : 'Tout le monde a dit Oui') : oui.length ? oui.map(esc).join(', ') : 'Personne pour l’instant'}</p><button class="btn small" type="button" data-np-fs>Foursomes</button></div>`; })() : ''}
-        ${d.groupes ? `<div class="np-fs-liste">${d.groupes.map((g, k) => k === (d.gi || 0) ? `<div class="np-fs actif"><h3>${nomGroupe(d)} ${k + 1}</h3>${lignesJoueurs()}</div>` : `<div class="np-fs"><div class="np-fs-h"><h3>${nomGroupe(d)} ${k + 1}</h3><button class="btn ghost small" type="button" data-fs-actif="${k}">Modifier</button></div><p class="np-fs-noms">${g.players.filter(p => String(p.name || '').trim()).map((p, i) => `${esc(p.name)}${String(p.index || '').trim() ? ' · ' + esc(String(p.index).replace('.', ',')) : ' · <span class="manque">index ?</span>'}${p.tee ? ' · ' + esc(p.tee) : ''}${(g.responsable || 0) === g.players.indexOf(p) ? ' <i title="Responsable">★</i>' : ''}`).join('<br>') || 'Personne pour l’instant'}</p></div>`).join('')}</div>` : lignesJoueurs()}
+        ${d.groupes ? `<div class="np-fs-liste">${d.groupes.map((g, k) => {
+          // Les foursomes formés se montrent seulement en liste : plus de menus Joueur 1 à 4 (demande de Francois, 4 décembre 2026).
+          // Pour les changer : le bouton Foursomes (Manuel, Aléatoire ou Intelligent).
+          const pl = k === (d.gi || 0) ? d.players : g.players, resp = k === (d.gi || 0) ? (d.responsable || 0) : (g.responsable || 0);
+          return `<div class="np-fs"><h3>${nomGroupe(d)} ${k + 1}</h3><p class="np-fs-noms">${pl.filter(p => String(p.name || '').trim()).map(p => `${esc(p.name)}${String(p.index || '').trim() ? ' · ' + esc(String(p.index).replace('.', ',')) : ' · <span class="manque">index ?</span>'}${p.tee ? ' · ' + esc(p.tee) : ''}${resp === pl.indexOf(p) ? ' <i title="Responsable">★</i>' : ''}`).join('<br>') || 'Personne pour l’instant'}</p></div>`; }).join('')}</div>` : lignesJoueurs()}
       </section>
       ${tousJoueurs().length ? `<section class="card">
         <div class="step">Tertre et index</div>
