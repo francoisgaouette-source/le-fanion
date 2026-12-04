@@ -1633,3 +1633,5 @@ input[type=checkbox], input[type=radio] { accent-color: var(--green); }
 /* Profil : le nom et l'index côte à côte ; le terrain principal et le tertre dessous */
 .pf-ligne { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .pf-ligne.pf-nom { grid-template-columns: 1fr 110px; }
 .pf-ligne label { min-width: 0; } .pf-ligne select, .pf-ligne input { width: 100%; }
+/* Résultats : à l'ordinateur, Parties et Compétitions sont dans le menu de gauche */
+@media (min-width: 1100px) { body.connecte .hist-type { display: none; } }

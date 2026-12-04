@@ -72,8 +72,9 @@
       { titre: 'Académie', icone: 'academie', bas: true, actif: v === 'academie', action: () => go('academie') },
       { titre: 'Laboratoire', icone: 'labo', bas: true, actif: v === 'labo', action: () => go('labo') },
       { titre: 'Résultats', icone: 'stats', items: [
-        { texte: 'En cours', actif: v === 'live' || v === 'game' || v === 'comp' || (v === 'comps' && !!S.compLive), action: () => go('live') },
-        { texte: 'Terminés', actif: v === 'history', action: () => go('history') },
+        // Résultats : Parties et Compétitions en sous-menus ; En cours / Terminés en onglets dans la page (demande de Francois, 4 décembre 2026)
+        { texte: 'Parties', actif: (['live', 'history'].includes(v) && hist === 'parties') || v === 'game', action: () => go(v === 'history' ? 'history' : 'live', { histTab: 'parties' }) },
+        { texte: 'Compétitions', actif: (['live', 'history'].includes(v) && hist === 'comps') || v === 'comp' || (v === 'comps' && !!S.compLive), action: () => go(v === 'history' ? 'history' : 'live', { histTab: 'comps' }) },
       ] },
     ].map(m => m.items ? { ...m, items: [...m.items].sort((x, y) => x.texte.localeCompare(y.texte, 'fr')) } : m);   // sous-menus en ordre alphabétique (demande de Francois, 3 décembre 2026)
   }

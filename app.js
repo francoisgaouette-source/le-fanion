@@ -2507,17 +2507,20 @@ ${SPORT.bienvenueVous}</ul></section>
   let historyCache = null;
   function vHistory() {
     const live = S.view === 'live';
-    $('#barTitle').textContent = live ? 'En cours' : 'Terminés';
+    $('#barTitle').textContent = (S.histTab || 'parties') === 'comps' ? 'Compétitions' : 'Parties';
     if (S.compList == null && !S.compLoading) { S.compLoading = true; Store.listComps().then(l => { S.compList = l; S.compLoading = false; if (['history', 'live'].includes(S.view)) render(); }).catch(() => { S.compList = []; S.compLoading = false; }); }
     if (S.historyList == null) { Store.listGames().then(l => { S.historyList = l; Store.listPresence(l.map(g => g.id)).then(m => { S.presAll = m; if (S.view === 'live') render(); }); if (S.view === 'history' || S.view === 'live') render(); }).catch(e => toast(e.message)); return '<p class="note">Chargement…</p>'; }
     const list = S.historyList.filter(g => live ? g.status !== 'terminée' : g.status === 'terminée');
-    // En cours et Terminés : les mêmes onglets Parties / Compétitions (demande de Francois, 3 décembre 2026)
-    return `<div class="seg hist-seg">${['parties', 'comps'].map(k => `<button type="button" data-histtab="${k}" aria-pressed="${(S.histTab || 'parties') === k}"><b>${k === 'parties' ? 'Parties' : 'Compétitions'}</b></button>`).join('')}</div>`
+    // Parties et Compétitions sont dans le menu ; ici, les onglets En cours / Terminés (demande de Francois, 4 décembre 2026)
+    // Téléphone et iPad (sans menu de gauche) : on garde le choix Parties / Compétitions au-dessus
+    return `<div class="seg hist-seg hist-type">${[['parties', 'Parties'], ['comps', 'Compétitions']].map(([k, t]) => `<button type="button" data-histtab="${k}" aria-pressed="${(S.histTab || 'parties') === k}"><b>${t}</b></button>`).join('')}</div>`
+      + `<div class="seg hist-seg">${[['live', 'En cours'], ['history', 'Terminés']].map(([k, t]) => `<button type="button" data-histvue="${k}" aria-pressed="${S.view === k}"><b>${t}</b></button>`).join('')}</div>`
       + ((S.histTab || 'parties') === 'comps' ? (live ? compsEnCours() : compsPlayed()) : gamesPlayed(list, live));
   }
   document.addEventListener('click', e => {
     if (!['history', 'live'].includes(S.view) || !e.target.closest) return;
-    const t = e.target.closest('[data-histtab]'); if (t) { S.histTab = t.dataset.histtab; render(); return; }
+    const ty = e.target.closest('[data-histtab]'); if (ty) { S.histTab = ty.dataset.histtab; render(); return; }
+    const t = e.target.closest('[data-histvue]'); if (t) { if (S.view !== t.dataset.histvue) go(t.dataset.histvue, { histTab: S.histTab || 'parties' }); return; }
     const c = e.target.closest('[data-comp]'); if (c) openComp(c.dataset.comp);
   });
   // Compétitions jouées : celles dont la date est passée (avant hier ; hier et aujourd'hui restent « en cours »)
@@ -7137,8 +7140,9 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
       { titre: 'Académie', icone: 'academie', bas: true, actif: v === 'academie', action: () => go('academie') },
       { titre: 'Laboratoire', icone: 'labo', bas: true, actif: v === 'labo', action: () => go('labo') },
       { titre: 'Résultats', icone: 'stats', items: [
-        { texte: 'En cours', actif: v === 'live' || v === 'game' || v === 'comp' || (v === 'comps' && !!S.compLive), action: () => go('live') },
-        { texte: 'Terminés', actif: v === 'history', action: () => go('history') },
+        // Résultats : Parties et Compétitions en sous-menus ; En cours / Terminés en onglets dans la page (demande de Francois, 4 décembre 2026)
+        { texte: 'Parties', actif: (['live', 'history'].includes(v) && hist === 'parties') || v === 'game', action: () => go(v === 'history' ? 'history' : 'live', { histTab: 'parties' }) },
+        { texte: 'Compétitions', actif: (['live', 'history'].includes(v) && hist === 'comps') || v === 'comp' || (v === 'comps' && !!S.compLive), action: () => go(v === 'history' ? 'history' : 'live', { histTab: 'comps' }) },
       ] },
     ].map(m => m.items ? { ...m, items: [...m.items].sort((x, y) => x.texte.localeCompare(y.texte, 'fr')) } : m);   // sous-menus en ordre alphabétique (demande de Francois, 3 décembre 2026)
   }
