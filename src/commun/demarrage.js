@@ -22,6 +22,8 @@
   (async function start() {
     $('#view').innerHTML = '<p class="note">Démarrage…</p>';
     gabaritMenus();   // menu latéral et onglets remplis tout de suite, avant que le compte réponde
+    // Aperçu demandé par une console (ex. une animation à approuver) : le module l'affiche seul, sans connexion
+    if (MODULE.apercu && MODULE.apercu(new URLSearchParams(location.search))) return;
     // Retour de connexion (compte.letabli.ai) : à noter avant Store.init, qui enlève le code de l'adresse
     const retour = !!(window.HoldingAI && HoldingAI.estRetour && HoldingAI.estRetour());
     await Store.init();

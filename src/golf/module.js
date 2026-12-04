@@ -64,6 +64,8 @@
       setTimeout(chargerPropositions, 1200);
     },   // terrains proposés : en attente pour le groupe, à approuver pour l'équipe Fanion
     copie(d) { return { quatuors: d.quatuors, jeux: d.jeux, courses: d.courses.filter(c => !(window.QC_COURSES || []).some(q => q === c)), retired: (Store.retired || []).map(c => c.id) }; },
+    // Aperçu d'une animation pour la console de L'Établi (?apercu=<cle>) : avant la connexion ; vrai si c'en est un
+    apercu: params => apercuAnimation(params),
     // Ouverture par un lien (?partie=…) ou par le raccourci Siri ; vrai si le module s'en occupe
     lien(params) {
       const code = (params.get('partie') || params.get('code') || '').toUpperCase();
