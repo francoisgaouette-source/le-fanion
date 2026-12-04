@@ -2075,9 +2075,11 @@ ${SPORT.bienvenueVous}</ul></section>
     if (!teesC.includes(d.teeTous)) d.teeTous = oPrep && teesC.includes(oPrep.tertre) ? oPrep.tertre : teesC.includes(d.players[0].tee) ? d.players[0].tee : teesC[0];
     if (!teesC.includes(d.teeSans)) d.teeSans = d.teeTous;
     const sansTertre = [];
+    // Un menu de tertre par joueur, dans les deux modes (dans « Les joueurs choisissent », il part du tertre donné en répondant Oui)
+    const tertresParJoueur = () => `<div class="np-ptees">${(d.groupes ? d.groupes.map((g, k) => [k, k === (d.gi || 0) ? d.players : g.players]) : [[-1, d.players]]).flatMap(([k, pl]) => pl.map((p, i) => [k, i, p])).filter(([, , p]) => String(p.name || '').trim()).map(([k, i, p]) => `<label class="np-ptee"><span>${esc(p.name)}</span><select data-np-ptee="${k}|${i}">${teesC.map(t => `<option value="${esc(t)}" ${p.tee === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`).join('')}</div>`;
     // Je choisis pour eux : un tertre par joueur (celui de « Tous » pour une ligne vide ou un tertre inconnu)
     if (teesC.length) toutesLignes().forEach(p => { if (d.tertreMode !== 'joueur' || !oPrep) { if (!String(p.name || '').trim() || !teesC.includes(p.tee)) p.tee = d.teeTous; return; }
-      const t = String(p.name || '').trim() ? tertreDe(oPrep, p.name) : ''; if (t && teesC.includes(t)) p.tee = t; else { p.tee = d.teeSans; if (String(p.name || '').trim()) sansTertre.push(p.name); } });
+      const nm = String(p.name || '').trim(), man = nm && (d.teesManuels || {})[L.norm(nm)], t = nm ? tertreDe(oPrep, p.name) : ''; if (man && teesC.includes(man)) p.tee = man; else if (t && teesC.includes(t)) p.tee = t; else { p.tee = d.teeSans; if (String(p.name || '').trim()) sansTertre.push(p.name); } });
     // L'index vient du profil du joueur
     tousJoueurs().forEach(p => { const fj = (S.players || []).find(x => L.norm(x.name) === L.norm(p.name)), h = fj ? hcpJoueur(fj) : ''; if (h) p.index = h.replace('.', ','); });
     const duProfil = p => { const fj = String(p.name || '').trim() && (S.players || []).find(x => L.norm(x.name) === L.norm(p.name)); return !!(fj && hcpJoueur(fj)); };
@@ -2104,10 +2106,10 @@ ${SPORT.bienvenueVous}</ul></section>
       </section>`}
       ${teesC.length ? `<section class="card">
         <div class="step">Tertres</div>
-        ${!d.offre ? '' : `<div class="seg np-tmode"><button type="button" data-np-tmode="joueur" aria-pressed="${d.tertreMode === 'joueur'}"><b>Les joueurs choisissent</b><small>Le tertre donné en répondant Oui</small></button><button type="button" data-np-tmode="org" aria-pressed="${d.tertreMode !== 'joueur'}"><b>Je choisis pour eux</b><small>Le même tertre pour tous</small></button></div>`}
-        ${d.tertreMode === 'joueur' ? `${tousJoueurs().length ? `<p class="note">${tousJoueurs().filter(p => !sansTertre.includes(p.name)).map(p => `${esc(p.name)} : ${esc(p.tee)}`).join(' · ') || 'Personne n’a encore choisi son tertre.'}</p>` : ''}
-            ${sansTertre.length ? `<p class="note">Pas encore choisi : ${esc(sansTertre.join(', '))}. Ils jouent du tertre :</p><div class="seg org-tees">${teesC.map(t => `<button type="button" data-np-teesans="${esc(t)}" aria-pressed="${d.teeSans === t}"><b>${esc(t)}</b></button>`).join('')}</div>` : ''}`
-          : `${tousJoueurs().length ? `<div class="np-ptees">${(d.groupes ? d.groupes.map((g, k) => [k, k === (d.gi || 0) ? d.players : g.players]) : [[-1, d.players]]).flatMap(([k, pl]) => pl.map((p, i) => [k, i, p])).filter(([, , p]) => String(p.name || '').trim()).map(([k, i, p]) => `<label class="np-ptee"><span>${esc(p.name)}</span><select data-np-ptee="${k}|${i}">${teesC.map(t => `<option value="${esc(t)}" ${p.tee === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`).join('')}</div>` : ''}
+        ${!d.offre ? '' : `<div class="seg np-tmode"><button type="button" data-np-tmode="joueur" aria-pressed="${d.tertreMode === 'joueur'}"><b>Les joueurs choisissent</b><small>Le tertre donné en répondant Oui</small></button><button type="button" data-np-tmode="org" aria-pressed="${d.tertreMode !== 'joueur'}"><b>Je choisis pour eux</b><small>Un tertre pour chaque joueur</small></button></div>`}
+        ${d.tertreMode === 'joueur' ? `${tousJoueurs().length ? `<p class="note">Chacun joue du tertre donné en répondant Oui. Vous pouvez le changer :</p>${tertresParJoueur()}` : `<p class="note">Chacun joue du tertre donné en répondant Oui. Placez les joueurs dans les foursomes, plus bas : vous pourrez changer le tertre de chacun ici.</p>`}
+            ${sansTertre.length ? `<p class="note">Pas encore choisi : ${esc(sansTertre.join(', '))}. Par défaut, ils jouent du tertre :</p><div class="seg org-tees">${teesC.map(t => `<button type="button" data-np-teesans="${esc(t)}" aria-pressed="${d.teeSans === t}"><b>${esc(t)}</b></button>`).join('')}</div>` : ''}`
+          : `${tousJoueurs().length ? tertresParJoueur() : `<p class="note">Placez les joueurs dans les foursomes, plus bas : le tertre de chacun apparaîtra ici.</p>`}
             <div class="lbl np-lbl">Le même pour tous</div><div class="seg org-tees">${teesC.map(t => `<button type="button" data-np-tee="${esc(t)}" aria-pressed="${tousJoueurs().length > 0 && tousJoueurs().every(p => p.tee === t)}"><b>${esc(t)}</b></button>`).join('')}</div>`}
       </section>` : ''}
       <section class="card">
@@ -3779,7 +3781,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
       v.querySelectorAll('[data-np-tmode]').forEach(b => b.onclick = () => { d.tertreMode = b.dataset.npTmode; render(); });
       v.querySelectorAll('[data-np-tee]').forEach(b => b.onclick = () => { d.teeTous = b.dataset.npTee; garderFoursome(d); (d.groupes ? d.groupes.flatMap(g => g.players) : d.players).forEach(p => { p.tee = d.teeTous; }); render(); });
       // Un tertre par joueur
-      v.querySelectorAll('[data-np-ptee]').forEach(s => s.onchange = () => { const [k, i] = s.dataset.npPtee.split('|').map(Number), pl = k < 0 || k === (d.gi || 0) ? d.players : d.groupes[k].players; if (pl[i]) pl[i].tee = s.value; render(); });
+      v.querySelectorAll('[data-np-ptee]').forEach(s => s.onchange = () => { const [k, i] = s.dataset.npPtee.split('|').map(Number), pl = k < 0 || k === (d.gi || 0) ? d.players : d.groupes[k].players; if (pl[i]) { pl[i].tee = s.value; if (d.tertreMode === 'joueur') (d.teesManuels = d.teesManuels || {})[L.norm(pl[i].name)] = s.value; } render(); });
       v.querySelectorAll('[data-np-teesans]').forEach(b => b.onclick = () => { d.teeSans = b.dataset.npTeesans; render(); });
       v.querySelectorAll('[data-sansjeu]').forEach(b => b.onclick = () => { d.sansJeu = b.dataset.sansjeu === '1'; d.mode = d.sansJeu ? 'full' : 'bas'; /* Pas de jeu : le net avec le handicap complet de chacun */ render(); });
       v.querySelectorAll('[data-holes]').forEach(b => b.onclick = () => { d.holes = b.dataset.holes; render(); });
