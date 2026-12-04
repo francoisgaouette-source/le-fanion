@@ -155,6 +155,8 @@
     syncCount(d);
     const games = gamesFor(d.count); if (!games.includes(d.format)) d.format = games[0];
     const teamsUsed = teamGame(d.format, d.count);
+    // Le bas handicap selon le jeu : obligatoire (pas de choix), recommandé ou au choix
+    const hcpR = hcpRegle(d.format); if (!d.sansJeu && hcpR === 'oblige') d.mode = 'bas';
     const od = d.offre ? offreDates().find(x => x.key === d.offre) : null;
     const fromOffre = od ? S.courses.find(x => x.name === od.course) : null;
     // Partie préparée depuis Organiser : en-tête « date » puis le terrain (on touche le terrain pour voir sa fiche)
@@ -253,10 +255,10 @@
       ${d.sansJeu ? '' : `<section class="card">
         <div class="step">Handicap ${info('handicap')}</div>
         <p class="note step-for">${esc(hcpAdvice(d))}</p>
-        <div class="seg">
-          <button type="button" data-mode="bas" aria-pressed="${d.mode === 'bas'}"><b>Bas handicap</b><small>Le plus bas joue à 0, les autres reçoivent la différence</small></button>
+        ${hcpR === 'oblige' ? `<p class="note"><b>Bas handicap obligatoire pour ce jeu :</b> le plus bas joue à 0, les autres reçoivent la différence.</p>` : `<div class="seg">
+          <button type="button" data-mode="bas" aria-pressed="${d.mode === 'bas'}"><b>Bas handicap${hcpR === 'recommande' ? ' <span class="reco">Recommandé</span>' : ''}</b><small>Le plus bas joue à 0, les autres reçoivent la différence</small></button>
           <button type="button" data-mode="full" aria-pressed="${d.mode === 'full'}"><b>Full handicap</b><small>Chacun reçoit son handicap de parcours</small></button>
-        </div>
+        </div>`}
       </section>`}
       <section class="card">
         <div class="step">${teamsUsed && !d.sansJeu ? 'Coups et équipes' : 'Coups'}</div>
