@@ -2667,7 +2667,7 @@ ${SPORT.bienvenueVous}</ul></section>
     const puce = (id, nom, n) => `<button type="button" class="etiq-filtre ${(S.filtreEtiq || '') === id ? 'on' : ''}" data-etiqfiltre="${esc(id)}" aria-pressed="${(S.filtreEtiq || '') === id}">${esc(nom)}${n != null ? ` <small>${n}</small>` : ''}</button>`;
     // Le bouton Étiquettes (créer, renommer), puis Tous, puis chaque étiquette avec un × pour l'effacer (demande de Francois, 4 décembre 2026)
     const avecX = x => `<span class="etiq-puce">${puce(x.id, x.nom, tous.filter(p => aEtiq(p, x.id)).length)}${proprio ? `<button type="button" class="etiq-x ${S.confirmEtiqX === x.id ? 'confirme' : ''}" data-etiqx="${esc(x.id)}" aria-label="Effacer l’étiquette ${esc(x.nom)}">${S.confirmEtiqX === x.id ? 'Effacer ?' : '×'}</button>` : ''}</span>`;
-    return `<div class="etiq-barre" role="group" aria-label="Trier par étiquette">${proprio ? `<button type="button" class="etiq-gerer" data-etiqgerer>Étiquettes</button>` : ''}${l.length ? puce('', 'Tous') + l.map(avecX).join('') : ''}</div>`;
+    return `<div class="etiq-barre" role="group" aria-label="Trier par étiquette">${proprio ? `<button type="button" class="btn small etiq-creer" data-etiqgerer>+ Étiquette</button>` : ''}${l.length ? puce('', 'Tous') + l.map(avecX).join('') : ''}</div>`;
   }
   async function enregistrerEtiquettes(l) {
     const gr = { ...curGroup(), etiquettes: l };
@@ -2702,7 +2702,7 @@ ${SPORT.bienvenueVous}</ul></section>
         catch (e) { toast('Impossible : ' + e.message); }
       });
     };
-    openSheet('', draw);
+    openSheet('', sh => { draw(sh); setTimeout(() => { const i = sh.querySelector('#etNouv'); if (i) i.focus(); }, 50); });
   }
   // Coller ou décoller des étiquettes sur un joueur
   function etiqJoueurSheet(id) {
