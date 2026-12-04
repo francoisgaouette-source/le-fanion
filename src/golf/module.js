@@ -20,7 +20,8 @@
     // Après avoir changé d'écran
     aller(view, opts) {
       if (view === 'setup' && !S.offres) Store.listOffres().then(l => { S.offres = l; if (S.view === 'setup') render(); });
-      if (view === 'quatuors') { Store.listOffres().then(l => { S.offres = l; if (S.view === 'quatuors') render(); }); Store.listQuatuors().then(l => { S.quatuors = l; }); }
+      if (view === 'compOrg') { S.orgDraft = S.orgDraft && S.orgDraft.comp ? S.orgDraft : null; Store.listOffres().then(l => { S.offres = l; if (S.view === 'compOrg') render(); }); }
+      if (view === 'quatuors') { if (S.orgDraft && S.orgDraft.comp) S.orgDraft = null; Store.listOffres().then(l => { S.offres = l; if (S.view === 'quatuors') render(); }); Store.listQuatuors().then(l => { S.quatuors = l; }); }
       if (view === 'course' && 'editCourse' in opts) { S.cardImgs = []; S.cardStatus = ''; }
       if (view === 'history' || view === 'live') { S.historyList = null; S.confirmDelGame = null; }
       if (view === 'labo') S.laboList = null;

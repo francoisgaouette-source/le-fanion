@@ -123,7 +123,11 @@
           jeu: d.format === 'invite' ? (d.jeu || 'match') : null, name: d.name.trim(), date: d.date, courseId: course.id, course: JSON.parse(JSON.stringify(course)), tee: d.tee, allowance: d.allowance, flights: d.flights,
           teamSize: ['texas', 'scramble'].includes(d.format) ? (d.format === 'scramble' ? 4 : d.teamSize || 4) : 2, minDrives: d.format === 'texas' ? (d.minDrives == null ? 3 : d.minDrives) : d.format === 'scramble' ? 0 : null,
           by: ls.get('pelland.me', '') || '', createdAt: (S.comp && d.id && S.comp.createdAt) || Date.now(), ...extra };
-        try { await Store.saveComp(c); S.compList = null; openComp(c.id); toast(d.id ? 'Compétition modifiée.' : 'Compétition créée.');
+        try { await Store.saveComp(c); S.compList = null;
+          // Préparée depuis une invitation : la date montre « Voir la compétition »
+          if (!d.id && d.offre) { const o = (S.offres || []).find(x => x.id === d.offre.id), cartes = { ...((o || {}).cartes || {}), [d.offre.dt]: c.id };
+            Store.saveOffre({ id: d.offre.id, groupId: d.offre.groupId, cartes }, true).then(() => { if (o) o.cartes = cartes; }).catch(() => { }); }
+          openComp(c.id); toast(d.id ? 'Compétition modifiée.' : 'Compétition créée.');
           if (!d.id) Push.notify({ title: 'Nouvelle compétition : ' + c.name, body: `${c.course.name}, ${dateLong(c.date)}. Suivez le classement en direct.`, url: './', tag: 'comp-' + c.id }); } catch (e) { toast('Enregistrement impossible : ' + e.message); }
       };
     },

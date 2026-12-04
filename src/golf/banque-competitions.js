@@ -44,17 +44,12 @@
       return `<div class="list">${l.map(c => `<div class="item hist"><button class="hist-open" data-comp="${esc(c.id)}" type="button"><b>${esc(jourC(c.date))} · ${esc(((c.course || {}).name || '').replace(/^Club de golf /i, ''))}</b>
         <span><span class="hist-st">${c.date === today ? 'Aujourd’hui' : (c.date || '') > today ? 'À venir' : 'En cours'}</span> ${esc(c.name)} · ${esc(fmtName(c.format))} · ${esc(compSub(c))}</span></button></div>`).join('')}</div>`;
   }
-  // Organiser > Compétitions (demande de Francois, 4 décembre 2026) : même carte que « Organiser des parties »,
-  // avec les compétitions en préparation (à venir, ou pas encore finies) ; « Ajouter » ouvre une nouvelle compétition.
+  // Organiser > Compétitions (demande de Francois, 4 décembre 2026) : comme Organiser des parties. On invite ses joueurs
+  // à une compétition (organiser.js, compInvitationsHtml) ; à la date butoir, on prépare la compétition avec les inscrits.
   function vCompOrg() {
     $('#barTitle').textContent = 'Compétitions';
-    if (S.compList == null) { Store.listComps().then(l => { S.compList = l; if (S.view === 'compOrg') render(); }); return '<p class="note">Chargement…</p>'; }
-    const from = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
-    const fin = c => [c.date, ...(c.rounds || []).map(r => r.date)].filter(Boolean).sort().pop() || '';
-    const l = S.compList.filter(c => fin(c) >= from || c.format === 'tableau' && !(tbBrackets(c).main.champion)).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-    return `${canOrganize() ? `<section class="card banque-tete"><div><h2>Organiser des compétitions</h2><p class="note">${l.length} compétition${l.length > 1 ? 's' : ''} en préparation. Choisis un format, un terrain et une date : tu formes ensuite les équipes, et chacun suit le classement en direct.</p></div>
-        <button class="btn" type="button" data-compnew="match" aria-label="Ajouter une compétition">Ajouter</button></section>` : ''}
-      ${l.length ? `<div class="list">${l.map(compItem).join('')}</div>` : `<section class="card"><p class="note">Aucune compétition en préparation.</p></section>`}`;
+    if (S.offres == null) return '<p class="note">Chargement…</p>';
+    return compInvitationsHtml();
   }
   function vComps() {
     $('#barTitle').textContent = S.compLive ? 'Compétitions en cours' : 'Compétitions';

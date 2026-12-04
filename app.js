@@ -1039,13 +1039,13 @@ ${SPORT.bienvenueVous}</ul></section>
     // Invitations sans réponse : les dates à venir où je n'ai dit ni Oui ni Non (avant la date butoir ou pendant la relance)
     const aRepondre = moi ? (S.offres || []).map(o => ({ o, dts: (o.dates || []).filter(dt => dt > Date.now() && !(maRep(o).dates || []).includes(dt) && !(maRep(o).non || []).includes(dt)) }))
       .filter(x => x.dts.length && etatOffre(x.o).phase !== 'ferme') : [];
-    const repondre = ({ o, dts }) => `<button class="mp-partie mp-urgent" type="button" data-accueil-offre="${esc(o.id)}"><span class="mp-quand">Réponds avant le ${esc(new Date(o.deadline).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' }))}</span><b>${esc(court(o.course))}</b><small>${esc(dts.map(fmtDate).join(' · '))} : réponds Oui ou Non</small><span class="mp-aller" aria-hidden="true">›</span></button>`;
+    const repondre = ({ o, dts }) => `<button class="mp-partie mp-urgent" type="button" data-accueil-offre="${esc(o.id)}"><span class="mp-quand">Réponds avant le ${esc(new Date(o.deadline).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' }))}</span><b>${esc((o.comp ? 'Compétition · ' : '') + court(o.course))}</b><small>${esc(dts.map(fmtDate).join(' · '))} : réponds Oui ou Non</small><span class="mp-aller" aria-hidden="true">›</span></button>`;
     // Mes prochaines parties : les dates à venir où j'ai dit Oui (avec mon foursome et mon tertre quand on les connaît)
     const aJouer = moi ? (S.offres || []).flatMap(o => (maRep(o).dates || []).filter(dt => dt > Date.now() - 6 * 3600e3).map(dt => ({ o, dt }))).sort((a, b) => a.dt - b.dt) : [];
     const aJouerHtml = ({ o, dt }) => { const me = L.norm(monNomDans(o.groupId)), prep = ((o.cartes || {})[dt] || {}).prep, deCartes = prep && prep.groupes ? prep.groupes.map(g => ({ joueurs: g.players.map(p => p.name).filter(Boolean) })) : [],
         fs = ((o.foursomes || {})[dt] || deCartes).find(g => g.joueurs.some(n => L.norm(n) === me)), t = tertreDe(o, monNomDans(o.groupId)),
         oui = offreReps(o).filter(r => (r.dates || []).includes(dt) && L.norm(r.name || '') !== me).map(r => String(r.name || '').split(' ')[0]);
-      return `<button class="mp-partie" type="button" data-accueil-offre="${esc(o.id)}"><span class="mp-quand">${esc(fmtDate(dt, o))}</span><b>${esc(court(o.course))}</b><small>${esc([fs ? 'Avec ' + (fs.joueurs.filter(n => L.norm(n) !== me).map(n => n.split(' ')[0]).join(', ') || 'personne encore') : (oui.length ? 'Ont dit Oui : ' + oui.join(', ') : 'Personne d’autre pour l’instant'), t ? 'tertre ' + t : ''].filter(Boolean).join(' · '))}</small><span class="mp-aller" aria-hidden="true">›</span></button>`; };
+      return `<button class="mp-partie" type="button" data-accueil-offre="${esc(o.id)}"><span class="mp-quand">${esc(fmtDate(dt, o))}</span><b>${esc((o.comp ? 'Compétition · ' : '') + court(o.course))}</b><small>${esc([fs ? 'Avec ' + (fs.joueurs.filter(n => L.norm(n) !== me).map(n => n.split(' ')[0]).join(', ') || 'personne encore') : (oui.length ? 'Ont dit Oui : ' + oui.join(', ') : 'Personne d’autre pour l’instant'), t ? 'tertre ' + t : ''].filter(Boolean).join(' · '))}</small><span class="mp-aller" aria-hidden="true">›</span></button>`; };
     // Compétitions en cours : aujourd'hui, à venir, ou d'hier (pour finir d'entrer les scores)
     const hier = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
     const finComp = c => [c.date, ...(c.rounds || []).map(r => r.date)].filter(Boolean).sort().pop() || '';
@@ -1954,12 +1954,12 @@ ${SPORT.bienvenueVous}</ul></section>
     };
     openSheet('', sh => draw(sh, choices.length === 1 ? 0 : null));
   }
-  function offreSms(o, liste) {
+  function offreSms(o, liste, quoi) {
     const me = L.norm(ls.get('pelland.me', '') || '');
     const qui = liste || (o && o.etiquette && o.invites ? (S.players || []).filter(p => o.invites.some(n => L.norm(n) === L.norm(p.name))) : S.players || []);
     const nums = qui.filter(p => p.phone && L.norm(p.name) !== me).map(p => p.phone);
     const missing = qui.filter(p => !p.phone && L.norm(p.name) !== me).map(p => p.name);
-    const body = [`${groupName()} (${APP}) – parties offertes à ${o.course.replace(/^Club de golf /i, '')}${o.place ? ' – ' + o.place : ''} :`, ...o.dates.map(d => '• ' + fmtDate(d, o)),
+    const body = [`${groupName()} (${APP}) – ${quoi || 'parties offertes'} à ${o.course.replace(/^Club de golf /i, '')}${o.place ? ' – ' + o.place : ''} :`, ...o.dates.map(d => '• ' + fmtDate(d, o)),
       `Indique tes disponibilités avant le ${fmtDay(o.deadline)} : ${location.origin + location.pathname}?offre=${o.id}`].join('\n');
     if (missing.length) toast(`Pas de numéro pour ${missing.join(', ')}.`);
     openSms(nums, body);
@@ -4709,17 +4709,12 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
       return `<div class="list">${l.map(c => `<div class="item hist"><button class="hist-open" data-comp="${esc(c.id)}" type="button"><b>${esc(jourC(c.date))} · ${esc(((c.course || {}).name || '').replace(/^Club de golf /i, ''))}</b>
         <span><span class="hist-st">${c.date === today ? 'Aujourd’hui' : (c.date || '') > today ? 'À venir' : 'En cours'}</span> ${esc(c.name)} · ${esc(fmtName(c.format))} · ${esc(compSub(c))}</span></button></div>`).join('')}</div>`;
   }
-  // Organiser > Compétitions (demande de Francois, 4 décembre 2026) : même carte que « Organiser des parties »,
-  // avec les compétitions en préparation (à venir, ou pas encore finies) ; « Ajouter » ouvre une nouvelle compétition.
+  // Organiser > Compétitions (demande de Francois, 4 décembre 2026) : comme Organiser des parties. On invite ses joueurs
+  // à une compétition (organiser.js, compInvitationsHtml) ; à la date butoir, on prépare la compétition avec les inscrits.
   function vCompOrg() {
     $('#barTitle').textContent = 'Compétitions';
-    if (S.compList == null) { Store.listComps().then(l => { S.compList = l; if (S.view === 'compOrg') render(); }); return '<p class="note">Chargement…</p>'; }
-    const from = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
-    const fin = c => [c.date, ...(c.rounds || []).map(r => r.date)].filter(Boolean).sort().pop() || '';
-    const l = S.compList.filter(c => fin(c) >= from || c.format === 'tableau' && !(tbBrackets(c).main.champion)).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-    return `${canOrganize() ? `<section class="card banque-tete"><div><h2>Organiser des compétitions</h2><p class="note">${l.length} compétition${l.length > 1 ? 's' : ''} en préparation. Choisis un format, un terrain et une date : tu formes ensuite les équipes, et chacun suit le classement en direct.</p></div>
-        <button class="btn" type="button" data-compnew="match" aria-label="Ajouter une compétition">Ajouter</button></section>` : ''}
-      ${l.length ? `<div class="list">${l.map(compItem).join('')}</div>` : `<section class="card"><p class="note">Aucune compétition en préparation.</p></section>`}`;
+    if (S.offres == null) return '<p class="note">Chargement…</p>';
+    return compInvitationsHtml();
   }
   function vComps() {
     $('#barTitle').textContent = S.compLive ? 'Compétitions en cours' : 'Compétitions';
@@ -4838,7 +4833,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
     const size = kind === 'teams' ? teamSizeOf(d) : 1;
     openSheet(`<h3>${kind === 'ryder' ? 'Deux camps équilibrés' : kind === 'tableau' ? 'Joueurs du tableau' : 'Former les équipes'}</h3>
       <p class="note">${kind === 'teams' ? `Cochez les joueurs (équipes de ${size}). Équilibrées : les joueurs sont classés par index et répartis en groupes A, B, C, D ; chaque équipe reçoit un joueur de chaque groupe, en serpentin, pour des handicaps d’équipe semblables.` : kind === 'ryder' ? 'Cochez les joueurs : ils sont classés par index et répartis en serpentin entre les deux camps.' : 'Cochez les joueurs du tableau.'}</p>
-      <div class="bal-list">${(S.players || []).map((p, i) => `<label class="bal-row"><input type="checkbox" data-bk="${i}" checked><span>${esc(p.name)}</span><input data-bi="${i}" type="text" inputmode="decimal" placeholder="Index" value="${esc(idxOf(p.name))}"></label>`).join('') || '<p class="note">Aucun joueur pour l’instant.</p>'}</div>
+      <div class="bal-list">${(S.players || []).map((p, i) => `<label class="bal-row"><input type="checkbox" data-bk="${i}" ${!d.inscrits || d.inscrits.some(n => L.norm(n) === L.norm(p.name)) ? 'checked' : ''}><span>${esc(p.name)}</span><input data-bi="${i}" type="text" inputmode="decimal" placeholder="Index" value="${esc(idxOf(p.name))}"></label>`).join('') || '<p class="note">Aucun joueur pour l’instant.</p>'}</div>
       ${kind === 'teams' ? '<div class="seg bal-mode"><button class="on" data-bm="eq" type="button">Équilibrées</button><button data-bm="tirage" type="button">Tirage au sort</button></div>' : ''}
       <div class="sheet-actions"><button class="btn" id="balGo" type="button">${kind === 'teams' ? 'Former les équipes' : kind === 'ryder' ? 'Répartir' : 'Ajouter au tableau'}</button><button class="btn ghost" data-close type="button">Annuler</button></div>`, sh => {
       let mode = 'eq';
@@ -5098,7 +5093,11 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
           jeu: d.format === 'invite' ? (d.jeu || 'match') : null, name: d.name.trim(), date: d.date, courseId: course.id, course: JSON.parse(JSON.stringify(course)), tee: d.tee, allowance: d.allowance, flights: d.flights,
           teamSize: ['texas', 'scramble'].includes(d.format) ? (d.format === 'scramble' ? 4 : d.teamSize || 4) : 2, minDrives: d.format === 'texas' ? (d.minDrives == null ? 3 : d.minDrives) : d.format === 'scramble' ? 0 : null,
           by: ls.get('pelland.me', '') || '', createdAt: (S.comp && d.id && S.comp.createdAt) || Date.now(), ...extra };
-        try { await Store.saveComp(c); S.compList = null; openComp(c.id); toast(d.id ? 'Compétition modifiée.' : 'Compétition créée.');
+        try { await Store.saveComp(c); S.compList = null;
+          // Préparée depuis une invitation : la date montre « Voir la compétition »
+          if (!d.id && d.offre) { const o = (S.offres || []).find(x => x.id === d.offre.id), cartes = { ...((o || {}).cartes || {}), [d.offre.dt]: c.id };
+            Store.saveOffre({ id: d.offre.id, groupId: d.offre.groupId, cartes }, true).then(() => { if (o) o.cartes = cartes; }).catch(() => { }); }
+          openComp(c.id); toast(d.id ? 'Compétition modifiée.' : 'Compétition créée.');
           if (!d.id) Push.notify({ title: 'Nouvelle compétition : ' + c.name, body: `${c.course.name}, ${dateLong(c.date)}. Suivez le classement en direct.`, url: './', tag: 'comp-' + c.id }); } catch (e) { toast('Enregistrement impossible : ' + e.message); }
       };
     },
@@ -6328,19 +6327,24 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
     if (moi) { moi.terrainPrincipal = t; try { await Store.majJoueur(moi.id, { terrainPrincipal: t }); } catch (e) { } }
     toast(t ? `${t} : votre terrain principal.` : 'Plus de terrain principal.'); render();
   }
-  function nouvelleInvitation() {
+  // Invitation pour une compétition (demande de Francois, 4 décembre 2026) : le même déroulement que pour une partie
+  // (terrain, dates, date butoir, réponses Oui / Non en direct), avec le format de la compétition (comp). À la date butoir,
+  // « Préparer la compétition » ouvre la compétition avec les inscrits, pour former les équipes.
+  const FMT_COMP = () => COMP_INFO.filter(x => x.ready);
+  function nouvelleInvitation(comp) {
     const dl = new Date(Date.now() + 3 * 864e5);
-    S.orgDraft = { etiquette: '', course: terrainPrincipal() || (S.courses[0] || {}).name || '', place: '', dates: [''], departs: 2, deadline: dl.toISOString().slice(0, 10), heure: '18:00', rappels: ['veille', 'matin'], relanceH: 24, trous: '18', tchoix: 'org', tee: '' };
+    S.orgDraft = { ...(comp ? { comp: FMT_COMP()[0].f } : {}), etiquette: '', course: terrainPrincipal() || (S.courses[0] || {}).name || '', place: '', dates: [''], departs: 2, deadline: dl.toISOString().slice(0, 10), heure: '18:00', rappels: ['veille', 'matin'], relanceH: 24, trous: '18', tchoix: 'org', tee: '' };
     render();
   }
   function formulaireHtml(f) {
-    return `<section class="card org-form"><h2>Nouvelle invitation</h2>
+    return `<section class="card org-form"><h2>${f.comp ? 'Nouvelle compétition' : 'Nouvelle invitation'}</h2>
+      ${f.comp ? `<label>Format<select id="ofFmt">${FMT_COMP().map(x => `<option value="${x.f}" ${x.f === f.comp ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : ''}
       ${etiquettes().length ? `<label>Qui inviter<select id="ofEtiq"><option value="">Tous mes joueurs actifs (${invitesDe('').length})</option>${etiquettes().map(x => `<option value="${esc(x.id)}" ${f.etiquette === x.id ? 'selected' : ''}>${esc(x.nom)} (${invitesDe(x.id).length})</option>`).join('')}</select></label>` : ''}
       <label>Terrain<span class="org-terrain-l"><select id="ofCourse">${(() => { const pr = terrainPrincipal(); return [...S.courses].sort((a, b) => (b.name === pr) - (a.name === pr)).map(c => `<option value="${esc(c.name)}" ${c.name === f.course ? 'selected' : ''}>${esc(c.name)}${c.name === pr ? ' ★ principal' : ''}</option>`).join(''); })()}</select>
         <button type="button" class="btn ghost small org-principal" data-ofprincipal aria-pressed="${terrainPrincipal() === f.course}">${terrainPrincipal() === f.course ? '★ Terrain principal' : '☆ En faire mon principal'}</button></span></label>
       <div class="lbl">On joue</div>
       <div class="seg holes-seg">${[['18', '18 trous', '1 à 18'], ['front', '9 trous aller', '1 à 9'], ['back', '9 trous retour', '10 à 18']].map(([k, t, r]) => `<button type="button" data-oftrous="${k}" aria-pressed="${(f.trous || '18') === k}"><b>${t}</b><small>Trous ${r}</small></button>`).join('')}</div>
-      <div class="lbl">Les parties (une par date)</div>
+      <div class="lbl">${f.comp ? 'Les compétitions (une par date)' : 'Les parties (une par date)'}</div>
       ${f.dates.map((d, i) => `<div class="org-dt"><div class="row" style="flex-wrap:nowrap"><input type="date" data-ofd="${i}" value="${esc(String(d || '').slice(0, 10))}" aria-label="Date" style="flex:1;min-width:0"><button class="x" type="button" data-ofdx="${i}" aria-label="Retirer cette date">×</button></div><label class="org-fin"><span>Premier départ</span><input type="time" data-ofdeb="${i}" value="${esc(String(d || '').slice(11, 16))}"></label><label class="org-fin"><span>Dernier départ</span><input type="time" data-offin="${i}" value="${esc((f.fins || [])[i] || '')}"></label></div>`).join('')}
       <p class="note">« Dernier départ » (facultatif) donne la plage horaire des départs.</p>
       <button class="btn ghost small" type="button" data-of="date">+ Ajouter une date</button>
@@ -6357,6 +6361,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
     const v = s => { const e = $(s); return e ? e.value : ''; };
     f.course = v('#ofCourse') || f.course; f.departs = Math.max(1, Math.min(20, parseInt(v('#ofDeparts'), 10) || f.departs || 1));
     if ($('#ofEtiq')) f.etiquette = v('#ofEtiq');
+    if ($('#ofFmt')) f.comp = v('#ofFmt');
     f.deadline = v('#ofDeadline') || f.deadline; f.heure = v('#ofHeure') || f.heure; f.relanceH = +v('#ofRelance');
     // La date, puis le premier départ en dessous (demande de Francois, 3 décembre 2026) : gardés ensemble (« AAAA-MM-JJTHH:MM »)
     document.querySelectorAll('[data-ofd]').forEach(i => { const k = +i.dataset.ofd, deb = document.querySelector(`[data-ofdeb="${k}"]`); f.dates[k] = i.value ? i.value + 'T' + (deb ? deb.value : '') : ''; });
@@ -6372,15 +6377,15 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
     if (!dates.length) return toast('Ajoute au moins une date.');
     const deadline = new Date(f.deadline + 'T' + (f.heure || '18:00')).getTime();
     if (isNaN(deadline)) return toast('Choisis la date butoir.');
-    if (deadline > dates[0]) return toast('La date butoir doit être avant la première partie.');
+    if (deadline > dates[0]) return toast(f.comp ? 'La date butoir doit être avant la compétition.' : 'La date butoir doit être avant la première partie.');
     const et = etiquettes().find(x => x.id === f.etiquette), liste = invitesDe(et ? et.id : '');
     if (et && !liste.length) return toast(`Aucun joueur actif n’a l’étiquette « ${et.nom} ».`);
     const o = { id: Date.now().toString(36), course: f.course, place: '', dates, deadline, departs: f.departs, rappels: RAPPELS.filter(r => f.rappels.includes(r.k)).map(r => r.k), relanceH: f.relanceH, trous: f.trous || '18', ...(Object.keys(plages).length ? { plages } : {}), tertreChoix: 'joueur', tertres: teesDu(f.course),   // chaque joueur donne son tertre en répondant Oui ; l'organisateur décide dans Préparer
-      by: ls.get('pelland.me', '') || '', groupId: Store.gid, createdAt: Date.now(), invites: liste.map(p => p.name), ...(et ? { etiquette: { id: et.id, nom: et.nom } } : {}) };
+      by: ls.get('pelland.me', '') || '', groupId: Store.gid, createdAt: Date.now(), invites: liste.map(p => p.name), ...(et ? { etiquette: { id: et.id, nom: et.nom } } : {}), ...(f.comp ? { comp: { format: f.comp } } : {}) };
     try {
       await Store.saveOffre(o); S.offres = [o].concat(S.offres || []); S.orgDraft = null; markStep('offre'); render();
-      Push.notify({ title: 'Nouvelles parties – ' + court(o.course), body: `${o.dates.length > 1 ? o.dates.length + ' dates' : fmtDate(o.dates[0], o)}. Inscris-toi avant le ${fmtHeure(o.deadline)}.`, url: './?offre=' + o.id, tag: 'offre-' + o.id, playerIds: idsInvites(o) });
-      offreSms(o, liste);
+      Push.notify({ title: (o.comp ? 'Nouvelle compétition – ' : 'Nouvelles parties – ') + court(o.course), body: `${o.dates.length > 1 ? o.dates.length + ' dates' : fmtDate(o.dates[0], o)}. Inscris-toi avant le ${fmtHeure(o.deadline)}.`, url: './?offre=' + o.id, tag: 'offre-' + o.id, playerIds: idsInvites(o) });
+      offreSms(o, liste, o.comp ? 'compétition ' + fmtName(o.comp.format) + ' offerte' : '');
     } catch (e) { toast('Enregistrement impossible : ' + e.message); }
   }
 
@@ -6416,7 +6421,8 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
       <p class="note">${[noms.length ? groupsText(Math.min(noms.length, p || noms.length)).replace(/quatuor/g, 'foursome') : '', libres && !fs ? `${libres} place${libres > 1 ? 's' : ''} libre${libres > 1 ? 's' : ''}` : ''].filter(Boolean).map(esc).join(' · ')}</p>
       ${fs ? `<div class="org-fs">${fs.map((g, i) => `<div class="org-f"><b>Foursome ${i + 1}</b><span>${g.joueurs.map(n => esc(n) + (n === g.responsable ? ' <i title="Responsable">★</i>' : '')).join(', ')}</span></div>`).join('')}</div>
         ${jeu ? `<p class="note">${esc(jeuTexte(jeu))}</p>` : ''}` : ''}
-      ${orga ? `<div class="row">${noms.length >= 2 && !(o.cartes || {})[dt] ? `<button class="btn small" type="button" data-org-former="${esc(o.id)}|${dt}">${fs ? 'Modifier les foursomes' : 'Former les foursomes'}</button>` : ''}<button class="btn small org-preparer" type="button" data-org-preparer="${esc(o.id)}|${dt}">${(o.brouillons || {})[dt] ? 'Reprendre' : (o.cartes || {})[dt] ? 'Modifier la carte' : 'Préparer'}</button></div>` : ''}</div>`;
+      ${orga && o.comp ? `<div class="row"><button class="btn small org-preparer" type="button" data-org-comp="${esc(o.id)}|${dt}">${(o.cartes || {})[dt] ? 'Voir la compétition' : 'Préparer la compétition'}</button></div>`
+      : orga ? `<div class="row">${noms.length >= 2 && !(o.cartes || {})[dt] ? `<button class="btn small" type="button" data-org-former="${esc(o.id)}|${dt}">${fs ? 'Modifier les foursomes' : 'Former les foursomes'}</button>` : ''}<button class="btn small org-preparer" type="button" data-org-preparer="${esc(o.id)}|${dt}">${(o.brouillons || {})[dt] ? 'Reprendre' : (o.cartes || {})[dt] ? 'Modifier la carte' : 'Préparer'}</button></div>` : ''}</div>`;
   }
   function jeuTexte(j) {
     const x = j.extras || {}, plus = [x.snake && 'Snake ' + fmt$(x.snake), x.junk && 'Junk ' + fmt$(x.junk), x.bbb && 'Bingo Bango Bongo ' + fmt$(x.bbb)].filter(Boolean);
@@ -6432,7 +6438,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
     const e = etatOffre(o), orga = canOrganize() && monCoin(o);
     const prochains = (o.rappels || []).map(k => RAPPELS.find(r => r.k === k)).filter(r => r && r.quand(o) > Date.now() && !(o.rappelsEnvoyes || {})[r.k]);
     const aRelancer = !e.ouvert && !o.relance && +o.relanceH > 0 && o.dates.some(dt => incomplet(o, dt));
-    return `<section class="card org-inv"><div class="org-inv-h"><div><h2>${esc(titreDates(o))}</h2><p class="org-terrain">${esc(court(o.course))}${o.trous === 'front' ? ' · 9 trous aller' : o.trous === 'back' ? ' · 9 trous retour' : ' · 18 trous'}${tertreTexte(o) ? ' · ' + esc(tertreTexte(o)) : ''}</p><p class="org-etat org-${e.phase}">${esc(etatTexte(o))}</p></div>
+    return `<section class="card org-inv"><div class="org-inv-h"><div><h2>${esc(titreDates(o))}</h2><p class="org-terrain">${o.comp ? esc('Compétition · ' + fmtName(o.comp.format)) + ' · ' : ''}${esc(court(o.course))}${o.trous === 'front' ? ' · 9 trous aller' : o.trous === 'back' ? ' · 9 trous retour' : ' · 18 trous'}${tertreTexte(o) ? ' · ' + esc(tertreTexte(o)) : ''}</p><p class="org-etat org-${e.phase}">${esc(etatTexte(o))}</p></div>
         <div class="row org-inv-act"><button class="btn ghost small" type="button" data-accueil-offre="${esc(o.id)}">Ma réponse</button></div></div>
       ${o.dates.map(dt => dateHtml(o, dt, orga)).join('')}
       ${orga && (prochains.length || +o.relanceH || aRelancer) ? `<div class="org-suivi">
@@ -6440,9 +6446,25 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
         ${+o.relanceH ? `<p class="note">${o.relance ? `Relance envoyée le ${esc(fmtHeure(o.relance.at))}.` : `Si des foursomes sont incomplets à la date butoir, tes joueurs auront ${o.relanceH} h pour s’ajouter.`}</p>` : ''}
         ${aRelancer ? `<button class="btn small" type="button" data-org-relancer="${esc(o.id)}">Relancer mes joueurs maintenant</button>` : ''}</div>` : ''}</section>`;
   }
+  const offresActives = comp => (S.offres || []).filter(o => !!o.comp === comp && o.dates.some(dt => dt > Date.now() - 864e5));
+  function compInvitationsHtml() {
+    const actives = offresActives(true);
+    return `${S.orgDraft && S.orgDraft.comp ? formulaireHtml(S.orgDraft) : canOrganize() ? `<section class="card banque-tete"><div><h2>Organiser des compétitions</h2><p class="note">${actives.length} compétition${actives.length > 1 ? 's' : ''} en préparation. Propose un terrain et des dates : tes joueurs voient les inscriptions en direct. À la date butoir, tu formes les équipes.</p></div>
+        <button class="btn" type="button" data-of="nouvelle-comp" aria-label="Ajouter une compétition">Ajouter</button></section>` : ''}
+      ${actives.length ? actives.map(invitationHtml).join('') : S.orgDraft ? '' : '<section class="card"><p class="note">Aucune compétition en préparation.</p></section>'}`;
+  }
+  // Préparer la compétition d'une date : le format, le terrain et la date de l'invitation ; les inscrits sont cochés pour former les équipes
+  function preparerComp(o, dt) {
+    const deja = (o.cartes || {})[dt]; if (deja && typeof deja === 'string') return openComp(deja);
+    const d = newCompDraft((o.comp || {}).format || 'match'), j = new Date(dt), c = S.courses.find(x => x.name === o.course);
+    d.date = `${j.getFullYear()}-${String(j.getMonth() + 1).padStart(2, '0')}-${String(j.getDate()).padStart(2, '0')}`;
+    if (c) { d.courseId = c.id; d.tee = (c.tees[0] || {}).name; }
+    d.inscrits = inscrits(o, dt); d.offre = { id: o.id, groupId: o.groupId, dt };
+    go('compEdit', { compDraft: d });
+  }
   function organiserHtml() {
-    const actives = (S.offres || []).filter(o => o.dates.some(dt => dt > Date.now() - 864e5));
-    return `${S.orgDraft ? formulaireHtml(S.orgDraft) : canOrganize() ? `<section class="card banque-tete"><div><h2>Organiser des parties</h2><p class="note">${actives.length} partie${actives.length > 1 ? 's' : ''} en préparation. Propose un terrain et des dates : tes joueurs voient les inscriptions en direct. À la date butoir, tu formes les foursomes.</p></div>
+    const actives = offresActives(false);
+    return `${S.orgDraft && !S.orgDraft.comp ? formulaireHtml(S.orgDraft) : canOrganize() ? `<section class="card banque-tete"><div><h2>Organiser des parties</h2><p class="note">${actives.length} partie${actives.length > 1 ? 's' : ''} en préparation. Propose un terrain et des dates : tes joueurs voient les inscriptions en direct. À la date butoir, tu formes les foursomes.</p></div>
         <button class="btn" type="button" data-of="nouvelle" aria-label="Ajouter une invitation">Ajouter</button></section>` : ''}
       ${actives.length ? actives.map(invitationHtml).join('') : S.orgDraft ? '' : `<section class="card"><p class="note">Aucune partie en préparation.${canOrganize() ? '' : ' L’organisateur envoie les invitations.'}</p></section>`}`;
   }
@@ -6557,7 +6579,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
           ${(o.jeux || {})[dt] ? `<small>${esc(jeuTexte(o.jeux[dt]))}</small>` : ''}
           ${L.norm(monF.responsable) === L.norm(me) ? `<button class="btn small" type="button" data-org-commencer="${dt}">Commencer la partie</button>` : ''}</div>` : ''}</div>`;
     };
-    return `<section class="card"><h2>${esc(court(o.course))}</h2><p class="org-etat org-${e.phase}">${esc(etatTexte(o))}</p>
+    return `<section class="card">${o.comp ? `<span class="regle-n">Compétition · ${esc(fmtName(o.comp.format))}</span>` : ''}<h2>${esc(court(o.course))}</h2><p class="org-etat org-${e.phase}">${esc(etatTexte(o))}</p>
       ${o.tertreChoix !== 'joueur' && o.tertre ? `<p class="note">On joue du tertre <b>${esc(o.tertre)}</b>.</p>` : ''}
       <p class="note">${e.ouvert ? 'Tu viens ? Réponds Oui ou Non pour chaque date. Tout le monde voit la liste en direct.' : 'Les inscriptions sont fermées. S’il reste de la place, tu peux encore répondre Oui.'}</p>
       <div class="dispo">${o.dates.map(ligne).join('')}</div>
@@ -6632,10 +6654,10 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
 
   // ---------- En direct : on relit les invitations toutes les 15 secondes sur ces écrans ----------
   setInterval(async () => {
-    if (document.hidden || !['quatuors', 'offre'].includes(S.view) || !$('#sheetWrap').hidden || (document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))) return;
+    if (document.hidden || !['quatuors', 'compOrg', 'offre'].includes(S.view) || !$('#sheetWrap').hidden || (document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))) return;
     try {
       if (S.view === 'offre' && S.offre) { const x = await Store.getOffre(S.offre.id); if (x && JSON.stringify(x) !== JSON.stringify(S.offre)) { S.offre = x; render(); } }
-      if (S.view === 'quatuors') { const l = await Store.listOffres(); if (JSON.stringify(l) !== JSON.stringify(S.offres)) { S.offres = l; render(); } }
+      if (['quatuors', 'compOrg'].includes(S.view)) { const l = await Store.listOffres(); if (JSON.stringify(l) !== JSON.stringify(S.offres)) { S.offres = l; render(); } }
     } catch (e) { }
   }, 15000);
 
@@ -6647,6 +6669,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
     if (of) {
       const a = of.dataset.of;
       if (a === 'nouvelle') nouvelleInvitation();
+      else if (a === 'nouvelle-comp') nouvelleInvitation(true);
       else if (a === 'annuler') { S.orgDraft = null; render(); }
       else if (a === 'date') { lireFormulaire(); S.orgDraft.dates.push(''); render(); }
       else if (a === 'envoyer') envoyerInvitation();
@@ -6655,6 +6678,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
     const tr = e.target.closest('[data-oftrous]'); if (tr && S.orgDraft) { lireFormulaire(); S.orgDraft.trous = tr.dataset.oftrous; render(); return; }
     const dx = e.target.closest('[data-ofdx]'); if (dx) { lireFormulaire(); S.orgDraft.dates.splice(+dx.dataset.ofdx, 1); (S.orgDraft.fins || []).splice(+dx.dataset.ofdx, 1); if (!S.orgDraft.dates.length) S.orgDraft.dates.push(''); render(); return; }
     const fo = e.target.closest('[data-org-former]'); if (fo) { const [id, dt] = fo.dataset.orgFormer.split('|'); formerFoursomes(S.offres.find(x => x.id === id), +dt); return; }
+    const pc = e.target.closest('[data-org-comp]'); if (pc) { const [id, dt] = pc.dataset.orgComp.split('|'); preparerComp(S.offres.find(x => x.id === id), +dt); return; }
     const pr = e.target.closest('[data-org-preparer]'); if (pr) { const [id, dt] = pr.dataset.orgPreparer.split('|'); preparerPartie(S.offres.find(x => x.id === id), +dt); return; }
     const re = e.target.closest('[data-org-relancer]'); if (re) { relancer(S.offres.find(x => x.id === re.dataset.orgRelancer)); return; }
     if (S.view !== 'offre') return;
@@ -7053,7 +7077,8 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
     // Après avoir changé d'écran
     aller(view, opts) {
       if (view === 'setup' && !S.offres) Store.listOffres().then(l => { S.offres = l; if (S.view === 'setup') render(); });
-      if (view === 'quatuors') { Store.listOffres().then(l => { S.offres = l; if (S.view === 'quatuors') render(); }); Store.listQuatuors().then(l => { S.quatuors = l; }); }
+      if (view === 'compOrg') { S.orgDraft = S.orgDraft && S.orgDraft.comp ? S.orgDraft : null; Store.listOffres().then(l => { S.offres = l; if (S.view === 'compOrg') render(); }); }
+      if (view === 'quatuors') { if (S.orgDraft && S.orgDraft.comp) S.orgDraft = null; Store.listOffres().then(l => { S.offres = l; if (S.view === 'quatuors') render(); }); Store.listQuatuors().then(l => { S.quatuors = l; }); }
       if (view === 'course' && 'editCourse' in opts) { S.cardImgs = []; S.cardStatus = ''; }
       if (view === 'history' || view === 'live') { S.historyList = null; S.confirmDelGame = null; }
       if (view === 'labo') S.laboList = null;
