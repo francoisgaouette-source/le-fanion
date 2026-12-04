@@ -1148,7 +1148,7 @@ body.essai main { max-width: 1040px; }
 .regles-sam > div > p { margin: 0; background: var(--douce); color: #1d1b18; border-radius: 16px 16px 16px 4px; padding: 12px 14px; }
 .regles-q { display: flex; gap: 8px; } .regles-q input { flex: 1; min-width: 0; min-height: 44px; } .regles-q .btn { width: auto; min-height: 44px; }
 .regles-chips .chip { min-height: 36px; cursor: pointer; font-size: 14px; }
-.regles-liste { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.regles-liste { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
 .regle { gap: 6px; } .regle h3 { font-size: 19px; } .regle p { margin: 0; }
 .regle-n { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--orange-fonce); }
 .regle .linkbtn { justify-self: start; min-height: 44px; }
@@ -1609,3 +1609,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--green); }
 .terr-carte[hidden] { display: none !important; }
 .etiq-barre .etiq-creer { width: auto; margin: 0; min-height: 40px; }
 .np-jeu-choix { margin-bottom: 10px; }
+/* Accueil : faits saillants des dernières parties */
+.mp-faits { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.mp-fait { text-align: left; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-left: 4px solid var(--marque); border-radius: var(--r); padding: 12px 16px; cursor: pointer; font: inherit; }
+.mp-fait ul { margin: 6px 0 0; padding-left: 18px; } .mp-fait li { margin: 3px 0; line-height: 1.35; }

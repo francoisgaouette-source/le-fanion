@@ -1066,12 +1066,41 @@ ${SPORT.bienvenueVous}</ul></section>
         ${offres.length || (S.quatuors || []).length ? `<div class="mp-liste">${offres.map(offre).join('')}${(S.quatuors || []).length ? `<button class="mp-partie" type="button" data-go="quatuors"><span class="mp-quand">Quatuors prêts</span><b>${(S.quatuors || []).length} quatuor${(S.quatuors || []).length > 1 ? 's' : ''} à jouer</b><small>Touchez « Jouer » pour créer la partie</small><span class="mp-aller" aria-hidden="true">›</span></button>` : ''}</div>`
           : `<p class="note mp-vide">Rien à préparer.${canOrganize() ? ' <button class="linkbtn" data-go="quatuors" type="button">Offrir des dates aux joueurs</button>' : ''}</p>`}</section>
       ${comps.length ? `<section class="mp-bloc"><h2>Les compétitions</h2><div class="mp-liste">${comps.map(comp).join('')}</div></section>` : ''}
+      ${(() => { const fs = jouees.map(g => ({ g, l: faitsSaillants(g) })).filter(x => x.l.length); return fs.length ? `<section class="mp-bloc"><h2>Faits saillants</h2><div class="mp-faits">${fs.map(({ g, l }) => `<button class="mp-fait" type="button" data-liste-partie="${esc(g.id)}"><span class="mp-quand">${esc(jour(g.createdAt))} · ${esc(court(g.course.name))}</span><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></button>`).join('')}</div></section>` : ''; })()}
       ${jouees.length ? `<section class="mp-bloc"><h2>Dernières parties</h2><div class="mp-liste">${jouees.map(partie).join('')}</div>
         <button class="linkbtn" data-go="history" type="button">Voir tous les résultats</button></section>` : ''}
       ${retourCarte()}
       ${Store.mode === 'local' && Store.error ? `<div class="warn"><b>Pourquoi le mode local :</b> ${esc(Store.error)}</div>` : ''}`;
   }
   document.addEventListener('click', e => { if (!e.target.closest) return; const o = e.target.closest('[data-accueil-offre]'); if (o) { go('offre', { offreId: o.dataset.accueilOffre }); return; } const c = e.target.closest('[data-accueil-comp]'); if (c) openComp(c.dataset.accueilComp); });
+
+  // Faits saillants d'une partie terminée (demande de Francois, 4 décembre 2026) : le résultat, le meilleur score,
+  // les aigles et les oiselets, le plus gros gain. Calculé ici à partir de la carte (logic.js), rien n'est enregistré.
+  function faitsSaillants(g) {
+    const out = [], n = (g.players || []).length, prenom = i => esc(String(g.players[i].name || '').split(' ')[0]);
+    if (!n) return out;
+    const sansJeu = g.custom && g.custom.id === 'sansjeu';
+    try {
+      // Le résultat
+      if (!sansJeu) {
+        if (isAlt(g)) { const t = gainsPartie(g), mx = Math.max(...t); if (mx > 0) out.push(`<b>${g.players.map((p, i) => i).filter(i => t[i] === mx).map(prenom).join(', ')}</b> gagne ${esc(fmt$(mx))} (${esc(gameName(g))})`); }
+        else { const t = L.teamPoints(g).tot; if (t[0] !== t[1]) { const k = t[0] > t[1] ? 0 : 1; out.push(`Les <b>${esc(L.TEAMS[k])}</b> gagnent par ${Math.abs(t[0] - t[1])} point${Math.abs(t[0] - t[1]) > 1 ? 's' : ''}`); } else if (t[0]) out.push('Égalité entre les deux équipes'); }
+      }
+      // Le meilleur score (au net, par rapport à la normale), parmi ceux qui ont joué le plus de trous
+      const tt = g.players.map((p, i) => ({ i, ...L.totals(g, i) })), mxj = Math.max(...tt.map(x => x.played));
+      if (mxj > 0) { const b = tt.filter(x => x.played === mxj).sort((a, c) => (a.net - a.par) - (c.net - c.par))[0], ecart = b.net - b.par;
+        out.push(`Meilleur score : <b>${prenom(b.i)}</b>, ${b.gross} (${ecart === 0 ? 'la normale' : (ecart > 0 ? '+' : '−') + Math.abs(ecart)} au net)`); }
+      // Aigles et oiselets (au brut)
+      const [h0, h1] = L.holeRange(g), ois = Array(n).fill(0), aigles = [];
+      for (let h = h0; h <= h1; h++) g.players.forEach((p, i) => { const s = L.getScore(g, h, i); if (s == null) return; const d = s - L.holeInfo(g, h, i).par; if (d <= -2) aigles.push(`${prenom(i)} au ${h}`); else if (d === -1) ois[i]++; });
+      if (aigles.length) out.push(`${aigles.length > 1 ? 'Aigles' : 'Aigle'} : <b>${aigles.join(', ')}</b>`);
+      const oi = ois.map((k, i) => [k, i]).filter(([k]) => k > 0).sort((a, c) => c[0] - a[0]);
+      if (oi.length) out.push(`Oiselets : ${oi.slice(0, 3).map(([k, i]) => `<b>${prenom(i)}</b> ${k}`).join(', ')}`);
+      // Le plus gros gain (jeu d'équipe ; pour les autres jeux, c'est déjà le résultat)
+      if (!sansJeu && !isAlt(g)) { const t = gainsPartie(g), mx = Math.max(...t); if (mx > 0) out.push(`Plus gros gain : <b>${g.players.map((p, i) => i).filter(i => t[i] === mx).map(prenom).join(', ')}</b>, ${esc(fmt$(mx))}`); }
+    } catch (e) { }
+    return out.slice(0, 4);
+  }
   // ==== src/commun/forfait.js ====
   // ---------------- Propriétaire et forfait du groupe ----------------
   // Forfait gardé dans players/_groupe_<g> : plan = 'groupe' (16 joueurs, payé) et paidUntil (ms). Sans forfait : Gratuit, 4 joueurs.
