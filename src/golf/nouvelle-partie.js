@@ -180,6 +180,14 @@
         <div class="step">On joue</div>
         <div class="seg holes-seg">${[['18', '18 trous', '1 à 18'], ['front', '9 trous aller', '1 à 9'], ['back', '9 trous retour', '10 à 18']].map(([k, t, r]) => `<button type="button" data-holes="${k}" aria-pressed="${(d.holes || '18') === k}"><b>${t}</b><small>Trous ${r}</small></button>`).join('')}</div>
       </section>`}
+      ${teesC.length ? `<section class="card">
+        <div class="step">Tertres</div>
+        ${!d.offre ? '' : `<div class="seg np-tmode"><button type="button" data-np-tmode="joueur" aria-pressed="${d.tertreMode === 'joueur'}"><b>Les joueurs choisissent</b><small>Le tertre donné en répondant Oui</small></button><button type="button" data-np-tmode="org" aria-pressed="${d.tertreMode !== 'joueur'}"><b>Je choisis pour eux</b><small>Le même tertre pour tous</small></button></div>`}
+        ${d.tertreMode === 'joueur' ? `${tousJoueurs().length ? `<p class="note">${tousJoueurs().filter(p => !sansTertre.includes(p.name)).map(p => `${esc(p.name)} : ${esc(p.tee)}`).join(' · ') || 'Personne n’a encore choisi son tertre.'}</p>` : ''}
+            ${sansTertre.length ? `<p class="note">Pas encore choisi : ${esc(sansTertre.join(', '))}. Ils jouent du tertre :</p><div class="seg org-tees">${teesC.map(t => `<button type="button" data-np-teesans="${esc(t)}" aria-pressed="${d.teeSans === t}"><b>${esc(t)}</b></button>`).join('')}</div>` : ''}`
+          : `${tousJoueurs().length ? `<div class="np-ptees">${(d.groupes ? d.groupes.map((g, k) => [k, k === (d.gi || 0) ? d.players : g.players]) : [[-1, d.players]]).flatMap(([k, pl]) => pl.map((p, i) => [k, i, p])).filter(([, , p]) => String(p.name || '').trim()).map(([k, i, p]) => `<label class="np-ptee"><span>${esc(p.name)}</span><select data-np-ptee="${k}|${i}">${teesC.map(t => `<option value="${esc(t)}" ${p.tee === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`).join('')}</div>` : ''}
+            <div class="lbl np-lbl">Le même pour tous</div><div class="seg org-tees">${teesC.map(t => `<button type="button" data-np-tee="${esc(t)}" aria-pressed="${tousJoueurs().length > 0 && tousJoueurs().every(p => p.tee === t)}"><b>${esc(t)}</b></button>`).join('')}</div>`}
+      </section>` : ''}
       <section class="card">
         <div class="step">${d.groupes ? nomGroupe(d) + 's' : 'Joueurs'}</div>
         ${offreDates().length ? `<div class="seg src-seg"><button type="button" data-src="offre" aria-pressed="${useOffres(d)}"><b>Joueurs qui ont dit oui</b><small>À une date offerte</small></button><button type="button" data-src="libre" aria-pressed="${!useOffres(d)}"><b>Tous les joueurs actifs</b><small>Partie libre</small></button></div>` : ''}
@@ -190,14 +198,6 @@
           <button class="btn small" type="button" data-np-fs>Foursomes</button></div>`; })() : ''}
         ${d.groupes ? `<div class="np-fs-liste">${d.groupes.map((g, k) => k === (d.gi || 0) ? `<div class="np-fs actif"><h3>${nomGroupe(d)} ${k + 1}</h3>${lignesJoueurs()}</div>` : `<div class="np-fs"><div class="np-fs-h"><h3>${nomGroupe(d)} ${k + 1}</h3><button class="btn ghost small" type="button" data-fs-actif="${k}">Modifier</button></div><p class="np-fs-noms">${g.players.filter(p => String(p.name || '').trim()).map((p, i) => `${esc(p.name)}${String(p.index || '').trim() ? ' · ' + esc(String(p.index).replace('.', ',')) : ' · <span class="manque">index ?</span>'}${p.tee ? ' · ' + esc(p.tee) : ''}${(g.responsable || 0) === g.players.indexOf(p) ? ' <i title="Responsable">★</i>' : ''}`).join('<br>') || 'Personne pour l’instant'}</p></div>`).join('')}</div>` : lignesJoueurs()}
       </section>
-      ${teesC.length ? `<section class="card">
-        <div class="step">Tertres</div>
-        ${!d.offre ? '' : `<div class="seg np-tmode"><button type="button" data-np-tmode="joueur" aria-pressed="${d.tertreMode === 'joueur'}"><b>Les joueurs choisissent</b><small>Le tertre donné en répondant Oui</small></button><button type="button" data-np-tmode="org" aria-pressed="${d.tertreMode !== 'joueur'}"><b>Je choisis pour eux</b><small>Le même tertre pour tous</small></button></div>`}
-        ${d.tertreMode === 'joueur' ? `${tousJoueurs().length ? `<p class="note">${tousJoueurs().filter(p => !sansTertre.includes(p.name)).map(p => `${esc(p.name)} : ${esc(p.tee)}`).join(' · ') || 'Personne n’a encore choisi son tertre.'}</p>` : ''}
-            ${sansTertre.length ? `<p class="note">Pas encore choisi : ${esc(sansTertre.join(', '))}. Ils jouent du tertre :</p><div class="seg org-tees">${teesC.map(t => `<button type="button" data-np-teesans="${esc(t)}" aria-pressed="${d.teeSans === t}"><b>${esc(t)}</b></button>`).join('')}</div>` : ''}`
-          : `${tousJoueurs().length ? `<div class="np-ptees">${(d.groupes ? d.groupes.map((g, k) => [k, k === (d.gi || 0) ? d.players : g.players]) : [[-1, d.players]]).flatMap(([k, pl]) => pl.map((p, i) => [k, i, p])).filter(([, , p]) => String(p.name || '').trim()).map(([k, i, p]) => `<label class="np-ptee"><span>${esc(p.name)}</span><select data-np-ptee="${k}|${i}">${teesC.map(t => `<option value="${esc(t)}" ${p.tee === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`).join('')}</div>` : ''}
-            <div class="lbl np-lbl">Le même pour tous</div><div class="seg org-tees">${teesC.map(t => `<button type="button" data-np-tee="${esc(t)}" aria-pressed="${tousJoueurs().length > 0 && tousJoueurs().every(p => p.tee === t)}"><b>${esc(t)}</b></button>`).join('')}</div>`}
-      </section>` : ''}
       <section class="card">
         <div class="step">Jeu ${d.sansJeu ? '' : info('jeu-' + d.format)}</div>
         ${d.sansJeu ? `<p class="note">Pas de jeu : on compte seulement les coups de chacun, au brut et au net.</p><button class="btn small" type="button" data-sansjeu="0">Jeux</button>` : `
