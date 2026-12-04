@@ -328,17 +328,31 @@
       // Foursomes : en modifier un autre (le foursome ouvert est gardé), en ajouter un
       v.querySelectorAll('[data-fs-actif]').forEach(b => b.onclick = () => { garderFoursome(d); d.gi = +b.dataset.fsActif; const g = d.groupes[d.gi]; d.players = g.players; d.responsable = g.responsable || 0; render(); });
       // Bouton Foursomes : Samuel propose le nombre de foursomes, on accepte ou on change
-      if (v.querySelector('[data-np-fs]')) v.querySelector('[data-np-fs]').onclick = () => {
+      // Puis on choisit comment les former (demande de Francois, 3 décembre 2026) : manuel, aléatoire ou intelligent
+      // (intelligent : selon les parties jouées depuis le 1er janvier, pour que tout le monde joue avec tout le monde)
+      if (v.querySelector('[data-np-fs]')) v.querySelector('[data-np-fs]').onclick = async () => {
         const nb = joueursPlaces(d).length, prop = foursomesProposes(nb), mini = Math.max(1, Math.ceil(nb / 4)), maxi = Math.max(1, Math.floor(nb / 2));
+        let jeux = S.historyList || []; try { jeux = await Store.listGames(); } catch (e) { }
+        const pc = pairAnnee(jeux), nJeux = jeux.filter(g => (g.createdAt || 0) >= new Date(new Date().getFullYear(), 0, 1).getTime()).length;
+        let mode = '';
         const tailles = k => { const b = Math.floor(nb / k), p = nb % k; return Array.from({ length: k }, (_, i) => b + (i < p ? 1 : 0)).join(' + '); };
+        const MODES = [['manuel', 'Manuel', 'Je place chaque joueur'], ['hasard', 'Aléatoire', 'Tirage au hasard'], ['intelligent', 'Intelligent', 'Tout le monde joue avec tout le monde']];
         const dessin = k => `<h3>Les foursomes</h3><div class="samuel-prop"><img src="samuel.webp" alt="" width="40" height="40"><p><b>Samuel propose ${prop} foursome${prop > 1 ? 's' : ''}</b> : ${nb} joueur${nb > 1 ? 's ont' : ' a'} dit oui, ${nb ? tailles(prop) + ' joueurs' : 'personne pour l’instant'}.</p></div>
           <label>Nombre de foursomes<input id="npFsNb" type="number" inputmode="numeric" min="${mini}" max="${maxi}" value="${k}"></label>
           <p class="note" id="npFsTailles">${nb ? tailles(k) + ' joueurs' : ''}</p>
-          <div class="row"><button class="btn" type="button" data-npfs-ok>${k === prop ? 'Accepter' : 'Prendre ' + k}</button><button class="btn ghost small" type="button" data-npfs-annuler>Annuler</button></div>`;
+          <div class="lbl">Comment les former ?</div>
+          <div class="seg fs-mode">${MODES.map(([m, t, st]) => `<button type="button" data-npfs-mode="${m}" aria-pressed="${mode === m}"><b>${t}</b><small>${st}</small></button>`).join('')}</div>
+          ${mode === 'intelligent' ? `<p class="note">Samuel regarde les ${nJeux} partie${nJeux > 1 ? 's' : ''} jouée${nJeux > 1 ? 's' : ''} depuis le 1<sup>er</sup> janvier et réunit le moins possible ceux qui ont déjà joué ensemble.</p>` : mode === 'manuel' ? '<p class="note">Les foursomes sont créés dans l’ordre des joueurs ; vous changez ensuite les noms dans chaque foursome.</p>' : ''}
+          <div class="row"><button class="btn" type="button" data-npfs-ok ${mode ? '' : 'disabled'}>Former ${k} foursome${k > 1 ? 's' : ''}</button><button class="btn ghost small" type="button" data-npfs-annuler>Annuler</button></div>`;
         const ouvrir = k => openSheet(dessin(k), sh => {
           const inp = sh.querySelector('#npFsNb'), lu = () => Math.max(mini, Math.min(maxi, parseInt(inp.value, 10) || prop));
           inp.onchange = () => ouvrir(lu());
-          sh.querySelector('[data-npfs-ok]').onclick = () => { regrouper(d, 4, lu()); closeSheet(); render(); };
+          sh.querySelectorAll('[data-npfs-mode]').forEach(b => b.onclick = () => { mode = b.dataset.npfsMode; ouvrir(lu()); });
+          sh.querySelector('[data-npfs-ok]').onclick = () => {
+            if (!mode) return; const k2 = lu(), noms = joueursPlaces(d).map(p => p.name);
+            const ordre = mode === 'manuel' ? null : groupesDeparts(noms, k2, mode === 'hasard' ? null : pc).groups.flat();
+            regrouper(d, 4, k2, ordre); closeSheet(); render();
+          };
           sh.querySelector('[data-npfs-annuler]').onclick = closeSheet;
         });
         ouvrir(prop);

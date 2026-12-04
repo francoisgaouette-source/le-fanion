@@ -62,10 +62,12 @@
   // Samuel propose un nombre de foursomes : 4 par foursome, jamais un joueur seul
   const foursomesProposes = nb => Math.max(1, Math.min(Math.ceil(nb / 4), Math.floor(nb / 2) || 1));
   // n : joueurs par groupe ; kForce : nombre de groupes choisi (bouton Foursomes)
-  function regrouper(d, n, kForce) {
+  // ordre (facultatif) : les noms dans l'ordre voulu (aléatoire ou intelligent), coupés ensuite en foursomes
+  function regrouper(d, n, kForce, ordre) {
     garderFoursome(d);
     const resp = new Set(d.groupes.map(g => L.norm((g.players[g.responsable || 0] || {}).name || '')).filter(Boolean));
     const tous = joueursPlaces(d);
+    if (ordre) { const rang = new Map(ordre.map((x, i) => [L.norm(x), i])); tous.sort((a, b) => (rang.get(L.norm(a.name)) ?? 1e9) - (rang.get(L.norm(b.name)) ?? 1e9)); }
     let k = kForce ? Math.max(Math.ceil(tous.length / 4), kForce) : Math.max(1, Math.ceil(tous.length / n)); while (k > 1 && Math.floor(tous.length / k) < 2) k--;   // jamais un joueur seul : il rejoint un autre groupe
     const base = Math.floor(tous.length / k), plus = tous.length % k, tee = (tous[0] || d.players[0] || {}).tee || 'II';
     let at = 0;
