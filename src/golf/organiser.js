@@ -86,8 +86,8 @@
       <div class="lbl">On joue</div>
       <div class="seg holes-seg">${[['18', '18 trous', '1 à 18'], ['front', '9 trous aller', '1 à 9'], ['back', '9 trous retour', '10 à 18']].map(([k, t, r]) => `<button type="button" data-oftrous="${k}" aria-pressed="${(f.trous || '18') === k}"><b>${t}</b><small>Trous ${r}</small></button>`).join('')}</div>
       <div class="lbl">Les parties (une par date)</div>
-      ${f.dates.map((d, i) => `<div class="org-dt"><div class="row" style="flex-wrap:nowrap"><input type="datetime-local" data-ofd="${i}" value="${esc(d)}" style="flex:1;min-width:0"><button class="x" type="button" data-ofdx="${i}" aria-label="Retirer cette date">×</button></div><label class="org-fin"><span>Dernier départ</span><input type="time" data-offin="${i}" value="${esc((f.fins || [])[i] || '')}"></label></div>`).join('')}
-      <p class="note">L’heure de la date est le premier départ. « Dernier départ » (facultatif) donne la plage horaire des départs.</p>
+      ${f.dates.map((d, i) => `<div class="org-dt"><div class="row" style="flex-wrap:nowrap"><input type="date" data-ofd="${i}" value="${esc(String(d || '').slice(0, 10))}" aria-label="Date" style="flex:1;min-width:0"><button class="x" type="button" data-ofdx="${i}" aria-label="Retirer cette date">×</button></div><label class="org-fin"><span>Premier départ</span><input type="time" data-ofdeb="${i}" value="${esc(String(d || '').slice(11, 16))}"></label><label class="org-fin"><span>Dernier départ</span><input type="time" data-offin="${i}" value="${esc((f.fins || [])[i] || '')}"></label></div>`).join('')}
+      <p class="note">« Dernier départ » (facultatif) donne la plage horaire des départs.</p>
       <button class="btn ghost small" type="button" data-of="date">+ Ajouter une date</button>
       <label>Foursomes réservés par date<input id="ofDeparts" type="number" inputmode="numeric" min="1" max="20" value="${esc(f.departs)}"></label>
       <p class="note">${f.departs > 0 ? `${f.departs * 4} places par date.` : ''}</p>
@@ -103,7 +103,8 @@
     f.course = v('#ofCourse') || f.course; f.departs = Math.max(1, Math.min(20, parseInt(v('#ofDeparts'), 10) || f.departs || 1));
     if ($('#ofEtiq')) f.etiquette = v('#ofEtiq');
     f.deadline = v('#ofDeadline') || f.deadline; f.heure = v('#ofHeure') || f.heure; f.relanceH = +v('#ofRelance');
-    document.querySelectorAll('[data-ofd]').forEach(i => { f.dates[+i.dataset.ofd] = i.value; });
+    // La date, puis le premier départ en dessous (demande de Francois, 3 décembre 2026) : gardés ensemble (« AAAA-MM-JJTHH:MM »)
+    document.querySelectorAll('[data-ofd]').forEach(i => { const k = +i.dataset.ofd, deb = document.querySelector(`[data-ofdeb="${k}"]`); f.dates[k] = i.value ? i.value + 'T' + (deb ? deb.value : '') : ''; });
     f.fins = f.fins || []; document.querySelectorAll('[data-offin]').forEach(i => { f.fins[+i.dataset.offin] = i.value; });
     f.rappels = [...document.querySelectorAll('[data-ofr]')].filter(c => c.checked).map(c => c.dataset.ofr);
   }
@@ -112,6 +113,7 @@
     const dates = f.dates.filter(Boolean).map(x => new Date(x).getTime()).filter(x => !isNaN(x)).sort((a, b) => a - b);
     // Plage horaire : l'heure du dernier départ de chaque date (après le premier départ)
     const plages = {}; f.dates.forEach((x, i) => { const dt = new Date(x).getTime(), fin = (f.fins || [])[i]; if (!x || isNaN(dt) || !fin) return; const debut = new Date(dt).toTimeString().slice(0, 5); if (fin > debut) plages[dt] = fin; });
+    if (f.dates.some(x => x && !/T\d\d:\d\d/.test(x))) return toast('Indique le premier départ de chaque date.');
     if (!dates.length) return toast('Ajoute au moins une date.');
     const deadline = new Date(f.deadline + 'T' + (f.heure || '18:00')).getTime();
     if (isNaN(deadline)) return toast('Choisis la date butoir.');
