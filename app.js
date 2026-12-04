@@ -6908,7 +6908,18 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
         <p class="note">Vos organisateurs voient ces infos. Votre tertre par défaut sert quand vous n’en choisissez pas en répondant Oui.${P.recs.length > 1 ? ` Le profil est le même chez vos ${P.recs.length} organisateurs.` : ''}</p>
         <button class="btn" type="button" data-pf-enreg>Enregistrer</button>
       </section>
+      ${carteMembreHtml(premier(P.recs, 'carteMembre'))}
       ${carteTesteur()}`;
+  }
+  // Carte de membre du club (demande de Francois, 4 décembre 2026) : une photo de la carte, rangée dans la fiche
+  // du joueur comme la photo (champ data.carteMembre), enregistrée tout de suite chez chacun de ses organisateurs.
+  function carteMembreHtml(c) {
+    const choisir = t => `<label class="btn${c ? ' ghost' : ''} pf-carte-btn">${t}<input type="file" id="pfCarte" accept="image/*" hidden></label>`;
+    return `<section class="card pf-carte"><h2>Carte de membre</h2>
+      ${c ? `<img class="pf-carte-img" src="${esc(c)}" alt="Ma carte de membre">
+        <div class="pf-carte-actions">${choisir('Remplacer')}<button class="btn ghost" type="button" data-pf-cartex>${S.pfCarteX ? 'Confirmer ?' : 'Enlever'}</button></div>`
+      : `<p class="note">Ajoutez une photo de votre carte de membre : prenez-la avec le téléphone ou choisissez une image.</p>${choisir('Téléverser ma carte')}`}
+    </section>`;
   }
 
   function lireProfil() {
@@ -6925,6 +6936,22 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
       img.onerror = () => { URL.revokeObjectURL(url); res(''); };
       img.src = url;
     });
+  }
+  // Carte de membre : au plus 1000 px de côté, en JPEG (une centaine de Ko)
+  function imageCarte(fichier) {
+    return new Promise(res => {
+      const img = new Image(), url = URL.createObjectURL(fichier);
+      img.onload = () => { const k = Math.min(1, 1000 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.78)); };
+      img.onerror = () => { URL.revokeObjectURL(url); res(''); };
+      img.src = url;
+    });
+  }
+  async function enregistrerCarte(c) {
+    const P = S.profil; if (!P) return;
+    try { for (const r of P.recs) { await Store.majJoueur(r.id, { carteMembre: c }); r.carteMembre = c; } toast(c ? 'Carte de membre enregistrée.' : 'Carte de membre enlevée.'); render(); }
+    catch (e) { toast('Impossible d’enregistrer : ' + (e.message || e)); }
   }
   async function enregistrerProfil() {
     lireProfil(); const f = S.profilForm, P = S.profil; if (!f || !P) return;
@@ -6996,12 +7023,18 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
     const pm = e.target.closest('[data-pf-mode]'); if (pm) { lireProfil(); choisirModeBeta(pm.dataset.pfMode); return; }
     if (e.target.closest('[data-pf-groupe]')) { newGroupSheet(); return; }
     if (e.target.closest('[data-pf-enreg]')) { enregistrerProfil(); return; }
+    if (e.target.closest('[data-pf-cartex]')) { lireProfil(); if (!S.pfCarteX) { S.pfCarteX = true; render(); return; } S.pfCarteX = false; enregistrerCarte(''); return; }
     if (e.target.closest('[data-pf-photox]')) { lireProfil(); S.profilForm.photo = ''; render(); return; }
     const r = e.target.closest('[data-pf-regle]'); if (r) { lireProfil(); reglerProfil(r.dataset.pfRegle); }
   });
   document.addEventListener('change', async e => {
     // Un autre terrain principal : la liste des tertres suit
     if (S.view === 'profil' && e.target && e.target.id === 'pfTerrain') { lireProfil(); render(); return; }
+    if (S.view === 'profil' && e.target && e.target.id === 'pfCarte') {
+      const fc = e.target.files && e.target.files[0]; if (!fc) return;
+      lireProfil(); const c = await imageCarte(fc); if (!c) return toast('Cette image ne s’ouvre pas.');
+      S.pfCarteX = false; enregistrerCarte(c); return;
+    }
     if (S.view !== 'profil' || !e.target || e.target.id !== 'pfPhoto') return;
     const fi = e.target.files && e.target.files[0]; if (!fi) return;
     lireProfil(); const ph = await photoProfil(fi); if (!ph) return toast('Cette image ne s’ouvre pas.');
