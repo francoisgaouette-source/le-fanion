@@ -2006,6 +2006,8 @@ ${SPORT.bienvenueVous}</ul></section>
     if (!S.courses.find(x => x.id === d.courseId) && !S.courses[0]) return ['un terrain (demandez-en un dans Terrains)'];
     if (idx.length < 2) d.players.forEach((p, i) => { if (i < 2 && !String(p.name || '').trim()) out.push(`le nom du joueur ${i + 1}`); });
     idx.forEach(i => { const p = d.players[i];
+      const cc = S.courses.find(x => x.id === d.courseId) || S.courses[0], tees = cc ? (cc.tees || []).map(t => t.name) : [];
+      if (tees.length && !tees.includes(p.tee)) out.push(`le tertre de ${p.name.trim()}`);
       if (!String(p.index).trim()) out.push(`l'index de ${p.name.trim()}`);
       else if (!validIndex(p.index)) out.push(`un index valide pour ${p.name.trim()} (ex. 12,4)`);
     });
@@ -2135,7 +2137,7 @@ ${SPORT.bienvenueVous}</ul></section>
     if (!teesC.includes(d.teeSans)) d.teeSans = d.teeTous;
     // Plus de carte Tertres (demande de Francois, 4 décembre 2026) : le tertre donné en répondant Oui, sinon le tertre par défaut du joueur (Profil ou Joueurs), sinon le premier du terrain
     if (teesC.length) toutesLignes().forEach(p => { const nm = String(p.name || '').trim(), man = nm && (d.teesManuels || {})[L.norm(nm)], t = nm && oPrep ? tertreDe(oPrep, nm) : '', fj = nm && (S.players || []).find(x => L.norm(x.name) === L.norm(nm)), td = fj && fj.tertreDefaut;
-      if (man && teesC.includes(man)) p.tee = man; else if (t && teesC.includes(t)) p.tee = t; else if (td && teesC.includes(td)) p.tee = td; else p.tee = d.teeTous; });
+      if (man && teesC.includes(man)) p.tee = man; else if (t && teesC.includes(t)) p.tee = t; else if (td && teesC.includes(td)) p.tee = td; else p.tee = ''; });
     // L'index vient du profil du joueur
     tousJoueurs().forEach(p => { const fj = (S.players || []).find(x => L.norm(x.name) === L.norm(p.name)), h = fj ? hcpJoueur(fj) : ''; if (h) p.index = h.replace('.', ','); });
     const duProfil = p => { const fj = String(p.name || '').trim() && (S.players || []).find(x => L.norm(x.name) === L.norm(p.name)); return !!(fj && hcpJoueur(fj)); };
@@ -2145,7 +2147,6 @@ ${SPORT.bienvenueVous}</ul></section>
     const lignesJoueurs = () => d.players.map((p, i) => `
           <div class="prow">
             <label>Joueur ${i + 1}${i === 2 ? ' <small class="opt">(vide : partie à 2, en match play)</small>' : i === 3 ? ' <small class="opt">(vide : partie à 3, le 9 points)</small>' : ''}${playerPicker(d, i)}</label>
-            ${!duProfil(p) && (String(p.name || '').trim() || p.custom || !S.players.length) ? `<label>Index <small class="opt">(pas dans son profil)</small><input id="pi${i}" type="text" inputmode="decimal" value="${esc(p.index)}" placeholder="ex. 12,4" aria-label="Index de ${esc(p.name || 'joueur ' + (i + 1))}"></label>` : ''}
           </div>`).join('') + (filledIdx(d).length ? `<label class="np-resp">Responsable de la partie<select id="respSel">${filledIdx(d).map(i => `<option value="${i}" ${d.responsable === i ? 'selected' : ''}>${esc(d.players[i].name)}</option>`).join('')}</select></label>` : '');
     return `
       ${d.players.map((_, i) => `<datalist id="playerList${i}">${listOptions(d, i)}</datalist>`).join('')}
@@ -2172,10 +2173,12 @@ ${SPORT.bienvenueVous}</ul></section>
           return `<div class="np-oui"><p class="np-oui-noms">${nonL ? (nonL.length ? nonL.join(', ') : 'Tout le monde a dit Oui') : oui.length ? oui.map(esc).join(', ') : 'Personne pour l’instant'}</p><button class="btn small" type="button" data-np-fs>Foursomes</button></div>`; })() : ''}
         ${d.groupes ? `<div class="np-fs-liste">${d.groupes.map((g, k) => k === (d.gi || 0) ? `<div class="np-fs actif"><h3>${nomGroupe(d)} ${k + 1}</h3>${lignesJoueurs()}</div>` : `<div class="np-fs"><div class="np-fs-h"><h3>${nomGroupe(d)} ${k + 1}</h3><button class="btn ghost small" type="button" data-fs-actif="${k}">Modifier</button></div><p class="np-fs-noms">${g.players.filter(p => String(p.name || '').trim()).map((p, i) => `${esc(p.name)}${String(p.index || '').trim() ? ' · ' + esc(String(p.index).replace('.', ',')) : ' · <span class="manque">index ?</span>'}${p.tee ? ' · ' + esc(p.tee) : ''}${(g.responsable || 0) === g.players.indexOf(p) ? ' <i title="Responsable">★</i>' : ''}`).join('<br>') || 'Personne pour l’instant'}</p></div>`).join('')}</div>` : lignesJoueurs()}
       </section>
-      ${teesC.length && tousJoueurs().length ? `<section class="card">
-        <div class="step">Tertres</div>
-        <p class="note">Chacun part du tertre donné en répondant Oui, sinon de son tertre par défaut. Vous pouvez le changer.</p>
-        <div class="np-ptees">${(d.groupes ? d.groupes.map((g, k) => [k, k === (d.gi || 0) ? d.players : g.players]) : [[-1, d.players]]).flatMap(([k, pl]) => pl.map((p, i) => [k, i, p])).filter(([, , p]) => String(p.name || '').trim()).map(([k, i, p]) => `<label class="np-ptee"><span>${esc(p.name)}</span><select data-np-ptee="${k}|${i}">${teesC.map(t => `<option value="${esc(t)}" ${p.tee === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`).join('')}</div>
+      ${tousJoueurs().length ? `<section class="card">
+        <div class="step">Tertre et index</div>
+        <p class="note">Le tertre et l’index viennent du compte de chaque joueur (ou de sa réponse). S’il manque quelque chose, remplissez-le avant de créer la carte.</p>
+        <div class="np-ptees">${(d.groupes ? d.groupes.map((g, k) => [k, k === (d.gi || 0) ? d.players : g.players]) : [[-1, d.players]]).flatMap(([k, pl]) => pl.map((p, i) => [k, i, p])).filter(([, , p]) => String(p.name || '').trim()).map(([k, i, p]) => `<div class="np-ptee"><span>${esc(p.name)}</span>
+          ${teesC.length ? `<select data-np-ptee="${k}|${i}" class="${teesC.includes(p.tee) ? '' : 'vide'}" aria-label="Tertre de ${esc(p.name)}">${teesC.includes(p.tee) ? '' : '<option value="" selected>Tertre ?</option>'}${teesC.map(t => `<option value="${esc(t)}" ${p.tee === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>` : ''}
+          ${duProfil(p) ? `<span class="np-pidx">Index ${esc(String(p.index).replace('.', ','))}</span>` : `<input data-np-pidx="${k}|${i}" class="${String(p.index || '').trim() ? '' : 'vide'}" type="text" inputmode="decimal" placeholder="Index ?" value="${esc(p.index || '')}" aria-label="Index de ${esc(p.name)}">`}</div>`).join('')}</div>
       </section>` : ''}
       <section class="card">
         <div class="step">Jeu ${d.sansJeu ? '' : info('jeu-' + d.format)}</div>
@@ -3861,6 +3864,9 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
       v.querySelectorAll('[data-np-tmode]').forEach(b => b.onclick = () => { d.tertreMode = b.dataset.npTmode; render(); });
       v.querySelectorAll('[data-np-tee]').forEach(b => b.onclick = () => { d.teeTous = b.dataset.npTee; garderFoursome(d); (d.groupes ? d.groupes.flatMap(g => g.players) : d.players).forEach(p => { p.tee = d.teeTous; }); render(); });
       // Un tertre par joueur
+      // Index d'un joueur sans index dans son compte (carte Tertre et index)
+      v.querySelectorAll('[data-np-pidx]').forEach(inp => { const [k, i] = inp.dataset.npPidx.split('|').map(Number), pl = () => k < 0 || k === (d.gi || 0) ? d.players : d.groupes[k].players;
+        inp.oninput = () => { const p = pl()[i]; if (p) { p.index = inp.value; inp.classList.toggle('vide', !inp.value.trim()); refresh(); } }; });
       v.querySelectorAll('[data-np-ptee]').forEach(s => s.onchange = () => { const [k, i] = s.dataset.npPtee.split('|').map(Number), pl = k < 0 || k === (d.gi || 0) ? d.players : d.groupes[k].players; if (pl[i]) { pl[i].tee = s.value; (d.teesManuels = d.teesManuels || {})[L.norm(pl[i].name)] = s.value; } render(); });
       v.querySelectorAll('[data-np-teesans]').forEach(b => b.onclick = () => { d.teeSans = b.dataset.npTeesans; render(); });
       v.querySelectorAll('[data-sansjeu]').forEach(b => b.onclick = () => { d.sansJeu = b.dataset.sansjeu === '1'; d.mode = d.sansJeu ? 'full' : 'bas'; /* Pas de jeu : le net avec le handicap complet de chacun */ render(); });
