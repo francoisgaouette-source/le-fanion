@@ -1618,6 +1618,9 @@ ${SPORT.bienvenueVous}</ul></section>
     if (key.startsWith('jeu-perso')) { const c = key === 'jeu-perso' ? (S.game || {}).custom : jeuOf(key.slice(4)); if (!c) return; t = c.name || 'Jeu maison'; lines = [...persoLines(c), gainRule({ format: 'perso', custom: c, players: [], perPoint: c.pp }) + '.']; }
     else if (key.startsWith('jeu-')) { const g = GAMES_INFO.find(x => x.f === key.slice(4)); if (!g) return; t = L.FORMATS[g.f]; lines = [g.who, ...g.rules, ...g.money.map(m => 'Argent : ' + m)]; }
     else if (HELP[key]) [t, lines] = HELP[key]; else return;
+    // Un jeu qui a une animation : l'animation, avec l'explication dessous
+    const fa = key.startsWith('jeu-') && typeof ANIMS_JEUX !== 'undefined' && ANIMS_JEUX[key.slice(4)];
+    if (fa) return animer(fa, `<div class="info-jeu"><div class="lbl">L’explication</div><ul class="info-list">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul></div>`);
     openSheet(`<h3>${esc(t)}</h3><ul class="info-list">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul><div class="sheet-actions"><button class="btn" data-close type="button">Compris</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
   }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-info]'); if (!b) return; e.preventDefault(); e.stopPropagation(); showInfo(b.dataset.info); }, true);
@@ -2185,10 +2188,10 @@ ${SPORT.bienvenueVous}</ul></section>
           ${duProfil(p) ? `<span class="np-pidx">Index ${esc(String(p.index).replace('.', ','))}</span>` : `<input data-np-pidx="${k}|${i}" class="${String(p.index || '').trim() ? '' : 'vide'}" type="text" inputmode="decimal" placeholder="Index ?" value="${esc(p.index || '')}" aria-label="Index de ${esc(p.name)}">`}</div>`).join('')}</div>
       </section>` : ''}
       <section class="card">
-        <div class="step">Jeu ${d.sansJeu ? '' : info('jeu-' + d.format)}</div>
+        <div class="step">Jeu</div>
         <div class="seg np-jeu-choix"><button type="button" data-sansjeu="0" aria-pressed="${!d.sansJeu}"><b>Jeu</b><small>On joue pour des points</small></button><button type="button" data-sansjeu="1" aria-pressed="${!!d.sansJeu}"><b>Pas de jeu</b><small>Seulement les coups</small></button></div>
         ${d.sansJeu ? `<p class="note">Pas de jeu : on compte seulement les coups de chacun, au brut et au net.</p>` : `
-        <div class="games">${games.map(x => `<button type="button" data-game="${x}" aria-pressed="${d.format === x}">${esc(fmtLabel(x))}</button>`).join('')}</div>
+        <div class="games">${games.map(x => `<button type="button" data-game="${x}" aria-pressed="${d.format === x}">${esc(fmtLabel(x))}<span class="info" role="button" data-info="jeu-${esc(x)}" aria-label="Explication et animation : ${esc(fmtLabel(x))}">i</span></button>`).join('')}</div>
         ${d.format === 'wolf' ? `<p class="note">Le loup tourne dans l’ordre des joueurs : joueur 1 au trou 1, joueur 2 au trou 2, etc.</p>` : ''}
         ${d.format === 'sixes' ? `<p class="note">Équipes : joueurs 1+2 contre 3+4 (trous 1 à 6), 1+3 contre 2+4 (7 à 12), 1+4 contre 2+3 (13 à 18) ; sur 9 trous, on change aux 3 trous.</p>` : ''}
         `}
@@ -5829,7 +5832,8 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
   // son texte, puis la suivante arrive. Un seul bouton : Pause / Lecture, et « Revoir » à la fin.
   const animRegle = i => { if (ANIMS_REGLES[i]) animer(ANIMS_REGLES[i]); };
   // Le lecteur : une animation { titre, vue, fond, etapes } jouée toute seule (règles, jeux, formats de compétition)
-  function animer(a) {
+  // apres : du HTML montré sous l'animation (ex. l'explication d'un jeu, demande de Francois, 3 décembre 2026)
+  function animer(a, apres) {
     if (!a) return;
     let k = 0, lecture = true, minuterie = null;
     const duree = j => Math.max(3500, 1800 + a.etapes[j].texte.length * 45);   // le temps de lire l'étape
@@ -5845,7 +5849,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
         <figure class="an-cadre"><svg viewBox="${a.vue}" role="img" aria-label="${esc(a.titre)} : étape ${k + 1} sur ${a.etapes.length}">${a.fond}${(a.seul ? [a.etapes[k]] : a.etapes.slice(0, k + 1)).map((e, j, l) => `<g class="an-couche${j === l.length - 1 ? ' an-active' : ''}">${e.svg}</g>`).join('')}</svg>
           <div class="an-progres" aria-hidden="true">${a.etapes.map((e, j) => `<span class="${j < k ? 'fait' : j === k ? (lecture ? 'en-cours' : 'fait') : ''}" style="--d:${duree(j)}ms"></span>`).join('')}</div></figure>
         <p class="an-texte" aria-live="polite"><b>${k + 1}.</b> ${esc(a.etapes[k].texte)}</p>
-        <div class="row an-boutons">${fin ? '<button class="btn small" type="button" data-an="revoir">↺ Revoir</button>' : `<button class="btn small" type="button" data-an="pause">${lecture ? '❚❚ Pause' : '▶ Lecture'}</button>`}<button class="btn ghost small" type="button" data-close>Fermer</button></div>`;
+        <div class="row an-boutons">${fin ? '<button class="btn small" type="button" data-an="revoir">↺ Revoir</button>' : `<button class="btn small" type="button" data-an="pause">${lecture ? '❚❚ Pause' : '▶ Lecture'}</button>`}<button class="btn ghost small" type="button" data-close>Fermer</button></div>${apres || ''}`;
       const bt = sh.querySelector('[data-an]');
       bt.onclick = () => { if (bt.dataset.an === 'revoir') { k = 0; lecture = true; } else lecture = !lecture; draw(sh); };
       sh.querySelector('[data-close]').onclick = () => { arreter(); closeSheet(); };

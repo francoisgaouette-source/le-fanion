@@ -221,10 +221,10 @@
           ${duProfil(p) ? `<span class="np-pidx">Index ${esc(String(p.index).replace('.', ','))}</span>` : `<input data-np-pidx="${k}|${i}" class="${String(p.index || '').trim() ? '' : 'vide'}" type="text" inputmode="decimal" placeholder="Index ?" value="${esc(p.index || '')}" aria-label="Index de ${esc(p.name)}">`}</div>`).join('')}</div>
       </section>` : ''}
       <section class="card">
-        <div class="step">Jeu ${d.sansJeu ? '' : info('jeu-' + d.format)}</div>
+        <div class="step">Jeu</div>
         <div class="seg np-jeu-choix"><button type="button" data-sansjeu="0" aria-pressed="${!d.sansJeu}"><b>Jeu</b><small>On joue pour des points</small></button><button type="button" data-sansjeu="1" aria-pressed="${!!d.sansJeu}"><b>Pas de jeu</b><small>Seulement les coups</small></button></div>
         ${d.sansJeu ? `<p class="note">Pas de jeu : on compte seulement les coups de chacun, au brut et au net.</p>` : `
-        <div class="games">${games.map(x => `<button type="button" data-game="${x}" aria-pressed="${d.format === x}">${esc(fmtLabel(x))}</button>`).join('')}</div>
+        <div class="games">${games.map(x => `<button type="button" data-game="${x}" aria-pressed="${d.format === x}">${esc(fmtLabel(x))}<span class="info" role="button" data-info="jeu-${esc(x)}" aria-label="Explication et animation : ${esc(fmtLabel(x))}">i</span></button>`).join('')}</div>
         ${d.format === 'wolf' ? `<p class="note">Le loup tourne dans l’ordre des joueurs : joueur 1 au trou 1, joueur 2 au trou 2, etc.</p>` : ''}
         ${d.format === 'sixes' ? `<p class="note">Équipes : joueurs 1+2 contre 3+4 (trous 1 à 6), 1+3 contre 2+4 (7 à 12), 1+4 contre 2+3 (13 à 18) ; sur 9 trous, on change aux 3 trous.</p>` : ''}
         `}
