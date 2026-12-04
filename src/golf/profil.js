@@ -55,8 +55,9 @@
     if (!S.profil) { if (!S.profilCharge) { S.profilCharge = true; chargerProfil().finally(() => { S.profilCharge = false; }); } return '<p class="note">Chargement…</p>'; }
     const P = S.profil;
     if (!P.recs.length) return `<section class="card"><h2>Profil</h2><p class="note">Votre profil apparaît quand un organisateur vous a ajouté à ses joueurs et que vous êtes connecté à votre compte avec ce cellulaire.</p></section>`;
-    const f = S.profilForm || (S.profilForm = { nom: P.recs[0].name || '', photo: premier(P.recs, 'photo'), index: String(premier(P.recs, 'index')).replace('.', ','), tertre: premier(P.recs, 'tertreDefaut') });
-    const tees = tertresConnus(); if (f.tertre && !tees.includes(f.tertre)) tees.unshift(f.tertre);
+    const f = S.profilForm || (S.profilForm = { nom: P.recs[0].name || '', photo: premier(P.recs, 'photo'), index: String(premier(P.recs, 'index')).replace('.', ','), tertre: premier(P.recs, 'tertreDefaut'), terrain: premier(P.recs, 'terrainPrincipal') });
+    // Les tertres du terrain principal (sinon de tous les terrains connus)
+    const tp = (S.courses || []).find(c => c.name === f.terrain), tees = tp && (tp.tees || []).length ? tp.tees.map(t => t.name) : tertresConnus(); if (f.tertre && !tees.includes(f.tertre)) tees.unshift(f.tertre);
     const noms = [f.nom, ...P.recs.map(x => x.name), ...P.recs.flatMap(x => x.anciensNoms || [])];
     const so = soldesProfil(P.jeux, noms, reglesProfil(P.recs)), doivent = so.filter(x => x.m > 0), dois = so.filter(x => x.m < 0);
     const ligne = x => `<li class="pf-solde"><span>${esc(x.nom)}</span><b class="${x.m > 0 ? 'plus' : 'moins'}">${fmt$(Math.abs(x.m))}</b><button class="btn ghost small" type="button" data-pf-regle="${esc(x.k)}">${S.pfConfirme === x.k ? 'Confirmer ?' : 'Réglé'}</button></li>`;
@@ -65,9 +66,11 @@
         <div><h2>${esc(f.nom || 'Profil')}</h2><p class="note">${f.photo ? '<button class="linkbtn" type="button" data-pf-photox>Enlever la photo</button>' : 'Touchez le rond pour ajouter une photo.'}</p></div>
       </section>
       <section class="card pf-form">
-        <label>Nom<input id="pfNom" type="text" value="${esc(f.nom)}" autocomplete="name"></label>
-        <div class="org-2"><label>Index<input id="pfIndex" type="text" inputmode="decimal" placeholder="ex. 12,4" value="${esc(f.index)}"></label>
-        <label>Tertre par défaut<select id="pfTertre"><option value="">— Aucun —</option>${tees.map(t => `<option value="${esc(t)}" ${f.tertre === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label></div>
+        <!-- Le nom et l'index côte à côte ; dessous, le terrain principal et le tertre (demande de Francois, 4 décembre 2026) -->
+        <div class="pf-ligne pf-nom"><label>Nom<input id="pfNom" type="text" value="${esc(f.nom)}" autocomplete="name"></label>
+        <label>Index<input id="pfIndex" type="text" inputmode="decimal" placeholder="ex. 12,4" value="${esc(f.index)}"></label></div>
+        <div class="pf-ligne"><label>Terrain principal<select id="pfTerrain"><option value="">— Aucun —</option>${(S.courses || []).map(c => `<option value="${esc(c.name)}" ${f.terrain === c.name ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
+        <label>Tertre<select id="pfTertre"><option value="">— Aucun —</option>${tees.map(t => `<option value="${esc(t)}" ${f.tertre === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label></div>
         <p class="note">Vos organisateurs voient ces infos. Votre tertre par défaut sert quand vous n’en choisissez pas en répondant Oui.${P.recs.length > 1 ? ` Le profil est le même chez vos ${P.recs.length} organisateurs.` : ''}</p>
         <button class="btn" type="button" data-pf-enreg>Enregistrer</button>
       </section>
@@ -83,7 +86,7 @@
   function lireProfil() {
     const f = S.profilForm; if (!f) return;
     const v = s => { const e = $(s); return e ? e.value : null; };
-    if (v('#pfNom') != null) f.nom = v('#pfNom'); if (v('#pfIndex') != null) f.index = v('#pfIndex'); if (v('#pfTertre') != null) f.tertre = v('#pfTertre');
+    if (v('#pfNom') != null) f.nom = v('#pfNom'); if (v('#pfIndex') != null) f.index = v('#pfIndex'); if (v('#pfTertre') != null) f.tertre = v('#pfTertre'); if (v('#pfTerrain') != null) f.terrain = v('#pfTerrain');
   }
   // Photo : un carré de 200 px, en JPEG (une quinzaine de Ko)
   function photoProfil(fichier) {
@@ -100,7 +103,7 @@
     const nom = f.nom.trim(); if (!nom) return toast('Écrivez votre nom.');
     const idx = String(f.index || '').trim().replace(',', '.');
     if (idx && (isNaN(+idx) || +idx < -10 || +idx > 54)) return toast('L’index doit être entre -10 et 54.');
-    const patch = { index: idx, tertreDefaut: f.tertre || '', photo: f.photo || '' };
+    const patch = { index: idx, tertreDefaut: f.tertre || '', terrainPrincipal: f.terrain || '', photo: f.photo || '' };
     try {
       for (const r of P.recs) {
         const p2 = { ...patch };
@@ -126,6 +129,8 @@
     const r = e.target.closest('[data-pf-regle]'); if (r) { lireProfil(); reglerProfil(r.dataset.pfRegle); }
   });
   document.addEventListener('change', async e => {
+    // Un autre terrain principal : la liste des tertres suit
+    if (S.view === 'profil' && e.target && e.target.id === 'pfTerrain') { lireProfil(); render(); return; }
     if (S.view !== 'profil' || !e.target || e.target.id !== 'pfPhoto') return;
     const fi = e.target.files && e.target.files[0]; if (!fi) return;
     lireProfil(); const ph = await photoProfil(fi); if (!ph) return toast('Cette image ne s’ouvre pas.');

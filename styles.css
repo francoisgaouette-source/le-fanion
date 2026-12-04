@@ -1630,3 +1630,6 @@ input[type=checkbox], input[type=radio] { accent-color: var(--green); }
 .terr-actions a.btn { display: inline-grid; place-items: center; text-decoration: none; }
 /* Un onglet caché selon le rôle (organisateur ou joueur) */
 [data-onglet][hidden] { display: none !important; }
+/* Profil : le nom et l'index côte à côte ; le terrain principal et le tertre dessous */
+.pf-ligne { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .pf-ligne.pf-nom { grid-template-columns: 1fr 110px; }
+.pf-ligne label { min-width: 0; } .pf-ligne select, .pf-ligne input { width: 100%; }
