@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fr-CA"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Règle 15.2 : Les obstructions qu’on peut déplacer | Le Fanion · Règles</title>
+<style>:root{--marque:#2D562B;--orange:#D9662F;--orange-fonce:#C4511B;--surface:#ffffff;--ink:#12201a;--muted:#5b6b62;--line:#DFDFCE;--douce:#ECEFE3;--body:"Barlow",system-ui,sans-serif}
+body{margin:0;font:16px/1.45 var(--body);color:var(--ink);background:#FAF3E6}main{max-width:760px;margin:auto;padding:16px}
+h1{font-size:26px;margin:.2em 0}.sec{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--orange-fonce)}
+figure{margin:18px 0;padding:0}figure svg{width:100%;height:auto;display:block;border-radius:14px;background:#fff}figcaption{margin-top:6px}
+.an-couche{opacity:.35}.an-couche.an-active{opacity:1}
+.an-cadre { margin: 8px 0 10px; } .an-cadre svg { width: 100%; height: auto; display: block; border-radius: 14px; }
+.an-herbe { fill: color-mix(in srgb, var(--marque) 14%, var(--surface)); }
+.an-allee { fill: none; stroke: color-mix(in srgb, var(--marque) 30%, var(--surface)); stroke-width: 44; stroke-linecap: round; }
+.an-eau { fill: #9cc7de; } .an-bord-rouge { fill: none; stroke: #c8372d; stroke-width: 3; stroke-dasharray: 8 6; }
+.an-vert { fill: color-mix(in srgb, var(--marque) 45%, var(--surface)); } .an-trait { stroke: var(--ink); stroke-width: 2; } .an-drapeau { fill: var(--orange); }
+.an-depart { fill: var(--surface); stroke: var(--muted); stroke-width: 1.5; }
+.an-lab { font: 600 13px var(--body); fill: var(--ink); } .an-lab.petit { font-size: 11.5px; } .an-lab.gros { font-size: 20px; font-weight: 800; fill: var(--orange-fonce); }
+.an-vol { fill: none; stroke: var(--ink); stroke-width: 2; stroke-dasharray: 5 5; } .an-balle { fill: #fff; stroke: var(--ink); stroke-width: 2; }
+.an-repere { fill: none; stroke: var(--orange); stroke-width: 3; } .an-zone { fill: color-mix(in srgb, var(--orange) 22%, transparent); stroke: var(--orange); stroke-width: 2; }
+.an-mesure { stroke: var(--orange-fonce); stroke-width: 2.5; stroke-linecap: round; } .an-chute { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 3 4; }
+.an-couche { opacity: .35; transition: opacity .25s; } .an-couche.an-active { opacity: 1; animation: an-entre .35s ease-out; }
+@keyframes an-entre { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.an-etapes { margin: 0 0 12px; padding-left: 22px; display: grid; gap: 6px; } .an-etapes li { color: var(--muted); } .an-etapes li.actif { color: var(--ink); font-weight: 600; } .an-etapes li.fait { color: var(--ink); }
+.an-boutons .btn { width: auto; min-height: 44px; }
+.an-ciel { fill: color-mix(in srgb, #9cc7de 35%, var(--surface)); } .an-sol { fill: color-mix(in srgb, var(--marque) 22%, var(--surface)); } .an-gazon { stroke: var(--marque); stroke-width: 3; }
+.an-arbre { fill: color-mix(in srgb, var(--marque) 60%, var(--surface)); }
+.an-ligne-blanche { stroke: var(--surface); stroke-width: 3; stroke-dasharray: 4 6; } .an-piquet { fill: #fff; stroke: var(--ink); stroke-width: 1.5; }
+.an-marque { fill: #fff; stroke: var(--ink); stroke-width: 2; } .an-x { stroke: #c8372d; stroke-width: 3.5; stroke-linecap: round; fill: none; }
+.an-mesure-fine { stroke: var(--orange-fonce); stroke-width: 1.8; stroke-dasharray: 4 5; fill: none; }
+.an-horloge { fill: var(--surface); stroke: var(--ink); stroke-width: 2.5; }
+.an-retour { fill: none; stroke: var(--orange-fonce); stroke-width: 2.5; stroke-dasharray: 7 5; stroke-linecap: round; }
+.an-vol2 { fill: none; stroke: var(--marque); stroke-width: 2.5; stroke-dasharray: 5 5; }
+.an-bord-jaune { fill: none; stroke: #e0b400; stroke-width: 3; stroke-dasharray: 8 6; }
+.an-sable { fill: #ecdcae; stroke: #d6c18a; stroke-width: 2; }
+.an-baton { fill: var(--muted); stroke: var(--ink); stroke-width: 1.5; } .an-feuille { fill: #b0782f; } .an-branche { stroke: #7a5426; stroke-width: 4; stroke-linecap: round; }
+.an-fleche { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 3 4; }
+.an-vert-grand { fill: color-mix(in srgb, var(--marque) 32%, var(--surface)); } .an-trou { fill: var(--ink); }
+.an-jeton { fill: var(--orange); stroke: var(--ink); stroke-width: 1; } .an-impact { fill: none; stroke: #7a5426; stroke-width: 2.5; }
+.an-sentier { fill: none; stroke: #b9b3a6; stroke-width: 26; } .an-jambe { stroke: var(--ink); stroke-width: 7; stroke-linecap: round; }
+.an-balle-pale { fill: #fff; stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 2 2; opacity: .8; }
+.an-bulle { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; }
+.an-brin { fill: none; stroke: color-mix(in srgb, var(--marque) 75%, var(--ink)); stroke-width: 2.2; stroke-linecap: round; }
+.an-grain-clair { fill: color-mix(in srgb, var(--marque) 22%, var(--surface)); } .an-grain-fonce { fill: color-mix(in srgb, var(--marque) 80%, var(--ink)); } .an-lab.clair { fill: #fff; }
+.an-sac { fill: color-mix(in srgb, var(--marque) 70%, var(--surface)); } .an-baton-ligne { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; } .an-baton-trop { stroke: #c8372d; stroke-width: 4; stroke-linecap: round; }
+.an-progres { display: flex; gap: 4px; margin-top: 8px; } .an-progres span { flex: 1; height: 4px; border-radius: 2px; background: var(--line); position: relative; overflow: hidden; }
+.an-progres span.fait { background: var(--orange); }
+.an-progres span.en-cours::after { content: ''; position: absolute; inset: 0; background: var(--orange); transform-origin: left; animation: an-avance var(--d) linear forwards; }
+@keyframes an-avance { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.an-texte { margin: 4px 0 12px; font-size: 17px; line-height: 1.45; min-height: 3em; }
+.aj-j { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; } .aj-e0 { stroke: var(--team0); stroke-width: 2.5; } .aj-e1 { stroke: var(--team1); stroke-width: 2.5; }
+.aj-val { font: 800 20px var(--titre); fill: var(--ink); }
+.aj-boite { fill: var(--surface); stroke: var(--marque); stroke-width: 1.5; } .aj-boite.aj-e0 { stroke: var(--team0); } .aj-boite.aj-e1 { stroke: var(--team1); }
+.an-lab.aj-rouges { fill: var(--team0); font-weight: 800; } .an-lab.aj-bleus { fill: var(--team1); font-weight: 800; }
+.an-trait-epais { fill: none; stroke: var(--ink); stroke-width: 2; }
+.aj-rang { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.aj-ou { border: 0; padding: 0; margin: 12px 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.aj-ou legend { font-weight: 600; margin-bottom: 6px; padding: 0; }
+.aj-ou label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; font-weight: 600; }
+.aj-ou label:has(input:checked) { border-color: var(--marque); background: color-mix(in srgb, var(--marque) 10%, transparent); }
+.aj-ou label:has(input:disabled) { opacity: .5; cursor: default; }
+.aj-ou small { color: var(--muted); font-weight: 500; }
+.aj-import { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+</style>
+<main><div class="sec">Le Fanion · Règles · animation retirée de l’app, à revoir</div><h1>Règle 15.2 : Les obstructions qu’on peut déplacer</h1><p>Râteau, bouteille, cône : tu les enlèves sans pénalité. Si ta balle bouge en le faisant, tu la replaces, sans pénalité.</p>
+<p><i>Le décor (fond) puis chaque étape : l’étape en cours est pleine, les précédentes restent pâles. Une phrase par étape.</i></p>
+<figure><svg viewBox="0 0 400 230" role="img" aria-label="Étape 1"><rect x="0" y="0" width="400" height="230" rx="16" class="an-herbe"/><path d="M20 200 C 110 175, 170 150, 250 128 S 350 70, 384 60" class="an-allee"/><circle cx="366" cy="46" r="14" class="an-vert"/><line x1="366" y1="46" x2="366" y2="18" class="an-trait"/><path d="M366 18 l14 5 -14 5z" class="an-drapeau"/><rect x="26" y="198" width="22" height="10" rx="3" class="an-depart"/><text class="an-lab petit" x="37" y="224" text-anchor="middle">Départ</text><g class="an-couche an-active"><circle cx="220" cy="134" r="6" class="an-balle"/><line x1="160" y1="140" x2="214" y2="140" class="an-baton"/><line x1="214" y1="130" x2="214" y2="150" class="an-baton"/><text class="an-lab petit" x="180" y="166" text-anchor="middle">Râteau</text></g></svg><figcaption><b>1.</b> Un râteau est collé à ta balle.</figcaption></figure>
+<figure><svg viewBox="0 0 400 230" role="img" aria-label="Étape 2"><rect x="0" y="0" width="400" height="230" rx="16" class="an-herbe"/><path d="M20 200 C 110 175, 170 150, 250 128 S 350 70, 384 60" class="an-allee"/><circle cx="366" cy="46" r="14" class="an-vert"/><line x1="366" y1="46" x2="366" y2="18" class="an-trait"/><path d="M366 18 l14 5 -14 5z" class="an-drapeau"/><rect x="26" y="198" width="22" height="10" rx="3" class="an-depart"/><text class="an-lab petit" x="37" y="224" text-anchor="middle">Départ</text><g class="an-couche"><circle cx="220" cy="134" r="6" class="an-balle"/><line x1="160" y1="140" x2="214" y2="140" class="an-baton"/><line x1="214" y1="130" x2="214" y2="150" class="an-baton"/><text class="an-lab petit" x="180" y="166" text-anchor="middle">Râteau</text></g><g class="an-couche an-active"><path d="M160 140 l-60 -40" class="an-fleche"/></g></svg><figcaption><b>2.</b> Tu l’enlèves, sans pénalité.</figcaption></figure>
+<figure><svg viewBox="0 0 400 230" role="img" aria-label="Étape 3"><rect x="0" y="0" width="400" height="230" rx="16" class="an-herbe"/><path d="M20 200 C 110 175, 170 150, 250 128 S 350 70, 384 60" class="an-allee"/><circle cx="366" cy="46" r="14" class="an-vert"/><line x1="366" y1="46" x2="366" y2="18" class="an-trait"/><path d="M366 18 l14 5 -14 5z" class="an-drapeau"/><rect x="26" y="198" width="22" height="10" rx="3" class="an-depart"/><text class="an-lab petit" x="37" y="224" text-anchor="middle">Départ</text><g class="an-couche"><circle cx="220" cy="134" r="6" class="an-balle"/><line x1="160" y1="140" x2="214" y2="140" class="an-baton"/><line x1="214" y1="130" x2="214" y2="150" class="an-baton"/><text class="an-lab petit" x="180" y="166" text-anchor="middle">Râteau</text></g><g class="an-couche"><path d="M160 140 l-60 -40" class="an-fleche"/></g><g class="an-couche an-active"><text class="an-lab gros" x="290" y="196" text-anchor="middle">Sans pénalité</text></g></svg><figcaption><b>3.</b> Si ta balle bouge en le faisant, tu la replaces : toujours sans pénalité.</figcaption></figure>
+</main></html>
