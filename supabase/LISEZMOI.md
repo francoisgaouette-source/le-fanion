@@ -58,6 +58,11 @@ Faite, pas encore en ligne (`main` reste sur Firebase) :
 - Vue iPhone sur ordinateur : la connexion navigue la fenêtre entière (`holdingai.js`), sinon la page de compte refusait de s'afficher dans le cadre.
 - Firebase retiré du code : `firebase-config.js` et `firestore.rules` supprimés, `worker.js` n'accepte plus que les jetons HoldingAI et ne lit plus Firestore, messages d'erreur et page de confidentialité corrigés, aide de Léo mise à jour (connexion HoldingAI).
 
+## Répondre sans compte (4 décembre 2026)
+- Décision de Francois : l'invité répond Oui / Non par le lien du texto sans se connecter ; le compte est proposé ensuite.
+- Migrations `invitation_sans_compte` et `invitation_sans_compte_cle` : `offre_publique(p_id)` (terrain, dates, réponses, noms des invités, jamais de téléphone ; sans `brouillons`) et `offre_repondre(p_id, p_nom, p_cle, p_rep)` (seulement un nom invité, sa propre réponse, des dates de l'invitation ; marquée `sansCompte`). Les deux ouvertes à `anon`. `offre_invites` (interne) : la liste de l'étiquette, sinon les membres du groupe.
+- Limite connue : quelqu'un qui a le lien peut répondre à la place d'un autre invité (l'organisateur le voit en direct).
+
 ## Reste à faire
 1. Cloudflare « pelland » (fanion.ai) se déploie tout seul depuis `main` : `worker.js` sans Firebase est en ligne. Le 26 novembre 2026 : nouvelle clé Anthropic « Le Fanion » (Léo répond) et nouvelle paire VAPID (clé publique dans `app.js`, `VAPID_PRIVATE_JWK` dans Cloudflare; les téléphones se réabonnent seuls). Textos : pas de numéro Twilio (décision de François) ; l'app ouvre Messages sur le téléphone de l'organisateur.
 2. Dans quelques semaines : supprimer le projet Firebase « pelland » (console Firebase → Paramètres du projet → Supprimer).

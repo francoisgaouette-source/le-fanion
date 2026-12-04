@@ -43,6 +43,9 @@
             liens: Store.noGroup ? [] : [{ texte: SG() ? 'Mon forfait' : 'Mes groupes et forfait', action: () => go('compte') }], surDeconnexion: () => Store.logout() }
         : { app: MARQUE.id, nomApp: MARQUE.nomApp, personnage: MARQUE.personnage, connecte: false };
     }
+    // Lien d'invitation sans compte (décision de Francois, 4 décembre 2026) : on répond Oui / Non, le compte vient ensuite
+    const offreLibre = new URLSearchParams(location.search).get('offre');
+    if (Store.needLogin && Store.mode === 'cloud' && offreLibre && MODULE.offreSansCompte) { S.sansCompte = true; go('offre', { offreId: offreLibre }); return; }
     if (Store.needLogin) {
       [S.players, S.groups] = await Promise.all([Store.listPlayers(true).catch(() => []), Store.listGroups().catch(() => [])]);
       S.view = 'login'; render(); return;

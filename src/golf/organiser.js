@@ -23,7 +23,7 @@
   // Une invitation de mon propre coin (je l'organise) ou d'un autre organisateur (j'y réponds seulement)
   const monCoin = o => !o.groupId || o.groupId === Store.gid;
   // Mon nom chez cet organisateur (chacun a pu l'écrire à sa façon)
-  function monNomDans(gid) { const x = (S.myPlayers || []).find(y => y.gid === (gid || Store.gid)); return (x && x.playerName) || ls.get('pelland.me', '') || ''; }
+  function monNomDans(gid) { if (S.sansCompte) return S.inviteNom || ''; const x = (S.myPlayers || []).find(y => y.gid === (gid || Store.gid)); return (x && x.playerName) || ls.get('pelland.me', '') || ''; }
   function offreVisible(o) {
     if (!o.etiquette || !o.invites || monCoin(o)) return true;
     const moi = L.norm(monNomDans(o.groupId)); return o.invites.some(n => L.norm(n) === moi);
@@ -304,8 +304,16 @@
   function vOffreGolf() {
     $('#barTitle').textContent = 'Invitation';
     const o = S.offre;
-    if (o === undefined) { Store.getOffre(S.offreId).then(x => { S.offre = x; if (S.view === 'offre') render(); }); return '<p class="note">Chargement…</p>'; }
+    if (o === undefined) { (S.sansCompte ? Store.offrePublique(S.offreId) : Store.getOffre(S.offreId)).then(x => { S.offre = x; if (S.view === 'offre') render(); }); return '<p class="note">Chargement…</p>'; }
     if (!o) return '<section class="card"><h2>Invitation introuvable</h2><p class="note">Elle a peut-être été retirée.</p></section>';
+    // Sans compte : l'invité choisit d'abord son nom dans la liste des invités (le texto part en groupe, le lien est le même pour tous)
+    if (S.sansCompte) {
+      const noms = o.invitesNoms || [], garde = ls.get('fanion.inviteNom', '');
+      if (!S.inviteNom && garde && noms.some(n => L.norm(n) === L.norm(garde))) S.inviteNom = noms.find(n => L.norm(n) === L.norm(garde));
+      if (!S.inviteNom) return `<section class="card">${o.comp ? `<span class="regle-n">Compétition · ${esc(fmtName(o.comp.format))}</span>` : ''}<h2>${esc(court(o.course))}</h2>
+        <p class="note">Qui es-tu ? Touche ton nom pour répondre. Pas besoin de compte.</p>
+        ${noms.length ? `<div class="list org-qui">${noms.map(n => `<button class="item" type="button" data-oqui="${esc(n)}"><b>${esc(n)}</b></button>`).join('')}</div>` : '<p class="note">Aucun invité pour l’instant.</p>'}</section>`;
+    }
     // Réponse par date : Oui ou Non, rien d'autre (décision de Francois, 2 décembre 2026). Un toucher enregistre tout de suite.
     const me = monNomDans(o.groupId), key = 'rep_' + presKey(me), rep = o[key] || {}, mine = rep.dates || [], non = rep.non || [], e = etatOffre(o);
     const ligne = dt => {
@@ -323,13 +331,16 @@
         ${!e.ouvert && !coche && libres > 0 && !passe ? `<p class="note org-tard">Il reste ${libres} place${libres > 1 ? 's' : ''} : tu peux encore t’ajouter.</p>` : ''}
         ${monF ? `<div class="org-monf"><b>Ton foursome</b><span>${monF.joueurs.map(n => esc(n) + (n === monF.responsable ? ' ★' : '')).join(', ')}</span><small>Responsable : ${esc(monF.responsable)}</small>
           ${(o.jeux || {})[dt] ? `<small>${esc(jeuTexte(o.jeux[dt]))}</small>` : ''}
-          ${L.norm(monF.responsable) === L.norm(me) ? `<button class="btn small" type="button" data-org-commencer="${dt}">Commencer la partie</button>` : ''}</div>` : ''}</div>`;
+          ${L.norm(monF.responsable) === L.norm(me) && !S.sansCompte ? `<button class="btn small" type="button" data-org-commencer="${dt}">Commencer la partie</button>` : ''}</div>` : ''}</div>`;
     };
     return `<section class="card">${o.comp ? `<span class="regle-n">Compétition · ${esc(fmtName(o.comp.format))}</span>` : ''}<h2>${esc(court(o.course))}</h2><p class="org-etat org-${e.phase}">${esc(etatTexte(o))}</p>
       ${o.tertreChoix !== 'joueur' && o.tertre ? `<p class="note">On joue du tertre <b>${esc(o.tertre)}</b>.</p>` : ''}
+      ${S.sansCompte ? `<p class="note org-moi">Tu réponds comme <b>${esc(me)}</b>. <button class="linkbtn" type="button" data-oqui-changer>Ce n’est pas toi ?</button></p>` : ''}
       <p class="note">${e.ouvert ? 'Tu viens ? Réponds Oui ou Non pour chaque date. Tout le monde voit la liste en direct.' : 'Les inscriptions sont fermées. S’il reste de la place, tu peux encore répondre Oui.'}</p>
       <div class="dispo">${o.dates.map(ligne).join('')}</div>
-      <div class="row dispo-btns"><button class="btn ghost" type="button" data-org-retour>Retour</button></div></section>`;
+      ${S.sansCompte ? '' : '<div class="row dispo-btns"><button class="btn ghost" type="button" data-org-retour>Retour</button></div>'}</section>
+      ${S.sansCompte ? `<section class="card org-continuer"><h2>Ton compte</h2><p class="note">${mine.length || non.length ? 'Ta réponse est enregistrée. ' : ''}Avec ton compte, tu vois tes résultats et tes gains, et tu réponds aux prochaines invitations en un geste.</p>
+        <button class="btn" type="button" data-ocontinuer>Continuer</button><p class="note" style="font-size:13px">Un seul compte pour toutes les apps de L’Établi.</p></section>` : ''}`;
   }
   // Oui ou Non pour une date, enregistré tout de suite
   async function enregistrerReponse(dt, oui, tertre) {
@@ -341,6 +352,13 @@
     (oui ? dates : non).push(dt);
     const rep = { name: me, dates: dates.sort(), non: non.sort(), at: avant.at || Date.now(), maj: Date.now(), ...(tertre || avant.tertre ? { tertre: tertre || avant.tertre } : {}), ...(avant.tard || (!e.ouvert && ajout) ? { tard: true } : {}) };
     const patch = { id: o.id, groupId: o.groupId, [key]: rep }, fs0 = (o.foursomes || {})[dt];
+    // Sans compte : seulement sa réponse ; une fois les foursomes formés, le changement passe par le compte
+    if (S.sansCompte) {
+      if (fs0 && (ajout || retrait)) return toast('Les foursomes sont formés : touche « Continuer » pour changer ta réponse avec ton compte.');
+      try { await Store.repondreSansCompte(o.id, me, key, rep); S.offre[key] = rep; render(); toast(oui ? 'C’est noté : tu viens.' : 'C’est noté : tu ne viens pas.'); }
+      catch (x) { toast('Enregistrement impossible : ' + x.message); }
+      return;
+    }
     // Foursomes déjà formés : un Oui de dernière minute entre dans le premier foursome incomplet (ou un nouveau) ;
     // un Non retire le joueur de son foursome (s'il était responsable, le suivant le devient)
     if (fs0 && (ajout || retrait)) {
@@ -428,6 +446,9 @@
     const pr = e.target.closest('[data-org-preparer]'); if (pr) { const [id, dt] = pr.dataset.orgPreparer.split('|'); preparerPartie(S.offres.find(x => x.id === id), +dt); return; }
     const re = e.target.closest('[data-org-relancer]'); if (re) { relancer(S.offres.find(x => x.id === re.dataset.orgRelancer)); return; }
     if (S.view !== 'offre') return;
+    const oq = e.target.closest('[data-oqui]'); if (oq) { S.inviteNom = oq.dataset.oqui; ls.set('fanion.inviteNom', S.inviteNom); render(); return; }
+    if (e.target.closest('[data-oqui-changer]')) { S.inviteNom = ''; ls.set('fanion.inviteNom', ''); render(); return; }
+    if (e.target.closest('[data-ocontinuer]')) { commencer(); return; }
     const rp = e.target.closest('[data-orep]'); if (rp) { const [dt, oui] = rp.dataset.orep.split('|');
       // Chaque joueur choisit son tertre : un Oui demande d'abord le tertre
       if (oui === '1' && S.offre.tertreChoix === 'joueur' && rp.getAttribute('aria-pressed') !== 'true') choisirTertre(S.offre, +dt); else enregistrerReponse(+dt, oui === '1'); return; }

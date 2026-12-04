@@ -228,6 +228,10 @@
       if (this.mode === 'cloud') { try { const r = ok(await this.sb.from('offres').select('id, group_id, data').eq('id', id).maybeSingle()); return r ? { ...(r.data || {}), id: r.id, groupId: r.group_id } : null; } catch (e) { return null; } }
       return ls.get('pelland.offres', {})[id] || null;
     },
+    // Sans compte (décision de Francois, 4 décembre 2026) : lire l'invitation et répondre Oui / Non par le lien du texto.
+    // La base ne montre que le terrain, les dates, les réponses et les noms des invités (offre_publique).
+    async offrePublique(id) { try { const r = ok(await this.sb.rpc('offre_publique', { p_id: id })); return r ? { ...r } : null; } catch (e) { return null; } },
+    async repondreSansCompte(id, nom, cle, rep) { ok(await this.sb.rpc('offre_repondre', { p_id: id, p_nom: nom, p_cle: cle, p_rep: rep })); },
     async saveOffre(o, merge) {
       if (this.mode === 'cloud') { const g = o.groupId || this.gid; ok(await this.sb.rpc('offre_maj', { p_id: o.id, p_group: g, p_patch: { ...o, groupId: g } })); return; }
       const all = ls.get('pelland.offres', {}); all[o.id] = merge ? { ...(all[o.id] || {}), ...o } : o; ls.set('pelland.offres', all);
