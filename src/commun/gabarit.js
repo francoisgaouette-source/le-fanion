@@ -22,7 +22,9 @@
     compte: '<circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c1-4.4 4.2-6.5 8-6.5s7 2.1 8 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   };
   const icone = k => `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">${ICONES[k] || ''}</svg>`;
-  const ongletDe = view => (MODULE.onglets || []).find(o => (o.vues || [o.vue]).includes(view));
+  // Un onglet peut avoir visible() : caché quand elle répond non (ex. selon le rôle : organisateur ou joueur)
+  const ongletVu = o => !o.visible || o.visible();
+  const ongletDe = view => (MODULE.onglets || []).find(o => ongletVu(o) && (o.vues || [o.vue]).includes(view));
   let gabaritPret = false, menuActions = [], menuOuvert = '', menuSuivi = '';
   // Menu en sections (ordinateur) : [{ titre, icone, actif?, action?, items: [{ texte, actif, action }] }]
   function menuSections() {
@@ -82,6 +84,8 @@
     try { localStorage.setItem('etabli.gabarit', connecte ? 'connecte' : ''); } catch (e) { }   // pour le premier affichage (index.html)
     b.toggle('essai', S.view === 'login' && !Store.uid);
     b.toggle('tache', connecte && !racine);
+    document.querySelectorAll('[data-onglet]').forEach(x => { const og = (MODULE.onglets || [])[+x.dataset.onglet]; x.hidden = !!og && !ongletVu(og); });
+    $('#ongletsBas').style.setProperty('--n', (MODULE.onglets || []).filter(ongletVu).length);
     document.querySelectorAll('[data-onglet]').forEach(x => { const actif = connecte && o && (MODULE.onglets || [])[+x.dataset.onglet] === o; x.classList.toggle('actif', !!actif); if (actif) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
     const det = connecte && MODULE.detail ? MODULE.detail(S.view) || '' : '';
     $('#detail').innerHTML = det; b.toggle('avec-detail', !!det);

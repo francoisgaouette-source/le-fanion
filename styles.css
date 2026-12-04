@@ -1628,3 +1628,5 @@ input[type=checkbox], input[type=radio] { accent-color: var(--green); }
 .sheet-wrap:has(.info-i) .sheet { border-radius: 16px; max-height: calc(100dvh - 24px); padding-bottom: 18px; }
 /* Terrains : « Site du club » en bouton vert, comme « Voir la carte » (sans soulignement) */
 .terr-actions a.btn { display: inline-grid; place-items: center; text-decoration: none; }
+/* Un onglet caché selon le rôle (organisateur ou joueur) */
+[data-onglet][hidden] { display: none !important; }

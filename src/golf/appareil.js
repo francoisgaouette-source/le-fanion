@@ -3,10 +3,12 @@
   // et les détails de la partie (colonne de droite sur ordinateur). Aucun calcul ici : tout vient de logic.js.
   // =====================================================================
   const ONGLETS_GOLF = [
-    { texte: 'Accueil', vue: 'home', icone: 'accueil', vues: ['home', 'live', 'history', 'game', 'setup', 'quatuors', 'join', 'offre', 'profil'] },
-    { texte: 'Parcours', vue: 'courses', icone: 'parcours', vues: ['courses', 'course', 'clubs'] },
-    { texte: 'Joueurs', vue: 'players', icone: 'joueurs', vues: ['players'] },
-    { texte: 'Stats', long: 'Statistiques', vue: 'comps', icone: 'stats', vues: ['comps', 'comp', 'compEdit', 'jeux', 'jeuEdit'] },
+    // Un compte joueur (pas organisateur) : Accueil, Résultats et Apprendre (décision de Francois, 3 décembre 2026)
+    { texte: 'Accueil', vue: 'home', icone: 'accueil', get vues() { return ['home', ...(canOrganize() ? ['live', 'history'] : []), 'game', 'setup', 'quatuors', 'join', 'offre', 'profil']; } },
+    { texte: 'Parcours', vue: 'courses', icone: 'parcours', vues: ['courses', 'course', 'clubs'], visible: () => canOrganize() },
+    { texte: 'Joueurs', vue: 'players', icone: 'joueurs', vues: ['players'], visible: () => canOrganize() },
+    { texte: 'Stats', long: 'Statistiques', vue: 'comps', icone: 'stats', vues: ['comps', 'comp', 'compEdit', 'jeux', 'jeuEdit'], visible: () => canOrganize() },
+    { texte: 'Résultats', vue: 'history', icone: 'stats', vues: ['live', 'history', 'comps', 'comp'], visible: () => !canOrganize() },
     // Téléphone et iPad (sans menu de gauche) : Règles, Étiquette, Académie et Laboratoire sous « Apprendre » (2 décembre 2026)
     { texte: 'Apprendre', vue: 'apprendre', icone: 'academie', vues: ['apprendre', 'regles', 'etiquette', 'academie', 'labo'] },
   ];
@@ -49,12 +51,13 @@
       // En haut à gauche : le profil du joueur (nom, photo, index, tertre par défaut, l'argent des parties)
       { titre: 'Profil', icone: 'compte', actif: v === 'profil', action: () => go('profil') },
       { titre: 'Accueil', icone: 'accueil', actif: v === 'home', action: () => go('home') },
-      { titre: 'Banques', icone: 'banques', items: [
+      // Banques et Organiser : seulement pour le propriétaire du compte organisateur
+      ...(!canOrganize() ? [] : [{ titre: 'Banques', icone: 'banques', items: [
         { texte: 'Joueurs', actif: v === 'players', action: () => go('players', { pMode: 'banque' }) },
         { texte: 'Terrains', actif: ['courses', 'course', 'clubs'].includes(v), action: () => go('courses') },
         { texte: 'Jeux', actif: ['jeux', 'jeuEdit'].includes(v), action: () => go('jeux') },
         { texte: 'Compétitions', actif: (v === 'comps' && !S.compLive) || (v === 'compEdit' && !!(S.compDraft || {}).id), action: () => go('comps', { compLive: false }) },
-      ] },
+      ] }]),
       // Organiser : des parties ou une compétition (nouvelle compétition, format au choix ; celles en cours sont sous Résultats)
       // Seul le propriétaire du compte organisateur organise (et efface) parties, voyages et compétitions (décision de Francois, 3 décembre 2026)
       ...(!canOrganize() ? [] : [{ titre: 'Organiser', icone: 'parties', items: [
