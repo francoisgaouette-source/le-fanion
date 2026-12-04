@@ -358,7 +358,7 @@
       v.querySelectorAll('[data-np-tmode]').forEach(b => b.onclick = () => { d.tertreMode = b.dataset.npTmode; render(); });
       v.querySelectorAll('[data-np-tee]').forEach(b => b.onclick = () => { d.teeTous = b.dataset.npTee; garderFoursome(d); (d.groupes ? d.groupes.flatMap(g => g.players) : d.players).forEach(p => { p.tee = d.teeTous; }); render(); });
       // Un tertre par joueur
-      v.querySelectorAll('[data-np-ptee]').forEach(s => s.onchange = () => { const [k, i] = s.dataset.npPtee.split('|').map(Number), pl = k < 0 || k === (d.gi || 0) ? d.players : d.groupes[k].players; if (pl[i]) { pl[i].tee = s.value; if (d.tertreMode === 'joueur') (d.teesManuels = d.teesManuels || {})[L.norm(pl[i].name)] = s.value; } render(); });
+      v.querySelectorAll('[data-np-ptee]').forEach(s => s.onchange = () => { const [k, i] = s.dataset.npPtee.split('|').map(Number), pl = k < 0 || k === (d.gi || 0) ? d.players : d.groupes[k].players; if (pl[i]) { pl[i].tee = s.value; (d.teesManuels = d.teesManuels || {})[L.norm(pl[i].name)] = s.value; } render(); });
       v.querySelectorAll('[data-np-teesans]').forEach(b => b.onclick = () => { d.teeSans = b.dataset.npTeesans; render(); });
       v.querySelectorAll('[data-sansjeu]').forEach(b => b.onclick = () => { d.sansJeu = b.dataset.sansjeu === '1'; d.mode = d.sansJeu ? 'full' : 'bas'; /* Pas de jeu : le net avec le handicap complet de chacun */ render(); });
       v.querySelectorAll('[data-holes]').forEach(b => b.onclick = () => { d.holes = b.dataset.holes; render(); });

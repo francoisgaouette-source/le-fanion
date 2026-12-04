@@ -210,6 +210,11 @@
           return `<div class="np-oui"><p class="np-oui-noms">${nonL ? (nonL.length ? nonL.join(', ') : 'Tout le monde a dit Oui') : oui.length ? oui.map(esc).join(', ') : 'Personne pour l’instant'}</p><button class="btn small" type="button" data-np-fs>Foursomes</button></div>`; })() : ''}
         ${d.groupes ? `<div class="np-fs-liste">${d.groupes.map((g, k) => k === (d.gi || 0) ? `<div class="np-fs actif"><h3>${nomGroupe(d)} ${k + 1}</h3>${lignesJoueurs()}</div>` : `<div class="np-fs"><div class="np-fs-h"><h3>${nomGroupe(d)} ${k + 1}</h3><button class="btn ghost small" type="button" data-fs-actif="${k}">Modifier</button></div><p class="np-fs-noms">${g.players.filter(p => String(p.name || '').trim()).map((p, i) => `${esc(p.name)}${String(p.index || '').trim() ? ' · ' + esc(String(p.index).replace('.', ',')) : ' · <span class="manque">index ?</span>'}${p.tee ? ' · ' + esc(p.tee) : ''}${(g.responsable || 0) === g.players.indexOf(p) ? ' <i title="Responsable">★</i>' : ''}`).join('<br>') || 'Personne pour l’instant'}</p></div>`).join('')}</div>` : lignesJoueurs()}
       </section>
+      ${teesC.length && tousJoueurs().length ? `<section class="card">
+        <div class="step">Tertres</div>
+        <p class="note">Chacun part du tertre donné en répondant Oui, sinon de son tertre par défaut. Vous pouvez le changer.</p>
+        <div class="np-ptees">${(d.groupes ? d.groupes.map((g, k) => [k, k === (d.gi || 0) ? d.players : g.players]) : [[-1, d.players]]).flatMap(([k, pl]) => pl.map((p, i) => [k, i, p])).filter(([, , p]) => String(p.name || '').trim()).map(([k, i, p]) => `<label class="np-ptee"><span>${esc(p.name)}</span><select data-np-ptee="${k}|${i}">${teesC.map(t => `<option value="${esc(t)}" ${p.tee === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`).join('')}</div>
+      </section>` : ''}
       <section class="card">
         <div class="step">Jeu ${d.sansJeu ? '' : info('jeu-' + d.format)}</div>
         ${d.sansJeu ? `<p class="note">Pas de jeu : on compte seulement les coups de chacun, au brut et au net.</p><button class="btn small" type="button" data-sansjeu="0">Jeux</button>` : `
