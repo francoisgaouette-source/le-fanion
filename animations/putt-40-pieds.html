@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="fr-CA"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Un putt de 40 pieds | Le Fanion</title><style>
+:root{color-scheme:dark;--fond:#132f28;--carte:#1b3e34;--or:#f4cb78;--creme:#fcf3df;--clair:#e2ecdc;--bord:#64816f}
+*{box-sizing:border-box}body{margin:0;background:var(--fond);color:var(--creme);font:16px/1.45 system-ui,sans-serif}
+main{max-width:800px;margin:auto;padding:clamp(12px,4vw,28px)}header{border-top:1px solid var(--bord);padding-top:8px}
+.brand{display:flex;align-items:center;gap:9px;color:var(--clair);font-size:.79rem;font-weight:750;letter-spacing:.08em;text-transform:uppercase}
+.brand img{width:30px;height:30px}h1,h2{font-family:Georgia,serif;line-height:1.13;margin:.35em 0}h1{font-size:clamp(1.8rem,5vw,3rem)}h2{font-size:clamp(1.25rem,4vw,1.65rem)}
+nav{display:flex;gap:7px;flex-wrap:wrap;padding:6px 0 11px}
+button{background:#244a3e;color:var(--creme);border:1px solid var(--bord);border-radius:8px;padding:.43rem .65rem;font:700 .87rem system-ui;cursor:pointer}
+button:first-child{background:var(--or);color:#193128;border-color:var(--or)}button:focus-visible,a:focus-visible{outline:2px solid var(--or);outline-offset:3px}
+.track{height:4px;border-radius:4px;background:#526f61;overflow:hidden}.track span{display:block;height:100%;background:var(--or);width:0}
+.board{margin-top:12px;border:1px solid var(--bord);border-radius:13px;overflow:hidden;background:var(--carte)}
+.board-top{display:flex;align-items:center;justify-content:space-between;padding:7px 12px;color:#e8e9d1;font-size:.79rem;font-weight:700;gap:10px}
+svg{display:block;width:100%;height:auto;background:#1c4437}.guide{stroke:#dbe9cb;opacity:.45;fill:none;stroke-width:1.5;stroke-dasharray:4 6}
+svg text{fill:#fff7e1;font:700 14px system-ui,sans-serif}.yellow{fill:var(--or)}.small{font-size:12px}
+.avatar{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:6px 10px;color:var(--clair);font-size:.68rem;text-transform:uppercase;letter-spacing:.06em}
+.avatar img{width:37px;height:37px;border-radius:50%;border:1px solid var(--or)}
+.copy{min-height:85px;margin-top:12px}.copy h2{color:var(--or)}.copy p{margin:.2rem 0;max-width:64ch;color:var(--clair)}
+footer{margin-top:14px;font-size:.72rem;color:#bdcebe}footer a{color:inherit}
+@media(max-width:395px){main{padding:12px}nav{gap:5px}button{font-size:.78rem;padding:.38rem .48rem}}
+</style>
+<main>
+<header><div class="brand"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiNERkRGQ0UiLz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg1IDMpIHNjYWxlKC44NCkiPjxlbGxpcHNlIGN4PSIzMiIgY3k9IjU0IiByeD0iMjIiIHJ5PSI2IiBmaWxsPSIjMkQ1NjJCIi8+PGVsbGlwc2UgY3g9IjMyIiBjeT0iNTMuNSIgcng9IjQiIHJ5PSIxLjYiIGZpbGw9IiNGQUYzRTYiLz48cmVjdCB4PSIyOS41IiB5PSIxMCIgd2lkdGg9IjMiIGhlaWdodD0iNDQiIHJ4PSIxLjUiIGZpbGw9IiMyRDU2MkIiLz48Y2lyY2xlIGN4PSIzMSIgY3k9IjkiIHI9IjIuNiIgZmlsbD0iIzJENTYyQiIvPjxwYXRoIGQ9Ik0zMi41IDExYzYgMCAxMCAzIDE4IDMtNCAzLTYgNS02IDctNS0xLTgtMi0xMi0yeiIgZmlsbD0iIzJENTYyQiIvPjwvZz48L3N2Zz4K" alt="">Le Fanion · Académie</div><h1>Un putt de 40 pieds</h1></header>
+<nav aria-label="Commandes de l’animation"><button id="play">Pause</button><button id="replay">Rejouer</button><button id="next">Suivant</button></nav>
+<div class="track" aria-hidden="true"><span id="progress"></span></div>
+<div class="board"><div class="board-top"><span id="tag"></span><span id="step"></span></div><div id="diagram"></div><div class="avatar">Samuel <img src="data:image/webp;base64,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" alt="Samuel, le golfeur du Fanion"></div></div>
+<section class="copy" aria-live="polite"><h2 id="lead"></h2><p id="copy"></p></section>
+<footer>Vue de dessus · Trajectoires illustratives</footer>
+</main><script>
+const scenes = [{"tag": "Le premier putt", "title": "À 40 pieds, vise une zone", "copy": "Sur ce putt de 13⅓ verges, repère la pente et choisis une petite zone autour de la coupe. Tu prépares un deuxième coup facile.", "drawing": "<svg viewBox=\"0 0 480 216\" role=\"img\" aria-label=\"Vue de dessus du putt de 40 pieds et de la zone cible autour du trou\"><ellipse cx=\"281\" cy=\"123\" rx=\"224\" ry=\"93\" fill=\"#38654a\"/><ellipse cx=\"346\" cy=\"114\" rx=\"31\" ry=\"28\" fill=\"#a4bf78\" opacity=\".44\"/><ellipse cx=\"346\" cy=\"114\" rx=\"31\" ry=\"28\" class=\"guide\"/><ellipse cx=\"346\" cy=\"114\" rx=\"6.5\" ry=\"3.3\" fill=\"#101f19\"/><circle cx=\"72\" cy=\"162\" r=\"4.8\" fill=\"#e1ecda\"/><text x=\"37\" y=\"191\">Départ</text><text x=\"321\" y=\"72\" class=\"yellow\">Zone cible</text><text x=\"99\" y=\"62\" class=\"small\">13⅓ verges</text><path id=\"lecture\" d=\"M72 162C139 121 249 103 331 118\" fill=\"none\" stroke=\"#f4cb78\" opacity=\"0.95\" stroke-width=\"2\" stroke-dasharray=\"4 5\"/><circle r=\"5.5\" data-from=\"lecture\" data-duration=\"3.2\" fill=\"#f4cb78\" stroke=\"#142f26\" stroke-width=\"1\"/></svg>"}, {"tag": "Le dosage", "title": "Dose la vitesse jusqu’à la coupe", "copy": "Même direction de départ, deux vitesses. Le premier putt termine dans la zone. Le second traverse la zone et te laisse un retour plus long.", "drawing": "<svg viewBox=\"0 0 480 216\" role=\"img\" aria-label=\"Deux balles partent dans la même direction et roulent à des distances différentes\"><ellipse cx=\"281\" cy=\"123\" rx=\"224\" ry=\"93\" fill=\"#38654a\"/><ellipse cx=\"346\" cy=\"114\" rx=\"31\" ry=\"28\" fill=\"#a4bf78\" opacity=\".44\"/><ellipse cx=\"346\" cy=\"114\" rx=\"31\" ry=\"28\" class=\"guide\"/><ellipse cx=\"346\" cy=\"114\" rx=\"6.5\" ry=\"3.3\" fill=\"#101f19\"/><circle cx=\"72\" cy=\"162\" r=\"4.8\" fill=\"#e1ecda\"/><text x=\"176\" y=\"196\" class=\"yellow\">Dosage contrôlé</text><text x=\"345\" y=\"53\">Trop ferme</text><path id=\"dose\" d=\"M72 162C150 124 258 104 335 120\" fill=\"none\" stroke=\"#f4cb78\" opacity=\"0.95\" stroke-width=\"2\" stroke-dasharray=\"4 5\"/><circle r=\"5.5\" data-from=\"dose\" data-duration=\"3.2\" fill=\"#f4cb78\" stroke=\"#142f26\" stroke-width=\"1\"/><path id=\"long\" d=\"M72 162C150 124 258 101 423 100\" fill=\"none\" stroke=\"#fff7e1\" opacity=\"0.6\" stroke-width=\"2\" stroke-dasharray=\"4 5\"/><circle r=\"5.5\" data-from=\"long\" data-duration=\"3.2\" fill=\"#fff7e1\" stroke=\"#142f26\" stroke-width=\"1\"/></svg>"}, {"tag": "Le deuxième putt", "title": "Choisis la ligne avec la vitesse en tête", "copy": "Sur un long putt, la vitesse compte autant que la ligne. Sur ce vert, associe ta ligne de départ à la vitesse qui laisse la balle dans la zone choisie.", "drawing": "<svg viewBox=\"0 0 480 216\" role=\"img\" aria-label=\"La balle s’arrête près de la coupe et laisse un court deuxième putt\"><ellipse cx=\"281\" cy=\"123\" rx=\"224\" ry=\"93\" fill=\"#38654a\"/><ellipse cx=\"346\" cy=\"114\" rx=\"31\" ry=\"28\" fill=\"#a4bf78\" opacity=\".44\"/><ellipse cx=\"346\" cy=\"114\" rx=\"31\" ry=\"28\" class=\"guide\"/><ellipse cx=\"346\" cy=\"114\" rx=\"6.5\" ry=\"3.3\" fill=\"#101f19\"/><circle cx=\"72\" cy=\"162\" r=\"4.8\" fill=\"#e1ecda\"/><path d=\"M329 124L345 114\" stroke=\"#fff7e1\" stroke-width=\"3\"/><text x=\"230\" y=\"173\" class=\"yellow\">Court deuxième putt</text><path id=\"bon\" d=\"M72 162C136 125 260 99 329 124\" fill=\"none\" stroke=\"#f4cb78\" opacity=\"0.95\" stroke-width=\"2\" stroke-dasharray=\"4 5\"/><circle r=\"5.5\" data-from=\"bon\" data-duration=\"3.2\" fill=\"#f4cb78\" stroke=\"#142f26\" stroke-width=\"1\"/></svg>"}];
+const boundaries = [6, 13, 19];
+const length = boundaries[boundaries.length - 1];
+const $ = id => document.getElementById(id);
+const voice = $('voice');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let elapsed = 0, last = null, running = true, voiced = false, scene = -1, paths = [];
+const easeOut = u => 1 - (1-u)**2.4;
+const clamp = u => Math.min(1,Math.max(0,u));
+function atTime() {
+  const i = boundaries.findIndex(end => elapsed < end);
+  return i < 0 ? scenes.length-1 : i;
+}
+function draw(){
+  const index = atTime(), current = scenes[index];
+  if(index !== scene) {
+    scene = index;
+    $('step').textContent = (scene+1) + ' / ' + scenes.length;
+    $('tag').textContent = current.tag;
+    $('lead').textContent = current.title;
+    $('copy').textContent = current.copy;
+    $('diagram').innerHTML = current.drawing;
+    paths = [...$('diagram').querySelectorAll('[data-from]')].map(ball=>({
+      ball,path:$('diagram').querySelector('#'+ball.dataset.from)
+    }));
+    if (!reduce) $('diagram').animate([{opacity:.62},{opacity:1}],{duration:320,easing:'ease-out'});
+  }
+  const offset = elapsed - (boundaries[scene-1] || 0);
+  for(const {ball,path} of paths){
+    const duration = Number(ball.dataset.duration)||3.2;
+    const roll = easeOut(clamp((offset-.35)/duration));
+    const point = path.getPointAtLength(path.getTotalLength()*(reduce?1:roll));
+    ball.setAttribute('cx',point.x);
+    ball.setAttribute('cy',point.y);
+  }
+  $('progress').style.width=(100*elapsed/length)+'%';
+}
+function sync(seek) {
+  if(!voice || !voiced) return;
+  if(seek && voice.readyState) voice.currentTime = elapsed;
+  if(running) voice.play().catch(()=>{
+    voiced=false;$('sound').textContent='Activer la voix';
+    $('sound').setAttribute('aria-pressed','false');
+  });
+  else voice.pause();
+}
+function go(time,play) {
+  elapsed=time;last=null;running=play;
+  $('play').textContent=running?'Pause':'Jouer';
+  sync(true);draw();
+}
+$('play').onclick=()=>go(elapsed>=length?0:elapsed,!running);
+$('replay').onclick=()=>go(0,true);
+$('next').onclick=()=>go(boundaries[scene],scene<scenes.length-1);
+if(voice) $('sound').onclick=()=>{
+  voiced=!voiced;
+  $('sound').textContent=voiced?'Couper la voix':'Activer la voix';
+  $('sound').setAttribute('aria-pressed',String(voiced));
+  if(voiced)sync(true);else voice.pause();
+};
+function frame(time) {
+  if(running && last!==null) {
+    const proposed = elapsed + Math.min((time-last)/1000,.15);
+    elapsed = Math.min(length,voiced && !voice.paused ? voice.currentTime : proposed);
+    if(elapsed>=length) {
+      running=false;
+      $('play').textContent='Jouer';
+      if(voice) voice.pause();
+    }
+  }
+  last=time;draw();requestAnimationFrame(frame);
+}
+draw();requestAnimationFrame(frame);
+</script></html>
