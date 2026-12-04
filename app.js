@@ -4709,6 +4709,18 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
       return `<div class="list">${l.map(c => `<div class="item hist"><button class="hist-open" data-comp="${esc(c.id)}" type="button"><b>${esc(jourC(c.date))} · ${esc(((c.course || {}).name || '').replace(/^Club de golf /i, ''))}</b>
         <span><span class="hist-st">${c.date === today ? 'Aujourd’hui' : (c.date || '') > today ? 'À venir' : 'En cours'}</span> ${esc(c.name)} · ${esc(fmtName(c.format))} · ${esc(compSub(c))}</span></button></div>`).join('')}</div>`;
   }
+  // Organiser > Compétitions (demande de Francois, 4 décembre 2026) : même carte que « Organiser des parties »,
+  // avec les compétitions en préparation (à venir, ou pas encore finies) ; « Ajouter » ouvre une nouvelle compétition.
+  function vCompOrg() {
+    $('#barTitle').textContent = 'Compétitions';
+    if (S.compList == null) { Store.listComps().then(l => { S.compList = l; if (S.view === 'compOrg') render(); }); return '<p class="note">Chargement…</p>'; }
+    const from = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+    const fin = c => [c.date, ...(c.rounds || []).map(r => r.date)].filter(Boolean).sort().pop() || '';
+    const l = S.compList.filter(c => fin(c) >= from || c.format === 'tableau' && !(tbBrackets(c).main.champion)).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    return `${canOrganize() ? `<section class="card banque-tete"><div><h2>Organiser des compétitions</h2><p class="note">${l.length} compétition${l.length > 1 ? 's' : ''} en préparation. Choisis un format, un terrain et une date : tu formes ensuite les équipes, et chacun suit le classement en direct.</p></div>
+        <button class="btn" type="button" data-compnew="match" aria-label="Ajouter une compétition">Ajouter</button></section>` : ''}
+      ${l.length ? `<div class="list">${l.map(compItem).join('')}</div>` : `<section class="card"><p class="note">Aucune compétition en préparation.</p></section>`}`;
+  }
   function vComps() {
     $('#barTitle').textContent = S.compLive ? 'Compétitions en cours' : 'Compétitions';
     if (S.compList == null) { Store.listComps().then(l => { S.compList = l; if (S.view === 'comps') render(); }); return '<p class="note">Chargement…</p>'; }
@@ -4999,6 +5011,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
     teams: JSON.parse(JSON.stringify(c.teams || [])), rounds: (c.rounds || []).map(r => ({ date: r.date, courseId: r.courseId, tee: r.tee })), ryder: c.ryder ? JSON.parse(JSON.stringify(c.ryder)) : undefined, tableau: c.tableau ? JSON.parse(JSON.stringify(c.tableau)) : undefined });
 
   Object.assign(bind, {
+    compOrg(v) { bind.comps(v); },
     comps(v) {
       v.querySelectorAll('[data-comp]').forEach(b => b.onclick = () => openComp(b.dataset.comp));
       v.querySelectorAll('[data-go="comps"]').forEach(b => b.onclick = () => go('comps', { compLive: false }));
@@ -6946,7 +6959,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
     { texte: 'Accueil', vue: 'home', icone: 'accueil', get vues() { return ['home', ...(canOrganize() ? ['live', 'history'] : []), 'game', 'setup', 'quatuors', 'join', 'offre', 'profil']; } },
     { texte: 'Parcours', vue: 'courses', icone: 'parcours', vues: ['courses', 'course', 'clubs'], visible: () => canOrganize() },
     { texte: 'Joueurs', vue: 'players', icone: 'joueurs', vues: ['players'], visible: () => canOrganize() },
-    { texte: 'Stats', long: 'Statistiques', vue: 'comps', icone: 'stats', vues: ['comps', 'comp', 'compEdit', 'jeux', 'jeuEdit'], visible: () => canOrganize() },
+    { texte: 'Stats', long: 'Statistiques', vue: 'comps', icone: 'stats', vues: ['comps', 'compOrg', 'comp', 'compEdit', 'jeux', 'jeuEdit'], visible: () => canOrganize() },
     { texte: 'Résultats', vue: 'history', icone: 'stats', vues: ['live', 'history', 'comps', 'comp'], visible: () => !canOrganize() },
     // Téléphone et iPad (sans menu de gauche) : Règles, Étiquette, Académie et Laboratoire sous « Apprendre » (2 décembre 2026)
     { texte: 'Apprendre', vue: 'apprendre', icone: 'academie', vues: ['apprendre', 'regles', 'etiquette', 'academie', 'labo'] },
@@ -7003,7 +7016,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
         { texte: 'Parties', actif: v === 'quatuors', action: () => go('quatuors') },
         // Voyages : bientôt (demande de Francois, 4 décembre 2026) ; l'écran reste dans le code
         { texte: 'Voyages · bientôt', actif: false, action: () => toast('Les voyages arrivent bientôt.') },
-        { texte: 'Compétitions', actif: v === 'compEdit' && !(S.compDraft || {}).id, action: () => isProprio() ? go('compEdit', { compDraft: newCompDraft('match') }) : toast('Seul l’organisateur peut organiser une compétition.') },
+        { texte: 'Compétitions', actif: v === 'compOrg' || (v === 'compEdit' && !(S.compDraft || {}).id), action: () => isProprio() ? go('compOrg') : toast('Seul l’organisateur peut organiser une compétition.') },
       ] }]),
       // En bas à gauche, toujours visibles : Règles, Étiquette, Académie, Laboratoire (apprendre.js ; demande de Francois, 2 décembre 2026)
       { titre: 'Règles', icone: 'regles', bas: true, actif: v === 'regles', action: () => go('regles') },
@@ -7022,7 +7035,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
   // Le module golf, vu du tronc commun : écrans, navigation, données au démarrage, liens d'ouverture
   // =====================================================================
   const MODULE = {
-    vues: { home: vHome, jeux: vJeux, jeuEdit: vJeuEdit, quatuors: vQuatuors, setup: vSetup, game: vGame, join: vJoin, history: vHistory, live: vHistory, courses: vCourses, course: vCourse, clubs: vClubs, comps: vComps, compEdit: vCompEdit, comp: vComp, compTv: vCompTv, regles: vRegles, etiquette: vEtiquette, academie: vAcademie, labo: vLabo, apprendre: vApprendre, offre: vOffreGolf, voyages: vVoyages, profil: vProfil },
+    vues: { home: vHome, jeux: vJeux, jeuEdit: vJeuEdit, quatuors: vQuatuors, setup: vSetup, game: vGame, join: vJoin, history: vHistory, live: vHistory, courses: vCourses, course: vCourse, clubs: vClubs, comps: vComps, compOrg: vCompOrg, compEdit: vCompEdit, comp: vComp, compTv: vCompTv, regles: vRegles, etiquette: vEtiquette, academie: vAcademie, labo: vLabo, apprendre: vApprendre, offre: vOffreGolf, voyages: vVoyages, profil: vProfil },
     // Première visite sans compte : une phrase devient une partie, des invitations et une carte de pointage (essai.js)
     essai: essaiGolf,
     // L'app selon l'appareil (appareil.js) : onglets, liste des parties (iPad paysage), détails de la partie (ordinateur)

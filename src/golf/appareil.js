@@ -7,7 +7,7 @@
     { texte: 'Accueil', vue: 'home', icone: 'accueil', get vues() { return ['home', ...(canOrganize() ? ['live', 'history'] : []), 'game', 'setup', 'quatuors', 'join', 'offre', 'profil']; } },
     { texte: 'Parcours', vue: 'courses', icone: 'parcours', vues: ['courses', 'course', 'clubs'], visible: () => canOrganize() },
     { texte: 'Joueurs', vue: 'players', icone: 'joueurs', vues: ['players'], visible: () => canOrganize() },
-    { texte: 'Stats', long: 'Statistiques', vue: 'comps', icone: 'stats', vues: ['comps', 'comp', 'compEdit', 'jeux', 'jeuEdit'], visible: () => canOrganize() },
+    { texte: 'Stats', long: 'Statistiques', vue: 'comps', icone: 'stats', vues: ['comps', 'compOrg', 'comp', 'compEdit', 'jeux', 'jeuEdit'], visible: () => canOrganize() },
     { texte: 'Résultats', vue: 'history', icone: 'stats', vues: ['live', 'history', 'comps', 'comp'], visible: () => !canOrganize() },
     // Téléphone et iPad (sans menu de gauche) : Règles, Étiquette, Académie et Laboratoire sous « Apprendre » (2 décembre 2026)
     { texte: 'Apprendre', vue: 'apprendre', icone: 'academie', vues: ['apprendre', 'regles', 'etiquette', 'academie', 'labo'] },
@@ -64,7 +64,7 @@
         { texte: 'Parties', actif: v === 'quatuors', action: () => go('quatuors') },
         // Voyages : bientôt (demande de Francois, 4 décembre 2026) ; l'écran reste dans le code
         { texte: 'Voyages · bientôt', actif: false, action: () => toast('Les voyages arrivent bientôt.') },
-        { texte: 'Compétitions', actif: v === 'compEdit' && !(S.compDraft || {}).id, action: () => isProprio() ? go('compEdit', { compDraft: newCompDraft('match') }) : toast('Seul l’organisateur peut organiser une compétition.') },
+        { texte: 'Compétitions', actif: v === 'compOrg' || (v === 'compEdit' && !(S.compDraft || {}).id), action: () => isProprio() ? go('compOrg') : toast('Seul l’organisateur peut organiser une compétition.') },
       ] }]),
       // En bas à gauche, toujours visibles : Règles, Étiquette, Académie, Laboratoire (apprendre.js ; demande de Francois, 2 décembre 2026)
       { titre: 'Règles', icone: 'regles', bas: true, actif: v === 'regles', action: () => go('regles') },
