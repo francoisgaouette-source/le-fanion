@@ -14,6 +14,8 @@
     if (S.view !== 'home' || document.getElementById('welcome') || document.querySelector('.cd-fond')) return;
     // Première fois : la visite (propriétaire et organisateurs ; les participants ont leur accueil) ; sinon un mot à chaque ouverture
     if (canOrganize() && !ls.get(visiteKey(), 0)) { ls.set(visiteKey(), Date.now()); setTimeout(leoVisite, 600); return; }
+    // Un compte joueur (si le sport a sa visite) : le concept et ce qu'il peut faire, puis bâtir son profil
+    if (!canOrganize() && SPORT.visiteJoueur && !ls.get(visiteKey(), 0)) { ls.set(visiteKey(), Date.now()); setTimeout(leoVisiteJoueur, 600); return; }
     if (ssGet('fanion.leo.salut') || carteRetourChoix()) return;   // une seule chose à la fois : la carte de retour passe avant le salut
     ssSet('fanion.leo.salut');
     setTimeout(() => { if (S.view === 'home' && !document.querySelector('.cd-fond, #welcome')) leo.dire(leoMessage()); }, 1200);
@@ -31,6 +33,15 @@
     else if (canOrganize()) { texte = SPORT.leoProchaine; bouton = SPORT.leoBouton; action = () => go(SPORT.vueDates); }
     else texte = 'Tout est en ordre. Touchez mon visage si vous avez une question.';
     return { titre: `${salut}${nom ? ', ' + nom : ''} !`, texte, bouton, action, duree: 9000 };
+  }
+  function leoVisiteJoueur() {
+    if (!window.CaddieGuide) return;
+    CaddieGuide.ouvrir({
+      etapes: SPORT.visiteJoueur(firstName(ls.get('pelland.me', ''))),
+      fin: { titre: 'On commence par votre profil ?', texte: 'Une minute : votre photo, votre index et votre tertre par défaut. J’active aussi vos notifications pour les invitations et les rappels. Une question ? Touchez mon visage en bas à droite.', bouton: 'Bâtir mon profil',
+        // Le geste du joueur permet de demander la permission des notifications (comme l'ancien bouton « Entrer »)
+        action: () => { try { if (Push.supported() && !Push.needsInstall() && Push.perm() !== 'denied') Push.enable().catch(() => { }); } catch (e) { } go('profil'); } },
+    });
   }
   function leoVisite() {
     if (!window.CaddieGuide) return;

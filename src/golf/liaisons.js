@@ -86,7 +86,7 @@
     },
     home(v) {
       commonNav(v); const lo = $('#logout'); if (lo) lo.onclick = () => Store.logout();
-      setTimeout(maybeWelcome, 300);
+      // Le Fanion : la visite de Samuel (leo.js, SPORT.visiteJoueur) remplace l’ancien écran « Bienvenue dans la gang » (4 décembre 2026)
       rememberCurrent();
       const rg = $('#renameGroup'); if (rg) rg.onclick = () => openSheet(`<h3>Nom du groupe</h3>
           <label>Nom<input id="gnIn" type="text" autocapitalize="sentences" value="${esc(groupName())}"></label>

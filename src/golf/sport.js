@@ -58,6 +58,16 @@
       { puce: 'Étapes 5 et 6', titre: 'Compétitions et résultats', texte: 'Membre-membre, membre-invité, scrambles, Coupe Ryder ou tableau à élimination, avec le classement en direct. À la fin, je dis qui doit quoi à qui.' },
       { puce: 'Les banques', titre: 'Joueurs, terrains, jeux, compétitions', texte: 'Tout ce que vous bâtissez reste là pour la prochaine saison : vos terrains, vos jeux maison, vos formats.' },
     ],
+    // La visite d'un compte joueur (pas organisateur) à sa première arrivée : le concept, ce qu'il peut faire,
+    // puis bâtir son profil (demande de Francois, 4 décembre 2026)
+    visiteJoueur: nom => [
+      { puce: 'Bonjour !', titre: `Bienvenue${nom ? ', ' + nom : ''} ! Moi, c’est Samuel, votre caddie.`, texte: 'Le Fanion organise votre golf : votre organisateur invite, forme les foursomes et prépare les cartes. Vous, vous jouez. Je vous montre tout en cinq coups.' },
+      { puce: 'Coup 1', titre: 'Les invitations', texte: 'On vous offre des dates : vous répondez Oui ou Non pour chacune, et vous choisissez votre tertre. Un texto vous avertit, et je vous rappelle la date butoir.' },
+      { puce: 'Coup 2', titre: 'Votre partie', texte: 'Le jour venu, vous voyez votre foursome et votre heure de départ. La carte de pointage se remplit en direct sur votre téléphone.' },
+      { puce: 'Coup 3', titre: 'Les résultats et l’argent', texte: 'À la fin, je calcule les gagnants et qui doit quoi à qui. Les faits saillants de vos parties sont sur l’accueil, le reste dans Résultats.' },
+      { puce: 'Coup 4', titre: 'Apprendre', texte: 'Les règles, l’étiquette et l’Académie, avec de courtes animations pour mieux jouer.' },
+      { puce: 'Coup 5', titre: 'Votre profil', texte: 'Votre nom, une photo, votre index et votre tertre par défaut. Avec votre profil, l’organisateur prépare votre carte sans rien vous demander.' },
+    ],
     // Textes
     parrainage: app => `On organise notre golf avec ${app} : invitations par texto, quatuors, pointage et gageures calculées. Invite tes joueurs, c’est gratuit pour un quatuor :`,
     avisExemple: 'ex. Plus besoin de 40 textos pour former les quatuors.',
