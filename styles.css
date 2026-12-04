@@ -1599,3 +1599,8 @@ input[type=checkbox], input[type=radio] { accent-color: var(--green); }
 .pf-solde span { flex: 1; } .pf-solde b { font-size: 18px; } .pf-solde b.plus { color: var(--green, #2D562B); } .pf-solde b.moins { color: var(--red); } .pf-solde .btn { width: auto; margin: 0; }
 /* Joueurs (Le Fanion) : compte pas créé, en rouge */
 .sans-compte, .name-btn.sans-compte { color: var(--red) !important; } .pl-st.sans-compte { border-color: color-mix(in srgb, var(--red) 45%, transparent); background: color-mix(in srgb, var(--red) 8%, transparent); }
+/* Étiquettes : chaque étiquette avec son × pour l'effacer */
+.etiq-puce { display: inline-flex; align-items: center; gap: 2px; } .etiq-puce .etiq-filtre { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.etiq-x { min-height: 40px; min-width: 36px; padding: 0 10px; border: 1px solid var(--line); border-left: 0; border-radius: 0 999px 999px 0; background: var(--surface); color: var(--muted); font-size: 18px; cursor: pointer; }
+.etiq-x.confirme { color: #fff; background: var(--red); border-color: var(--red); font-size: 14px; font-weight: 700; }
+.etiq-gerer { font-weight: 700; }

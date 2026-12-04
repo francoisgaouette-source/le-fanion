@@ -123,7 +123,9 @@
     const l = etiquettes(), tous = (S.bank || S.players), proprio = isProprio();
     if (!l.length && !proprio) return '';
     const puce = (id, nom, n) => `<button type="button" class="etiq-filtre ${(S.filtreEtiq || '') === id ? 'on' : ''}" data-etiqfiltre="${esc(id)}" aria-pressed="${(S.filtreEtiq || '') === id}">${esc(nom)}${n != null ? ` <small>${n}</small>` : ''}</button>`;
-    return `<div class="etiq-barre" role="group" aria-label="Trier par étiquette">${l.length ? puce('', 'Tous') + l.map(x => puce(x.id, x.nom, tous.filter(p => aEtiq(p, x.id)).length)).join('') : ''}${proprio ? `<button type="button" class="etiq-gerer" data-etiqgerer>${l.length ? 'Gérer les étiquettes' : '+ Créer une étiquette'}</button>` : ''}</div>`;
+    // Le bouton Étiquettes (créer, renommer), puis Tous, puis chaque étiquette avec un × pour l'effacer (demande de Francois, 4 décembre 2026)
+    const avecX = x => `<span class="etiq-puce">${puce(x.id, x.nom, tous.filter(p => aEtiq(p, x.id)).length)}${proprio ? `<button type="button" class="etiq-x ${S.confirmEtiqX === x.id ? 'confirme' : ''}" data-etiqx="${esc(x.id)}" aria-label="Effacer l’étiquette ${esc(x.nom)}">${S.confirmEtiqX === x.id ? 'Effacer ?' : '×'}</button>` : ''}</span>`;
+    return `<div class="etiq-barre" role="group" aria-label="Trier par étiquette">${proprio ? `<button type="button" class="etiq-gerer" data-etiqgerer>Étiquettes</button>` : ''}${l.length ? puce('', 'Tous') + l.map(avecX).join('') : ''}</div>`;
   }
   async function enregistrerEtiquettes(l) {
     const gr = { ...curGroup(), etiquettes: l };
@@ -180,6 +182,9 @@
     if (!e.target.closest) return;
     const f = e.target.closest('[data-etiqfiltre]'); if (f) { S.filtreEtiq = f.dataset.etiqfiltre; render(); return; }
     if (e.target.closest('[data-etiqgerer]')) { e.preventDefault(); etiqGererSheet(); return; }
+    const x = e.target.closest('[data-etiqx]');
+    if (x) { const id = x.dataset.etiqx; if (S.confirmEtiqX !== id) { S.confirmEtiqX = id; render(); return; }
+      S.confirmEtiqX = null; enregistrerEtiquettes(etiquettes().filter(y => y.id !== id)).then(() => { if (S.filtreEtiq === id) S.filtreEtiq = ''; toast('Étiquette effacée.'); render(); }).catch(er => toast('Impossible : ' + er.message)); return; }
     const j = e.target.closest('[data-etiqj]'); if (j) { etiqJoueurSheet(j.dataset.etiqj); }
   });
   // ---------- Relances (Le Fanion) : un invité sans compte est relancé aux 7 jours, 3 fois au plus ----------
