@@ -50,7 +50,7 @@
       // Les nouveautés de l'app elle-même, dont les animations (demande de Francois, 3 décembre 2026)
       ...[['2026-12-01', 'Nouvelles animations', 'Chaque jeu expliqué en animation', 'jeux', 'parties'],
         ['2026-12-01', 'Nouvelles animations', 'Les formats de compétition en animation', 'comps', 'trophee'],
-        ['2026-12-02', 'Nouveau', 'Étiquette : la bienséance au golf, en animations', 'etiquette', 'etiquette'],
+        ['2026-12-02', 'Nouveau', 'Étiquette : la bienséance au golf', 'etiquette', 'etiquette'],
         ['2026-12-02', 'Nouveau', 'Académie : des leçons courtes, avec un exercice', 'academie', 'academie'],
         ['2026-12-02', 'Nouveaux jeux', 'Snake, Junk et Bingo Bango Bongo (avec animation)', 'jeux', 'parties'],
         ['2026-12-03', 'Nouveau', 'Profil : ton index, ton tertre et l’argent des parties', 'profil', 'joueurs'],

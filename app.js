@@ -1063,7 +1063,7 @@ ${SPORT.bienvenueVous}</ul></section>
       // Les nouveautés de l'app elle-même, dont les animations (demande de Francois, 3 décembre 2026)
       ...[['2026-12-01', 'Nouvelles animations', 'Chaque jeu expliqué en animation', 'jeux', 'parties'],
         ['2026-12-01', 'Nouvelles animations', 'Les formats de compétition en animation', 'comps', 'trophee'],
-        ['2026-12-02', 'Nouveau', 'Étiquette : la bienséance au golf, en animations', 'etiquette', 'etiquette'],
+        ['2026-12-02', 'Nouveau', 'Étiquette : la bienséance au golf', 'etiquette', 'etiquette'],
         ['2026-12-02', 'Nouveau', 'Académie : des leçons courtes, avec un exercice', 'academie', 'academie'],
         ['2026-12-02', 'Nouveaux jeux', 'Snake, Junk et Bingo Bango Bongo (avec animation)', 'jeux', 'parties'],
         ['2026-12-03', 'Nouveau', 'Profil : ton index, ton tertre et l’argent des parties', 'profil', 'joueurs'],
@@ -5974,7 +5974,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
   // ==== src/golf/apprendre.js ====
   // =====================================================================
   // Apprendre (demande de Francois, 2 décembre 2026) : trois écrans du menu de gauche, en bas, à côté des Règles.
-  //  - Étiquette : la bienséance au golf, avec une petite animation qui joue toute seule pour chaque point ;
+  //  - Étiquette : la bienséance au golf (plus d'animations depuis le 4 décembre 2026 : seules celles faites avec ChatGPT, approuvées par Francois) ;
   //  - Académie : des leçons courtes (l'idée, les points clés, un exercice), une animation, et Samuel répond aux questions ;
   //  - Laboratoire : l'analyse des parties d'un joueur (par normale, par trou, tendance), et quoi travailler.
   // Les animations utilisent le lecteur et les dessins de regles.js (animer, AN_TROU, AN_VERT, AN_COTE, ABOX, AT, ACERC).
@@ -5999,67 +5999,29 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
   // ---------- Étiquette ----------
   const ETIQUETTE = [
     { titre: 'Silence pendant l’élan', texte: 'Quand quelqu’un s’apprête à frapper, on se tait, on ne bouge plus et on se place hors de sa vue : ni derrière lui, ni dans sa ligne.',
-      anim: { fond: AN_COTE(), etapes: [
-        { texte: 'Julie se prépare à frapper. Tout le monde se tait et reste immobile.', svg: GOLFEUR(200, 150, 'Julie') + AT(200, 40, 'Chut…', 'gros') },
-        { texte: 'Pas derrière elle, pas dans sa ligne de jeu : on se place de côté, face à elle, à quelques pas.', svg: GOLFEUR(330, 150, 'Toi') + OUI(330, 70) + GOLFEUR(80, 150, '') + NON(80, 70) },
-      ] } },
+    },
     { titre: 'Crier « Fore ! »', texte: 'Si ta balle part vers d’autres golfeurs, crie « Fore ! » tout de suite, fort. Si tu l’entends, protège ta tête et baisse-toi : ne regarde pas en l’air.',
-      anim: { fond: AN_TROU(), etapes: [
-        { texte: 'Ta balle part vers le groupe d’à côté.', svg: VOL(37, 200, 160, 40, 300, 170) + GOLFEUR(305, 200, '') },
-        { texte: 'Crie « Fore ! », fort, tout de suite. Ceux qui l’entendent se protègent la tête.', svg: ABOX(60, 60, 160, 44, 'FORE !') + ACERC(305, 170, 34) },
-      ] } },
+    },
     { titre: 'Garder le rythme', texte: 'Sois prêt quand c’est ton tour : choisis ton bâton en marchant, et note les scores au départ suivant, pas sur le vert. Si ton groupe ralentit celui de derrière, laisse-le passer.',
-      anim: { fond: AN_TROU(), etapes: [
-        { texte: 'Ton groupe a un trou complet de retard sur celui de devant, et celui de derrière attend à chaque coup.', svg: ABOX(130, 24, 140, 40, 'Un trou de retard') },
-        { texte: 'Fais-leur signe de passer : tout le monde joue mieux sans attendre.', svg: GOLFEUR(120, 200, 'Vous') + FLECHE(160, 180, 300, 120) + AT(250, 100, 'Passez !') },
-        { texte: 'Et pour rester rapide : le bâton choisi en marchant, le score noté au départ suivant.', svg: AT(200, 60, 'Prêt quand c’est ton tour', 'gros') },
-      ] } },
+    },
     { titre: 'Attendre avant de frapper', texte: 'Ne frappe jamais tant que le groupe devant n’est pas hors de portée, même s’il te semble loin. Une balle de golf peut blesser gravement.',
-      anim: { fond: AN_TROU(), etapes: [
-        { texte: 'Le groupe devant est encore sur l’allée, à portée de ton coup de départ.', svg: GOLFEUR(250, 128, '') + GOLFEUR(275, 120, '') + AT(260, 170, 'À portée') + NON(37, 175) },
-        { texte: 'Attends qu’ils soient sur le vert ou rendus plus loin. Là, tu peux frapper.', svg: GOLFEUR(366, 46, '') + OUI(37, 175) },
-      ] } },
+    },
     { titre: 'Remettre les mottes', texte: 'Le morceau de gazon arraché par ton coup, tu le remets en place et tu appuies dessus. Si le club fournit du sable avec des graines, remplis le trou.',
-      anim: { fond: AN_COTE(), etapes: [
-        { texte: 'Ton coup de fer arrache une motte de gazon.', svg: `<path d="M150 150 q30 -12 60 0" class="an-impact"/>` + `<ellipse cx="250" cy="138" rx="18" ry="6" class="an-sac"/>` + AT(250, 120, 'La motte') },
-        { texte: 'Tu la ramasses, tu la remets à sa place et tu appuies avec ton pied.', svg: `<ellipse cx="180" cy="152" rx="28" ry="6" class="an-sac"/>` + OUI(180, 110) },
-      ] } },
+    },
     { titre: 'Ratisser les fosses', texte: 'En sortant d’une fosse de sable, efface tes pas et la marque de ton coup avec le râteau, et laisse le râteau là où le club le demande.',
-      anim: { fond: AN_HERBE + '<ellipse cx="200" cy="120" rx="150" ry="70" class="an-sable"/>', etapes: [
-        { texte: 'Tu sors de la fosse : tes pas et la marque de ton coup restent dans le sable.', svg: [0, 1, 2, 3].map(k => `<ellipse cx="${120 + k * 40}" cy="${130 - k * 8}" rx="7" ry="4" class="an-impact"/>`).join('') },
-        { texte: 'Un coup de râteau, et le sable est lisse pour le prochain.', svg: `<line x1="110" y1="160" x2="300" y2="100" class="an-baton-ligne"/>` + OUI(200, 60) },
-      ] } },
+    },
     { titre: 'Réparer les marques sur le vert', texte: 'Ta balle laisse souvent un petit creux en arrivant sur le vert. Répare-le avec un relève-marque : on pousse les bords vers le centre, sans soulever, puis on tape avec le bâton.',
-      anim: { fond: AN_VERT(), etapes: [
-        { texte: 'Ta balle arrive sur le vert et laisse un petit creux.', svg: VOL(40, 200, 90, 40, 160, 130) + `<circle cx="160" cy="130" r="9" class="an-impact"/>` },
-        { texte: 'Avec un relève-marque, pousse les bords vers le centre, sans soulever.', svg: ACERC(160, 130, 26) + FLECHE(130, 130, 150, 130) + FLECHE(190, 130, 170, 130) },
-        { texte: 'Tape légèrement avec la semelle de ton fer droit. Répare aussi une autre marque, si tu en vois.', svg: OUI(160, 90) },
-      ] } },
+    },
     { titre: 'La ligne de roulé', texte: 'Sur le vert, ne marche pas entre la balle d’un autre joueur et le trou : tes pas laissent des traces. Contourne-la, et ne te place pas dans sa ligne quand il roule.',
-      anim: { fond: AN_VERT(), etapes: [
-        { texte: 'La balle de Marc et le trou : la ligne entre les deux est sa ligne de roulé.', svg: BAL(110, 150) + `<line x1="110" y1="150" x2="290" y2="96" class="an-mesure-fine"/>` + AT(110, 180, 'Marc') },
-        { texte: 'Ne marche pas dessus : fais le tour.', svg: NON(200, 123) + `<path d="M200 190 q80 10 120 -40" class="an-retour"/>` + OUI(330, 150) },
-      ] } },
+    },
     { titre: 'Autour du vert', texte: 'Laisse ton sac ou ta voiturette du côté du prochain départ, jamais sur le vert. Le dernier à entrer sa balle replace le drapeau, et on quitte le vert tout de suite.',
-      anim: { fond: AN_VERT(), etapes: [
-        { texte: 'Le sac reste en dehors du vert, du côté du prochain départ.', svg: `<rect x="350" y="170" width="20" height="40" rx="6" class="an-sac"/>` + AT(330, 222, 'Prochain départ →') + OUI(360, 150) },
-        { texte: 'Le dernier qui entre sa balle replace le drapeau. On note les scores plus loin, pas sur le vert.', svg: ACERC(290, 96, 24) + AT(200, 200, 'On libère le vert', 'gros') },
-      ] } },
+    },
     { titre: 'La voiturette', texte: 'Suis les consignes du club : sentiers seulement, ou la règle du 90 degrés (on reste sur le sentier et on entre dans l’allée à angle droit, à la hauteur de sa balle). Jamais près des verts ni des départs.',
-      anim: { fond: AN_HERBE + '<path d="M0 60 H400" class="an-sentier"/><rect x="0" y="110" width="400" height="80" class="an-allee"/>', etapes: [
-        { texte: 'La voiturette roule sur le sentier.', svg: `<rect x="40" y="48" width="44" height="24" rx="6" class="an-sac"/>` + BAL(280, 150) },
-        { texte: 'Rendue à la hauteur de ta balle, elle entre dans l’allée à angle droit… et ressort de la même façon.', svg: `<path d="M280 60 V140" class="an-retour"/>` + `<rect x="258" y="128" width="44" height="24" rx="6" class="an-sac"/>` + AT(200, 215, 'La règle du 90 degrés') },
-      ] } },
+    },
     { titre: 'L’honneur', texte: 'Au départ, celui qui a eu le meilleur score au trou précédent joue en premier. Au premier trou, on s’entend entre nous. Entre amis, « prêt, on joue » est aussi correct pour aller plus vite.',
-      anim: { fond: AJ_FOND, etapes: [
-        { texte: 'Au trou précédent : Julie 3, Toi 4, Marc 5, Simon 5.', svg: AJ(60, 80, 'Julie', 3) + AJ(160, 80, 'Toi', 4) + AJ(250, 80, 'Marc', 5) + AJ(340, 80, 'Simon', 5) },
-        { texte: 'Julie a l’honneur : elle part en premier, puis toi, puis les autres.', svg: ACERC(60, 80, 40) + AT(200, 170, '1. Julie · 2. Toi · 3. Marc · 4. Simon', 'gros') },
-      ] } },
+    },
     { titre: 'Tenue et téléphone', texte: 'Respecte le code vestimentaire du club (souvent : chandail à col, pas de jeans). Mets ton téléphone en silencieux, et garde les appels pour entre deux trous, loin des autres.',
-      anim: { fond: AN_COTE(), etapes: [
-        { texte: 'Chaque club a son code vestimentaire : regarde son site avant d’y aller.', svg: ABOX(110, 40, 180, 44, 'Chandail à col ✓') + ABOX(110, 96, 180, 44, 'Jeans ✗') },
-        { texte: 'Le téléphone en silencieux. Un appel ? Entre deux trous, à l’écart.', svg: ABOX(130, 160, 140, 40, 'Mode silencieux') },
-      ] } },
+    },
   ];
   function vEtiquette() {
     $('#barTitle').textContent = 'Étiquette';
@@ -6068,7 +6030,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
         <div class="chips regles-chips"><button class="chip alt" type="button" data-apprq="${esc('Étiquette : qu’est-ce qui se fait au golf quand on joue avec des inconnus ?')}">Jouer avec des inconnus</button><button class="chip alt" type="button" data-apprq="${esc('Étiquette : comment demander à un groupe lent de nous laisser passer ?')}">Un groupe lent devant</button></div>
       </div></div>
       <div class="regles-liste">${ETIQUETTE.map((x, i) => `<section class="card regle"><span class="regle-n">Étiquette ${i + 1}</span><h3>${esc(x.titre)}</h3><p>${esc(x.texte)}</p>
-        <button class="btn small regle-anim" type="button" data-etiq-anim="${i}"><span aria-hidden="true">▶</span> Regarder l’animation</button>
+        ${x.anim ? `<button class="btn small regle-anim" type="button" data-etiq-anim="${i}"><span aria-hidden="true">▶</span> Regarder l’animation</button>` : ''}
         <div class="regle-liens"><button class="linkbtn" type="button" data-apprq="${esc('Étiquette : ' + x.titre.toLowerCase())}">Demander à ${esc(MARQUE.personnage)}</button></div></section>`).join('')}</div>`;
   }
 
