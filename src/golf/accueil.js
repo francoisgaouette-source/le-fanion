@@ -58,7 +58,7 @@
         .map(([d, quoi, nom, go, ic]) => ({ t: new Date(d + 'T08:00').getTime(), quoi, nom, go, ic })),
     ].filter(x => x.t > depuis && x.t <= Date.now() + 864e5 && x.nom).sort((a, b) => b.t - a.t).slice(0, 10);
     const ilya = t => { const j = Math.floor((Date.now() - t) / 864e5); return j <= 0 ? 'aujourd’hui' : j === 1 ? 'hier' : `il y a ${j} jours`; };
-    const nouveaute = x => `<button class="mp-neuf" type="button" ${x.comp ? `data-accueil-comp="${esc(x.comp)}"` : `data-go="${x.go}"`}><span class="mp-neuf-ic" aria-hidden="true">${icone(x.ic)}</span><span><small>${esc(x.quoi)} · ${esc(ilya(x.t))}</small><b>${esc(x.nom)}</b></span></button>`;
+    const nouveaute = x => `<button class="mp-neuf" type="button" ${x.comp ? `data-accueil-comp="${esc(x.comp)}"` : `data-go="${x.go}"`}><span class="mp-neuf-ic" aria-hidden="true">${icone(x.ic)}</span><span><small>${esc(x.quoi)}</small><b>${esc(x.nom)}</b><i class="mp-neuf-quand">${esc(ilya(x.t))}</i></span></button>`;   // le type sur une ligne, le titre, puis quand : les titres sont alignés (demande de Francois)
     const autres = (S.myPlayers || []).filter(x => !x.archived && !x.deleted && (x.gid || x.groupId) !== Store.gid).length;
     const charge = S.historyList == null;
     // En-tête : au téléphone, le nom de l'app (la promesse est dessous). À l'ordinateur, le menu de gauche montre déjà le nom :
