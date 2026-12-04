@@ -1,5 +1,7 @@
   document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-welcome]'); if (t) { e.preventDefault(); showWelcome(); } });
-  // Accueil « Mes parties » (demande de Francois, 1er décembre 2026) : on arrive sur ses parties, pas sur la liste
+  // Accueil (demande de Francois, 3 décembre 2026) : mes prochaines parties et qui joue, les parties qui attendent ma réponse,
+  // les faits saillants, les nouveautés (dont les animations). Le reste est dans le menu (Organiser, Résultats).
+  // Avant : accueil « Mes parties » (demande de Francois, 1er décembre 2026) : on arrive sur ses parties, pas sur la liste
   // de toutes les fonctions (elles sont dans le menu). En cours, à préparer, dernières jouées ; un gros bouton.
   function vHome() {
     if (!Store.needLogin) {
@@ -16,8 +18,6 @@
     const court = n => String(n || '').replace(/^Club de golf /i, '');
     const trous = g => Object.keys(g.scores || {}).filter(k => (g.scores[k] || []).some(v => v != null)).length;
     const partie = g => `<button class="mp-partie" type="button" data-liste-partie="${esc(g.id)}"><span class="mp-quand">${esc(jour(g.createdAt))}</span><b>${esc(court(g.course.name))}</b><small>${g.players.map(p => esc(p.name.split(' ')[0])).join(', ')}${g.status !== 'terminée' ? ` · ${trous(g)} trou${trous(g) > 1 ? 's' : ''} joué${trous(g) > 1 ? 's' : ''}` : ''}</small><span class="mp-aller" aria-hidden="true">›</span></button>`;
-    const offre = o => { const reps = offreReps(o).length;
-      return `<button class="mp-partie" type="button" data-go="quatuors"><span class="mp-quand">${{ ouvert: 'Inscriptions avant le ' + esc(new Date(o.deadline).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' })), relance: 'Relance : il reste de la place', ferme: 'Inscriptions fermées' }[etatOffre(o).phase]}</span><b>${esc(court(o.course))}</b><small>${(o.dates || []).length} date${(o.dates || []).length > 1 ? 's' : ''} offerte${(o.dates || []).length > 1 ? 's' : ''} · ${reps} réponse${reps > 1 ? 's' : ''}</small><span class="mp-aller" aria-hidden="true">›</span></button>`; };
     // Dates offertes où je n'ai pas encore répondu (avant la date butoir)
     const moi = L.norm(ls.get('pelland.me', '') || '');
     // Toutes mes invitations, de tous mes organisateurs (mon nom peut être écrit autrement chez chacun)
@@ -30,8 +30,9 @@
     // Mes prochaines parties : les dates à venir où j'ai dit Oui (avec mon foursome et mon tertre quand on les connaît)
     const aJouer = moi ? (S.offres || []).flatMap(o => (maRep(o).dates || []).filter(dt => dt > Date.now() - 6 * 3600e3).map(dt => ({ o, dt }))).sort((a, b) => a.dt - b.dt) : [];
     const aJouerHtml = ({ o, dt }) => { const me = L.norm(monNomDans(o.groupId)), prep = ((o.cartes || {})[dt] || {}).prep, deCartes = prep && prep.groupes ? prep.groupes.map(g => ({ joueurs: g.players.map(p => p.name).filter(Boolean) })) : [],
-        fs = ((o.foursomes || {})[dt] || deCartes).find(g => g.joueurs.some(n => L.norm(n) === me)), t = tertreDe(o, monNomDans(o.groupId));
-      return `<button class="mp-partie" type="button" data-accueil-offre="${esc(o.id)}"><span class="mp-quand">${esc(fmtDate(dt, o))}</span><b>${esc(court(o.course))}</b><small>${esc([fs ? 'Avec ' + fs.joueurs.filter(n => L.norm(n) !== me).map(n => n.split(' ')[0]).join(', ') : 'Foursomes pas encore formés', t ? 'tertre ' + t : ''].filter(Boolean).join(' · '))}</small><span class="mp-aller" aria-hidden="true">›</span></button>`; };
+        fs = ((o.foursomes || {})[dt] || deCartes).find(g => g.joueurs.some(n => L.norm(n) === me)), t = tertreDe(o, monNomDans(o.groupId)),
+        oui = offreReps(o).filter(r => (r.dates || []).includes(dt) && L.norm(r.name || '') !== me).map(r => String(r.name || '').split(' ')[0]);
+      return `<button class="mp-partie" type="button" data-accueil-offre="${esc(o.id)}"><span class="mp-quand">${esc(fmtDate(dt, o))}</span><b>${esc(court(o.course))}</b><small>${esc([fs ? 'Avec ' + (fs.joueurs.filter(n => L.norm(n) !== me).map(n => n.split(' ')[0]).join(', ') || 'personne encore') : (oui.length ? 'Ont dit Oui : ' + oui.join(', ') : 'Personne d’autre pour l’instant'), t ? 'tertre ' + t : ''].filter(Boolean).join(' · '))}</small><span class="mp-aller" aria-hidden="true">›</span></button>`; };
     // Compétitions en cours : aujourd'hui, à venir, ou d'hier (pour finir d'entrer les scores)
     const hier = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
     const finComp = c => [c.date, ...(c.rounds || []).map(r => r.date)].filter(Boolean).sort().pop() || '';
@@ -46,7 +47,16 @@
       ...(S.courses || []).filter(c => !c.catalog).map(c => ({ t: c.createdAt || c.approuveLe || 0, quoi: 'Nouveau terrain', nom: c.name, go: 'courses', ic: 'parcours' })),
       ...(S.jeux || []).map(j => ({ t: dateJeu(j), quoi: 'Nouveau jeu', nom: j.name, go: 'jeux', ic: 'parties' })),
       ...(S.compList || []).map(c => ({ t: c.createdAt || 0, quoi: 'Nouvelle compétition', nom: c.name, comp: c.id, ic: 'trophee' })),
-    ].filter(x => x.t > depuis && x.t <= Date.now() + 864e5 && x.nom).sort((a, b) => b.t - a.t).slice(0, 8);
+      // Les nouveautés de l'app elle-même, dont les animations (demande de Francois, 3 décembre 2026)
+      ...[['2026-12-01', 'Nouvelles animations', 'Les 20 règles, chacune avec son animation', 'regles', 'regles'],
+        ['2026-12-01', 'Nouvelles animations', 'Chaque jeu expliqué en animation', 'jeux', 'parties'],
+        ['2026-12-01', 'Nouvelles animations', 'Les formats de compétition en animation', 'comps', 'trophee'],
+        ['2026-12-02', 'Nouveau', 'Étiquette : la bienséance au golf, en animations', 'etiquette', 'etiquette'],
+        ['2026-12-02', 'Nouveau', 'Académie : des leçons courtes avec animation', 'academie', 'academie'],
+        ['2026-12-02', 'Nouveaux jeux', 'Snake, Junk et Bingo Bango Bongo (avec animation)', 'jeux', 'parties'],
+        ['2026-12-03', 'Nouveau', 'Profil : ton index, ton tertre et l’argent des parties', 'profil', 'joueurs']]
+        .map(([d, quoi, nom, go, ic]) => ({ t: new Date(d + 'T08:00').getTime(), quoi, nom, go, ic })),
+    ].filter(x => x.t > depuis && x.t <= Date.now() + 864e5 && x.nom).sort((a, b) => b.t - a.t).slice(0, 10);
     const ilya = t => { const j = Math.floor((Date.now() - t) / 864e5); return j <= 0 ? 'aujourd’hui' : j === 1 ? 'hier' : `il y a ${j} jours`; };
     const nouveaute = x => `<button class="mp-neuf" type="button" ${x.comp ? `data-accueil-comp="${esc(x.comp)}"` : `data-go="${x.go}"`}><span class="mp-neuf-ic" aria-hidden="true">${icone(x.ic)}</span><span><small>${esc(x.quoi)} · ${esc(ilya(x.t))}</small><b>${esc(x.nom)}</b></span></button>`;
     const autres = (S.myPlayers || []).filter(x => !x.archived && !x.deleted && (x.gid || x.groupId) !== Store.gid).length;
@@ -66,17 +76,12 @@
       ${!Store.needLogin && Store.mode === 'cloud' && S.players && S.players.length && !meId() ? `<div class="warn">Vous êtes dans la réserve de l’organisateur : il vous ajoutera à ses joueurs quand il y aura une place.</div>` : ''}
       ${P.admin && P.todo.length ? `<button class="warn approve-band" data-go="courses" type="button">🏌️ ${P.todo.length} terrain${P.todo.length > 1 ? 's' : ''} à approuver pour la banque · Voir</button>` : ''}
       ${curGroup().archived ? `<div class="warn archived-band">Ces parties sont mises de côté.${meId() && meId() === ownerId() ? ' <button class="linkbtn" data-go="compte" type="button">Les rétablir dans Mon compte</button>' : ''}</div>` : ''}
-      <section class="mp-bloc"><h2>Quoi de neuf</h2>${neuf.length ? `<div class="mp-neufs">${neuf.map(nouveaute).join('')}</div>` : '<p class="note mp-vide">Rien de nouveau ces 30 derniers jours.</p>'}</section>
-      ${aJouer.length ? `<section class="mp-bloc"><h2>Mes prochaines parties</h2><div class="mp-liste">${aJouer.map(aJouerHtml).join('')}</div></section>` : ''}
-      ${aRepondre.length ? `<section class="mp-bloc"><h2>Invitations sans réponse</h2><div class="mp-liste">${aRepondre.map(repondre).join('')}</div></section>` : ''}
-      ${enCours.length ? `<section class="mp-bloc"><h2>En cours</h2><div class="mp-liste">${enCours.map(partie).join('')}</div></section>` : ''}
-      <section class="mp-bloc"><h2>Les parties qui se préparent</h2>
-        ${offres.length || (S.quatuors || []).length ? `<div class="mp-liste">${offres.map(offre).join('')}${(S.quatuors || []).length ? `<button class="mp-partie" type="button" data-go="quatuors"><span class="mp-quand">Quatuors prêts</span><b>${(S.quatuors || []).length} quatuor${(S.quatuors || []).length > 1 ? 's' : ''} à jouer</b><small>Touchez « Jouer » pour créer la partie</small><span class="mp-aller" aria-hidden="true">›</span></button>` : ''}</div>`
-          : `<p class="note mp-vide">Rien à préparer.${canOrganize() ? ' <button class="linkbtn" data-go="quatuors" type="button">Offrir des dates aux joueurs</button>' : ''}</p>`}</section>
-      ${comps.length ? `<section class="mp-bloc"><h2>Les compétitions</h2><div class="mp-liste">${comps.map(comp).join('')}</div></section>` : ''}
-      ${(() => { const fs = jouees.map(g => ({ g, l: faitsSaillants(g) })).filter(x => x.l.length); return fs.length ? `<section class="mp-bloc"><h2>Faits saillants</h2><div class="mp-faits">${fs.map(({ g, l }) => `<button class="mp-fait" type="button" data-liste-partie="${esc(g.id)}"><span class="mp-quand">${esc(jour(g.createdAt))} · ${esc(court(g.course.name))}</span><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></button>`).join('')}</div></section>` : ''; })()}
-      ${jouees.length ? `<section class="mp-bloc"><h2>Dernières parties</h2><div class="mp-liste">${jouees.map(partie).join('')}</div>
-        <button class="linkbtn" data-go="history" type="button">Voir tous les résultats</button></section>` : ''}
+      ${enCours.length || aJouer.length || comps.length ? `<section class="mp-bloc"><h2>Mes prochaines parties</h2><div class="mp-liste">${enCours.map(partie).join('')}${aJouer.map(aJouerHtml).join('')}${comps.map(comp).join('')}</div></section>`
+        : `<section class="mp-bloc"><h2>Mes prochaines parties</h2><p class="note mp-vide">Aucune partie de prévue.${canOrganize() ? ' <button class="linkbtn" data-go="quatuors" type="button">Offrir des dates aux joueurs</button>' : ''}</p></section>`}
+      ${aRepondre.length ? `<section class="mp-bloc"><h2>Les parties qui attendent ta réponse</h2><div class="mp-liste">${aRepondre.map(repondre).join('')}</div></section>` : ''}
+      ${(() => { const fs = jouees.map(g => ({ g, l: faitsSaillants(g) })).filter(x => x.l.length); return fs.length ? `<section class="mp-bloc"><h2>Faits saillants</h2><div class="mp-faits">${fs.map(({ g, l }) => `<button class="mp-fait" type="button" data-liste-partie="${esc(g.id)}"><span class="mp-quand">${esc(jour(g.createdAt))} · ${esc(court(g.course.name))}</span><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></button>`).join('')}</div>
+        <button class="linkbtn" data-go="history" type="button">Voir tous les résultats</button></section>` : ''; })()}
+      <section class="mp-bloc"><h2>Nouveautés</h2>${neuf.length ? `<div class="mp-neufs">${neuf.map(nouveaute).join('')}</div>` : '<p class="note mp-vide">Rien de nouveau ces 30 derniers jours.</p>'}</section>
       ${retourCarte()}
       ${Store.mode === 'local' && Store.error ? `<div class="warn"><b>Pourquoi le mode local :</b> ${esc(Store.error)}</div>` : ''}`;
   }
