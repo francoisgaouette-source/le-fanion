@@ -23,7 +23,7 @@
       const n = (c.holes || []).length, par = parTotal(c), tees = (c.tees || []).filter(x => x && x.name);
       const quand = c.verifieLe || c.approuveLe;
       const lien = c.site ? (/^https?:/i.test(c.site) ? c.site : 'https://' + c.site) : '';
-      return `<article class="terr-carte">
+      return `<article class="terr-carte" data-tnom="${esc(L.norm(c.name || ''))}" data-treg="${esc(regionTerrain(c))}">
         ${c.photo ? `<img class="terr-photo" src="${c.photo}" alt="${esc(c.name)}" loading="lazy">` : `<div class="terr-photo terr-photo-vide" aria-hidden="true"><svg viewBox="${MARQUE.logoVue}" width="44" height="44">${MARQUE.logo}</svg></div>`}
         <div class="terr-haut"><h3>${esc(c.name)}</h3><span class="note">${esc([c.city, c.region].filter(Boolean).join(' · ') || 'Québec')}</span></div>
         ${c.descriptif ? `<p class="terr-desc">${esc(c.descriptif)}</p>` : ''}
@@ -35,16 +35,19 @@
         ${isProprio() && !c.sim ? `<div class="terr-samuel"><button class="btn ghost small" data-samuel-desc="${esc(c.id)}" type="button">Samuel : description</button><button class="btn ghost small" data-samuel-verif="${esc(c.id)}" type="button">Samuel : vérifier la carte</button></div>` : ''}
         <div class="terr-actions"><button class="btn small" data-edit="${esc(c.id)}" type="button">Voir la carte</button>${lien ? `<a class="btn ghost small" href="${esc(lien)}" target="_blank" rel="noopener">Site du club</a>` : ''}
           ${S.confirmDelCourse === c.id ? `<span class="note">Effacer « ${esc(c.name)} » ?</span><button class="btn small" data-delcourse-ok="${esc(c.id)}" type="button" style="background:var(--red)">Effacer</button><button class="btn ghost small" data-delcourse-no type="button">Annuler</button>`
-            : isProprio() ? `<button class="btn ghost small danger-txt" data-delcourse="${esc(c.id)}" type="button" aria-label="Effacer ${esc(c.name)}">Effacer</button>` : ''}</div>
+            : P.admin ? `<button class="btn ghost small danger-txt" data-delcourse="${esc(c.id)}" type="button" aria-label="Effacer ${esc(c.name)}">Effacer</button>` : ''}</div>
       </article>`;
     };
     const tri = S.courses.slice().sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+    // Filtrer par nom ou par région (demande de Francois, 4 décembre 2026) : sans refaire l'écran, pour garder le clavier ouvert
+    const regions = [...new Set(tri.map(regionTerrain).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+    const filtres = tri.length > 1 ? `<div class="terr-filtres"><input type="search" id="terrNom" placeholder="Chercher un terrain par nom" value="${esc(S.terrNom || '')}" aria-label="Chercher un terrain par nom">${regions.length > 1 ? `<select id="terrReg" aria-label="Région"><option value="">Toutes les régions</option>${regions.map(r => `<option value="${esc(r)}" ${S.terrReg === r ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select>` : ''}</div><p class="note" id="terrAucun" hidden>Aucun terrain ne correspond.</p>` : '';
     return `<section class="card banque-tete"><div><h2>Les terrains</h2>${isProprio() ? '<p class="note">Samuel cherche sur le web et prépare la carte, la description ou la mise à jour. Tout passe par l’équipe du Fanion avant d’entrer dans la banque.</p>' : ''}</div>
         ${isProprio() ? '<button class="btn" data-samuel-ajout type="button" aria-label="Ajouter un terrain">Ajouter</button>' : ''}</section>
       ${P.admin && aApprouver.length ? `<section class="card"><h3>Demandes reçues${nAtt ? ' (' + nAtt + ')' : ''}</h3><p class="note">Équipe du Fanion : créez le terrain à partir de la carte de pointage envoyée.</p><div class="list">${aApprouver.map(ligneProp).join('')}</div></section>` : ''}
-      <div class="terr-grille">${tri.map(carte).join('') || '<p class="note">Aucun terrain pour l’instant.</p>'}</div>
+      ${filtres}<div class="terr-grille">${tri.map(carte).join('') || '<p class="note">Aucun terrain pour l’instant.</p>'}</div>
       ${(Store.retired || []).length ? `<section class="card"><h3>Terrains effacés</h3><p class="note">Ils n’apparaissent plus dans la banque ni dans Nouvelle partie. Les parties déjà jouées gardent leur terrain.</p>
-        <div class="list">${Store.retired.map(c => `<div class="item"><b>${esc(c.name)}</b>${isProprio() ? `<button class="btn ghost small" data-unretire="${esc(c.id)}" type="button">Remettre</button>` : ''}</div>`).join('')}</div></section>` : ''}`;
+        <div class="list">${Store.retired.map(c => `<div class="item"><b>${esc(c.name)}</b>${P.admin ? `<button class="btn ghost small" data-unretire="${esc(c.id)}" type="button">Remettre</button>` : ''}</div>`).join('')}</div></section>` : ''}`;
   }
   // Demander un terrain : le nom, le site web du club et la carte de pointage (photos). La demande va dans la console de L'Établi ;
   // les photos sont gardées avec la demande pour que l'équipe crée le terrain.
@@ -108,3 +111,13 @@
       return cv.toDataURL('image/jpeg', .6);
     } catch (e) { return ''; }
   }
+
+  // Région d'un terrain : sa région, sinon sa ville
+  function regionTerrain(c) { return String(c.region || (c.web && c.web.region) || c.city || '').trim(); }
+  function filtrerTerrains() {
+    const n = L.norm(S.terrNom || ''), r = S.terrReg || ''; let vus = 0;
+    document.querySelectorAll('.terr-grille .terr-carte').forEach(a => { const ok = (!n || a.dataset.tnom.includes(n)) && (!r || a.dataset.treg === r); a.hidden = !ok; if (ok) vus++; });
+    const z = document.getElementById('terrAucun'); if (z) z.hidden = vus > 0;
+  }
+  document.addEventListener('input', e => { if (e.target && e.target.id === 'terrNom') { S.terrNom = e.target.value; filtrerTerrains(); } });
+  document.addEventListener('change', e => { if (e.target && e.target.id === 'terrReg') { S.terrReg = e.target.value; filtrerTerrains(); } });

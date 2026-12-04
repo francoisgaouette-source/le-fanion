@@ -1604,3 +1604,6 @@ input[type=checkbox], input[type=radio] { accent-color: var(--green); }
 .etiq-x { min-height: 40px; min-width: 36px; padding: 0 10px; border: 1px solid var(--line); border-left: 0; border-radius: 0 999px 999px 0; background: var(--surface); color: var(--muted); font-size: 18px; cursor: pointer; }
 .etiq-x.confirme { color: #fff; background: var(--red); border-color: var(--red); font-size: 14px; font-weight: 700; }
 .etiq-gerer { font-weight: 700; }
+/* Terrains : chercher par nom, filtrer par région */
+.terr-filtres { display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 12px; } .terr-filtres input { flex: 2 1 220px; min-width: 0; } .terr-filtres select { flex: 1 1 180px; min-width: 0; }
+.terr-carte[hidden] { display: none !important; }

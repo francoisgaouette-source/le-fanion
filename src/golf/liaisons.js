@@ -153,7 +153,8 @@
         go('course', { editCourse: { ...co, holes: co.holes.map(h => ({ par: h.par, si: h.si })), tees: co.tees.map(t => ({ ...t, rating: fmt(t.rating), slope: fmt(t.slope) })), ...(web ? { web: { alertes: [], notes: '', sources: [], ...web } } : {}), proposition: { id: p.id, par: p.proposePar, groupeNom: p.groupeNom, maj: p.type === 'maj', changes: p.changes || [] } } });
         if (p.photos && p.photos.length) { S.cardImgs = p.photos.slice(); S.cardStatus = 'Photos de la carte envoyées avec la proposition : comparez chaque valeur.'; render(); }
       });
-      v.querySelectorAll('[data-delcourse]').forEach(b => b.onclick = () => { S.confirmDelCourse = b.dataset.delcourse; render(); });
+      if (S.view === 'courses' && (S.terrNom || S.terrReg)) filtrerTerrains();
+      v.querySelectorAll('[data-delcourse]').forEach(b => b.onclick = () => { if (!P.admin) return; S.confirmDelCourse = b.dataset.delcourse; render(); });
       v.querySelectorAll('[data-delcourse-no]').forEach(b => b.onclick = () => { S.confirmDelCourse = null; render(); });
       v.querySelectorAll('[data-delcourse-ok]').forEach(b => b.onclick = async () => {
         b.disabled = true; const c = S.courses.find(x => x.id === b.dataset.delcourseOk);
