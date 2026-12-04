@@ -99,13 +99,13 @@
     return x && x.index != null && String(x.index).trim() !== '' ? String(x.index) : '';
   }
   function hcpBouton(p) {
-    const h = hcpJoueur(p), txt = h ? 'Hcp ' + esc(h.replace('.', ',')) : (canOrganize() ? '+ Handicap' : 'Hcp —');
-    return canOrganize() ? `<button class="btn ghost small pl-hcp" data-hcp="${esc(p.id)}" type="button" aria-label="Handicap de ${esc(p.name)}">${txt}</button>` : `<span class="pl-hcp">${txt}</span>`;
+    const h = hcpJoueur(p), txt = h ? 'Index ' + esc(h.replace('.', ',')) : (canOrganize() ? '+ Index' : 'Index —');
+    return canOrganize() ? `<button class="btn ghost small pl-hcp" data-hcp="${esc(p.id)}" type="button" aria-label="Index de ${esc(p.name)}">${txt}</button>` : `<span class="pl-hcp">${txt}</span>`;
   }
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-hcp]'); if (!b) return;
     const p = [...(S.players || []), ...(S.bank || [])].find(x => x.id === b.dataset.hcp); if (!p) return;
-    openSheet(`<h3>Handicap de ${esc(p.name)}</h3>
+    openSheet(`<h3>Index de ${esc(p.name)}</h3>
       <label>Index<input id="hcIn" type="text" inputmode="decimal" placeholder="ex. 12,4" value="${esc(hcpJoueur(p).replace('.', ','))}"></label>
       <p class="note">Il se remplit tout seul en créant une partie. On peut le changer pour une partie.</p>
       <div class="row"><button class="btn small" id="hcSave" type="button">Enregistrer</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
@@ -113,10 +113,29 @@
       sh.querySelector('#hcSave').onclick = async () => {
         const v = sh.querySelector('#hcIn').value.trim();
         if (v && !validIndex(v)) return toast('Entrez un index valide (ex. 12,4).');
-        try { await Store.majJoueur(p.id, { index: v ? v.replace(',', '.') : '' }); closeSheet(); S.players = await Store.listPlayers(); S.bank = await Store.listBank().catch(() => S.bank); toast('Handicap enregistré.'); render(); }
+        try { await Store.majJoueur(p.id, { index: v ? v.replace(',', '.') : '' }); closeSheet(); S.players = await Store.listPlayers(); S.bank = await Store.listBank().catch(() => S.bank); toast('Index enregistré.'); render(); }
         catch (er) { toast('Impossible : ' + er.message); }
       };
       setTimeout(() => { const i = sh.querySelector('#hcIn'); if (i) { i.focus(); i.select(); } }, 50);
+    });
+  });
+  // Tertre par défaut d'un joueur (le même que dans son Profil) : l'organisateur peut le choisir dans Joueurs
+  function tertreBouton(p) {
+    const t = p.tertreDefaut || '', txt = t ? 'Tertre ' + esc(t) : (canOrganize() ? '+ Tertre' : 'Tertre —');
+    return canOrganize() ? `<button class="btn ghost small pl-hcp" data-ptertre="${esc(p.id)}" type="button" aria-label="Tertre de ${esc(p.name)}">${txt}</button>` : `<span class="pl-hcp">${txt}</span>`;
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-ptertre]'); if (!b) return;
+    const p = [...(S.players || []), ...(S.bank || [])].find(x => x.id === b.dataset.ptertre); if (!p) return;
+    const tees = tertresConnus(); if (p.tertreDefaut && !tees.includes(p.tertreDefaut)) tees.unshift(p.tertreDefaut);
+    openSheet(`<h3>Tertre de ${esc(p.name)}</h3><p class="note">Son tertre habituel : il sert quand il n’en choisit pas en répondant Oui.</p>
+      <div class="seg org-tees">${tees.map(t => `<button type="button" data-ptt="${esc(t)}" aria-pressed="${p.tertreDefaut === t}"><b>${esc(t)}</b></button>`).join('')}</div>
+      <div class="row">${p.tertreDefaut ? '<button class="btn ghost small" data-ptt="" type="button">Aucun</button>' : ''}<button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
+      sh.querySelector('[data-close]').onclick = closeSheet;
+      sh.querySelectorAll('[data-ptt]').forEach(x => x.onclick = async () => {
+        try { await Store.majJoueur(p.id, { tertreDefaut: x.dataset.ptt }); closeSheet(); S.players = await Store.listPlayers(); S.bank = await Store.listBank().catch(() => S.bank); toast('Tertre enregistré.'); render(); }
+        catch (er) { toast('Impossible : ' + er.message); }
+      });
     });
   });
   function hcpAdvice(d) {
@@ -152,12 +171,9 @@
     // Le tertre de tous (Je choisis pour eux) et celui de ceux qui n'ont pas choisi (Les joueurs choisissent)
     if (!teesC.includes(d.teeTous)) d.teeTous = oPrep && teesC.includes(oPrep.tertre) ? oPrep.tertre : teesC.includes(d.players[0].tee) ? d.players[0].tee : teesC[0];
     if (!teesC.includes(d.teeSans)) d.teeSans = d.teeTous;
-    const sansTertre = [];
-    // Un menu de tertre par joueur, dans les deux modes (dans « Les joueurs choisissent », il part du tertre donné en répondant Oui)
-    const tertresParJoueur = () => `<div class="np-ptees">${(d.groupes ? d.groupes.map((g, k) => [k, k === (d.gi || 0) ? d.players : g.players]) : [[-1, d.players]]).flatMap(([k, pl]) => pl.map((p, i) => [k, i, p])).filter(([, , p]) => String(p.name || '').trim()).map(([k, i, p]) => `<label class="np-ptee"><span>${esc(p.name)}</span><select data-np-ptee="${k}|${i}">${teesC.map(t => `<option value="${esc(t)}" ${p.tee === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`).join('')}</div>`;
-    // Je choisis pour eux : un tertre par joueur (celui de « Tous » pour une ligne vide ou un tertre inconnu)
-    if (teesC.length) toutesLignes().forEach(p => { if (d.tertreMode !== 'joueur' || !oPrep) { if (!String(p.name || '').trim() || !teesC.includes(p.tee)) p.tee = d.teeTous; return; }
-      const nm = String(p.name || '').trim(), man = nm && (d.teesManuels || {})[L.norm(nm)], t = nm ? tertreDe(oPrep, p.name) : ''; if (man && teesC.includes(man)) p.tee = man; else if (t && teesC.includes(t)) p.tee = t; else { const fj = nm && (S.players || []).find(x => L.norm(x.name) === L.norm(nm)), td = fj && fj.tertreDefaut; if (td && teesC.includes(td)) p.tee = td; else { p.tee = d.teeSans; if (nm) sansTertre.push(p.name); } } });
+    // Plus de carte Tertres (demande de Francois, 4 décembre 2026) : le tertre donné en répondant Oui, sinon le tertre par défaut du joueur (Profil ou Joueurs), sinon le premier du terrain
+    if (teesC.length) toutesLignes().forEach(p => { const nm = String(p.name || '').trim(), man = nm && (d.teesManuels || {})[L.norm(nm)], t = nm && oPrep ? tertreDe(oPrep, nm) : '', fj = nm && (S.players || []).find(x => L.norm(x.name) === L.norm(nm)), td = fj && fj.tertreDefaut;
+      if (man && teesC.includes(man)) p.tee = man; else if (t && teesC.includes(t)) p.tee = t; else if (td && teesC.includes(td)) p.tee = td; else p.tee = d.teeTous; });
     // L'index vient du profil du joueur
     tousJoueurs().forEach(p => { const fj = (S.players || []).find(x => L.norm(x.name) === L.norm(p.name)), h = fj ? hcpJoueur(fj) : ''; if (h) p.index = h.replace('.', ','); });
     const duProfil = p => { const fj = String(p.name || '').trim() && (S.players || []).find(x => L.norm(x.name) === L.norm(p.name)); return !!(fj && hcpJoueur(fj)); };
@@ -182,22 +198,13 @@
         <div class="step">On joue</div>
         <div class="seg holes-seg">${[['18', '18 trous', '1 à 18'], ['front', '9 trous aller', '1 à 9'], ['back', '9 trous retour', '10 à 18']].map(([k, t, r]) => `<button type="button" data-holes="${k}" aria-pressed="${(d.holes || '18') === k}"><b>${t}</b><small>Trous ${r}</small></button>`).join('')}</div>
       </section>`}
-      ${teesC.length ? `<section class="card">
-        <div class="step">Tertres</div>
-        ${!d.offre ? '' : `<div class="seg np-tmode"><button type="button" data-np-tmode="joueur" aria-pressed="${d.tertreMode === 'joueur'}"><b>Les joueurs choisissent</b><small>Le tertre donné en répondant Oui</small></button><button type="button" data-np-tmode="org" aria-pressed="${d.tertreMode !== 'joueur'}"><b>Je choisis pour eux</b><small>Un tertre pour chaque joueur</small></button></div>`}
-        ${d.tertreMode === 'joueur' ? `${tousJoueurs().length ? `<p class="note">Chacun joue du tertre donné en répondant Oui. Vous pouvez le changer :</p>${tertresParJoueur()}` : `<p class="note">Chacun joue du tertre donné en répondant Oui. Placez les joueurs dans les foursomes, plus bas : vous pourrez changer le tertre de chacun ici.</p>`}
-            ${sansTertre.length ? `<p class="note">Pas encore choisi : ${esc(sansTertre.join(', '))}. Par défaut, ils jouent du tertre :</p><div class="seg org-tees">${teesC.map(t => `<button type="button" data-np-teesans="${esc(t)}" aria-pressed="${d.teeSans === t}"><b>${esc(t)}</b></button>`).join('')}</div>` : ''}`
-          : `${tousJoueurs().length ? tertresParJoueur() : `<p class="note">Placez les joueurs dans les foursomes, plus bas : le tertre de chacun apparaîtra ici.</p>`}
-            <div class="lbl np-lbl">Le même pour tous</div><div class="seg org-tees">${teesC.map(t => `<button type="button" data-np-tee="${esc(t)}" aria-pressed="${tousJoueurs().length > 0 && tousJoueurs().every(p => p.tee === t)}"><b>${esc(t)}</b></button>`).join('')}</div>`}
-      </section>` : ''}
       <section class="card">
         <div class="step">${d.groupes ? nomGroupe(d) + 's' : 'Joueurs'}</div>
         ${offreDates().length ? `<div class="seg src-seg"><button type="button" data-src="offre" aria-pressed="${useOffres(d)}"><b>Joueurs qui ont dit oui</b><small>À une date offerte</small></button><button type="button" data-src="libre" aria-pressed="${!useOffres(d)}"><b>Tous les joueurs actifs</b><small>Partie libre</small></button></div>` : ''}
         ${useOffres(d) ? `${dtOffre ? '' : `<label>Choisir parmi ceux qui ont répondu pour cette partie<select id="offPick"><option value="">— La date de la partie —</option>${offreDates().map(x => `<option value="${x.key}" ${d.offre === x.key ? 'selected' : ''}>${esc(x.label)} (${x.names.length} dispo)</option>`).join('')}</select></label>`}
-        ${d.offre ? (() => { const nm = (offreDates().find(x => x.key === d.offre) || { names: [] }).names; return `<p class="note">Disponibles : ${esc(nm.join(', ') || 'personne')}${nm.length ? `<br><b>${esc(groupsText(nm.length))}</b>` : ''}</p>${nm.length >= 3 && !d.groupes ? `<div class="row grp-acts"><span class="note">Former les groupes :</span><button class="btn small" data-sgroups="varier" type="button">Varier les partenaires</button><button class="btn ghost small" data-sgroups="hasard" type="button">Au hasard</button><span class="note">ou choisissez les joueurs ci-dessous (manuel).</span></div>` : ''}`; })() : ''}` : ''}
+        ${d.offre ? (() => { const nm = (offreDates().find(x => x.key === d.offre) || { names: [] }).names; return `${nm.length >= 3 && !d.groupes ? `<div class="row grp-acts"><span class="note">Former les groupes :</span><button class="btn small" data-sgroups="varier" type="button">Varier les partenaires</button><button class="btn ghost small" data-sgroups="hasard" type="button">Au hasard</button><span class="note">ou choisissez les joueurs ci-dessous (manuel).</span></div>` : ''}`; })() : ''}` : ''}
         ${(S.quatuors || []).length && !d.groupes ? `<label>Quatuor<select id="quatPick"><option value="">— Choisir un quatuor (facultatif) —</option>${S.quatuors.map(x => `<option value="${esc(x.id)}">${esc(x.name || x.players.join(', '))}</option>`).join('')}</select></label>` : ''}
-        ${d.groupes && (d.offre || d.voyage) ? (() => { const oui = d.voyage ? joueursPlaces(d).map(p => p.name) : (offreDates().find(x => x.key === d.offre) || { names: [] }).names; return `<div class="np-oui"><div class="lbl np-lbl">${d.voyage ? 'Les joueurs du voyage' : 'Joueurs qui ont dit oui'} (${oui.length})</div><p class="np-oui-noms">${oui.length ? oui.map(esc).join(', ') : 'Personne pour l’instant'}</p>
-          <button class="btn small" type="button" data-np-fs>Foursomes</button></div>`; })() : ''}
+        ${d.groupes && (d.offre || d.voyage) ? (() => { const oui = d.voyage ? joueursPlaces(d).map(p => p.name) : (offreDates().find(x => x.key === d.offre) || { names: [] }).names; return `<div class="np-oui"><button class="btn small" type="button" data-np-fs>Foursomes</button></div>`; })() : ''}
         ${d.groupes ? `<div class="np-fs-liste">${d.groupes.map((g, k) => k === (d.gi || 0) ? `<div class="np-fs actif"><h3>${nomGroupe(d)} ${k + 1}</h3>${lignesJoueurs()}</div>` : `<div class="np-fs"><div class="np-fs-h"><h3>${nomGroupe(d)} ${k + 1}</h3><button class="btn ghost small" type="button" data-fs-actif="${k}">Modifier</button></div><p class="np-fs-noms">${g.players.filter(p => String(p.name || '').trim()).map((p, i) => `${esc(p.name)}${String(p.index || '').trim() ? ' · ' + esc(String(p.index).replace('.', ',')) : ' · <span class="manque">index ?</span>'}${p.tee ? ' · ' + esc(p.tee) : ''}${(g.responsable || 0) === g.players.indexOf(p) ? ' <i title="Responsable">★</i>' : ''}`).join('<br>') || 'Personne pour l’instant'}</p></div>`).join('')}</div>` : lignesJoueurs()}
       </section>
       <section class="card">
