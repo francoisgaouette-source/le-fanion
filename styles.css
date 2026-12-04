@@ -1623,3 +1623,6 @@ input[type=checkbox], input[type=radio] { accent-color: var(--green); }
 .org-principal[aria-pressed="true"] { color: #b8860b; border-color: #d4a017; }
 /* L'explication d'un jeu sous son animation */
 .info-jeu { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
+/* Le petit « i » : la fenêtre s'ouvre au milieu de l'écran (demande de Francois, 3 décembre 2026) */
+.sheet-wrap:has(.info-i) { align-items: center; padding: 12px; }
+.sheet-wrap:has(.info-i) .sheet { border-radius: 16px; max-height: calc(100dvh - 24px); padding-bottom: 18px; }
