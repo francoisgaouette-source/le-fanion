@@ -48,13 +48,13 @@
       ...(S.jeux || []).map(j => ({ t: dateJeu(j), quoi: 'Nouveau jeu', nom: j.name, go: 'jeux', ic: 'parties' })),
       ...(S.compList || []).map(c => ({ t: c.createdAt || 0, quoi: 'Nouvelle compétition', nom: c.name, comp: c.id, ic: 'trophee' })),
       // Les nouveautés de l'app elle-même, dont les animations (demande de Francois, 3 décembre 2026)
-      ...[['2026-12-01', 'Nouvelles animations', 'Les 20 règles, chacune avec son animation', 'regles', 'regles'],
-        ['2026-12-01', 'Nouvelles animations', 'Chaque jeu expliqué en animation', 'jeux', 'parties'],
+      ...[['2026-12-01', 'Nouvelles animations', 'Chaque jeu expliqué en animation', 'jeux', 'parties'],
         ['2026-12-01', 'Nouvelles animations', 'Les formats de compétition en animation', 'comps', 'trophee'],
         ['2026-12-02', 'Nouveau', 'Étiquette : la bienséance au golf, en animations', 'etiquette', 'etiquette'],
-        ['2026-12-02', 'Nouveau', 'Académie : des leçons courtes avec animation', 'academie', 'academie'],
+        ['2026-12-02', 'Nouveau', 'Académie : des leçons courtes, avec un exercice', 'academie', 'academie'],
         ['2026-12-02', 'Nouveaux jeux', 'Snake, Junk et Bingo Bango Bongo (avec animation)', 'jeux', 'parties'],
-        ['2026-12-03', 'Nouveau', 'Profil : ton index, ton tertre et l’argent des parties', 'profil', 'joueurs']]
+        ['2026-12-03', 'Nouveau', 'Profil : ton index, ton tertre et l’argent des parties', 'profil', 'joueurs'],
+        ['2026-12-04', 'Nouvelles animations', 'Académie : le roulé de 40 pieds et le grain du vert', 'academie', 'academie']]
         .map(([d, quoi, nom, go, ic]) => ({ t: new Date(d + 'T08:00').getTime(), quoi, nom, go, ic })),
     ].filter(x => x.t > depuis && x.t <= Date.now() + 864e5 && x.nom).sort((a, b) => b.t - a.t).slice(0, 10);
     const ilya = t => { const j = Math.floor((Date.now() - t) / 864e5); return j <= 0 ? 'aujourd’hui' : j === 1 ? 'hier' : `il y a ${j} jours`; };
