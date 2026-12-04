@@ -17,6 +17,10 @@
   const NON = (x, y) => `<path d="M${x - 12} ${y - 12}l24 24M${x + 12} ${y - 12}l-24 24" class="an-x"/>`;
   const FLECHE = (x1, y1, x2, y2) => `<path d="M${x1} ${y1} L${x2} ${y2}" class="an-fleche"/>`;
   const VOL = (x1, y1, cx, cy, x2, y2, cls = 'an-vol') => `<path d="M${x1} ${y1} Q${cx} ${cy} ${x2} ${y2}" class="${cls}"/>`;
+  // Une balle qui roule le long d'un chemin et ralentit avant de s'arrêter (d : le chemin SVG, dur : en secondes)
+  const ROULE = (d, dur = 2.6, cls = 'an-vol2') => `<path d="${d}" class="${cls}"/><circle r="6" class="an-balle"><animateMotion dur="${dur}s" fill="freeze" path="${d}" calcMode="spline" keyPoints="0;1" keyTimes="0;1" keySplines="0.2 0.7 0.35 1"/></circle>`;
+  // Une rangée de brins d'herbe vue de côté : couchés vers la droite, ou debout
+  const BRINS = (y, debout = false) => `<path d="${Array.from({ length: 18 }, (_, k) => `M${40 + k * 19} ${y}${debout ? 'l0 -13' : 'q6 -3 11 -12'}`).join('')}" class="an-brin"/>`;
 
   // ---------- Étiquette ----------
   const ETIQUETTE = [
@@ -133,6 +137,15 @@
         { texte: 'Un long roulé : imagine un cercle d’un mètre autour du trou.', svg: BAL(60, 180) + AT(290, 160, 'Le cercle d’un mètre') },
         { texte: 'Finir dans le cercle, c’est presque sûr de faire 2 roulés. Pas de 3 roulés.', svg: `<path d="M60 180 Q170 120 280 104" class="an-vol2"/>` + BAL(280, 104) + OUI(340, 60) },
       ] } },
+    // Leçon reprise d'une animation faite avec ChatGPT (dépôt du 4 décembre 2026, « Un putt de 40 pieds »)
+    { titre: 'Le roulé de 40 pieds', niveau: 'Intermédiaire', idee: 'À 40 pieds (environ 12 mètres), on ne vise pas le trou : on vise une petite zone autour, pour se laisser un deuxième roulé facile.',
+      points: ['Repère la pente d’abord, puis choisis une zone d’un mètre autour du trou.', 'Le dosage décide : même direction, une vitesse de trop et la balle traverse la zone.', 'Pense à la ligne et à la vitesse ensemble : la bonne ligne dépend de la vitesse choisie.', 'Le but : un deuxième roulé court, jamais un trois roulés.'],
+      exercice: 'Au vert de pratique, place 5 balles à environ 12 mètres du trou. Roule-les en visant la zone d’un mètre autour du trou. Recommence jusqu’à 4 sur 5 dans la zone.',
+      anim: { seul: true, fond: AN_VERT('<circle cx="290" cy="96" r="34" class="an-zone"/>'), etapes: [
+        { texte: 'À 40 pieds, ne vise pas le trou : choisis une petite zone autour de lui, et repère la pente.', svg: ROULE('M60 168 C 130 124, 215 100, 276 106') + AT(222, 70, 'Zone cible') + AT(120, 200, '40 pieds', 'petit') },
+        { texte: 'Même direction, deux vitesses : la bonne finit dans la zone ; trop ferme, la balle la traverse et te laisse un long retour.', svg: ROULE('M60 168 C 130 124, 215 100, 344 80', 2.6, 'an-vol') + ROULE('M60 168 C 130 124, 215 100, 276 106') + AT(346, 62, 'Trop ferme') + AT(190, 200, 'Bon dosage') },
+        { texte: 'Choisis ta ligne en pensant à la vitesse : le premier roulé finit près du trou, et le deuxième est facile.', svg: ROULE('M60 168 C 130 124, 215 100, 276 106') + `<line x1="276" y1="106" x2="288" y2="98" class="an-mesure"/>` + AT(190, 200, 'Un court deuxième roulé') + OUI(340, 150) },
+      ] } },
     { titre: 'Lire le vert', niveau: 'Intermédiaire', idee: 'Regarde la pente avant de rouler : la balle tourne vers le bas, surtout quand elle ralentit près du trou.',
       points: ['Regarde la pente de derrière ta balle, puis de derrière le trou.', 'L’eau s’écoule vers le bas : regarde où elle irait.', 'La balle tourne surtout à la fin, quand elle ralentit.', 'Choisis un point de visée à côté du trou, et roule droit vers ce point.'],
       exercice: 'Sur un vert en pente, roule une balle d’un côté du trou, puis de l’autre. Observe où elle tourne le plus.',
@@ -140,6 +153,17 @@
         { texte: 'Le vert penche de gauche à droite.', svg: AT(200, 40, 'La pente →', 'gros') + BAL(80, 160) },
         { texte: 'Vise à gauche du trou : la pente ramène la balle vers lui.', svg: `<line x1="80" y1="160" x2="250" y2="70" class="an-mesure-fine"/>` + AT(250, 60, 'Visée') },
         { texte: 'La balle tourne surtout à la fin, quand elle ralentit.', svg: `<path d="M80 160 Q220 70 290 96" class="an-vol2"/>` + OUI(330, 130) },
+      ] } },
+    // Leçon reprise d'une animation faite avec ChatGPT (dépôt du 4 décembre 2026, « Le grain change ton dosage »)
+    { titre: 'Le grain du vert', niveau: 'Intermédiaire', idee: 'Quand les brins sont couchés, la balle roule plus loin dans leur sens et moins loin à contre-grain : le grain change ton dosage.',
+      points: ['Avec le grain, la balle roule plus loin ; à contre-grain, elle freine plus vite.', 'Regarde la même zone des deux côtés : claire et luisante, tu regardes dans le sens du grain ; plus foncée, à contre-grain.', 'Sur un vert de pâturin annuel (Poa annua), les brins poussent plutôt debout : le grain compte peu. Lis d’abord la pente et la vitesse.', 'Au printemps, les têtes de graines du pâturin peuvent rendre le roulement moins régulier.'],
+      exercice: 'Avant la ronde, sur une zone presque plane du vert de pratique, roule deux balles en sens opposés avec le même élan. L’écart entre les deux arrêts, c’est ton repère de dosage pour la journée.',
+      sources: [['USGA Green Section, « Grain on the Brain » (en anglais)', 'https://archive.lib.msu.edu/tic/usgamisc/ftg/grain-2018-12-21.pdf']],
+      anim: { seul: true, fond: AN_HERBE, etapes: [
+        { texte: 'Même vitesse de départ, terrain plat : avec le grain, la balle roule plus loin ; à contre-grain, elle s’arrête plus tôt.', svg: AT(90, 28, 'Avec le grain') + BRINS(68) + ROULE('M40 88 H364', 3) + AT(90, 128, 'À contre-grain') + BRINS(168) + ROULE('M364 190 H196', 2, 'an-vol') },
+        { texte: 'Regarde la même zone des deux côtés : claire et luisante, c’est le sens du grain ; plus foncée, c’est à contre-grain.', svg: `<rect x="30" y="24" width="340" height="70" rx="10" class="an-grain-clair"/><rect x="30" y="112" width="340" height="70" rx="10" class="an-grain-fonce"/>` + AT(200, 64, 'Clair et luisant : dans le sens du grain') + AT(200, 152, 'Plus foncé : à contre-grain', 'clair') + AT(200, 212, 'Compare toujours la même zone', 'petit') },
+        { texte: 'Sur le vert de pratique, roule deux balles en sens opposés avec le même élan : l’écart te donne ton repère de dosage.', svg: AT(90, 28, 'Avec le grain') + ROULE('M40 70 H340', 3) + `<line x1="340" y1="52" x2="340" y2="88" class="an-mesure-fine"/>` + AT(90, 128, 'À contre-grain') + ROULE('M364 160 H190', 2, 'an-vol') + `<line x1="190" y1="142" x2="190" y2="178" class="an-mesure-fine"/>` + AT(265, 212, 'L’écart : ton repère', 'gros') },
+        { texte: 'Sur le pâturin annuel (Poa annua), les brins sont plutôt debout : lis d’abord la pente et la vitesse.', svg: AT(90, 28, 'Brins couchés') + BRINS(74) + AT(110, 128, 'Pâturin : brins debout') + BRINS(178, true) + AT(200, 212, 'La pente d’abord', 'gros') },
       ] } },
     { titre: 'Jouer intelligemment', niveau: 'Tous', idee: 'Les meilleurs scores viennent de moins d’erreurs, pas de plus de coups brillants.',
       points: ['Vise le centre du vert, pas le drapeau, surtout s’il est près d’un obstacle.', 'Après un mauvais coup, ressors la balle en jeu au plus simple : on évite le double boguey.', 'Choisis le bâton qui t’amène à une distance que tu aimes pour le coup suivant.', 'Sur une normale 5, trois bons coups valent mieux que deux coups risqués.'],
@@ -168,6 +192,7 @@
       <div class="regles-liste">${ACADEMIE.map((x, i) => `<section class="card regle lecon"><span class="regle-n">Leçon ${i + 1} · ${esc(x.niveau)}</span><h3>${esc(x.titre)}</h3><p><b>${esc(x.idee)}</b></p>
         <ul class="lecon-points">${x.points.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
         <p class="lecon-ex"><b>Exercice.</b> ${esc(x.exercice)}</p>
+        ${x.sources ? `<p class="note">Source : ${x.sources.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ')}</p>` : ''}
         <button class="btn small regle-anim" type="button" data-acad-anim="${i}"><span aria-hidden="true">▶</span> Regarder l’animation</button>
         <div class="regle-liens"><button class="linkbtn" type="button" data-apprq="${esc('Académie, leçon « ' + x.titre + ' » : ')}">Demander à ${esc(MARQUE.personnage)}</button></div></section>`).join('')}</div>`;
   }
@@ -196,21 +221,22 @@
   const moy = l => l.length ? l.reduce((t, v) => t + v, 0) / l.length : null;
   const ecartTxt = v => v == null ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2).replace('.', ',');
   // Ce que Samuel conseille, à partir des chiffres (renvoie le texte et la leçon de l'Académie qui va avec)
+  const LECON = t => ACADEMIE.findIndex(x => x.titre === t);
   function conseils(a) {
     const out = [], par = k => moy(a.parType[k] || []);
     const pires = [3, 4, 5].filter(k => (a.parType[k] || []).length >= 3).sort((x, y) => par(y) - par(x));
     if (pires.length >= 2 && par(pires[0]) - par(pires[pires.length - 1]) >= 0.3) {
       const k = pires[0];
-      out.push(k === 3 ? ['Tes normales 3 te coûtent le plus : c’est le coup de fer vers le vert et le petit jeu autour.', 2]
-        : k === 5 ? ['Tes normales 5 te coûtent le plus : souvent un coup risqué de trop. Joue-les en trois bons coups.', 6]
-        : ['Tes normales 4 te coûtent le plus : le coup de départ en jeu, puis viser le centre du vert.', 1]);
+      out.push(k === 3 ? ['Tes normales 3 te coûtent le plus : c’est le coup de fer vers le vert et le petit jeu autour.', LECON('Les coups d’approche')]
+        : k === 5 ? ['Tes normales 5 te coûtent le plus : souvent un coup risqué de trop. Joue-les en trois bons coups.', LECON('Jouer intelligemment')]
+        : ['Tes normales 4 te coûtent le plus : le coup de départ en jeu, puis viser le centre du vert.', LECON('L’élan complet')]);
     }
     const doubles = a.types[4] / (a.trous || 1);
-    if (doubles >= 0.2) out.push([`${Math.round(doubles * 100)} % de tes trous finissent en double boguey ou pire. Éviter ces gros scores, c’est la façon la plus rapide de baisser ton handicap.`, 6]);
-    const r = moy(a.roules); if (r != null && a.roules.length >= 9 && r > 1.9) out.push([`Tu fais ${r.toFixed(1).replace('.', ',')} roulés par trou en moyenne. Travaille la vitesse des longs roulés pour éviter les 3 roulés.`, 4]);
+    if (doubles >= 0.2) out.push([`${Math.round(doubles * 100)} % de tes trous finissent en double boguey ou pire. Éviter ces gros scores, c’est la façon la plus rapide de baisser ton handicap.`, LECON('Jouer intelligemment')]);
+    const r = moy(a.roules); if (r != null && a.roules.length >= 9 && r > 1.9) out.push([`Tu fais ${r.toFixed(1).replace('.', ',')} roulés par trou en moyenne. Travaille la vitesse des longs roulés pour éviter les 3 roulés.`, LECON('Les roulés : la vitesse d’abord')]);
     const al = moy(a.aller), re = moy(a.retour);
-    if (a.aller.length >= 9 && a.retour.length >= 9 && Math.abs(al - re) >= 0.3) out.push([re > al ? 'Ton retour est moins bon que ton aller : la fatigue ou la concentration. Une routine stable aide à rester régulier jusqu’au bout.' : 'Ton aller est moins bon que ton retour : tu commences à froid. Quelques coups de pratique et des roulés avant de partir, ça aide.', 7]);
-    if (!out.length) out.push(['Ton jeu est régulier d’une normale à l’autre. Continue avec une leçon de petit jeu : c’est là qu’on gagne le plus de coups.', 2]);
+    if (a.aller.length >= 9 && a.retour.length >= 9 && Math.abs(al - re) >= 0.3) out.push([re > al ? 'Ton retour est moins bon que ton aller : la fatigue ou la concentration. Une routine stable aide à rester régulier jusqu’au bout.' : 'Ton aller est moins bon que ton retour : tu commences à froid. Quelques coups de pratique et des roulés avant de partir, ça aide.', LECON('La routine et la tête')]);
+    if (!out.length) out.push(['Ton jeu est régulier d’une normale à l’autre. Continue avec une leçon de petit jeu : c’est là qu’on gagne le plus de coups.', LECON('Les coups d’approche')]);
     return out;
   }
   function vLabo() {
@@ -253,7 +279,7 @@
   }
 
   // ---------- Les clics et les questions ----------
-  const animApprendre = (x, titre) => x && animer({ titre, vue: '0 0 400 230', fond: x.fond, etapes: x.etapes });
+  const animApprendre = (x, titre) => x && animer({ titre, vue: '0 0 400 230', fond: x.fond, etapes: x.etapes, seul: x.seul });
   document.addEventListener('click', e => {
     if (!e.target.closest) return;
     const q = e.target.closest('[data-apprq]'); if (q) { e.preventDefault(); openCaddie(q.dataset.apprq); return; }

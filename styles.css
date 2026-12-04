@@ -1383,6 +1383,8 @@ body.essai main { max-width: 1040px; }
 .an-sentier { fill: none; stroke: #b9b3a6; stroke-width: 26; } .an-jambe { stroke: var(--ink); stroke-width: 7; stroke-linecap: round; }
 .an-balle-pale { fill: #fff; stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 2 2; opacity: .8; }
 .an-bulle { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; }
+.an-brin { fill: none; stroke: color-mix(in srgb, var(--marque) 75%, var(--ink)); stroke-width: 2.2; stroke-linecap: round; }
+.an-grain-clair { fill: color-mix(in srgb, var(--marque) 22%, var(--surface)); } .an-grain-fonce { fill: color-mix(in srgb, var(--marque) 80%, var(--ink)); } .an-lab.clair { fill: #fff; }
 .an-sac { fill: color-mix(in srgb, var(--marque) 70%, var(--surface)); } .an-baton-ligne { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; } .an-baton-trop { stroke: #c8372d; stroke-width: 4; stroke-linecap: round; }
 
 /* Animation qui joue toute seule : barre de progression par étape, texte de l'étape en cours */
