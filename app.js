@@ -6834,6 +6834,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
 
   function vVoyages() {
     $('#barTitle').textContent = 'Voyages';
+    return '<section class="card"><h2>Voyages</h2><p class="note">Bientôt : un voyage de golf sur plusieurs jours, un terrain par jour et un classement qui additionne les rondes.</p></section>';
     if (S.voyages == null) { Store.listVoyages().then(l => { S.voyages = l; if (S.view === 'voyages') render(); }).catch(() => { S.voyages = []; render(); }); return '<p class="note">Chargement…</p>'; }
     if (S.historyList == null && !S.voyCharge) { S.voyCharge = true; Store.listGames().then(l => { S.historyList = l; S.voyCharge = false; if (S.view === 'voyages') render(); }).catch(() => { S.voyCharge = false; }); }
     if (S.voyageEdit) return formVoyage(S.voyageEdit);
@@ -7126,7 +7127,8 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
       // Seul le propriétaire du compte organisateur organise (et efface) parties, voyages et compétitions (décision de Francois, 3 décembre 2026)
       ...(!canOrganize() ? [] : [{ titre: 'Organiser', icone: 'parties', items: [
         { texte: 'Parties', actif: v === 'quatuors', action: () => go('quatuors') },
-        { texte: 'Voyages', actif: v === 'voyages', action: () => go('voyages') },
+        // Voyages : bientôt (demande de Francois, 4 décembre 2026) ; l'écran reste dans le code
+        { texte: 'Voyages · bientôt', actif: false, action: () => toast('Les voyages arrivent bientôt.') },
         { texte: 'Compétitions', actif: v === 'compEdit' && !(S.compDraft || {}).id, action: () => isProprio() ? go('compEdit', { compDraft: newCompDraft('match') }) : toast('Seul l’organisateur peut organiser une compétition.') },
       ] }]),
       // En bas à gauche, toujours visibles : Règles, Étiquette, Académie, Laboratoire (apprendre.js ; demande de Francois, 2 décembre 2026)

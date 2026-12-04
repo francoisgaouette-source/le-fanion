@@ -62,7 +62,8 @@
       // Seul le propriétaire du compte organisateur organise (et efface) parties, voyages et compétitions (décision de Francois, 3 décembre 2026)
       ...(!canOrganize() ? [] : [{ titre: 'Organiser', icone: 'parties', items: [
         { texte: 'Parties', actif: v === 'quatuors', action: () => go('quatuors') },
-        { texte: 'Voyages', actif: v === 'voyages', action: () => go('voyages') },
+        // Voyages : bientôt (demande de Francois, 4 décembre 2026) ; l'écran reste dans le code
+        { texte: 'Voyages · bientôt', actif: false, action: () => toast('Les voyages arrivent bientôt.') },
         { texte: 'Compétitions', actif: v === 'compEdit' && !(S.compDraft || {}).id, action: () => isProprio() ? go('compEdit', { compDraft: newCompDraft('match') }) : toast('Seul l’organisateur peut organiser une compétition.') },
       ] }]),
       // En bas à gauche, toujours visibles : Règles, Étiquette, Académie, Laboratoire (apprendre.js ; demande de Francois, 2 décembre 2026)
