@@ -1,8 +1,8 @@
 /* Fanion — garde l'app sur le téléphone pour qu'elle s'ouvre sans réseau. */
-const V = 'fanion-v18';
+const V = 'fanion-v19';
 self.addEventListener('install', e => {
   self.skipWaiting();
-  e.waitUntil(caches.open(V).then(c => c.addAll(['./', './manifest.webmanifest', './installer.js', './aide.js', './samuel.webp', './explication-golf.html', './etabli.svg', './favicon.svg', './icon-180.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png']).catch(() => {})));
+  e.waitUntil(caches.open(V).then(c => c.addAll(['./', './manifest.webmanifest', './installer.js', './aide.js', './samuel.webp', './explication-golf.html', './etabli.svg', './etabli-symbole.svg', './favicon.svg', './icon-180.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png']).catch(() => {})));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim()));

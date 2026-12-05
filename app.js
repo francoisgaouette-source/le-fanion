@@ -788,12 +788,9 @@
     document.body.classList.toggle('tv-mode', S.view === 'compTv');   // écran télé : sans barre ni bouton de Samuel
     $('#dbBadge').textContent = !navigator.onLine ? 'Hors ligne' : Store.mode === 'cloud' ? '' : 'Local';
     // Mon compte : l'ancien bouton aux initiales reste caché ; le visage de Philippe (porte.js) le remplace
-    const ab = $('#acctBtn'), acctOk = Store.mode === 'cloud' && !!Store.email && !Store.needLogin && S.view !== 'login';
+    const ab = $('#acctBtn');
     ab.hidden = true;  // Mon compte : par le menu de Philippe (HoldingAI) ; idées et pépins : les deux icônes (gabarit.js)
     ab.classList.toggle('on', S.view === 'compte');
-    // Le rond du compte (barre commune) : les initiales de la personne connectée, sinon une petite silhouette
-    const ini = acctOk ? ((S.players.find(p => p.id === meId()) || {}).name || Store.nom || ls.get('pelland.me', '') || '').split(/[\s-]+/).filter(Boolean).slice(0, 2).map(x => x[0].toUpperCase()).join('') : '';
-    document.querySelectorAll('[data-initiales]').forEach(x => { if (x.textContent !== ini) x.textContent = ini; });
     // Le bouton « Profil » à côté du rond (Le Fanion seulement : l'Échange n'a pas ce bouton)
     const pb = $('#profilBtn'); if (pb) { pb.hidden = !!Store.needLogin || S.view === 'login' || S.sansCompte; pb.classList.toggle('on', S.view === 'profil'); }
     $('#dbBadge').classList.toggle('offline', !navigator.onLine);
@@ -1108,7 +1105,7 @@ ${SPORT.bienvenueVous}</ul></section>
       ${retourCarte()}
       ${Store.mode === 'local' && Store.error ? `<div class="warn"><b>Pourquoi le mode local :</b> ${esc(Store.error)}</div>` : ''}`;
   }
-  // « Profil » en haut, à côté du rond aux initiales (demande de Francois, 5 décembre 2026) : remplace la carte « Mon profil » du bas
+  // « Profil » en haut, à côté du rond du compte (demande de Francois, 5 décembre 2026) : remplace la carte « Mon profil » du bas
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#profilBtn')) go('profil'); });
   document.addEventListener('click', e => { if (!e.target.closest) return; const o = e.target.closest('[data-accueil-offre]'); if (o) { go('offre', { offreId: o.dataset.accueilOffre }); return; } const c = e.target.closest('[data-accueil-comp]'); if (c) openComp(c.dataset.accueilComp); });
 
@@ -7460,7 +7457,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
   function menuGolf() {
     const v = S.view, hist = S.histTab || 'parties';
     return [
-      // Le profil s'ouvre par le bouton « Profil » en haut, à côté du rond aux initiales (demande de Francois, 5 décembre 2026)
+      // Le profil s'ouvre par le bouton « Profil » en haut, à côté du rond du compte (demande de Francois, 5 décembre 2026)
       { titre: 'Accueil', icone: 'accueil', actif: v === 'home', action: () => go('home') },
       // Banques et Organiser : seulement pour le propriétaire du compte organisateur
       ...(!canOrganize() ? [] : [{ titre: 'Banques', icone: 'banques', items: [

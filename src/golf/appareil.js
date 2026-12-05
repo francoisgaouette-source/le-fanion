@@ -48,7 +48,7 @@
   function menuGolf() {
     const v = S.view, hist = S.histTab || 'parties';
     return [
-      // Le profil s'ouvre par le bouton « Profil » en haut, à côté du rond aux initiales (demande de Francois, 5 décembre 2026)
+      // Le profil s'ouvre par le bouton « Profil » en haut, à côté du rond du compte (demande de Francois, 5 décembre 2026)
       { titre: 'Accueil', icone: 'accueil', actif: v === 'home', action: () => go('home') },
       // Banques et Organiser : seulement pour le propriétaire du compte organisateur
       ...(!canOrganize() ? [] : [{ titre: 'Banques', icone: 'banques', items: [
