@@ -48,8 +48,7 @@
   function menuGolf() {
     const v = S.view, hist = S.histTab || 'parties';
     return [
-      // En haut à gauche : le profil du joueur (nom, photo, index, tertre par défaut, l'argent des parties)
-      { titre: 'Profil', icone: 'compte', actif: v === 'profil', action: () => go('profil') },
+      // Le profil s'ouvre par le bouton « Profil » en haut, à côté du rond aux initiales (demande de Francois, 5 décembre 2026)
       { titre: 'Accueil', icone: 'accueil', actif: v === 'home', action: () => go('home') },
       // Banques et Organiser : seulement pour le propriétaire du compte organisateur
       ...(!canOrganize() ? [] : [{ titre: 'Banques', icone: 'banques', items: [

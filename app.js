@@ -6951,7 +6951,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
 
   // Testeur bêta (demande de Francois, 4 décembre 2026) : un code reçu de Francois, entré une fois, puis le mode
   // qu'il veut essayer (gratuit, payant, organisateur), changeable en tout temps. Les codes sont dans la console de L'Établi.
-  const MODES_BETA = [['gratuit', 'Gratuit', 'Profil, invitations, cartes'], ['payant', 'Payant', 'Compte joueur à 9,99 $ la saison'], ['organisateur', 'Organisateur', 'Organise et efface tout']];
+  const MODES_BETA = [['gratuit', 'Gratuit', 'Profil, invitations, cartes'], ['payant', 'Participant', '5 $ par mois ou 50 $ par an'], ['organisateur', 'Organisateur', 'Organise et efface tout']];
   function carteTesteur() {
     if (Store.mode !== 'cloud' || !window.HoldingAI || !HoldingAI.testeur) return '';
     const t = Store.testeur;
@@ -6977,7 +6977,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
     $('#barTitle').textContent = 'Profil';
     if (!S.profil) { if (!S.profilCharge) { S.profilCharge = true; chargerProfil().finally(() => { S.profilCharge = false; }); } return '<p class="note">Chargement…</p>'; }
     const P = S.profil;
-    if (!P.recs.length) return `<section class="card"><h2>Profil</h2><p class="note">Votre profil apparaît quand un organisateur vous a ajouté à ses joueurs et que vous êtes connecté à votre compte avec ce cellulaire.</p></section>${carteTesteur()}`;
+    if (!P.recs.length) return `<section class="card"><h2>Profil</h2><p class="note">Votre profil apparaît quand un organisateur vous a ajouté à ses joueurs et que vous êtes connecté à votre compte avec ce cellulaire.</p></section>${forfaitProfilHtml()}${facturesHtml()}${carteTesteur()}`;
     const f = S.profilForm || (S.profilForm = { nom: P.recs[0].name || '', photo: premier(P.recs, 'photo'), index: String(premier(P.recs, 'index')).replace('.', ','), tertre: premier(P.recs, 'tertreDefaut'), terrain: premier(P.recs, 'terrainPrincipal') });
     // Les tertres du terrain principal (sinon de tous les terrains connus)
     const tp = (S.courses || []).find(c => c.name === f.terrain), tees = tp && (tp.tees || []).length ? tp.tees.map(t => t.name) : tertresConnus(); if (f.tertre && !tees.includes(f.tertre)) tees.unshift(f.tertre);
@@ -6996,7 +6996,32 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
         <button class="btn" type="button" data-pf-enreg>Enregistrer</button>
       </section>
       ${carteMembreHtml(premier(P.recs, 'carteMembre'))}
+      ${forfaitProfilHtml()}
+      ${facturesHtml()}
       ${carteTesteur()}`;
+  }
+  // Mon forfait, et Factures et paiements (demande de Francois, 5 décembre 2026). Les forfaits officiels du 4 décembre :
+  // gratuit, participant (5 $ / mois ou 50 $ / an), organisateur (25 $ / mois ou 250 $ / an), avant taxes.
+  // Les paiements (Stripe, par le compte commun) ne sont pas encore branchés : on montre le forfait et les prix, sans bouton d'achat.
+  const FORFAITS_FANION = [
+    { cle: 'gratuit', nom: 'Gratuit', prix: '0 $', quoi: 'Répondre aux invitations, ton profil et ta carte de membre, tes parties et tes cartes de pointage.' },
+    { cle: 'payant', nom: 'Participant', prix: '5 $ par mois ou 50 $ par an', quoi: 'Tout le gratuit, plus les statistiques, l’argent des parties, Samuel, l’Académie et le Laboratoire.' },
+    { cle: 'organisateur', nom: 'Organisateur', prix: '25 $ par mois ou 250 $ par an', quoi: 'Tout le participant, plus organiser les parties, les compétitions et les voyages. Tu peux partager ce coût avec tes joueurs.' },
+  ];
+  function forfaitActuel() {
+    const t = Store.testeur; if (t && t.testeur && t.mode) return t.mode() || 'organisateur';
+    return canOrganize() ? 'organisateur' : 'gratuit';
+  }
+  function forfaitProfilHtml() {
+    const k = forfaitActuel(), f = FORFAITS_FANION.find(x => x.cle === k) || FORFAITS_FANION[0];
+    return `<section class="card pf-forfait"><h2>Mon forfait</h2>
+      <p class="pf-forfait-actuel"><b>${esc(f.nom)}</b></p>
+      <ul class="pf-forfaits">${FORFAITS_FANION.map(x => `<li class="${x.cle === k ? 'on' : ''}"><div><b>${esc(x.nom)}</b><span>${esc(x.prix)}</span></div><small>${esc(x.quoi)}</small></li>`).join('')}</ul>
+      <p class="note">Prix avant taxes. Les paiements arrivent bientôt : en attendant, tout reste gratuit.</p></section>`;
+  }
+  function facturesHtml() {
+    return `<section class="card pf-factures"><h2>Factures et paiements</h2>
+      <p class="note">Aucune facture pour l’instant. Tes reçus et tes paiements apparaîtront ici après ton premier paiement.</p></section>`;
   }
   // Carte de membre du club (demande de Francois, 4 décembre 2026) : une photo de la carte, rangée dans la fiche
   // du joueur comme la photo (champ data.carteMembre), enregistrée tout de suite chez chacun de ses organisateurs.
@@ -7435,8 +7460,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
   function menuGolf() {
     const v = S.view, hist = S.histTab || 'parties';
     return [
-      // En haut à gauche : le profil du joueur (nom, photo, index, tertre par défaut, l'argent des parties)
-      { titre: 'Profil', icone: 'compte', actif: v === 'profil', action: () => go('profil') },
+      // Le profil s'ouvre par le bouton « Profil » en haut, à côté du rond aux initiales (demande de Francois, 5 décembre 2026)
       { titre: 'Accueil', icone: 'accueil', actif: v === 'home', action: () => go('home') },
       // Banques et Organiser : seulement pour le propriétaire du compte organisateur
       ...(!canOrganize() ? [] : [{ titre: 'Banques', icone: 'banques', items: [

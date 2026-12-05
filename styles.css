@@ -1098,6 +1098,13 @@ body.tv-mode main, body.tv-mode #view { max-width: none; padding: 0; }
   .bar .bar-profil:not([hidden]) ~ .rond, .bar:has(.bar-profil:not([hidden])) .aide-btn + .aide-btn { margin-left: -4px; }
 }
 @media (max-width: 370px) { .bar:has(.bar-profil:not([hidden])) .bar-title { font-size: 18px; } }
+.pf-forfait-actuel { margin: 0 0 10px; font-size: 18px; }
+.pf-forfaits { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 8px; }
+.pf-forfaits li { padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.pf-forfaits li.on { border-color: var(--marque); background: color-mix(in srgb, var(--marque) 8%, transparent); }
+.pf-forfaits li div { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.pf-forfaits li span { font-weight: 600; }
+.pf-forfaits li small { display: block; margin-top: 4px; color: var(--muted, #5b6157); }
 a.rond { text-decoration: none; }
 .rond { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1.5px solid color-mix(in srgb, currentColor 55%, transparent); background: color-mix(in srgb, currentColor 12%, transparent); color: inherit; font: 700 15px var(--body); cursor: pointer; }
 .rond:hover { background: color-mix(in srgb, currentColor 22%, transparent); }
