@@ -26,7 +26,6 @@
       if (view === 'course' && 'editCourse' in opts) { S.cardImgs = []; S.cardStatus = ''; }
       if (view === 'history' || view === 'live') { S.historyList = null; S.confirmDelGame = null; }
       if (view === 'labo') S.laboList = null;
-      if (view === 'home') S.profilAccueil = null;
       if (view === 'listes') { S.listes = null; S.listeDraft = null; S.liConfirme = null; S.liAnnG = null; }
       if (view === 'profil') { S.profil = null; S.profilForm = null; S.pfConfirme = null; }
       if (view === 'voyages') { S.voyages = null; S.historyList = null; S.voyageEdit = null; }

@@ -84,29 +84,10 @@
       ${(() => { const fs = jouees.map(g => ({ g, l: faitsSaillants(g) })).filter(x => x.l.length); return fs.length ? `<section class="mp-bloc"><h2>Faits saillants</h2><div class="mp-faits">${fs.map(({ g, l }) => `<button class="mp-fait" type="button" data-liste-partie="${esc(g.id)}"><span class="mp-quand">${esc(jour(g.createdAt))} · ${esc(court(g.course.name))}</span><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></button>`).join('')}</div></section>` : ''; })()}
       <section class="mp-bloc"><h2>Nouveautés</h2>${neuf.length ? `<div class="mp-neufs">${neuf.map(nouveaute).join('')}</div>` : '<p class="note mp-vide">Rien de nouveau ces 30 derniers jours.</p>'}</section>
       ${retourCarte()}
-      ${carteProfilAccueil()}
       ${Store.mode === 'local' && Store.error ? `<div class="warn"><b>Pourquoi le mode local :</b> ${esc(Store.error)}</div>` : ''}`;
   }
-  // « Mon profil » en bas de l'Accueil (demande de Francois, 4 décembre 2026) : l'essentiel d'un coup d'œil, et ce qui manque.
-  // Remplace le bouton « Profil » du haut. Chargé à part (seulement les fiches du joueur), à chaque retour à l'Accueil.
-  function carteProfilAccueil() {
-    if (Store.needLogin) return '';
-    if (S.profilAccueil === undefined || S.profilAccueil === null) {
-      if (!S.profilAccueilCharge) { S.profilAccueilCharge = true;
-        (async () => { let recs = [];
-          try { if (Store.mode === 'cloud') recs = await Store.myPlayers(); else { const me = L.norm(ls.get('pelland.me', '') || ''); recs = me ? (await Store.listPlayers(true, true)).filter(p => L.norm(p.name) === me) : []; } } catch (e) { }
-          S.profilAccueil = recs; S.profilAccueilCharge = false; if (S.view === 'home') render(); })(); }
-      return '';
-    }
-    const recs = S.profilAccueil; if (!recs.length) return '';
-    const nom = recs[0].name || '', photo = premier(recs, 'photo'), idx = String(premier(recs, 'index')).replace('.', ','), tertre = premier(recs, 'tertreDefaut'), carte = premier(recs, 'carteMembre');
-    const infos = [idx ? `Index ${idx}` : '', tertre ? `Tertre ${tertre}` : '', carte ? 'Carte de membre ✓' : ''].filter(Boolean);
-    const manque = !idx ? 'Ajoute ton index' : !tertre ? 'Choisis ton tertre' : !carte ? 'Ajoute ta carte de membre' : '';
-    return `<section class="mp-bloc"><h2>Mon profil</h2><button class="mp-profil" type="button" data-go="profil">
-        <span class="mp-profil-photo" aria-hidden="true">${photo ? `<img src="${esc(photo)}" alt="">` : esc((nom || '?').trim().charAt(0).toUpperCase())}</span>
-        <span class="mp-profil-infos"><b>${esc(nom)}</b>${infos.length ? `<small>${esc(infos.join(' · '))}</small>` : ''}${manque ? `<i>${esc(manque)}</i>` : ''}</span>
-        <span class="mp-profil-mod">Modifier</span></button></section>`;
-  }
+  // « Profil » en haut, à côté du rond aux initiales (demande de Francois, 5 décembre 2026) : remplace la carte « Mon profil » du bas
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#profilBtn')) go('profil'); });
   document.addEventListener('click', e => { if (!e.target.closest) return; const o = e.target.closest('[data-accueil-offre]'); if (o) { go('offre', { offreId: o.dataset.accueilOffre }); return; } const c = e.target.closest('[data-accueil-comp]'); if (c) openComp(c.dataset.accueilComp); });
 
   // Faits saillants d'une partie terminée (demande de Francois, 4 décembre 2026) : le résultat, le meilleur score,

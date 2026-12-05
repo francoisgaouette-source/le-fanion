@@ -40,6 +40,8 @@
     // Le rond du compte (barre commune) : les initiales de la personne connectée, sinon une petite silhouette
     const ini = acctOk ? ((S.players.find(p => p.id === meId()) || {}).name || Store.nom || ls.get('pelland.me', '') || '').split(/[\s-]+/).filter(Boolean).slice(0, 2).map(x => x[0].toUpperCase()).join('') : '';
     document.querySelectorAll('[data-initiales]').forEach(x => { if (x.textContent !== ini) x.textContent = ini; });
+    // Le bouton « Profil » à côté du rond (Le Fanion seulement : l'Échange n'a pas ce bouton)
+    const pb = $('#profilBtn'); if (pb) { pb.hidden = !!Store.needLogin || S.view === 'login' || S.sansCompte; pb.classList.toggle('on', S.view === 'profil'); }
     $('#dbBadge').classList.toggle('offline', !navigator.onLine);
     const showDock = false; // plus d'interface vocale
     document.body.classList.toggle('view-game', S.view === 'game');
