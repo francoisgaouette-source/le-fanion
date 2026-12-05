@@ -25,6 +25,7 @@
   // Mon nom chez cet organisateur (chacun a pu l'écrire à sa façon)
   function monNomDans(gid) { if (S.sansCompte) return S.inviteNom || ''; const x = (S.myPlayers || []).find(y => y.gid === (gid || Store.gid)); return (x && x.playerName) || ls.get('pelland.me', '') || ''; }
   function offreVisible(o) {
+    if (o.type === 'liste') return false;   // les listes du trou d'un coup (listes.js) ne sont pas des invitations
     if (!o.etiquette || !o.invites || monCoin(o)) return true;
     const moi = L.norm(monNomDans(o.groupId)); return o.invites.some(n => L.norm(n) === moi);
   }

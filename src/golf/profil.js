@@ -24,16 +24,19 @@
     return out;
   }
   // Mes soldes avec chaque joueur (+ : il me doit ; − : je lui dois), depuis le dernier « Réglé » avec lui
-  function soldesProfil(games, noms, regles) {
+  // (et la cagnotte du trou d'un coup : chacun des autres joueurs de la liste doit le montant au gagnant, listes.js)
+  function soldesProfil(games, noms, regles, listes) {
     const moi = noms.filter(Boolean).map(L.norm), b = {};
+    const ajoute = (x, quand) => {
+      const d = moi.includes(L.norm(x.de)), a = moi.includes(L.norm(x.a)); if (d === a) return;
+      const autre = d ? x.a : x.de, k = L.norm(autre); if ((regles[k] || 0) >= quand) return;
+      b[k] = b[k] || { k, nom: autre, m: 0 }; b[k].m += a ? x.m : -x.m;
+    };
     (games || []).filter(g => g.status === 'terminée').forEach(g => {
       const quand = g.finishedAt || g.updatedAt || g.createdAt || 0;
-      dettesPartie(g).forEach(x => {
-        const d = moi.includes(L.norm(x.de)), a = moi.includes(L.norm(x.a)); if (d === a) return;
-        const autre = d ? x.a : x.de, k = L.norm(autre); if ((regles[k] || 0) >= quand) return;
-        b[k] = b[k] || { k, nom: autre, m: 0 }; b[k].m += a ? x.m : -x.m;
-      });
+      dettesPartie(g).forEach(x => ajoute(x, quand));
     });
+    dettesListes(listes).forEach(x => ajoute(x, x.quand));
     return Object.values(b).map(x => ({ ...x, m: Math.round(x.m * 100) / 100 })).filter(x => Math.abs(x.m) >= 0.01).sort((x, y) => y.m - x.m);
   }
 
@@ -44,6 +47,7 @@
       else { const me = L.norm(ls.get('pelland.me', '') || ''); P.recs = me ? (await Store.listPlayers(true, true)).filter(p => L.norm(p.name) === me) : []; }
     } catch (e) { }
     try { P.jeux = await Store.listGames(); } catch (e) { }
+    try { P.listes = await chargerListes(P.jeux); } catch (e) { P.listes = []; }
     S.profil = P; S.profilForm = null; if (['profil', 'argent'].includes(S.view)) render();
   }
   const premier = (recs, k) => (recs.map(x => x[k]).find(v => v != null && String(v).trim() !== '') || '');
@@ -182,11 +186,12 @@
     let comptes = '';
     if (P.recs.length) {
       const noms = [P.recs[0].name, ...P.recs.map(x => x.name), ...P.recs.flatMap(x => x.anciensNoms || [])];
-      const so = soldesProfil(P.jeux, noms, reglesProfil(P.recs)), doivent = so.filter(x => x.m > 0), dois = so.filter(x => x.m < 0);
+      const so = soldesProfil(P.jeux, noms, reglesProfil(P.recs), P.listes), doivent = so.filter(x => x.m > 0), dois = so.filter(x => x.m < 0);
       const ligne = x => `<li class="pf-solde"><span>${esc(x.nom)}</span><b class="${x.m > 0 ? 'plus' : 'moins'}">${fmt$(Math.abs(x.m))}</b><button class="btn ghost small" type="button" data-pf-regle="${esc(x.k)}">${S.pfConfirme === x.k ? 'Confirmer ?' : 'Réglé'}</button></li>`;
       comptes = `<section class="card pf-argent"><h2>Mes comptes</h2>
         ${so.length ? `${doivent.length ? `<div class="lbl">Ils vous doivent</div><ul class="pf-soldes">${doivent.map(ligne).join('')}</ul>` : ''}
           ${dois.length ? `<div class="lbl">Vous leur devez</div><ul class="pf-soldes">${dois.map(ligne).join('')}</ul>` : ''}
+          ${(P.listes || []).filter(x => x.gagnant && (x.joueurs || []).some(n => noms.some(m => L.norm(m) === L.norm(n)))).map(x => `<p class="note">⛳ Comprend la cagnotte « ${esc(x.nom)} » : ${esc(x.gagnant.nom)} a réussi un trou d’un coup ; chacun des autres lui doit ${fmt$(+x.montant || 0)}.</p>`).join('')}
           <p class="note">Qui vous doit et à qui vous devez, selon les parties terminées : chaque perdant paie les gagnants, au prorata. « Réglé » remet le compte à zéro avec ce joueur.</p>`
         : '<p class="note">Personne ne vous doit rien et vous ne devez rien à personne.</p>'}</section>`;
     }

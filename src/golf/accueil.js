@@ -8,7 +8,8 @@
       // Les parties et les dates offertes, rafraîchies en arrière-plan (au plus aux 20 secondes)
       if (!S.accueilCharge && (S.historyList == null || Date.now() - (S.accueilT || 0) > 20000)) {
         S.accueilCharge = true;
-        Promise.all([Store.listGames(), Store.listOffres(), Store.listComps().catch(() => S.compList || []), Store.listJeux().catch(() => S.jeux || [])]).then(([l, o, cp, jx]) => { S.historyList = l; S.offres = o; S.compList = cp; S.jeux = jx; S.accueilT = Date.now(); S.accueilCharge = false; if (S.view === 'home') render(); })
+        Promise.all([Store.listGames(), Store.listOffres(), Store.listComps().catch(() => S.compList || []), Store.listJeux().catch(() => S.jeux || [])]).then(([l, o, cp, jx]) => { S.historyList = l; S.offres = o; S.compList = cp; S.jeux = jx; S.accueilT = Date.now(); S.accueilCharge = false; if (S.view === 'home') render();
+          chargerListes(l).then(li => { S.listesAccueil = li; if (S.view === 'home') render(); }).catch(() => { }); })
           .catch(() => { S.accueilCharge = false; S.accueilT = Date.now(); if (S.historyList == null) S.historyList = []; if (S.offres == null) S.offres = []; if (S.view === 'home') render(); });
       }
     }
@@ -72,12 +73,13 @@
       : 'Aucune partie de prévue. On en monte une?';
     $('#barTitle').innerHTML = `<span class="titre-app">${esc(APP)}</span><span class="titre-salut">${esc([prenom ? `Salut ${prenom}.` : 'Salut!', suite].filter(Boolean).join(' '))}</span>`;
     return `
-      ${Store.needLogin || !canOrganize() ? '' : '<div class="accueil-sans-menu"><button class="btn small" type="button" data-go="quatuors">Organiser</button></div>'}
+      ${Store.needLogin || !canOrganize() ? '' : '<div class="accueil-sans-menu"><button class="btn small" type="button" data-go="quatuors">Organiser</button><button class="btn ghost small" type="button" data-go="listes">Listes</button></div>'}
       ${!Store.needLogin && Store.mode === 'cloud' && S.players && S.players.length && !meId() ? `<div class="warn">Vous êtes dans la réserve de l’organisateur : il vous ajoutera à ses joueurs quand il y aura une place.</div>` : ''}
       ${P.admin && P.todo.length ? `<button class="warn approve-band" data-go="courses" type="button">🏌️ ${P.todo.length} terrain${P.todo.length > 1 ? 's' : ''} à approuver pour la banque · Voir</button>` : ''}
       ${curGroup().archived ? `<div class="warn archived-band">Ces parties sont mises de côté.${meId() && meId() === ownerId() ? ' <button class="linkbtn" data-go="compte" type="button">Les rétablir dans Mon compte</button>' : ''}</div>` : ''}
       ${enCours.length || aJouer.length || comps.length ? `<section class="mp-bloc"><h2>Mes prochaines parties</h2><div class="mp-liste">${enCours.map(partie).join('')}${aJouer.map(aJouerHtml).join('')}${comps.map(comp).join('')}</div></section>`
         : `<section class="mp-bloc"><h2>Mes prochaines parties</h2><p class="note mp-vide">Aucune partie de prévue.${canOrganize() ? ' <button class="linkbtn" data-go="quatuors" type="button">Offrir des dates aux joueurs</button>' : ''}</p></section>`}
+      ${listesAccueil()}
       ${aRepondre.length ? `<section class="mp-bloc"><h2>Les parties qui attendent ta réponse</h2><div class="mp-liste">${aRepondre.map(repondre).join('')}</div></section>` : ''}
       ${(() => { const fs = jouees.map(g => ({ g, l: faitsSaillants(g) })).filter(x => x.l.length); return fs.length ? `<section class="mp-bloc"><h2>Faits saillants</h2><div class="mp-faits">${fs.map(({ g, l }) => `<button class="mp-fait" type="button" data-liste-partie="${esc(g.id)}"><span class="mp-quand">${esc(jour(g.createdAt))} · ${esc(court(g.course.name))}</span><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></button>`).join('')}</div></section>` : ''; })()}
       <section class="mp-bloc"><h2>Nouveautés</h2>${neuf.length ? `<div class="mp-neufs">${neuf.map(nouveaute).join('')}</div>` : '<p class="note mp-vide">Rien de nouveau ces 30 derniers jours.</p>'}</section>

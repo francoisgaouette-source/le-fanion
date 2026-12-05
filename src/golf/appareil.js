@@ -4,7 +4,7 @@
   // =====================================================================
   const ONGLETS_GOLF = [
     // Un compte joueur (pas organisateur) : Accueil, Résultats et Apprendre (décision de Francois, 3 décembre 2026)
-    { texte: 'Accueil', vue: 'home', icone: 'accueil', get vues() { return ['home', ...(canOrganize() ? ['live', 'history', 'argent'] : []), 'game', 'setup', 'quatuors', 'join', 'offre', 'profil']; } },
+    { texte: 'Accueil', vue: 'home', icone: 'accueil', get vues() { return ['home', ...(canOrganize() ? ['live', 'history', 'argent'] : []), 'game', 'setup', 'quatuors', 'join', 'offre', 'profil', 'listes']; } },
     { texte: 'Parcours', vue: 'courses', icone: 'parcours', vues: ['courses', 'course', 'clubs'], visible: () => canOrganize() },
     { texte: 'Joueurs', vue: 'players', icone: 'joueurs', vues: ['players'], visible: () => canOrganize() },
     { texte: 'Stats', long: 'Statistiques', vue: 'comps', icone: 'stats', vues: ['comps', 'compOrg', 'comp', 'compEdit', 'jeux', 'jeuEdit'], visible: () => canOrganize() },
@@ -65,6 +65,8 @@
         // Voyages : bientôt (demande de Francois, 4 décembre 2026) ; l'écran reste dans le code
         { texte: 'Voyages · bientôt', actif: false, action: () => toast('Les voyages arrivent bientôt.') },
         { texte: 'Compétitions', actif: v === 'compOrg' || (v === 'compEdit' && !(S.compDraft || {}).id), action: () => isProprio() ? go('compOrg') : toast('Seul l’organisateur peut organiser une compétition.') },
+        // Listes : la cagnotte du trou d'un coup (listes.js, demande de Francois, 4 décembre 2026)
+        { texte: 'Listes', actif: v === 'listes', action: () => go('listes') },
       ] }]),
       // En bas à gauche, toujours visibles : Règles, Étiquette, Académie, Laboratoire (apprendre.js ; demande de Francois, 2 décembre 2026)
       { titre: 'Règles', icone: 'regles', bas: true, actif: v === 'regles', action: () => go('regles') },
