@@ -63,6 +63,9 @@ Faite, pas encore en ligne (`main` reste sur Firebase) :
 - Migrations `invitation_sans_compte` et `invitation_sans_compte_cle` : `offre_publique(p_id)` (terrain, dates, réponses, noms des invités, jamais de téléphone ; sans `brouillons`) et `offre_repondre(p_id, p_nom, p_cle, p_rep)` (seulement un nom invité, sa propre réponse, des dates de l'invitation ; marquée `sansCompte`). Les deux ouvertes à `anon`. `offre_invites` (interne) : la liste de l'étiquette, sinon les membres du groupe.
 - Limite connue : quelqu'un qui a le lien peut répondre à la place d'un autre invité (l'organisateur le voit en direct).
 
+## Photos et notes d'une partie (5 décembre 2026)
+- Migration `souvenirs_partie` : table `souvenirs` (id, group_id, partie_id, auteur_uid, data { type photo|note, image JPEG réduit, texte, auteur, trou, at }). Lire et ajouter : `dans_groupe(group_id)` ; effacer : l'auteur ou `proprio(group_id)`. À part de `parties` pour que les photos n'alourdissent pas l'enregistrement des scores. Code : `src/golf/souvenirs.js`.
+
 ## Reste à faire
 1. Cloudflare « pelland » (fanion.ai) se déploie tout seul depuis `main` : `worker.js` sans Firebase est en ligne. Le 26 novembre 2026 : nouvelle clé Anthropic « Le Fanion » (Léo répond) et nouvelle paire VAPID (clé publique dans `app.js`, `VAPID_PRIVATE_JWK` dans Cloudflare; les téléphones se réabonnent seuls). Textos : pas de numéro Twilio (décision de François) ; l'app ouvre Messages sur le téléphone de l'organisateur.
 2. Dans quelques semaines : supprimer le projet Firebase « pelland » (console Firebase → Paramètres du projet → Supprimer).
