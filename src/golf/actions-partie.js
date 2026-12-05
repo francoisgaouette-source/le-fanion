@@ -120,12 +120,55 @@
     setReply(reply); Voice.say(reply);
   }
 
+  // ---------- Pointage vocal, étape 1 (demande de Francois, 5 décembre 2026) : relecture avant d'enregistrer ----------
+  // Les scores dictés (ou écrits dans la barre) vont dans un brouillon du trou : Le Fanion les relit à l'écran et
+  // attend « Oui » (ou Confirmer). « Daniel, c'était quatre » corrige le brouillon ; « Annule » le ferme sans rien
+  // enregistrer. La saisie à la main sur la carte ne change pas. Le brouillon passe ensuite par commit(), le même
+  // chemin que la saisie manuelle ; il est vidé avant l'enregistrement, donc un deuxième « Oui » n'a aucun effet.
+  function brouillonTrou(actions, text) {
+    const g = S.game, sc = actions.find(a => a.type === 'scores'), autres = actions.filter(a => a !== sc);
+    const b0 = S.brouillon && S.brouillon.gid === g.id ? S.brouillon : null;
+    // Une correction sans « trou N » vise le trou du brouillon
+    const hole = b0 && !/\btrou\b/.test(L.norm(text)) ? b0.hole : sc.hole;
+    const b = b0 && b0.hole === hole ? b0 : { gid: g.id, hole, scores: {}, autres: [] };
+    Object.assign(b.scores, sc.scores); b.autres = [...b.autres, ...autres];
+    S.brouillon = b; montrerBrouillon();
+  }
+  function montrerBrouillon() {
+    const b = S.brouillon, g = S.game; if (!b || !g) return;
+    const manque = g.players.filter((p, i) => b.scores[i] == null).map(p => p.name), par = i => L.holeInfo(g, b.hole, i).par;
+    const ecart = (v, i) => { const d = v - par(i); return d === 0 ? 'normale' : d === -1 ? 'oiselet' : d === 1 ? 'bogey' : d === 2 ? 'double' : d <= -2 ? (v === 1 ? 'trou d’un coup' : 'aigle') : '+' + d; };
+    openSheet(`<span class="regle-n">Confirmation</span><h3>Trou ${b.hole} · normale ${par(0)}</h3>
+      <ul class="br-liste">${g.players.map((p, i) => `<li class="${b.scores[i] == null ? 'manque' : ''}"><span>${esc(p.name)}</span><b>${b.scores[i] == null ? '?' : b.scores[i]}</b><small>${b.scores[i] == null ? 'à dire' : esc(ecart(b.scores[i], i))}</small></li>`).join('')}</ul>
+      ${manque.length ? `<p class="note br-manque">Il manque : ${esc(manque.join(', '))}. Dites-le, ou confirmez seulement ceux-ci.</p>` : ''}
+      <p class="note">Dites « Oui » pour enregistrer. Pour corriger : « Daniel, c’était quatre ». « Annule » ferme sans rien enregistrer.</p>
+      <div class="row br-boutons"><button class="btn" type="button" id="brOk">Confirmer</button><button class="btn ghost" type="button" id="brMic">🎤 Parler</button><button class="btn ghost" type="button" id="brNon">Annuler</button></div>`, sh => {
+      sh.querySelector('#brOk').onclick = confirmerBrouillon;
+      sh.querySelector('#brNon').onclick = annulerBrouillon;
+      sh.querySelector('#brMic').onclick = () => Voice.ptt();
+    });
+    setHeard(`Trou ${b.hole} : à confirmer.`);
+  }
+  async function confirmerBrouillon() {
+    const b = S.brouillon; if (!b || !S.game || b.gid !== S.game.id) return;
+    S.brouillon = null; closeSheet();
+    await commit([{ type: 'scores', hole: b.hole, scores: b.scores }, ...b.autres]);
+  }
+  function annulerBrouillon() { S.brouillon = null; closeSheet(); setHeard('Saisie annulée : rien n’est enregistré.'); }
+
   function handle(text) {
     if (S.view === 'setup') return handleSetup(text);
     if (!S.game) return;
     setHeard('« ' + text + ' »');
+    // Un brouillon attend : « oui » l'enregistre, « annule » le ferme ; le reste le complète ou le corrige (plus bas)
+    if (S.brouillon && S.brouillon.gid === S.game.id && isOwner()) {
+      const n = L.norm(text);
+      if (/^(oui|ouais|ouai|ok|okay|c est bon|cest bon|confirme|confirmer|parfait|exact|enregistre|enregistrer|go)\b/.test(n)) return confirmerBrouillon();
+      if (/^(annule|annuler|non annule|laisse faire|oublie)\b/.test(n)) return annulerBrouillon();
+    }
     // Réponse « oui » / « non » à la question en attente (press, reroll, skin)
-    const pend = isOwner() && L.nextPrompt(S.game);
+    // Pendant une relecture, la voix complète ou corrige le brouillon : les questions (press, reroll, skin) attendent
+    const pend = isOwner() && !(S.brouillon && S.brouillon.gid === S.game.id) && L.nextPrompt(S.game);
     if (pend) {
       const n = L.norm(text);
       const yes = /^(oui|ouais|ouai|yes|ok|exact|oui oui|affirmatif)\b/.test(n);
@@ -150,6 +193,7 @@
       }
     }
     const r = L.parse(text, S.game, { isResponsable: isOwner() });
+    if (r.kind === 'command' && isOwner() && r.actions.some(a => a.type === 'scores') && !r.actions.some(a => a.type === 'undo')) return brouillonTrou(r.actions, text);
     if (r.kind === 'command') return commit(r.actions);
     let reply;
     if (r.kind === 'question') reply = L.answer(r.q, S.game);

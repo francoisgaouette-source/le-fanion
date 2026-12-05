@@ -1514,6 +1514,11 @@ body.tache .bar > .ent-symbole, .bar-back:not([hidden]) ~ .ent-symbole { display
 .sv-photo { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; } .sv-photo img { display: block; width: 100%; max-height: 280px; object-fit: cover; border-radius: 10px; }
 .sv-texte { margin: 8px 0 4px; font-size: 16px; white-space: pre-wrap; } .sv-qui { margin: 4px 0 0; font-size: 13.5px; color: var(--muted); }
 .sv-apercu { display: block; width: 100%; max-height: 240px; object-fit: contain; border-radius: 10px; margin: 6px 0 10px; }
+.br-liste { list-style: none; padding: 0; margin: 8px 0 10px; }
+.br-liste li { display: grid; grid-template-columns: 1fr auto 110px; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.br-liste li b { font-size: 26px; min-width: 30px; text-align: center; } .br-liste li small { color: var(--muted); font-size: 14px; }
+.br-liste li.manque b { color: var(--orange-fonce, #C4511B); } .br-manque { color: var(--orange-fonce, #C4511B); font-weight: 600; }
+.br-boutons { gap: 8px; flex-wrap: wrap; } .br-boutons .btn { width: auto; margin: 0; }
 .sv-grande { display: block; width: 100%; max-height: 70vh; object-fit: contain; border-radius: 12px; }
 .accueil-groupe { display: grid; grid-template-columns: 1fr auto; column-gap: 8px; align-items: center; text-align: left; min-width: 0; min-height: 48px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
 .accueil-groupe small { grid-column: 1; font-size: 12px; color: var(--muted); } .accueil-groupe b { grid-column: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .accueil-groupe span { grid-column: 2; grid-row: 1 / 3; }
