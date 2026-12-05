@@ -148,13 +148,17 @@
       sh.querySelector('#brMic').onclick = () => Voice.ptt();
     });
     setHeard(`Trou ${b.hole} : à confirmer.`);
+    // Samuel relit à voix haute : les scores, qui manque, puis « C'est bon ? »
+    const lu = g.players.map((p, i) => b.scores[i] == null ? null : `${p.name.split(' ')[0]} ${b.scores[i]}`).filter(Boolean).join(', ');
+    Voice.parler(`Trou ${b.hole}. ${lu}.${manque.length ? ` Il manque ${manque.map(n => n.split(' ')[0]).join(' et ')}.` : ''} C’est bon ?`);
   }
   async function confirmerBrouillon() {
     const b = S.brouillon; if (!b || !S.game || b.gid !== S.game.id) return;
     S.brouillon = null; closeSheet();
     await commit([{ type: 'scores', hole: b.hole, scores: b.scores }, ...b.autres]);
+    Voice.parler(`Trou ${b.hole} enregistré.`);
   }
-  function annulerBrouillon() { S.brouillon = null; closeSheet(); setHeard('Saisie annulée : rien n’est enregistré.'); }
+  function annulerBrouillon() { S.brouillon = null; closeSheet(); setHeard('Saisie annulée : rien n’est enregistré.'); Voice.parler('Annulé.'); }
 
   function handle(text) {
     if (S.view === 'setup') return handleSetup(text);

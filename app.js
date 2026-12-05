@@ -734,7 +734,10 @@
         else if (!on && this.wakeLock) { await this.wakeLock.release(); this.wakeLock = null; }
       } catch (e) { /* refusé : sans gravité */ }
     },
-    say(text) { return; /* voix retirée */
+    say(text) { return; /* voix retirée */ },
+    // Parler à voix haute, seulement là où on l'a demandé (relecture du pointage vocal, demande de Francois, 5 décembre 2026).
+    // L'écoute est coupée pendant que l'app parle, pour qu'elle ne s'entende pas elle-même.
+    parler(text) {
       if (!('speechSynthesis' in window) || !text) return;
       const u = new SpeechSynthesisUtterance(text);
       u.lang = 'fr-CA';
@@ -4265,13 +4268,17 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
       sh.querySelector('#brMic').onclick = () => Voice.ptt();
     });
     setHeard(`Trou ${b.hole} : à confirmer.`);
+    // Samuel relit à voix haute : les scores, qui manque, puis « C'est bon ? »
+    const lu = g.players.map((p, i) => b.scores[i] == null ? null : `${p.name.split(' ')[0]} ${b.scores[i]}`).filter(Boolean).join(', ');
+    Voice.parler(`Trou ${b.hole}. ${lu}.${manque.length ? ` Il manque ${manque.map(n => n.split(' ')[0]).join(' et ')}.` : ''} C’est bon ?`);
   }
   async function confirmerBrouillon() {
     const b = S.brouillon; if (!b || !S.game || b.gid !== S.game.id) return;
     S.brouillon = null; closeSheet();
     await commit([{ type: 'scores', hole: b.hole, scores: b.scores }, ...b.autres]);
+    Voice.parler(`Trou ${b.hole} enregistré.`);
   }
-  function annulerBrouillon() { S.brouillon = null; closeSheet(); setHeard('Saisie annulée : rien n’est enregistré.'); }
+  function annulerBrouillon() { S.brouillon = null; closeSheet(); setHeard('Saisie annulée : rien n’est enregistré.'); Voice.parler('Annulé.'); }
 
   function handle(text) {
     if (S.view === 'setup') return handleSetup(text);

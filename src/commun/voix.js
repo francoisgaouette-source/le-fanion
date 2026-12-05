@@ -58,7 +58,10 @@
         else if (!on && this.wakeLock) { await this.wakeLock.release(); this.wakeLock = null; }
       } catch (e) { /* refusé : sans gravité */ }
     },
-    say(text) { return; /* voix retirée */
+    say(text) { return; /* voix retirée */ },
+    // Parler à voix haute, seulement là où on l'a demandé (relecture du pointage vocal, demande de Francois, 5 décembre 2026).
+    // L'écoute est coupée pendant que l'app parle, pour qu'elle ne s'entende pas elle-même.
+    parler(text) {
       if (!('speechSynthesis' in window) || !text) return;
       const u = new SpeechSynthesisUtterance(text);
       u.lang = 'fr-CA';
