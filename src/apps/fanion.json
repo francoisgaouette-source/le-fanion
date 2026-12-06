@@ -56,8 +56,6 @@
     "commun/banque.js",
     "commun/notifications.js",
     "golf/terrains.js",
-    "golf/terrains-web.js",
-    "golf/lecture-carte.js",
     "commun/liaisons.js",
     "golf/liaisons.js",
     "golf/actions-partie.js",

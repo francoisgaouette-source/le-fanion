@@ -5,7 +5,6 @@
   const ONGLETS_GOLF = [
     // Un compte joueur (pas organisateur) : Accueil, Résultats et Apprendre (décision de Francois, 3 décembre 2026)
     { texte: 'Accueil', vue: 'home', icone: 'accueil', get vues() { return ['home', ...(canOrganize() ? ['live', 'history', 'argent'] : []), 'game', 'setup', 'quatuors', 'join', 'offre', 'profil', 'listes']; } },
-    { texte: 'Parcours', vue: 'courses', icone: 'parcours', vues: ['courses', 'course', 'clubs'], visible: () => canOrganize() },
     { texte: 'Joueurs', vue: 'players', icone: 'joueurs', vues: ['players'], visible: () => canOrganize() },
     { texte: 'Stats', long: 'Statistiques', vue: 'comps', icone: 'stats', vues: ['comps', 'compOrg', 'comp', 'compEdit', 'jeux', 'jeuEdit'], visible: () => canOrganize() },
     { texte: 'Résultats', vue: 'history', icone: 'stats', vues: ['live', 'history', 'argent', 'comps', 'comp'], visible: () => !canOrganize() },
@@ -53,7 +52,6 @@
       // Banques et Organiser : seulement pour le propriétaire du compte organisateur
       ...(!canOrganize() ? [] : [{ titre: 'Banques', icone: 'banques', items: [
         { texte: 'Joueurs', actif: v === 'players', action: () => go('players', { pMode: 'banque' }) },
-        { texte: 'Terrains', actif: ['courses', 'course', 'clubs'].includes(v), action: () => go('courses') },
         { texte: 'Jeux', actif: ['jeux', 'jeuEdit'].includes(v), action: () => go('jeux') },
         { texte: 'Compétitions', actif: (v === 'comps' && !S.compLive) || (v === 'compEdit' && !!(S.compDraft || {}).id), action: () => go('comps', { compLive: false }) },
       ] }]),

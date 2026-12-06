@@ -5,8 +5,8 @@
       let list;
       if (this.mode === 'cloud') list = (ok(await this.sb.from('terrains').select('id, data')) || []).map(r => ({ ...(r.data || {}), id: r.id }));
       else list = ls.get('pelland.courses', []);
-      // Terrains retirés de la banque de ce groupe (les autres groupes les gardent)
-      const out = await this.retiredCourses();
+      // Terrains retirés : par l'équipe dans la console (« retire », pour tous) ou, autrefois, par ce groupe seulement
+      const out = [...await this.retiredCourses(), ...list.filter(c => c.retire).map(c => c.id)];
       this.retired = list.filter(c => out.includes(c.id)).sort((a, b) => a.name.localeCompare(b.name, 'fr'));
       return list.filter(c => !out.includes(c.id)).sort((a, b) => a.name.localeCompare(b.name, 'fr'));
     },
@@ -14,55 +14,11 @@
       if (this.mode === 'cloud') { const g = await this.gdata(); return (g && g.terrainsRetires) || []; }
       return ls.get('pelland.terrainsRetires.' + this.gid, []);
     },
-    async setCourseRetired(id, out) {
-      const cur = await this.retiredCourses(), next = out ? [...new Set([...cur, id])] : cur.filter(x => x !== id);
-      if (this.mode === 'cloud') await this.setGdata('terrainsRetires', next); else ls.set('pelland.terrainsRetires.' + this.gid, next);
-    },
+    // Demande d'un terrain (nom, site, photos de la carte) : l'équipe la traite dans la console de L'Établi
     async proposeCourse(course, meta) {
       const p = { course: JSON.parse(JSON.stringify(course)), statut: 'propose', groupe: this.gid, cree: Date.now(), ...meta, proposeUid: this.uid || '' };
       if (this.mode === 'cloud') { const r = ok(await this.sb.from('terrains_proposes').insert({ groupe: this.gid, propose_uid: this.uid, statut: 'propose', data: p }).select('id').single()); return { ...p, id: r.id }; }
       const l = ls.get('pelland.terrainsProposes', []); p.id = 'p' + Date.now(); l.push(p); ls.set('pelland.terrainsProposes', l); return p;
-    },
-    async listProposals(admin) {
-      if (this.mode !== 'cloud') { const l = ls.get('pelland.terrainsProposes', []); return { mine: l.filter(p => p.groupe === this.gid), todo: admin ? l.filter(p => p.statut === 'propose') : [] }; }
-      const map = q => q.then(r => (ok(r) || []).map(x => ({ ...(x.data || {}), id: x.id, statut: x.statut, groupe: x.groupe }))).catch(() => []);
-      const cols = 'id, groupe, statut, data';
-      const [mine, todo] = await Promise.all([map(this.sb.from('terrains_proposes').select(cols).eq('groupe', this.gid)), admin ? map(this.sb.from('terrains_proposes').select(cols).eq('statut', 'propose')) : []]);
-      return { mine, todo };
-    },
-    async withdrawProposal(id) {
-      if (this.mode === 'cloud') { ok(await this.sb.from('terrains_proposes').delete().eq('id', id)); return; }
-      ls.set('pelland.terrainsProposes', ls.get('pelland.terrainsProposes', []).filter(p => p.id !== id));
-    },
-    async decideProposal(id, yes, course, photos) {
-      const ch = { statut: yes ? 'approuve' : 'refuse', decideLe: Date.now(), decideUid: this.uid || '' };
-      let c = null;
-      if (yes) {
-        c = await this.saveCourse({ ...course, verifieLe: Date.now(), ...(photos && photos.length ? { photosCarte: photos.length } : {}) }); ch.courseId = c.id;
-        // Photos de la carte gardées à part (lues seulement quand on ouvre le terrain)
-        if (photos && photos.length) { if (this.mode === 'cloud') ok(await this.sb.from('cartes_terrains').upsert({ course_id: c.id, photos, cree: Date.now() })); else ls.set('pelland.carte.' + c.id, photos); }
-      }
-      if (this.mode === 'cloud') {
-        const cur = ok(await this.sb.from('terrains_proposes').select('data').eq('id', id).maybeSingle());
-        ok(await this.sb.from('terrains_proposes').update({ statut: ch.statut, data: { ...((cur && cur.data) || {}), ...ch } }).eq('id', id)); return c;
-      }
-      ls.set('pelland.terrainsProposes', ls.get('pelland.terrainsProposes', []).map(p => p.id === id ? { ...p, ...ch } : p));
-      return c;
-    },
-    async cartePhotos(courseId) {
-      if (this.mode !== 'cloud') return ls.get('pelland.carte.' + courseId, []);
-      try { const r = ok(await this.sb.from('cartes_terrains').select('photos').eq('course_id', courseId).maybeSingle()); return (r && r.photos) || []; } catch (e) { return []; }
-    },
-    async saveCourse(c) {
-      c = JSON.parse(JSON.stringify(c));
-      if (!c.id) { c.id = slug(c.name) + '-' + Math.random().toString(36).slice(2, 6); c.createdAt = c.createdAt || Date.now(); }
-      c.updatedAt = Date.now();
-      if (this.mode === 'cloud') {
-        const u = ok(await this.sb.from('terrains').update({ data: c }).eq('id', c.id).select('id'));
-        if (!u || !u.length) ok(await this.sb.from('terrains').insert({ id: c.id, data: c }));
-        return c;
-      }
-      const list = ls.get('pelland.courses', []).filter(x => x.id !== c.id); list.push(c); ls.set('pelland.courses', list); return c;
     },
     async newCode() {
       const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ';

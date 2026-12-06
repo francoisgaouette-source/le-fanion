@@ -10,7 +10,9 @@ const ORIGINS = ['https://francoisgaouette-source.github.io', 'https://lefanion.
   // Anciennes adresses : encore acceptées pendant la transition vers lefanion.ai
   'https://fanion.ai', 'https://www.fanion.ai', 'https://app.fanion.ai',
   // L'Échange (sports de raquette) : servie par ce même serveur, avec sa propre base
-  'https://app.lechange.ai'];
+  'https://app.lechange.ai',
+  // Console de L'Établi : la banque de terrains du Fanion s'y gère (6 décembre 2026) ; elle n'appelle que /api/terrains
+  'https://console.letabli.ai'];
 const MAX_TO = 30, MAX_LEN = 1200;
 
 const cors = origin => ({
@@ -289,6 +291,19 @@ async function typeCarte(u) {
   } catch (e) { return null; }
 }
 // Adresse signée pour afficher la carte source dans l'app (beaucoup de sites bloquent l'affichage direct depuis un autre site)
+// Console de L'Établi : son jeton vient du projet du Commis ; on demande à ce projet si la personne gère la console
+// (rôle « proprio » ou « gestion », comme le pont console-pont des autres apps).
+async function equipeConsole(tk) {
+  if (!tk) return null;
+  try {
+    const r = await fetch('https://gandliltstmtfsmsjaew.supabase.co/rest/v1/rpc/console_suis_admin', { method: 'POST',
+      headers: { apikey: 'sb_publishable_8b0VbS6YyEf5vrsn5u9m4Q_JJZ1vkmP', Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, body: '{}' });
+    const role = r.ok ? await r.json() : null;
+    if (role !== 'proprio' && role !== 'gestion') return null;
+    const p = JSON.parse(atob(tk.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    return { sub: 'console:' + (p.sub || ''), console: true };
+  } catch (e) { return null; }
+}
 async function signe(env, u) {
   const k = await crypto.subtle.importKey('raw', new TextEncoder().encode('carte:' + (env.ANTHROPIC_API_KEY || '')), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const s = new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(u)));
@@ -430,7 +445,8 @@ export default {
     if (url.pathname === '/api/terrains' && req.method === 'POST') {
       if (!env.ANTHROPIC_API_KEY) return json({ error: 'La recherche de terrains n’est pas encore configurée.' }, 503, origin);
       const tk = (req.headers.get('Authorization') || '').replace(/^Bearer /, '');
-      let who; try { who = await verifyToken(tk); } catch (e) { return json({ error: 'Connexion requise.' }, 401, origin); }
+      let who; try { who = await verifyToken(tk); } catch (e) { who = await equipeConsole(tk); }
+      if (!who) return json({ error: 'Connexion requise.' }, 401, origin);
       let data; try { data = await req.json(); } catch (e) { return json({ error: 'requête invalide' }, 400, origin); }
       // Région : une des 17 régions du Québec, ou un lieu libre ailleurs (« Guanacaste, Costa Rica ») trouvé d'après la position du joueur ou tapé
       data.region = String(data.region || '').replace(/[\u0000-\u001f<>{}]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
@@ -441,8 +457,8 @@ export default {
       // La fiche (photo et descriptif) : l'équipe du Fanion et, depuis le 3 décembre 2026, les organisateurs (bouton
       // « Samuel : description » ; la proposition attend l'approbation de l'équipe dans l'app)
       if (data.action === 'fiche') {
-        let permis = false;
-        try { permis = (await sbGet(tk, 'admins?select=uid&uid=eq.' + encodeURIComponent(who.user_id || who.sub))).length > 0; } catch (e) { }
+        let permis = !!who.console;
+        if (!permis) try { permis = (await sbGet(tk, 'admins?select=uid&uid=eq.' + encodeURIComponent(who.user_id || who.sub))).length > 0; } catch (e) { }
         if (!permis) try {
           const r = await fetch(APPS.fanion.sb + '/rest/v1/rpc/mes_groupes', { method: 'POST', headers: { apikey: APPS.fanion.sbKey, Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, body: '{}' });
           const l = r.ok ? await r.json() : [];

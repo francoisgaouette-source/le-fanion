@@ -3,7 +3,7 @@
   // =====================================================================
   const MODULE = {
     offreSansCompte: true,
-    vues: { home: vHome, jeux: vJeux, jeuEdit: vJeuEdit, quatuors: vQuatuors, setup: vSetup, game: () => vGame() + souvenirsHtml(S.game), join: vJoin, history: vHistory, live: vHistory, courses: vCourses, course: vCourse, clubs: vClubs, comps: vComps, compOrg: vCompOrg, compEdit: vCompEdit, comp: vComp, compTv: vCompTv, regles: vRegles, etiquette: vEtiquette, academie: vAcademie, labo: vLabo, apprendre: vApprendre, offre: vOffreGolf, voyages: vVoyages, profil: vProfil, argent: vArgent, listes: vListes },
+    vues: { home: vHome, jeux: vJeux, jeuEdit: vJeuEdit, quatuors: vQuatuors, setup: vSetup, game: () => vGame() + souvenirsHtml(S.game), join: vJoin, history: vHistory, live: vHistory, comps: vComps, compOrg: vCompOrg, compEdit: vCompEdit, comp: vComp, compTv: vCompTv, regles: vRegles, etiquette: vEtiquette, academie: vAcademie, labo: vLabo, apprendre: vApprendre, offre: vOffreGolf, voyages: vVoyages, profil: vProfil, argent: vArgent, listes: vListes },
     // Première visite sans compte : une phrase devient une partie, des invitations et une carte de pointage (essai.js)
     essai: essaiGolf,
     // L'app selon l'appareil (appareil.js) : onglets, liste des parties (iPad paysage), détails de la partie (ordinateur)
@@ -23,7 +23,6 @@
       if (view === 'setup' && !S.offres) Store.listOffres().then(l => { S.offres = l; if (S.view === 'setup') render(); });
       if (view === 'compOrg') { S.orgDraft = S.orgDraft && S.orgDraft.comp ? S.orgDraft : null; Store.listOffres().then(l => { S.offres = l; if (S.view === 'compOrg') render(); }); }
       if (view === 'quatuors') { if (S.orgDraft && S.orgDraft.comp) S.orgDraft = null; Store.listOffres().then(l => { S.offres = l; if (S.view === 'quatuors') render(); }); Store.listQuatuors().then(l => { S.quatuors = l; }); }
-      if (view === 'course' && 'editCourse' in opts) { S.cardImgs = []; S.cardStatus = ''; }
       if (view === 'history' || view === 'live') { S.historyList = null; S.confirmDelGame = null; }
       if (view === 'labo') S.laboList = null;
       if (view === 'listes') { S.listes = null; S.listeDraft = null; S.liConfirme = null; S.liAnnG = null; }
@@ -34,9 +33,7 @@
     },
     // Bouton retour : vrai si le module s'en occupe (sinon : accueil)
     retour() {
-      if (S.view === 'course') go(S.editCourse && S.editCourse.web ? 'clubs' : S.draft ? 'setup' : 'courses', { editCourse: null });
-      else if (S.view === 'clubs') go('courses');
-      else if (['regles', 'etiquette', 'academie', 'labo'].includes(S.view) && document.body.clientWidth < 1100) go('apprendre');
+      if (['regles', 'etiquette', 'academie', 'labo'].includes(S.view) && document.body.clientWidth < 1100) go('apprendre');
       else if (S.view === 'compTv') go('comp');
       else if (S.view === 'comp' && S.compMatch) { S.compMatch = null; render(); }
       else if (S.view === 'comp') go('comps');
@@ -63,9 +60,8 @@
       return { courses, quatuors, jeux };
     },
     garder(d, garde) { Object.assign(S, { courses: garde(d.courses, S.courses), quatuors: garde(d.quatuors, S.quatuors), jeux: garde(d.jeux, S.jeux) }); },
-    ensuite() {
-      setTimeout(chargerPropositions, 1200);
-    },   // terrains proposés : en attente pour le groupe, à approuver pour l'équipe Fanion
+    // La banque de terrains se gère dans la console de L'Établi (sous Le Fanion) depuis le 6 décembre 2026 : plus rien à charger ici
+    ensuite() { },
     copie(d) { return { quatuors: d.quatuors, jeux: d.jeux, courses: d.courses.filter(c => !(window.QC_COURSES || []).some(q => q === c)), retired: (Store.retired || []).map(c => c.id) }; },
     // Aperçu d'une animation pour la console de L'Établi (?apercu=<cle>) : avant la connexion ; vrai si c'en est un
     apercu: params => apercuAnimation(params),

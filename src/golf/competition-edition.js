@@ -19,7 +19,7 @@
   function vCompEdit() {
     const d = S.compDraft; $('#barTitle').textContent = d.id ? 'Modifier la compétition' : 'Nouvelle compétition';
     if (!canOrganize()) return '<section class="card"><p class="note">Seul le propriétaire du compte organisateur organise les compétitions.</p></section>';
-    if (!S.courses.length) return `<p class="note">Il faut d’abord un terrain dans la banque de terrains.</p><button class="btn" data-go="courses" type="button">Ajouter un terrain</button>`;
+    if (!S.courses.length) return `<p class="note">Aucun terrain pour l’instant : l’équipe du Fanion les ajoute.</p><button class="btn" data-addcourse type="button">Demander un terrain</button>`;
     const f = d.format, stroke = ['coups', 'stableford', 'texas', 'scramble'].includes(f) || f === 'invite' && d.jeu !== 'match';
     const fmtSel = `<select id="cmFmt">${COMP_INFO.map(x => `<option value="${x.f}" ${x.f === f ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`;
     const base = `<section class="card"><h2>La compétition</h2>

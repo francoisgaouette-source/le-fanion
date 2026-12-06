@@ -66,6 +66,13 @@ Faite, pas encore en ligne (`main` reste sur Firebase) :
 ## Photos et notes d'une partie (5 décembre 2026)
 - Migration `souvenirs_partie` : table `souvenirs` (id, group_id, partie_id, auteur_uid, data { type photo|note, image JPEG réduit, texte, auteur, trou, at }). Lire et ajouter : `dans_groupe(group_id)` ; effacer : l'auteur ou `proprio(group_id)`. À part de `parties` pour que les photos n'alourdissent pas l'enregistrement des scores. Code : `src/golf/souvenirs.js`.
 
+## Banque de terrains dans la console (6 décembre 2026)
+- Demande de Francois : la banque de terrains sort de l'app et se gère dans la console de L'Établi (console.letabli.ai, Le Fanion, « Banque de terrains »).
+- La console lit et change `terrains`, `terrains_proposes` et `cartes_terrains` par la fonction `console-pont` (dépôt `epicerie`, même fichier que les autres projets) **déployée dans ce projet**, avec « Verify JWT » désactivé. Pas de migration : la fonction utilise la clé de service du projet.
+- Un terrain retiré par la console garde sa ligne, avec `data.retire = true` : l'app ne le montre plus (les parties déjà jouées gardent leur terrain).
+- L'app garde : le choix du terrain dans Créer une partie et les invitations, la fiche d'un terrain, et « Demander un terrain » (organisateurs : nom, site, photos de la carte → `terrains_proposes`, traité dans la console).
+- Samuel (carte et fiche trouvées sur le web) : `worker.js`, `/api/terrains`, accepte aussi le jeton de la console (rôle « proprio » ou « gestion », vérifié auprès du projet du Commis).
+
 ## Reste à faire
 1. Cloudflare « pelland » (fanion.ai) se déploie tout seul depuis `main` : `worker.js` sans Firebase est en ligne. Le 26 novembre 2026 : nouvelle clé Anthropic « Le Fanion » (Léo répond) et nouvelle paire VAPID (clé publique dans `app.js`, `VAPID_PRIVATE_JWK` dans Cloudflare; les téléphones se réabonnent seuls). Textos : pas de numéro Twilio (décision de François) ; l'app ouvre Messages sur le téléphone de l'organisateur.
 2. Dans quelques semaines : supprimer le projet Firebase « pelland » (console Firebase → Paramètres du projet → Supprimer).

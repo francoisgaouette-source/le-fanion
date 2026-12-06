@@ -96,7 +96,7 @@
     let extra = '';
     if (course) { if (course.id !== d.courseId) d.courseId = course.id; extra = `Terrain : ${course.name}. `; }
     else if (/\b(terrain|on joue (au|a)|golf)\b/.test(nt)) {
-      const r0 = `Je ne trouve pas ce terrain. Terrains disponibles : ${S.courses.map(x => x.name).join(', ')}. Pour un nouveau terrain, ajoutez-le d'abord dans Terrains, à l'accueil.`;
+      const r0 = `Je ne trouve pas ce terrain. Terrains disponibles : ${S.courses.map(x => x.name).join(', ')}. Pour un nouveau terrain, demandez-le à l'équipe du Fanion : « Demander un terrain », dans Créer une partie.`;
       setReply(r0); Voice.say(r0); return;
     }
     let rest = text;

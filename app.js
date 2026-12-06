@@ -25,7 +25,6 @@
     forfaits: [{ plan: 'groupe', nom: 'Groupe', max: 32, prix: 49 }, { plan: 'club', nom: 'Club', max: 64, prix: 89 }, { plan: 'ligue', nom: 'Ligue', max: 128, prix: 149 }],
     // Tuiles réservées à l'organisateur : explication, aperçu dessiné et fiche
     verrous: {
-      courses: 'Réservé à l’organisateur : il ajoute et corrige ses terrains.',
       players: 'Réservé à l’organisateur : il ajoute les joueurs et leur cellulaire.',
       jeux: 'Réservé à l’organisateur : il choisit les jeux, les règles et les montants.',
       quatuors: 'Réservé à l’organisateur : il offre les dates et forme les quatuors. Vous répondez avec le lien reçu par texto.',
@@ -39,8 +38,6 @@
       <div class="mk-q"><span>Quatuor 1 : Marc, Julie, Éric, Luc</span><span>Quatuor 2 : Ana, Paul, Guy, Bob</span></div></div>`,
       setup: () => `<div class="mk mk-setup"><div class="mk-f"><span>Terrain</span><b>Pinegrove, tertres blancs</b></div><div class="mk-f"><span>Jeu</span><b>La game à Pelland</b></div>
       <div class="mk-teams"><div class="r"><b>Rouges</b>Marc et Paul</div><div class="b"><b>Bleus</b>Julie et Luc</div></div><div class="mk-f"><span>La game commence à</span><b>10 $</b></div></div>`,
-      courses: () => `<div class="mk mk-course"><b>Pinegrove</b><span>Saint-Jean-sur-Richelieu, normale 72</span>
-      <div class="mk-holes">${[5, 3, 4, 4, 5, 3, 5, 3, 4, 4, 5, 3, 5, 4, 3, 4, 4, 4].map((p, i) => `<i><small>${i + 1}</small>${p}</i>`).join('')}</div></div>`,
       jeux: () => `<div class="mk mk-jeu"><b>La game à Pelland</b><ul><li>Plus bas net du trou : 2 points</li><li>Skin, oiselet, press et reroll</li></ul>
       <div class="mk-money"><span>Départ <b>10 $</b></span><span>Revirement <b>5 $</b></span><span>Normale 3 <b>5 $</b></span></div></div>`,
     },
@@ -48,7 +45,6 @@
       players: { t: 'Inviter des joueurs', d: 'L’organisateur ajoute chaque joueur avec son cellulaire ; l’invitation part par texto.', you: 'Vous avez reçu cette invitation : votre compte est créé.' },
       quatuors: { t: 'Parties à préparer', d: 'L’organisateur offre des dates ; l’app voit qui est disponible et forme les quatuors.', you: 'Vous recevez un texto avec un lien : cochez vos dates, c’est tout.' },
       setup: { t: 'Créer une partie', d: 'Terrain, joueurs, équipes, jeu et montants : l’organisateur lance la partie et entre les scores.', you: 'Vous suivez la partie en direct dans Parties en cours.' },
-      courses: { t: 'Banque de terrains', d: 'Les terrains de l’organisateur, avec leurs normales, la difficulté de chaque trou et leurs tertres.', you: 'Les coups de handicap de chacun en découlent automatiquement.' },
       jeux: { t: 'Banque de jeux', d: 'Les règles et les montants de chaque jeu : la game à Pelland, Nassau, Vegas, skins, Wolf…', you: 'Les règles détaillées sont aussi sur lefanion.ai/regles.' },
     },
     // Accueil du participant
@@ -57,13 +53,13 @@
           <li><b>Revoir les parties jouées</b> et qui doit quoi à qui.</li>
           <li><b>Voir le classement</b> des compétitions.</li>
           <li><b>Poser vos questions</b> à Samuel, votre caddie : touchez son visage dans le coin.</li>`,
-    bienvenueOrg: '<li>Inviter les joueurs</li><li>Offrir les dates et former les quatuors</li><li>Créer les parties</li><li>Gérer les terrains et les jeux</li>',
+    bienvenueOrg: '<li>Inviter les joueurs</li><li>Offrir les dates et former les quatuors</li><li>Créer les parties</li><li>Gérer les jeux et les compétitions</li>',
     // Bien démarrer
     etapeJoueurs: n => `${n} joueur${n > 1 ? 's' : ''} avec cellulaire : il en faut 3 pour un premier quatuor.`,
     etapeOffre: 'Vos joueurs répondent par texto ; l’app forme les quatuors.',
     etapePartie: 'Choisissez le terrain et le jeu ; l’app compte tout, en direct.',
     // Samuel
-    ecrans: { home: 'Accueil', players: 'Inviter des joueurs', quatuors: 'Parties à préparer', setup: 'Créer une partie', jeux: 'Banque de jeux', courses: 'Banque de terrains', live: 'Parties en cours', history: 'Parties et compétitions jouées', comps: 'Banque de compétitions', compte: 'Mon compte' },
+    ecrans: { home: 'Accueil', players: 'Inviter des joueurs', quatuors: 'Parties à préparer', setup: 'Créer une partie', jeux: 'Banque de jeux', live: 'Parties en cours', history: 'Parties et compétitions jouées', comps: 'Banque de compétitions', compte: 'Mon compte' },
     questionsLeo: ['Comment inviter mes joueurs ?', 'Comment marche la press ?', 'Combien coûte le forfait Groupe ?'],
     leoAccueil: 'Posez-moi vos questions sur l’app, les règles des jeux ou les forfaits.',
     visite: nom => [
@@ -72,7 +68,7 @@
       { puce: 'Étape 2', titre: 'Parties à préparer', texte: 'Offrez quelques dates. Chacun coche les siennes, et je forme les quatuors à la date butoir.' },
       { puce: 'Étapes 3 et 4', titre: 'Créer une partie, la suivre en direct', texte: 'Terrain, équipes, jeu et montants. Un joueur entre les scores ; les autres suivent la partie sur leur téléphone.' },
       { puce: 'Étapes 5 et 6', titre: 'Compétitions et résultats', texte: 'Membre-membre, membre-invité, scrambles, Coupe Ryder ou tableau à élimination, avec le classement en direct. À la fin, je dis qui doit quoi à qui.' },
-      { puce: 'Les banques', titre: 'Joueurs, terrains, jeux, compétitions', texte: 'Tout ce que vous bâtissez reste là pour la prochaine saison : vos terrains, vos jeux maison, vos formats.' },
+      { puce: 'Les banques', titre: 'Joueurs, jeux, compétitions', texte: 'Tout ce que vous bâtissez reste là pour la prochaine saison : vos joueurs, vos jeux maison, vos formats. Les terrains sont fournis par l’équipe du Fanion.' },
     ],
     // La visite d'un compte joueur (pas organisateur) à sa première arrivée : le concept, ce qu'il peut faire,
     // puis bâtir son profil (demande de Francois, 4 décembre 2026)
@@ -468,8 +464,8 @@
       let list;
       if (this.mode === 'cloud') list = (ok(await this.sb.from('terrains').select('id, data')) || []).map(r => ({ ...(r.data || {}), id: r.id }));
       else list = ls.get('pelland.courses', []);
-      // Terrains retirés de la banque de ce groupe (les autres groupes les gardent)
-      const out = await this.retiredCourses();
+      // Terrains retirés : par l'équipe dans la console (« retire », pour tous) ou, autrefois, par ce groupe seulement
+      const out = [...await this.retiredCourses(), ...list.filter(c => c.retire).map(c => c.id)];
       this.retired = list.filter(c => out.includes(c.id)).sort((a, b) => a.name.localeCompare(b.name, 'fr'));
       return list.filter(c => !out.includes(c.id)).sort((a, b) => a.name.localeCompare(b.name, 'fr'));
     },
@@ -477,55 +473,11 @@
       if (this.mode === 'cloud') { const g = await this.gdata(); return (g && g.terrainsRetires) || []; }
       return ls.get('pelland.terrainsRetires.' + this.gid, []);
     },
-    async setCourseRetired(id, out) {
-      const cur = await this.retiredCourses(), next = out ? [...new Set([...cur, id])] : cur.filter(x => x !== id);
-      if (this.mode === 'cloud') await this.setGdata('terrainsRetires', next); else ls.set('pelland.terrainsRetires.' + this.gid, next);
-    },
+    // Demande d'un terrain (nom, site, photos de la carte) : l'équipe la traite dans la console de L'Établi
     async proposeCourse(course, meta) {
       const p = { course: JSON.parse(JSON.stringify(course)), statut: 'propose', groupe: this.gid, cree: Date.now(), ...meta, proposeUid: this.uid || '' };
       if (this.mode === 'cloud') { const r = ok(await this.sb.from('terrains_proposes').insert({ groupe: this.gid, propose_uid: this.uid, statut: 'propose', data: p }).select('id').single()); return { ...p, id: r.id }; }
       const l = ls.get('pelland.terrainsProposes', []); p.id = 'p' + Date.now(); l.push(p); ls.set('pelland.terrainsProposes', l); return p;
-    },
-    async listProposals(admin) {
-      if (this.mode !== 'cloud') { const l = ls.get('pelland.terrainsProposes', []); return { mine: l.filter(p => p.groupe === this.gid), todo: admin ? l.filter(p => p.statut === 'propose') : [] }; }
-      const map = q => q.then(r => (ok(r) || []).map(x => ({ ...(x.data || {}), id: x.id, statut: x.statut, groupe: x.groupe }))).catch(() => []);
-      const cols = 'id, groupe, statut, data';
-      const [mine, todo] = await Promise.all([map(this.sb.from('terrains_proposes').select(cols).eq('groupe', this.gid)), admin ? map(this.sb.from('terrains_proposes').select(cols).eq('statut', 'propose')) : []]);
-      return { mine, todo };
-    },
-    async withdrawProposal(id) {
-      if (this.mode === 'cloud') { ok(await this.sb.from('terrains_proposes').delete().eq('id', id)); return; }
-      ls.set('pelland.terrainsProposes', ls.get('pelland.terrainsProposes', []).filter(p => p.id !== id));
-    },
-    async decideProposal(id, yes, course, photos) {
-      const ch = { statut: yes ? 'approuve' : 'refuse', decideLe: Date.now(), decideUid: this.uid || '' };
-      let c = null;
-      if (yes) {
-        c = await this.saveCourse({ ...course, verifieLe: Date.now(), ...(photos && photos.length ? { photosCarte: photos.length } : {}) }); ch.courseId = c.id;
-        // Photos de la carte gardées à part (lues seulement quand on ouvre le terrain)
-        if (photos && photos.length) { if (this.mode === 'cloud') ok(await this.sb.from('cartes_terrains').upsert({ course_id: c.id, photos, cree: Date.now() })); else ls.set('pelland.carte.' + c.id, photos); }
-      }
-      if (this.mode === 'cloud') {
-        const cur = ok(await this.sb.from('terrains_proposes').select('data').eq('id', id).maybeSingle());
-        ok(await this.sb.from('terrains_proposes').update({ statut: ch.statut, data: { ...((cur && cur.data) || {}), ...ch } }).eq('id', id)); return c;
-      }
-      ls.set('pelland.terrainsProposes', ls.get('pelland.terrainsProposes', []).map(p => p.id === id ? { ...p, ...ch } : p));
-      return c;
-    },
-    async cartePhotos(courseId) {
-      if (this.mode !== 'cloud') return ls.get('pelland.carte.' + courseId, []);
-      try { const r = ok(await this.sb.from('cartes_terrains').select('photos').eq('course_id', courseId).maybeSingle()); return (r && r.photos) || []; } catch (e) { return []; }
-    },
-    async saveCourse(c) {
-      c = JSON.parse(JSON.stringify(c));
-      if (!c.id) { c.id = slug(c.name) + '-' + Math.random().toString(36).slice(2, 6); c.createdAt = c.createdAt || Date.now(); }
-      c.updatedAt = Date.now();
-      if (this.mode === 'cloud') {
-        const u = ok(await this.sb.from('terrains').update({ data: c }).eq('id', c.id).select('id'));
-        if (!u || !u.length) ok(await this.sb.from('terrains').insert({ id: c.id, data: c }));
-        return c;
-      }
-      const list = ls.get('pelland.courses', []).filter(x => x.id !== c.id); list.push(c); ls.set('pelland.courses', list); return c;
     },
     async newCode() {
       const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -1064,7 +1016,7 @@ ${SPORT.bienvenueVous}</ul></section>
     const dateJeu = j => j.createdAt || (/^j[0-9a-z]{6,}$/.test(j.id || '') ? parseInt(j.id.slice(1), 36) : 0);
     const neuf = [
       ...(S.players || []).filter(x => x.membre !== false).map(x => ({ t: x.createdAt || x.updatedAt || 0, quoi: 'Nouveau joueur', nom: x.name, go: 'players', ic: 'joueurs' })),
-      ...(S.courses || []).filter(c => !c.catalog).map(c => ({ t: c.createdAt || c.approuveLe || 0, quoi: 'Nouveau terrain', nom: c.name, go: 'courses', ic: 'parcours' })),
+      ...(S.courses || []).filter(c => !c.catalog).map(c => ({ t: c.createdAt || c.approuveLe || 0, quoi: 'Nouveau terrain', nom: c.name, terrain: c.id, ic: 'parcours' })),
       ...(S.jeux || []).map(j => ({ t: dateJeu(j), quoi: 'Nouveau jeu', nom: j.name, go: 'jeux', ic: 'parties' })),
       ...(S.compList || []).map(c => ({ t: c.createdAt || 0, quoi: 'Nouvelle compétition', nom: c.name, comp: c.id, ic: 'trophee' })),
       // Les nouveautés de l'app elle-même, dont les animations (demande de Francois, 3 décembre 2026)
@@ -1078,7 +1030,7 @@ ${SPORT.bienvenueVous}</ul></section>
         .map(([d, quoi, nom, go, ic]) => ({ t: new Date(d + 'T08:00').getTime(), quoi, nom, go, ic })),
     ].filter(x => x.t > depuis && x.t <= Date.now() + 864e5 && x.nom).sort((a, b) => b.t - a.t).slice(0, 10);
     const ilya = t => { const j = Math.floor((Date.now() - t) / 864e5); return j <= 0 ? 'aujourd’hui' : j === 1 ? 'hier' : `il y a ${j} jours`; };
-    const nouveaute = x => `<button class="mp-neuf" type="button" ${x.comp ? `data-accueil-comp="${esc(x.comp)}"` : `data-go="${x.go}"`}><span class="mp-neuf-ic" aria-hidden="true">${icone(x.ic)}</span><span><small>${esc(x.quoi)}</small><b>${esc(x.nom)}</b><i class="mp-neuf-quand">${esc(ilya(x.t))}</i></span></button>`;   // le type sur une ligne, le titre, puis quand : les titres sont alignés (demande de Francois)
+    const nouveaute = x => `<button class="mp-neuf" type="button" ${x.comp ? `data-accueil-comp="${esc(x.comp)}"` : x.terrain ? `data-fiche-terrain="${esc(x.terrain)}"` : `data-go="${x.go}"`}><span class="mp-neuf-ic" aria-hidden="true">${icone(x.ic)}</span><span><small>${esc(x.quoi)}</small><b>${esc(x.nom)}</b><i class="mp-neuf-quand">${esc(ilya(x.t))}</i></span></button>`;   // le type sur une ligne, le titre, puis quand : les titres sont alignés (demande de Francois)
     const autres = (S.myPlayers || []).filter(x => !x.archived && !x.deleted && (x.gid || x.groupId) !== Store.gid).length;
     const charge = S.historyList == null;
     // En-tête : au téléphone, le nom de l'app (la promesse est dessous). À l'ordinateur, le menu de gauche montre déjà le nom :
@@ -1094,7 +1046,6 @@ ${SPORT.bienvenueVous}</ul></section>
     return `
       ${Store.needLogin || !canOrganize() ? '' : '<div class="accueil-sans-menu"><button class="btn small" type="button" data-go="quatuors">Organiser</button><button class="btn ghost small" type="button" data-go="listes">Listes</button></div>'}
       ${!Store.needLogin && Store.mode === 'cloud' && S.players && S.players.length && !meId() ? `<div class="warn">Vous êtes dans la réserve de l’organisateur : il vous ajoutera à ses joueurs quand il y aura une place.</div>` : ''}
-      ${P.admin && P.todo.length ? `<button class="warn approve-band" data-go="courses" type="button">🏌️ ${P.todo.length} terrain${P.todo.length > 1 ? 's' : ''} à approuver pour la banque · Voir</button>` : ''}
       ${curGroup().archived ? `<div class="warn archived-band">Ces parties sont mises de côté.${meId() && meId() === ownerId() ? ' <button class="linkbtn" data-go="compte" type="button">Les rétablir dans Mon compte</button>' : ''}</div>` : ''}
       ${enCours.length || aJouer.length || comps.length ? `<section class="mp-bloc"><h2>Mes prochaines parties</h2><div class="mp-liste">${enCours.map(partie).join('')}${aJouer.map(aJouerHtml).join('')}${comps.map(comp).join('')}</div></section>`
         : `<section class="mp-bloc"><h2>Mes prochaines parties</h2><p class="note mp-vide">Aucune partie de prévue.${canOrganize() ? ' <button class="linkbtn" data-go="quatuors" type="button">Offrir des dates aux joueurs</button>' : ''}</p></section>`}
@@ -2041,7 +1992,7 @@ ${SPORT.bienvenueVous}</ul></section>
   function missingList(d) {
     const out = [], idx = filledIdx(d);
     if (useOffres(d) && !d.offre) return ['la date de la partie'];
-    if (!S.courses.find(x => x.id === d.courseId) && !S.courses[0]) return ['un terrain (demandez-en un dans Terrains)'];
+    if (!S.courses.find(x => x.id === d.courseId) && !S.courses[0]) return ['un terrain (touchez « Demander un terrain »)'];
     if (idx.length < 2) d.players.forEach((p, i) => { if (i < 2 && !String(p.name || '').trim()) out.push(`le nom du joueur ${i + 1}`); });
     idx.forEach(i => { const p = d.players[i];
       const cc = S.courses.find(x => x.id === d.courseId) || S.courses[0], tees = cc ? (cc.tees || []).map(t => t.name) : [];
@@ -2194,8 +2145,8 @@ ${SPORT.bienvenueVous}</ul></section>
       ${dtOffre ? `<section class="card np-tete"><h2>${esc(jourOffre(dtOffre))}</h2>${fromOffre ? `<button class="np-terrain" type="button" data-fiche-terrain="${esc(fromOffre.id)}">${esc(fromOffre.name)} <span aria-hidden="true">›</span></button>` : od ? `<p class="np-terrain">${esc(od.course)}</p>` : ''}</section>` : ''}
       ${fromOffre || (dtOffre && od) ? '' : `<section class="card">
         <div class="step">Terrain</div>
-        ${!S.courses.length ? `<p class="note">Aucun terrain dans la banque pour l’instant.</p><button class="btn" data-go="courses" type="button">Ajouter un terrain</button>` : `<select id="course">${S.courses.map(x => `<option value="${esc(x.id)}" ${x.id === d.courseId ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
-        <p class="note">Le terrain n’est pas dans la liste ? Demandez-le dans <b>Terrains</b> : l’équipe du Fanion l’approuve et l’ajoute.</p>`}
+        ${!S.courses.length ? `<p class="note">Aucun terrain pour l’instant : l’équipe du Fanion les ajoute.</p><button class="btn" data-addcourse type="button">Demander un terrain</button>` : `<select id="course">${S.courses.map(x => `<option value="${esc(x.id)}" ${x.id === d.courseId ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
+        <p class="note">Le terrain n’est pas dans la liste ? <button class="linkbtn" data-addcourse type="button">Demander un terrain</button> : l’équipe du Fanion l’ajoute.</p>`}
       </section>`}
       ${d.offre ? '' : `<section class="card">
         <div class="step">On joue</div>
@@ -2920,56 +2871,10 @@ ${SPORT.bienvenueVous}</ul></section>
     return ' <span class="pl-st none" title="Ajoutez son cellulaire pour l’inviter">Sans cellulaire</span>';
   }
   // ==== src/golf/terrains.js ====
-  function vCourses() {
-    $('#barTitle').textContent = 'Terrains';
-    const ilya = t => { const j = Math.round((Date.now() - t) / 864e5); return j < 1 ? 'aujourd’hui' : j === 1 ? 'hier' : `il y a ${j} jours`; };
-    // 2. À approuver : pour l'équipe Fanion, toutes les propositions ; pour un groupe, les siennes (en attente, ou refusées depuis moins de 30 jours)
-    const liste = P.admin ? [...P.todo, ...P.mine.filter(p => p.statut === 'refuse' && Date.now() - (p.decideLe || 0) < 30 * 864e5)]
-      : P.mine.filter(p => p.statut === 'propose' || (p.statut === 'refuse' && Date.now() - (p.decideLe || 0) < 30 * 864e5));
-    const aApprouver = liste.sort((a, b) => a.cree - b.cree);
-    const ligneProp = p => {
-      const attente = p.statut === 'propose';
-      const infos = `${esc([p.course.city, p.course.web && p.course.web.region].filter(Boolean).join(' · '))}${p.course.web ? ' · trouvé sur le web' : ''}${(p.photos || []).length ? ' · photo de la carte' : ''} · proposé par ${esc(p.proposePar || 'un joueur')}${p.groupeNom && P.admin ? ' (' + esc(p.groupeNom) + ')' : ''}, ${ilya(p.cree)}`;
-      const etat = attente ? '<span class="pl-st wait">En attente</span>' : '<span class="pl-st none">Refusé</span>';
-      const actions = !attente ? '' : S.confirmDelProp === p.id
-        ? `<div class="row del-confirm"><span class="note">${P.admin ? 'Effacer cette proposition ? Le terrain n’entrera pas dans la banque.' : 'Retirer votre proposition ?'}</span><button class="btn small" data-delprop-ok="${esc(p.id)}" type="button" style="background:var(--red)">Effacer</button><button class="btn ghost small" data-delprop-no type="button">Annuler</button></div>`
-        : `<div class="row prop-actions">${P.admin ? `<button class="btn small" data-prop="${esc(p.id)}" type="button">Vérifier et approuver</button>` : ''}<button class="btn ghost small danger-txt" data-delprop="${esc(p.id)}" type="button">Effacer</button></div>`;
-      return `<div class="prop-row">${P.admin && attente ? `<button class="item" data-prop="${esc(p.id)}" type="button">` : '<div class="item">'}<b>${esc(p.course.name)}</b><span>${etat}${p.type === 'maj' ? ' <span class="pl-st maj">Mise à jour</span>' : ''} · ${infos}</span>${p.type === 'maj' && (p.changes || []).length ? `<span class="maj-resume">${esc(p.changes.slice(0, 3).join(' · '))}${p.changes.length > 3 ? ` · et ${p.changes.length - 3} autre${p.changes.length > 4 ? 's' : ''}` : ''}</span>` : ''}${P.admin && attente ? '</button>' : '</div>'}${actions}</div>`;
-    };
-    // La banque de terrains (1er décembre 2026) : des cartes avec l'essentiel de chaque terrain ; on demande un nouveau
-    // terrain en envoyant la carte de pointage (console de L'Établi). Plus de section « à approuver » ; l'équipe du Fanion
-    // voit seule les demandes reçues, pour créer le terrain à partir des photos.
-    const nAtt = aApprouver.filter(p => p.statut === 'propose').length;
-    const parTotal = c => (c.holes || []).reduce((s, h) => s + (Number(h.par) || 0), 0);
-    const carte = c => {
-      const n = (c.holes || []).length, par = parTotal(c), tees = (c.tees || []).filter(x => x && x.name);
-      const quand = c.verifieLe || c.approuveLe;
-      const lien = c.site ? (/^https?:/i.test(c.site) ? c.site : 'https://' + c.site) : '';
-      return `<article class="terr-carte" data-tnom="${esc(L.norm(c.name || ''))}" data-treg="${esc(regionTerrain(c))}">
-        ${c.photo ? `<img class="terr-photo" src="${c.photo}" alt="${esc(c.name)}" loading="lazy">` : `<div class="terr-photo terr-photo-vide" aria-hidden="true"><svg viewBox="${MARQUE.logoVue}" width="44" height="44">${MARQUE.logo}</svg></div>`}
-        <div class="terr-haut"><h3>${esc(c.name)}</h3><span class="note">${esc([c.city, c.region].filter(Boolean).join(' · ') || 'Québec')}</span></div>
-        ${c.descriptif ? `<p class="terr-desc">${esc(c.descriptif)}</p>` : ''}
-        ${c.photo && c.photoSource && c.photoSource.page ? `<a class="terr-credit" href="${esc(c.photoSource.page)}" target="_blank" rel="noopener">Photo : ${esc(c.photoSource.credit || c.photoSource.domaine)}</a>` : ''}
-        ${P.admin ? ficheProposee(c) : c.ficheProposee && isProprio() ? '<p class="note terr-attente">Description de Samuel en attente d’approbation.</p>' : ''}
-        <div class="terr-chiffres"><span><b>${n || '–'}</b> trous</span><span><b>${par || '–'}</b> normale</span><span><b>${tees.length || '–'}</b> tertre${tees.length > 1 ? 's' : ''}</span></div>
-        ${tees.length ? `<div class="terr-tertres">${tees.map(x => `<span class="chip alt">${esc(x.name)}${x.rating ? ` · ${esc(String(x.rating).replace('.', ','))}/${esc(x.slope || '')}` : ''}</span>`).join('')}</div>` : ''}
-        <div class="terr-tags">${c.sim ? '<span class="tag">Simulateur</span>' : ''}${c.catalog ? '<span class="tag">Catalogue Québec</span>' : ''}</div>
-        <div class="terr-actions"><button class="btn small" data-edit="${esc(c.id)}" type="button">Voir la carte</button>${lien ? `<a class="btn small" href="${esc(lien)}" target="_blank" rel="noopener">Site du club</a>` : ''}
-          ${S.confirmDelCourse === c.id ? `<span class="note">Effacer « ${esc(c.name)} » ?</span><button class="btn small" data-delcourse-ok="${esc(c.id)}" type="button" style="background:var(--red)">Effacer</button><button class="btn ghost small" data-delcourse-no type="button">Annuler</button>`
-            : P.admin ? `<button class="btn ghost small danger-txt" data-delcourse="${esc(c.id)}" type="button" aria-label="Effacer ${esc(c.name)}">Effacer</button>` : ''}</div>
-      </article>`;
-    };
-    const tri = S.courses.slice().sort((a, b) => a.name.localeCompare(b.name, 'fr'));
-    // Filtrer par nom ou par région (demande de Francois, 4 décembre 2026) : sans refaire l'écran, pour garder le clavier ouvert
-    const regions = [...new Set(tri.map(regionTerrain).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
-    const filtres = tri.length > 1 ? `<div class="terr-filtres"><input type="search" id="terrNom" placeholder="Chercher un terrain par nom" value="${esc(S.terrNom || '')}" aria-label="Chercher un terrain par nom">${regions.length > 1 ? `<select id="terrReg" aria-label="Région"><option value="">Toutes les régions</option>${regions.map(r => `<option value="${esc(r)}" ${S.terrReg === r ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select>` : ''}</div><p class="note" id="terrAucun" hidden>Aucun terrain ne correspond.</p>` : '';
-    return `<section class="card banque-tete"><div><h2>Les terrains</h2>${isProprio() ? '<p class="note">Samuel cherche sur le web et prépare la carte, la description ou la mise à jour. Tout passe par l’équipe du Fanion avant d’entrer dans la banque.</p>' : ''}</div>
-        ${isProprio() ? '<button class="btn" data-samuel-ajout type="button" aria-label="Ajouter un terrain">Ajouter</button>' : ''}</section>
-      ${P.admin && aApprouver.length ? `<section class="card"><h3>Demandes reçues${nAtt ? ' (' + nAtt + ')' : ''}</h3><p class="note">Équipe du Fanion : créez le terrain à partir de la carte de pointage envoyée.</p><div class="list">${aApprouver.map(ligneProp).join('')}</div></section>` : ''}
-      ${filtres}<div class="terr-grille">${tri.map(carte).join('') || '<p class="note">Aucun terrain pour l’instant.</p>'}</div>
-      ${(Store.retired || []).length ? `<section class="card"><h3>Terrains effacés</h3><p class="note">Ils n’apparaissent plus dans la banque ni dans Nouvelle partie. Les parties déjà jouées gardent leur terrain.</p>
-        <div class="list">${Store.retired.map(c => `<div class="item"><b>${esc(c.name)}</b>${P.admin ? `<button class="btn ghost small" data-unretire="${esc(c.id)}" type="button">Remettre</button>` : ''}</div>`).join('')}</div></section>` : ''}`;
-  }
+  // ---------------- Terrains ----------------
+  // La banque de terrains se gère dans la console de L'Établi, sous Le Fanion (demande de Francois, 6 décembre 2026) :
+  // l'équipe y ajoute, corrige, approuve et retire les terrains. Dans l'app, on choisit un terrain dans Créer une partie,
+  // on voit sa fiche, et l'organisateur peut demander un terrain qui manque (la demande arrive dans la console).
   // Demander un terrain : le nom, le site web du club et la carte de pointage (photos). La demande va dans la console de L'Établi ;
   // les photos sont gardées avec la demande pour que l'équipe crée le terrain.
   function demanderTerrainSheet() {
@@ -2992,9 +2897,8 @@ ${SPORT.bienvenueVous}</ul></section>
         const b = q('#dtEnvoyer'); b.disabled = true; b.textContent = 'Envoi…';
         try {
           const ph = await photosPourVerif(photos), moi = (S.players.find(x => x.id === meId()) || {}).name || ls.get('pelland.me', '') || '';
-          const prop = await Store.proposeCourse({ name: nom, site, holes: [], tees: [], demande: true }, { proposePar: moi, groupeNom: groupName(), photos: ph });
-          P.mine.push(prop);
-          await demanderAjout('Terrain', nom, `Site web : ${site}\nGroupe : ${groupName()}\nDemandé par : ${moi}\nCarte de pointage : ${ph.length} photo${ph.length > 1 ? 's' : ''}, dans l’app (Terrains, Demandes reçues).`).catch(() => { });
+          await Store.proposeCourse({ name: nom, site, holes: [], tees: [], demande: true }, { proposePar: moi, groupeNom: groupName(), photos: ph });
+          await demanderAjout('Terrain', nom, `Site web : ${site}\nGroupe : ${groupName()}\nDemandé par : ${moi}\nCarte de pointage : ${ph.length} photo${ph.length > 1 ? 's' : ''}, dans la console de L’Établi (Le Fanion, Banque de terrains).`).catch(() => { });
           closeSheet(); toast('Demande envoyée à l’équipe du Fanion. Merci !');
         } catch (e) { b.disabled = false; b.textContent = 'Envoyer la demande'; toast('Envoi impossible : ' + e.message); }
       };
@@ -3012,233 +2916,6 @@ ${SPORT.bienvenueVous}</ul></section>
       <div class="row">${lien ? `<a class="btn small" href="${esc(lien)}" target="_blank" rel="noopener">Site du club</a>` : ''}<button class="btn ghost small" data-close type="button">Fermer</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
   }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-fiche-terrain]'); if (!b) return; const c = S.courses.find(x => x.id === b.dataset.ficheTerrain); if (c) ficheTerrainSheet(c); });
-  // Équipe du Fanion : la photo et le descriptif préparés par Samuel, à accepter avant qu'ils s'affichent
-  function ficheProposee(c) {
-    const fp = c.ficheProposee;
-    if (!fp) return c.photo && c.descriptif ? '' : `<button class="btn ghost small fiche-prep" data-fiche-prep="${esc(c.id)}" type="button">Samuel prépare ${!c.photo && !c.descriptif ? 'la photo et le descriptif' : !c.photo ? 'la photo' : 'le descriptif'}</button>`;
-    return `<div class="fiche-prop"><b>Proposé par Samuel · à vérifier</b>
-      ${fp.photo ? `<img src="${esc(fp.photo.vue)}" alt="Photo proposée pour ${esc(c.name)}" loading="lazy"><small>Source : <a href="${esc(fp.photo.page)}" target="_blank" rel="noopener">${esc(fp.photo.domaine)}</a>${fp.photo.credit ? ' · ' + esc(fp.photo.credit) : ''}. Vérifiez qu’elle montre bien ce terrain et qu’on a le droit de l’utiliser.</small>` : ''}
-      ${fp.descriptif ? `<p>${esc(fp.descriptif)}</p>` : ''}
-      ${fp.notes ? `<small>${esc(fp.notes)}</small>` : ''}
-      <div class="row"><button class="btn small" data-fiche-ok="${esc(c.id)}" type="button">Accepter</button><button class="btn ghost small" data-fiche-non="${esc(c.id)}" type="button">Refuser</button></div>
-      <small>Ensuite, « Voir la carte » permet de corriger le texte ou de changer la photo.</small></div>`;
-  }
-  // Photo d'un terrain, réduite pour la banque (environ 800 px, JPEG)
-  async function photoTerrain(url) {
-    try {
-      const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = url; });
-      const k = Math.min(1, 800 / Math.max(img.naturalWidth, img.naturalHeight)), cv = document.createElement('canvas');
-      cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-      return cv.toDataURL('image/jpeg', .6);
-    } catch (e) { return ''; }
-  }
-
-  // Région d'un terrain : sa région, sinon sa ville
-  function regionTerrain(c) { return String(c.region || (c.web && c.web.region) || c.city || '').trim(); }
-  function filtrerTerrains() {
-    const n = L.norm(S.terrNom || ''), r = S.terrReg || ''; let vus = 0;
-    document.querySelectorAll('.terr-grille .terr-carte').forEach(a => { const ok = (!n || a.dataset.tnom.includes(n)) && (!r || a.dataset.treg === r); a.hidden = !ok; if (ok) vus++; });
-    const z = document.getElementById('terrAucun'); if (z) z.hidden = vus > 0;
-  }
-  document.addEventListener('input', e => { if (e.target && e.target.id === 'terrNom') { S.terrNom = e.target.value; filtrerTerrains(); } });
-  document.addEventListener('change', e => { if (e.target && e.target.id === 'terrReg') { S.terrReg = e.target.value; filtrerTerrains(); } });
-  // ==== src/golf/terrains-web.js ====
-  // ---------------- Terrains trouvés sur le web : région → clubs → carte préparée → révision et approbation ----------------
-  const TERRAINS_API = 'https://lefanion.ai/api/terrains';
-  const REGIONS_QC = ['Montréal', 'Laval', 'Laurentides', 'Lanaudière', 'Montérégie', 'Cantons-de-l’Est', 'Centre-du-Québec', 'Mauricie', 'Québec (Capitale-Nationale)', 'Charlevoix', 'Chaudière-Appalaches', 'Outaouais', 'Abitibi-Témiscamingue', 'Saguenay–Lac-Saint-Jean', 'Bas-Saint-Laurent', 'Gaspésie', 'Côte-Nord'];
-  const W = { region: null, clubs: [], sources: [], charge: false, err: '', prep: null };
-  const normNom = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/club de golf|golf club|club|golf|le |la |les |du |de |des |d’|d'/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
-  async function terrainsApi(body) {
-    const tok = Store.mode === 'cloud' && await Store.token(); if (!tok) throw new Error('Connexion requise.');
-    const r = await fetch(TERRAINS_API, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify(body) });
-    const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Erreur ' + r.status); return d;
-  }
-  // Après l'approbation d'un terrain : Samuel prépare un petit descriptif et une photo du parcours, avec leur source.
-  // Ils attendent dans « ficheProposee » : rien ne s'affiche pour les joueurs avant que l'équipe accepte (Terrains).
-  // Le bouton « Samuel : description » des organisateurs (décision de Francois, 3 décembre 2026) : même chemin, la
-  // proposition attend l'approbation de l'équipe ; avec nouveau = true, Samuel réécrit aussi un descriptif existant.
-  async function preparerFiche(c, demande, nouveau) {
-    if (!c || (!nouveau && c.photo && c.descriptif) || (!P.admin && !isProprio())) return;
-    if (c.ficheProposee && !P.admin) { toast('Une description de Samuel attend déjà l’approbation de l’équipe.'); render(); return; }
-    try {
-      const f = await terrainsApi({ action: 'fiche', nom: c.name, ville: c.city || '', site: c.site || '' });
-      const fp = { descriptif: c.descriptif && !nouveau ? '' : f.descriptif || '', photo: c.photo ? null : f.photo || null, sources: f.sources || [], notes: f.notes || '', cree: Date.now() };
-      const cur = S.courses.find(x => x.id === c.id) || c;
-      if (!fp.descriptif && !fp.photo) { if (demande) { toast(`Samuel n’a rien trouvé de fiable pour « ${c.name} ».`); render(); } return; }
-      await Store.saveCourse({ ...cur, ficheProposee: fp }); S.courses = await Store.listCourses();
-      toast(`Samuel propose ${fp.photo && fp.descriptif ? 'une photo et un descriptif' : fp.photo ? 'une photo' : 'un descriptif'} pour « ${c.name} » : ${P.admin ? 'à accepter dans Terrains' : 'envoyé à l’équipe pour approbation'}.`);
-      if (!P.admin) demanderAjout('Description de terrain', c.name, `Samuel propose une description${fp.photo ? ' et une photo' : ''}, à accepter dans l’app (Terrains).
-Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
-      if (S.view === 'courses') render();
-    } catch (e) { if (demande) { toast('Samuel n’a pas pu préparer la fiche : ' + e.message); render(); } }
-  }
-  // Région du joueur d'après sa position : point de repère le plus proche (villes principales de chaque région)
-  const REPERES = {
-    'Montréal': [[45.50, -73.57], [45.45, -73.75], [45.60, -73.56], [45.46, -73.84], [45.56, -73.66]],
-    'Laval': [[45.57, -73.72], [45.61, -73.80], [45.60, -73.65], [45.54, -73.79]],
-    'Montérégie': [[45.53, -73.45], [45.45, -73.47], [45.31, -73.26], [45.63, -72.95], [45.25, -74.13], [45.40, -74.03], [45.38, -73.56], [45.40, -72.73], [46.04, -73.11]],
-    'Lanaudière': [[46.02, -73.44], [45.71, -73.49], [45.70, -73.64], [46.40, -73.95], [45.84, -73.42]],
-    'Laurentides': [[45.78, -74.00], [46.12, -74.60], [45.67, -73.88], [46.55, -75.50], [45.92, -74.17], [45.55, -74.33], [45.64, -73.84]],
-    'Cantons-de-l’Est': [[45.40, -71.89], [45.27, -72.15], [45.40, -72.00], [45.10, -72.30], [45.58, -70.88]],
-    'Centre-du-Québec': [[45.88, -72.48], [46.06, -71.96], [46.22, -72.62], [45.95, -72.20]],
-    'Mauricie': [[46.35, -72.55], [46.55, -72.75], [47.43, -72.78], [46.60, -73.00]],
-    'Québec (Capitale-Nationale)': [[46.81, -71.21], [46.87, -71.35], [46.75, -71.60], [46.95, -71.30], [46.70, -71.90]],
-    'Charlevoix': [[47.65, -70.15], [47.44, -70.50], [47.50, -70.30]],
-    'Chaudière-Appalaches': [[46.80, -71.18], [46.70, -71.25], [46.12, -70.67], [46.22, -70.78], [46.98, -70.55], [45.90, -70.40], [46.45, -71.00]],
-    'Outaouais': [[45.48, -75.70], [45.43, -75.75], [45.60, -75.40], [45.85, -76.00], [46.38, -75.97]],
-    'Abitibi-Témiscamingue': [[48.24, -79.02], [48.10, -77.78], [48.57, -78.12], [47.31, -79.43]],
-    'Saguenay–Lac-Saint-Jean': [[48.43, -71.07], [48.42, -71.25], [48.55, -72.23], [48.87, -72.23], [48.53, -71.65]],
-    'Bas-Saint-Laurent': [[48.45, -68.52], [47.83, -69.53], [48.23, -69.02], [47.38, -68.33], [48.85, -67.53]],
-    'Gaspésie': [[48.83, -64.48], [49.12, -66.49], [48.11, -66.13], [48.03, -65.00], [47.38, -61.86]],
-    'Côte-Nord': [[49.22, -68.15], [50.22, -66.38], [48.14, -69.72], [50.28, -63.60]],
-  };
-  function regionDe(lat, lng) {
-    let best = null, d0 = Infinity;
-    for (const [r, pts] of Object.entries(REPERES)) for (const [a, b] of pts) {
-      const d = Math.hypot(lat - a, (lng - b) * Math.cos(lat * Math.PI / 180));
-      if (d < d0) { d0 = d; best = r; }
-    }
-    return d0 < 1.6 ? best : null;   // environ 175 km du repère le plus proche ; plus loin : hors Québec
-  }
-  const REGION_K = 'fanion.region';
-  function positionJoueur() {
-    return new Promise(ok => {
-      if (!navigator.geolocation) return ok({ err: 'non' });
-      navigator.geolocation.getCurrentPosition(p => ok({ lat: p.coords.latitude, lng: p.coords.longitude }), e => ok({ err: e.code === 1 ? 'refus' : 'echec' }), { enableHighAccuracy: false, timeout: 10000, maximumAge: 600e3 });
-    });
-  }
-  // Hors Québec : nom de la région d'après la position (service gratuit prévu pour les navigateurs, puis OpenStreetMap)
-  async function lieuDe(lat, lng) {
-    const net = (u, ms = 6000) => Promise.race([fetch(u).then(r => r.ok ? r.json() : null), new Promise(ok => setTimeout(() => ok(null), ms))]).catch(() => null);
-    const a = await net(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=fr`);
-    if (a && (a.principalSubdivision || a.countryName)) return { region: [String(a.principalSubdivision || '').replace(/^(province|provincia|état|estado|state|région|region) (de |d’|d'|du |of )?/i, ''), a.countryName].filter(Boolean).join(', '), ville: a.city || a.locality || '' };
-    const b = await net(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=8&accept-language=fr&lat=${lat}&lon=${lng}`);
-    const ad = b && b.address;
-    if (ad && (ad.state || ad.country)) return { region: [ad.state || ad.county, ad.country].filter(Boolean).join(', '), ville: ad.city || ad.town || ad.village || '' };
-    return { region: `environs de ${lat.toFixed(2)}, ${lng.toFixed(2)}`, ville: '' };
-  }
-  // ---- Samuel garde les cartes à jour : il revérifie chaque terrain sur le web environ une fois par saison
-  const VERIF_JOURS = 300, VERIF_PAR_JOUR = 2;
-  const derniereVerif = c => Number(c.verifieLe || c.approuveLe || 0);
-  const fmtN = x => String(x).replace('.', ',');
-  function comparerCarte(c, d) {
-    const h = d.holes || [], pars = h.map(x => x && x.par), sis = h.map(x => x && x.si);
-    const valide = h.length === 18 && pars.every(p => p >= 3 && p <= 6) && [...sis].sort((a, b) => a - b).join(',') === Array.from({ length: 18 }, (_, i) => i + 1).join(',');
-    if (!valide) return { valide: false };
-    const changes = [];
-    c.holes.forEach((o, i) => {
-      if (Number(o.par) !== pars[i]) changes.push(`Trou ${i + 1} : normale ${o.par} → ${pars[i]}`);
-      if (Number(o.si) !== sis[i]) changes.push(`Trou ${i + 1} : handicap ${o.si} → ${sis[i]}`);
-    });
-    const tees = c.tees.map(t => ({ ...t }));
-    (d.tees || []).filter(t => t.rating > 50 && t.rating < 90 && t.slope >= 55 && t.slope <= 155).forEach(t => {
-      const o = tees.find(x => String(x.name).toLowerCase() === String(t.name).toLowerCase());
-      if (!o) { tees.push({ name: t.name, rating: t.rating, slope: t.slope }); changes.push(`Nouveau tertre ${t.name} : ${fmtN(t.rating)} / ${t.slope}`); }
-      else if (Math.abs(Number(o.rating) - t.rating) > 0.05 || Number(o.slope) !== t.slope) { changes.push(`Tertre ${o.name} : ${fmtN(o.rating)} / ${o.slope} → ${fmtN(t.rating)} / ${t.slope}`); o.rating = t.rating; o.slope = t.slope; }
-    });
-    return { valide: true, changes, course: { ...c, holes: pars.map((p, i) => ({ par: p, si: sis[i] })), tees } };
-  }
-  async function verifierCarte(c, auto) {
-    const d = await terrainsApi({ action: 'carte', nom: c.name, ville: c.city || '', region: c.region || '', frais: true });
-    const r = comparerCarte(c, d);
-    const carteSource = d.carte || d.cartePage ? { ...(d.carte || {}), page: d.cartePage || null } : c.carteSource;
-    if (!r.valide) return { etat: 'incertain' };
-    if (!r.changes.length) { await Store.saveCourse({ ...c, verifieLe: Date.now(), ...(carteSource ? { carteSource } : {}) }); return { etat: 'ajour' }; }
-    if ([...P.todo, ...P.mine].some(p => p.statut === 'propose' && p.courseId === c.id)) return { etat: 'deja', changes: r.changes };
-    const g = curGroup(), moi = (S.players.find(p => p.id === meId()) || {}).name || ls.get('pelland.me', '') || '';
-    const web = { region: c.region || '', sources: d.sources || [], alertes: [], notes: d.notes || '', confiance: d.confiance || 'basse', carte: d.carte || null, cartePage: d.cartePage || null };
-    const p = await Store.proposeCourse({ ...r.course, web }, { type: 'maj', courseId: c.id, changes: r.changes.slice(0, 40), proposePar: auto ? 'Samuel (vérification automatique)' : moi, groupeNom: g.name || '' });
-    P.mine.push(p); if (P.admin) P.todo.push(p);
-    return { etat: 'change', changes: r.changes };
-  }
-  // Pour l'équipe Fanion : deux terrains par jour, les moins récemment vérifiés d'abord (sans retarder l'app)
-  async function verifAuto() {
-    if (!P.admin || Store.mode !== 'cloud') return;
-    const k = 'fanion.verif.jour', jour = new Date().toISOString().slice(0, 10);
-    if (ls.get(k, '') === jour) return; ls.set(k, jour);
-    const dus = S.courses.filter(c => !c.sim && Date.now() - derniereVerif(c) > VERIF_JOURS * 864e5 && ![...P.todo, ...P.mine].some(p => p.statut === 'propose' && p.courseId === c.id))
-      .sort((a, b) => derniereVerif(a) - derniereVerif(b)).slice(0, VERIF_PAR_JOUR);
-    let n = 0;
-    for (const c of dus) { try { const r = await verifierCarte(c, true); if (r.etat === 'change') n++; } catch (e) { if (/configurée|Connexion/.test(e.message)) return; } }
-    if (n) { S.courses = await Store.listCourses(); if (['home', 'courses'].includes(S.view) && !document.querySelector('#sheetWrap:not([hidden]), .cd-fond')) render(); }
-  }
-  async function chargerPropositions() {
-    if (Store.needLogin) return;
-    try { P.admin = await Store.isAdmin(); Object.assign(P, await Store.listProposals(P.admin), { charge: true }); } catch (e) { return; }
-    setTimeout(verifAuto, 4000);
-    if ((S.view === 'home' && P.todo.length) || S.view === 'courses') { if (!document.querySelector('#sheetWrap:not([hidden]), #welcome, .cd-fond')) render(); }
-  }
-  function ajoutTerrainSheet() {
-    const memo = ls.get(REGION_K, null);   // { region, auto } : dernière région détectée ou choisie
-    const html = (etat) => {
-      const r = etat.region;
-      const tete = etat.cherche ? `<div class="region-moi"><div class="spin small"></div><span>Samuel cherche votre région d’après votre position…</span></div>`
-        : r ? `<div class="region-moi"><span class="note">${etat.auto ? (etat.ville ? `📍 Vous êtes près de ${esc(etat.ville)}` : '📍 Votre région, d’après votre position') : 'Dernière région utilisée'}</span>
-            <button class="btn" data-region="${esc(r)}" type="button">Chercher les clubs · ${esc(r)}</button></div>`
-        : `<div class="region-moi"><span class="note">${etat.refus ? 'Position non disponible : choisissez une région ou tapez un lieu.' : 'Choisissez une région ou tapez un lieu.'}</span>
-            ${etat.refus || etat.echec ? '<button class="btn ghost small" data-relocal type="button">📍 Utiliser ma position</button>' : ''}</div>`;
-      return `<h3>Ajouter un terrain</h3>
-        <p class="note">Samuel cherche sur le web tous les clubs de golf de la région et prépare la carte de pointage du terrain choisi. Vous la vérifiez, puis ${P.admin ? 'l’approuvez ou la refusez avant qu’elle entre dans la banque' : 'l’envoyez à l’équipe du Fanion, qui l’approuve avant qu’elle entre dans la banque'}.</p>
-        ${tete}
-        <form class="region-libre" data-libre><input id="regionLibre" type="text" maxlength="80" placeholder="Autre lieu (ville, pays)" autocomplete="off"><button class="btn small" type="submit">Chercher</button></form>
-        <h4 class="region-autres">${r && REGIONS_QC.includes(r) ? 'Autres régions du Québec' : 'Régions du Québec'}</h4>
-        <div class="region-grid">${REGIONS_QC.filter(x => x !== r).map(x => `<button class="chip-btn" data-region="${esc(x)}" type="button">${esc(x)}</button>`).join('')}</div>
-        <div class="sheet-actions"><button class="btn ghost" data-main type="button">Autre : photo de la carte ou à la main</button><button class="btn ghost" data-close type="button">Annuler</button></div>`;
-    };
-    let etat = { region: memo && memo.region, auto: !!(memo && memo.auto), cherche: true };
-    const lier = sh => {
-      sh.querySelector('[data-close]').onclick = closeSheet;
-      sh.querySelector('[data-main]').onclick = () => { closeSheet(); go('course', { editCourse: null }); };
-      sh.querySelectorAll('[data-region]').forEach(b => b.onclick = () => { const x = b.dataset.region; ls.set(REGION_K, { region: x, auto: x === etat.detectee }); closeSheet(); chercherClubs(x); });
-      const rl = sh.querySelector('[data-relocal]'); if (rl) rl.onclick = localiser;
-      sh.querySelector('[data-libre]').onsubmit = e => { e.preventDefault(); const x = sh.querySelector('#regionLibre').value.replace(/\s+/g, ' ').trim(); if (x.length < 2) return; ls.set(REGION_K, { region: x, auto: false }); closeSheet(); chercherClubs(x); };
-    };
-    const maj = () => { const sh = $('#sheet'); if ($('#sheetWrap').hidden || !sh.querySelector('.region-grid')) return; const lib = sh.querySelector('#regionLibre'), val = lib ? lib.value : '', foc = lib && document.activeElement === lib; sh.innerHTML = html(etat); lier(sh); const nl = sh.querySelector('#regionLibre'); if (nl) { nl.value = val; if (foc) nl.focus(); } };
-    async function localiser() {
-      etat = { ...etat, cherche: true }; maj();
-      const p = await positionJoueur();
-      let det = p.err ? null : regionDe(p.lat, p.lng), ville = '';
-      if (!p.err && !det) { const l = await lieuDe(p.lat, p.lng); det = l.region; ville = l.ville; }
-      if (det) etat = { region: det, auto: true, detectee: det, ville };
-      else etat = { region: memo && memo.region, auto: false, refus: p.err === 'refus', echec: p.err && p.err !== 'refus' };
-      maj();
-    }
-    openSheet(html(etat), lier);
-    localiser();
-  }
-  async function chercherClubs(region, frais) {
-    Object.assign(W, { region, clubs: [], sources: [], charge: false, err: '', prep: null });
-    go('clubs');
-    try { const d = await terrainsApi({ action: 'region', region, frais: !!frais }); W.clubs = d.clubs || []; W.sources = d.sources || []; }
-    catch (e) { W.err = e.message; }
-    W.charge = true; if (S.view === 'clubs') render();
-  }
-  async function preparerCarte(club, parcours) {
-    W.prep = club.nom + (parcours ? ' · ' + parcours : ''); W.err = ''; render();
-    try {
-      const d = await terrainsApi({ action: 'carte', nom: club.nom, ville: club.ville, parcours, region: W.region });
-      const nom = d.name || (club.nom + (parcours && !normNom(club.nom).includes(normNom(parcours)) ? ' – ' + parcours : ''));
-      const holes = (d.holes || []).slice(0, 18).map(h => ({ par: h.par == null ? '' : h.par, si: h.si == null ? '' : h.si }));
-      while (holes.length < 18) holes.push({ par: '', si: '' });
-      const tees = (d.tees || []).map(t => ({ name: t.name, rating: t.rating == null ? '' : String(t.rating).replace('.', ','), slope: t.slope == null ? '' : String(t.slope) }));
-      W.prep = null;
-      go('course', { editCourse: { name: nom, city: d.city || club.ville || '', holes, tees: tees.length ? tees : [{ name: 'Blanc', rating: '', slope: '' }],
-        web: { region: W.region, sources: d.sources || [], alertes: d.alertes || [], notes: d.notes || '', confiance: d.confiance || 'basse', carte: d.carte || null, cartePage: d.cartePage || null } } });
-    } catch (e) { W.prep = null; W.err = 'Carte introuvable pour « ' + club.nom + ' » : ' + e.message; render(); }
-  }
-  function vClubs() {
-    $('#barTitle').textContent = W.region || 'Clubs';
-    const enBanque = c => { const n = normNom(c.nom); return n && S.courses.some(x => { const m = normNom(x.name); return m && (m.includes(n) || n.includes(m)); }); };
-    if (!W.charge) return `<section class="card leo-cherche"><div class="spin"></div><p><b>Samuel cherche les clubs de golf · ${esc(W.region)}</b></p><p class="note">Recherche sur le web, ça prend de 20 à 60 secondes.</p></section>`;
-    if (W.prep) return `<section class="card leo-cherche"><div class="spin"></div><p><b>Samuel prépare la carte de pointage</b></p><p>${esc(W.prep)}</p><p class="note">Il lit le site du club et les sites de cartes de pointage : normales, handicaps, tertres, évaluation et slope. Comptez jusqu’à une minute.</p></section>`;
-    return `${W.err ? `<p class="note err-txt">${esc(W.err)}</p>` : ''}
-      ${W.clubs.length ? `<p class="note">${W.clubs.length} club${W.clubs.length > 1 ? 's' : ''} trouvé${W.clubs.length > 1 ? 's' : ''}. Touchez un parcours : Samuel prépare sa carte, vous la vérifiez puis ${P.admin ? 'l’approuvez' : 'l’envoyez à l’équipe pour approbation'}.</p>
-      <div class="list">${W.clubs.map((c, i) => { const deja = enBanque(c); const pcs = c.parcours && c.parcours.length > 1 ? c.parcours : null;
-        return `<div class="item club-item${deja ? ' deja' : ''}"><div><b>${esc(c.nom)}</b><span>${esc(c.ville || '')}${c.prive ? ' · privé' : ''}${deja ? ' · déjà dans la banque' : ''}</span></div>
-          <div class="club-pcs">${pcs ? pcs.map((p, j) => `<button class="btn ghost small" data-club="${i}" data-pc="${j}" type="button">${esc(p.nom || 'Parcours ' + (j + 1))}${p.trous && p.trous !== 18 ? ' (' + p.trous + ' t.)' : ''}</button>`).join('') : `<button class="btn ghost small" data-club="${i}" type="button">${deja ? 'Préparer quand même' : 'Préparer la carte'}</button>`}</div></div>`; }).join('')}</div>` : (W.err ? '' : '<p class="note">Aucun club trouvé pour cette région.</p>')}
-      <div class="row"><button class="btn ghost small" data-reclubs type="button">Relancer la recherche</button><button class="btn ghost small" data-autreregion type="button">Autre région</button><button class="btn ghost small" data-main type="button">Entrer à la main</button></div>
-      ${W.sources.length ? `<p class="note">Sources : ${W.sources.slice(0, 5).map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0])}</a>`).join(' · ')}</p>` : ''}`;
-  }
   // Photos de la carte jointes à la proposition (réduites pour tenir dans la fiche : 3 au plus, ~700 Ko en tout)
   async function photosPourVerif(urls) {
     const out = []; let total = 0;
@@ -3253,143 +2930,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
     }
     return out;
   }
-  // Carte de pointage source jointe au terrain, pour vérifier chaque valeur
-  function carteSourceHtml(carte, page) {
-    if (!carte && !page) return '';
-    const dom = u => esc(String(u).replace(/^https?:\/\/(www\.)?/, '').split('/')[0]);
-    return `<div class="carte-source"><b>Carte de pointage du club</b>
-      ${carte && carte.type === 'image' ? `<button type="button" class="carte-img" data-cartesrc="${esc(carte.vue || carte.url)}"><img src="${esc(carte.vue || carte.url)}" alt="Carte de pointage" loading="lazy" onerror="this.closest('.carte-img').classList.add('ko')"><span>Touchez pour agrandir</span></button>` : ''}
-      ${carte && carte.type === 'pdf' ? `<a class="btn ghost small" href="${esc(carte.vue || carte.url)}" target="_blank" rel="noopener">📄 Ouvrir la carte (PDF)</a>` : ''}
-      <span class="note">${carte ? `Fichier : <a href="${esc(carte.url)}" target="_blank" rel="noopener">${dom(carte.url)}</a>` : 'Pas de fichier de carte trouvé.'}${page ? ` · <a href="${esc(page)}" target="_blank" rel="noopener">page source</a>` : ''}</span></div>`;
-  }
-  function vCourse() {
-    const c = S.editCourse || (S.editCourse = { name: '', city: '', holes: Array.from({ length: 18 }, () => ({ par: 4, si: '' })), tees: [{ name: 'Blanc', rating: '', slope: '' }] });
-    $('#barTitle').textContent = c.proposition ? (c.proposition.maj ? 'Mise à jour à approuver' : 'Terrain à approuver') : c.web ? 'Carte à réviser' : c.id ? 'Modifier le terrain' : 'Nouveau terrain';
-    const imgs = S.cardImgs || [];
-    const w = c.web, prop = c.proposition, admin = P.admin;
-    const propBand = prop ? `<section class="card web-band"><h2>${prop.maj ? 'La carte a changé' : 'Proposé pour la banque'}</h2><p>${prop.maj ? 'Samuel a revérifié ce terrain sur le web et trouvé des différences avec la banque' : 'Par ' + esc(prop.par || 'un joueur') + (prop.groupeNom ? ' (' + esc(prop.groupeNom) + ')' : '')}. Vérifiez avec la carte du club, corrigez au besoin, puis approuvez ou effacez.</p>
-      ${prop.changes && prop.changes.length ? `<ul class="maj-liste">${prop.changes.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</section>` : '';
-    const webBand = w ? `<section class="card web-band conf-${esc(w.confiance)}">
-        <h2>Carte préparée par Samuel · à réviser</h2>
-        <p>Trouvée sur le web (fiabilité ${w.confiance === 'haute' ? 'élevée' : w.confiance === 'moyenne' ? 'moyenne' : 'faible'}). Comparez chaque normale, handicap, évaluation et slope avec la carte officielle du club, corrigez au besoin, puis ${admin ? 'approuvez ou refusez' : 'demandez l’ajout : l’équipe du Fanion l’approuve avant qu’il entre dans la banque'}.</p>
-        ${carteSourceHtml(w.carte, w.cartePage)}
-        ${w.alertes.length ? `<ul class="web-alertes">${w.alertes.map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}
-        ${w.notes ? `<p class="note">${esc(w.notes)}</p>` : ''}
-        ${w.sources.length ? `<p class="note">Sources : ${w.sources.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0])}</a>`).join(' · ')}</p>` : ''}
-      </section>` : '';
-    return `${propBand}${webBand}
-      <section class="card card-upload">
-        <h2>Carte de pointage</h2>
-        ${!w && c.carteSource ? carteSourceHtml(c.carteSource.url ? c.carteSource : null, c.carteSource.page) : ''}
-        <p class="note">Prenez la carte en photo (recto et verso) ou choisissez un PDF. L’app lit les normales, les handicaps et les tertres et remplit le formulaire : vérifiez ensuite avec la photo.</p>
-        <label class="btn upload-btn" for="cardFile">Téléverser la carte</label>
-        <input id="cardFile" type="file" accept="image/*,application/pdf" multiple hidden>
-        <div id="cardStatus" class="note">${esc(S.cardStatus || '')}</div>
-        ${imgs.length ? `<div class="card-thumbs">${imgs.map((u, i) => `<button type="button" data-viewcard="${i}"><img src="${u}" alt="Carte ${i + 1}"></button>`).join('')}</div><p class="note">Touchez une photo pour l’agrandir.</p>` : ''}
-      </section>
-      <section class="card">
-        <label>Nom du terrain<input id="cname" type="text" value="${esc(c.name)}" placeholder="Club de golf …"></label>
-        <label>Ville<input id="ccity" type="text" value="${esc(c.city || '')}"></label>
-        <label class="check"><input id="csim" type="checkbox" ${c.sim ? 'checked' : ''}> Terrain virtuel (simulateur)</label>
-        <label>Site web du club<input id="csite" type="url" inputmode="url" value="${esc(c.site || '')}" placeholder="ex. golfroyallaval.com"></label>
-        <label>Petit descriptif<textarea id="cdesc" rows="3" maxlength="400" placeholder="Ce qui rend ce terrain unique, en quelques mots.">${esc(c.descriptif || '')}</textarea></label>
-        <div class="terr-photo-edit">${c.photo ? `<img src="${c.photo}" alt="Photo du terrain">` : ''}<label class="btn ghost small" for="cphoto">${c.photo ? 'Changer la photo' : 'Ajouter une photo du terrain'}</label><input id="cphoto" type="file" accept="image/*" hidden>${c.photo ? '<button class="btn ghost small" id="cphotoX" type="button">Retirer la photo</button>' : ''}</div>
-      </section>
-      <section class="card">
-        <h2>Tertres</h2><p class="note">Évaluation et slope, inscrits au verso de la carte de pointage.</p>
-        <div id="tees" class="list">${c.tees.map((t, i) => `<div class="tee-row">
-          <label>Nom<input data-tee="${i}:name" type="text" value="${esc(t.name)}"></label>
-          <label>Évaluation<input data-tee="${i}:rating" type="text" inputmode="decimal" value="${esc(t.rating)}"></label>
-          <label>Slope<input data-tee="${i}:slope" type="text" inputmode="numeric" value="${esc(t.slope)}"></label>
-          <button class="x" type="button" data-deltee="${i}" aria-label="Retirer">×</button></div>`).join('')}</div>
-        <button class="btn ghost small" type="button" id="addTee">Ajouter un tertre</button>
-      </section>
-      <section class="card">
-        <h2>Trous</h2><p class="note">Normale et handicap (1 = trou le plus difficile, chaque nombre de 1 à 18 une seule fois).</p>
-        <div class="holes-edit"><span class="lbl">Trou</span><span class="lbl">Normale</span><span class="lbl">Handicap</span>
-        ${c.holes.map((h, i) => `<span class="hh">${i + 1}</span><input data-hole="${i}:par" type="text" inputmode="numeric" value="${esc(h.par)}"><input data-hole="${i}:si" type="text" inputmode="numeric" value="${esc(h.si)}">`).join('')}</div>
-      </section>
-      ${prop || (w && admin) ? `<div class="row web-actions"><button class="btn" id="saveCourse" type="button">Approuver et ajouter à la banque</button><button class="btn ghost danger-txt" id="refuseCourse" type="button">${prop ? 'Effacer' : 'Refuser'}</button></div>`
-        : w ? `<div class="row web-actions"><button class="btn" id="saveCourse" type="button">Demander l’ajout</button><button class="btn ghost danger-txt" id="refuseCourse" type="button">Refuser</button></div>
-          <p class="note">L’équipe du Fanion vérifie chaque nouveau terrain avant de l’ajouter à la banque. Vous le verrez dans Terrains dès qu’il est approuvé.</p>`
-        : !c.id && !admin ? `<button class="btn" id="saveCourse" type="button">Demander l’ajout</button><p class="note">L’équipe du Fanion vérifie chaque nouveau terrain avant de l’ajouter à la banque.</p>`
-        : `<button class="btn" id="saveCourse" type="button">Enregistrer le terrain</button>`}
-      ${!prop && c.id && S.courses.some(x => x.id === c.id) ? `<section class="card verif-card"><h3>Carte à jour ?</h3><p class="note">${derniereVerif(c) ? 'Dernière vérification : ' + new Date(derniereVerif(c)).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long', year: 'numeric' }) + '.' : 'Jamais vérifiée sur le web.'} Samuel revérifie chaque terrain environ une fois par saison ; si la carte du club a changé, la mise à jour passe par l’approbation.</p>
-        <button class="btn ghost small" id="verifCarte" type="button">🔄 Vérifier maintenant</button><div id="verifEtat" class="note"></div></section>` : ''}
-      ${!prop && c.id && S.courses.some(x => x.id === c.id) ? (S.confirmRetire === c.id
-        ? `<div class="row retire-row"><span class="note">Effacer « ${esc(c.name)} » de la banque ?</span><button class="btn small" id="retireOk" type="button" style="background:var(--red)">Effacer</button><button class="btn ghost small" id="retireNo" type="button">Annuler</button></div>`
-        : `<button class="btn ghost danger-txt" id="retireCourse" type="button">Effacer ce terrain</button>`) : ''}`;
-  }
-  // ==== src/golf/lecture-carte.js ====
-  // ---------------- Lecture de la carte (photo ou PDF) ----------------
-  const loadScript = (() => { const done = {}; return src => done[src] || (done[src] = new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { delete done[src]; ko(new Error('connexion requise pour lire la carte')); }; document.head.appendChild(s); })); })();
-  async function fileToCanvas(file, max = 2200) {
-    const url = URL.createObjectURL(file);
-    try {
-      const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error('image illisible')); i.src = url; });
-      const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
-      const cv = document.createElement('canvas'); cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
-      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); return cv;
-    } finally { URL.revokeObjectURL(url); }
-  }
-  // Agrandit, passe en noir et blanc et efface les lignes du quadrillage (elles nuisent à la lecture des chiffres)
-  function cleanForOcr(src) {
-    const k = Math.max(1, Math.min(2.5, 2400 / src.width));
-    const W = Math.round(src.width * k), H = Math.round(src.height * k);
-    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    const g = cv.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, W, H);
-    const im = g.getImageData(0, 0, W, H), d = im.data, n = W * H, lum = new Uint8Array(n);
-    for (let i = 0; i < n; i++) lum[i] = (d[i * 4] * 299 + d[i * 4 + 1] * 587 + d[i * 4 + 2] * 114) / 1000;
-    // seuil local (moyenne sur un bloc) : tolère l'ombre et l'éclairage inégal d'une photo
-    const B = Math.max(15, Math.round(W / 60)), ii = new Float64Array((W + 1) * (H + 1));
-    for (let y = 0; y < H; y++) { let r = 0; for (let x = 0; x < W; x++) { r += lum[y * W + x]; ii[(y + 1) * (W + 1) + x + 1] = ii[y * (W + 1) + x + 1] + r; } }
-    const dark = new Uint8Array(n);
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const x0 = Math.max(0, x - B), x1 = Math.min(W, x + B), y0 = Math.max(0, y - B), y1 = Math.min(H, y + B);
-      const m = (ii[y1 * (W + 1) + x1] - ii[y0 * (W + 1) + x1] - ii[y1 * (W + 1) + x0] + ii[y0 * (W + 1) + x0]) / ((x1 - x0) * (y1 - y0));
-      dark[y * W + x] = lum[y * W + x] < m * 0.82 ? 1 : 0;
-    }
-    const kill = new Uint8Array(n), hMin = Math.round(W * 0.06), vMin = Math.round(H * 0.045);
-    for (let y = 0; y < H; y++) { let s = -1; for (let x = 0; x <= W; x++) { const on = x < W && dark[y * W + x]; if (on && s < 0) s = x; if (!on && s >= 0) { if (x - s >= hMin) for (let j = s; j < x; j++) kill[y * W + j] = 1; s = -1; } } }
-    for (let x = 0; x < W; x++) { let s = -1; for (let y = 0; y <= H; y++) { const on = y < H && dark[y * W + x]; if (on && s < 0) s = y; if (!on && s >= 0) { if (y - s >= vMin) for (let j = s; j < y; j++) kill[j * W + x] = 1; s = -1; } } }
-    for (let i = 0; i < n; i++) { const v = dark[i] && !kill[i] ? 0 : 255; d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255; }
-    g.putImageData(im, 0, 0); return cv;
-  }
-  async function ocrCanvas(cv, status) {
-    status('Chargement du lecteur de texte…');
-    await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
-    const w = await Tesseract.createWorker(['fra', 'eng'], 1, { logger: m => { if (m.status === 'recognizing text') status(`Lecture de la carte… ${Math.round(m.progress * 100)} %`); } });
-    try {
-      await w.setParameters({ preserve_interword_spaces: '1', tessedit_pageseg_mode: '6' });
-      const { data } = await w.recognize(cleanForOcr(cv));
-      window.__cardText = (window.__cardText || '') + '\n' + (data.text || '');
-      return data.text || '';
-    }
-    finally { await w.terminate(); }
-  }
-  async function readPdf(file, status) {
-    status('Ouverture du PDF…');
-    await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
-    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-    const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
-    const out = [];
-    for (let n = 1; n <= Math.min(pdf.numPages, 4); n++) {
-      const page = await pdf.getPage(n);
-      const vp = page.getViewport({ scale: Math.min(3, 2200 / page.getViewport({ scale: 1 }).width) });
-      const cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height;
-      await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
-      (S.cardImgs = S.cardImgs || []).push(cv.toDataURL('image/jpeg', .7)); render();
-      const tc = await page.getTextContent(); const rows = {};
-      tc.items.forEach(it => { const y = Math.round(it.transform[5] / 4); (rows[y] = rows[y] || []).push(it); });
-      const text = Object.keys(rows).sort((a, b) => b - a).map(y => rows[y].sort((a, b) => a.transform[4] - b.transform[4]).map(i => i.str).join(' ')).join('\n');
-      out.push(text.replace(/\s/g, '').length > 40 ? text : await ocrCanvas(cv, status));
-    }
-    return out;
-  }
-
-  // =====================================================================
-  // Interactions
-  // =====================================================================
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-addcourse]'); if (b) demanderTerrainSheet(); });
   // ==== src/commun/liaisons.js ====
   const bind = {
     compte(v) { bindCompte(v); },
@@ -3665,167 +3206,6 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
         try { await removeGame(b.dataset.delgame, S.historyList.find(x => x.id === b.dataset.delgame)); S.historyList = S.historyList.filter(x => x.id !== b.dataset.delgame); S.confirmDelGame = null; render(); }
         catch (e) { toast('Effacement impossible : ' + e.message); }
       });
-    },
-    clubs(v) {
-      v.querySelectorAll('[data-club]').forEach(b => b.onclick = () => { const c = W.clubs[+b.dataset.club]; const p = b.dataset.pc != null && c.parcours ? c.parcours[+b.dataset.pc] : null; preparerCarte(c, p && p.nom || ''); });
-      const q = (s, f) => { const el = v.querySelector(s); if (el) el.onclick = f; };
-      q('[data-reclubs]', () => chercherClubs(W.region, true));
-      q('[data-autreregion]', ajoutTerrainSheet);
-      q('[data-main]', () => go('course', { editCourse: null }));
-    },
-    courses(v) {
-      commonNav(v);
-      const ac = v.querySelector('[data-addcourse]'); if (ac) ac.onclick = demanderTerrainSheet;
-      // Boutons Samuel (3 décembre 2026) : ajouter un terrain (recherche sur le web), description, vérifier la carte. Tout est à approuver.
-      const sa = v.querySelector('[data-samuel-ajout]'); if (sa) sa.onclick = ajoutTerrainSheet;
-      v.querySelectorAll('[data-samuel-desc]').forEach(b => b.onclick = () => { const c = S.courses.find(x => x.id === b.dataset.samuelDesc); if (!c) return; b.disabled = true; b.textContent = 'Samuel cherche…'; preparerFiche(c, true, true); });
-      v.querySelectorAll('[data-samuel-verif]').forEach(b => b.onclick = async () => {
-        const c = S.courses.find(x => x.id === b.dataset.samuelVerif); if (!c) return; b.disabled = true; b.textContent = 'Samuel compare… (une minute)';
-        try { const r = await verifierCarte(c, false);
-          toast(r.etat === 'ajour' ? `✓ La carte de « ${c.name} » est à jour.` : r.etat === 'incertain' ? 'Samuel n’a pas trouvé de carte complète et fiable : rien n’a changé.' : r.etat === 'deja' ? 'Une mise à jour attend déjà l’approbation.'
-            : `La carte a changé (${r.changes.length} différence${r.changes.length > 1 ? 's' : ''}) : la mise à jour est envoyée à l’équipe pour approbation.`);
-          if (r.etat === 'ajour') S.courses = await Store.listCourses();
-        } catch (e) { toast('Vérification impossible : ' + e.message); }
-        render(); });   // tout le monde demande : site web du club et carte de pointage
-      v.querySelectorAll('[data-delprop]').forEach(b => b.onclick = () => { S.confirmDelProp = b.dataset.delprop; render(); });
-      v.querySelectorAll('[data-delprop-no]').forEach(b => b.onclick = () => { S.confirmDelProp = null; render(); });
-      v.querySelectorAll('[data-delprop-ok]').forEach(b => b.onclick = async () => {
-        b.disabled = true; const id = b.dataset.delpropOk;
-        try {
-          if (P.admin) await Store.decideProposal(id, false); else await Store.withdrawProposal(id);
-          P.todo = P.todo.filter(p => p.id !== id); P.mine = P.admin ? P.mine.map(p => p.id === id ? { ...p, statut: 'refuse', decideLe: Date.now() } : p) : P.mine.filter(p => p.id !== id);
-          S.confirmDelProp = null; toast(P.admin ? 'Terrain effacé : il n’entre pas dans la banque.' : 'Proposition retirée.'); render();
-        } catch (e) { b.disabled = false; toast('Impossible : ' + e.message); }
-      });
-      v.querySelectorAll('[data-prop]').forEach(b => b.onclick = () => {
-        const p = P.todo.find(x => x.id === b.dataset.prop); if (!p) return;
-        const { web, ...co } = JSON.parse(JSON.stringify(p.course)); if (p.type !== 'maj') delete co.id;
-        const fmt = x => x == null || x === '' || isNaN(x) ? '' : String(x).replace('.', ',');
-        go('course', { editCourse: { ...co, holes: co.holes.map(h => ({ par: h.par, si: h.si })), tees: co.tees.map(t => ({ ...t, rating: fmt(t.rating), slope: fmt(t.slope) })), ...(web ? { web: { alertes: [], notes: '', sources: [], ...web } } : {}), proposition: { id: p.id, par: p.proposePar, groupeNom: p.groupeNom, maj: p.type === 'maj', changes: p.changes || [] } } });
-        if (p.photos && p.photos.length) { S.cardImgs = p.photos.slice(); S.cardStatus = 'Photos de la carte envoyées avec la proposition : comparez chaque valeur.'; render(); }
-      });
-      if (S.view === 'courses' && (S.terrNom || S.terrReg)) filtrerTerrains();
-      v.querySelectorAll('[data-delcourse]').forEach(b => b.onclick = () => { if (!P.admin) return; S.confirmDelCourse = b.dataset.delcourse; render(); });
-      v.querySelectorAll('[data-delcourse-no]').forEach(b => b.onclick = () => { S.confirmDelCourse = null; render(); });
-      v.querySelectorAll('[data-delcourse-ok]').forEach(b => b.onclick = async () => {
-        b.disabled = true; const c = S.courses.find(x => x.id === b.dataset.delcourseOk);
-        try { await Store.setCourseRetired(b.dataset.delcourseOk, true); S.courses = await Store.listCourses(); S.confirmDelCourse = null; toast(`« ${c ? c.name : 'Terrain'} » est effacé.`); render(); }
-        catch (e) { b.disabled = false; toast('Impossible : ' + e.message); }
-      });
-      v.querySelectorAll('[data-edit]').forEach(b => b.onclick = async () => {
-        const co = S.courses.find(c => c.id === b.dataset.edit);
-        go('course', { editCourse: JSON.parse(JSON.stringify(co)), confirmRetire: null });
-        if (co.photosCarte) { const ph = await Store.cartePhotos(co.id); if (ph.length && S.view === 'course' && S.editCourse && S.editCourse.id === co.id && !(S.cardImgs || []).length) { S.cardImgs = ph; S.cardStatus = 'Photos de la carte jointes à ce terrain.'; render(); } }
-      });
-      // Photo et descriptif préparés par Samuel : l'équipe accepte (la photo est copiée, réduite, avec sa source) ou refuse
-      v.querySelectorAll('[data-fiche-prep]').forEach(b => b.onclick = () => { const c = S.courses.find(x => x.id === b.dataset.fichePrep); if (c) { b.disabled = true; b.textContent = 'Samuel cherche…'; preparerFiche(c, true); } });
-      v.querySelectorAll('[data-fiche-ok], [data-fiche-non]').forEach(b => b.onclick = async () => {
-        const oui = 'ficheOk' in b.dataset, c = S.courses.find(x => x.id === (b.dataset.ficheOk || b.dataset.ficheNon)); if (!c || !c.ficheProposee) return;
-        b.disabled = true;
-        const { ficheProposee: fp, ...co } = JSON.parse(JSON.stringify(c));
-        if (oui) {
-          if (fp.descriptif && !co.descriptif) co.descriptif = fp.descriptif;
-          if (fp.photo && !co.photo) { const img = await photoTerrain(fp.photo.vue); if (img) { co.photo = img; co.photoSource = { page: fp.photo.page, domaine: fp.photo.domaine, credit: fp.photo.credit || '' }; } else toast('La photo n’a pas pu être copiée : le descriptif est gardé.'); }
-        }
-        try { await Store.saveCourse(co); S.courses = await Store.listCourses(); toast(oui ? 'Photo et descriptif ajoutés au terrain.' : 'Proposition de Samuel refusée.'); render(); }
-        catch (e) { b.disabled = false; toast('Impossible : ' + e.message); }
-      });
-      v.querySelectorAll('[data-unretire]').forEach(b => b.onclick = async () => {
-        b.disabled = true;
-        try { await Store.setCourseRetired(b.dataset.unretire, false); S.courses = await Store.listCourses(); toast('Terrain remis dans la banque.'); render(); }
-        catch (e) { b.disabled = false; toast('Impossible : ' + e.message); }
-      });
-    },
-    course(v) {
-      const c = S.editCourse;
-      const sync = () => {
-        c.name = $('#cname').value; c.city = $('#ccity').value; c.sim = $('#csim').checked;
-        const si = $('#csite'), de = $('#cdesc'); if (si) c.site = si.value.trim(); if (de) c.descriptif = de.value.trim();
-        v.querySelectorAll('[data-tee]').forEach(i => { const [k, f] = i.dataset.tee.split(':'); c.tees[k][f] = i.value; });
-        v.querySelectorAll('[data-hole]').forEach(i => { const [k, f] = i.dataset.hole.split(':'); c.holes[k][f] = i.value; });
-      };
-      const cp = $('#cphoto'); if (cp) cp.onchange = async e => { const f = e.target.files[0]; if (!f) return; sync(); c.photo = await photoTerrain(URL.createObjectURL(f)); render(); };
-      const cx = $('#cphotoX'); if (cx) cx.onclick = () => { sync(); delete c.photo; render(); };
-      $('#cardFile').onchange = async e => {
-        const files = [...e.target.files]; e.target.value = ''; if (!files.length) return;
-        sync();
-        const status = t => { S.cardStatus = t; const el = $('#cardStatus'); if (el) el.textContent = t; };
-        try {
-          const texts = [];
-          for (const f of files) {
-            if (/pdf/i.test(f.type) || /\.pdf$/i.test(f.name)) texts.push(...await readPdf(f, status));
-            else { const cv = await fileToCanvas(f); (S.cardImgs = S.cardImgs || []).push(cv.toDataURL('image/jpeg', .7)); render(); texts.push(await ocrCanvas(cv, status)); }
-          }
-          const r = L.parseCardText(texts.join('\n'));
-          if (r.pars) r.pars.forEach((x, i) => { c.holes[i].par = x; });
-          if (r.sis) r.sis.forEach((x, i) => { c.holes[i].si = x; });
-          if (r.tees.length) {
-            const blank = c.tees.every(t => !String(t.rating).trim() && !String(t.slope).trim());
-            if (blank) c.tees = r.tees.map(t => ({ name: t.name, rating: String(t.rating).replace('.', ','), slope: String(t.slope) }));
-            else r.tees.forEach(t => { if (!c.tees.some(x => String(x.name).toLowerCase() === t.name.toLowerCase())) c.tees.push({ name: t.name, rating: String(t.rating).replace('.', ','), slope: String(t.slope) }); });
-          }
-          if (!String(c.name).trim() && r.name) c.name = r.name;
-          const ok = x => x ? 'trouvées ✓' : 'à entrer à la main';
-          status(`Lecture terminée. Normales : ${ok(r.pars)}. Handicaps : ${r.sis ? 'trouvés ✓' : 'à entrer à la main'}. Tertres : ${r.tees.length ? r.tees.length + ' trouvé' + (r.tees.length > 1 ? 's' : '') + ' ✓' : 'à entrer à la main'}. Vérifiez chaque valeur avec la photo.`);
-          render();
-        } catch (err) { status('Lecture impossible : ' + (err && err.message || err) + '. Entrez les valeurs à la main en regardant la photo.'); render(); }
-      };
-      v.querySelectorAll('[data-cartesrc]').forEach(b => b.onclick = () => openSheet(`<div class="card-view"><img src="${esc(b.dataset.cartesrc)}" alt="Carte de pointage"></div><div class="sheet-actions"><a class="btn ghost" href="${esc(b.dataset.cartesrc)}" target="_blank" rel="noopener">Ouvrir en plein écran</a><button class="btn" data-close type="button">Fermer</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; }));
-      v.querySelectorAll('[data-viewcard]').forEach(b => b.onclick = () => openSheet(`<div class="card-view"><img src="${S.cardImgs[+b.dataset.viewcard]}" alt="Carte"></div><div class="sheet-actions"><button class="btn" data-close type="button">Fermer</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; }));
-      $('#addTee').onclick = () => { sync(); c.tees.push({ name: '', rating: '', slope: '' }); render(); };
-      v.querySelectorAll('[data-deltee]').forEach(b => b.onclick = () => { sync(); if (c.tees.length > 1) c.tees.splice(+b.dataset.deltee, 1); render(); });
-      const rc = $('#retireCourse'); if (rc) rc.onclick = () => { S.confirmRetire = c.id; render(); };
-      const rn = $('#retireNo'); if (rn) rn.onclick = () => { S.confirmRetire = null; render(); };
-      const ro = $('#retireOk'); if (ro) ro.onclick = async () => {
-        ro.disabled = true;
-        try { await Store.setCourseRetired(c.id, true); S.courses = await Store.listCourses(); S.confirmRetire = null; S.editCourse = null; toast(`« ${c.name} » est effacé de la banque.`); go('courses'); }
-        catch (e) { ro.disabled = false; toast('Retrait impossible : ' + e.message); }
-      };
-      const vc = $('#verifCarte'); if (vc) vc.onclick = async () => {
-        vc.disabled = true; const et = $('#verifEtat'); et.textContent = 'Samuel compare avec la carte du club sur le web… (jusqu’à une minute)';
-        try {
-          const r = await verifierCarte(S.courses.find(x => x.id === c.id) || c, false);
-          et.textContent = r.etat === 'ajour' ? '✓ La carte est à jour.' : r.etat === 'incertain' ? 'Samuel n’a pas trouvé de carte complète et fiable : rien n’a changé.' : r.etat === 'deja' ? 'Une mise à jour attend déjà l’approbation.'
-            : `La carte a changé (${r.changes.length} différence${r.changes.length > 1 ? 's' : ''}) : la mise à jour ${P.admin ? 'est dans « Terrains à approuver »' : 'est envoyée pour approbation'}.`;
-          if (r.etat === 'ajour') S.courses = await Store.listCourses();
-        } catch (e) { et.textContent = 'Vérification impossible : ' + e.message; }
-        vc.disabled = false;
-      };
-      const rf = $('#refuseCourse'); if (rf) rf.onclick = async () => {
-        if (c.proposition) {
-          rf.disabled = true;
-          try { await Store.decideProposal(c.proposition.id, false); P.todo = P.todo.filter(p => p.id !== c.proposition.id); toast('Terrain effacé : il n’entre pas dans la banque.'); S.editCourse = null; go('courses'); chargerPropositions(); }
-          catch (e) { rf.disabled = false; toast('Impossible : ' + e.message); }
-          return;
-        }
-        toast('Carte refusée : rien n’a été ajouté.'); S.editCourse = null; go(W.region ? 'clubs' : 'courses');
-      };
-      $('#saveCourse').onclick = async () => {
-        sync();
-        const num = x => parseFloat(String(x).replace(',', '.'));
-        const { web, proposition, ...base } = c;
-        const out = { ...base, catalog: false, name: c.name.trim(), ...(web ? { source: 'web', region: web.region || '', sources: web.sources.slice(0, 6), approuvePar: Store.uid || '', approuveLe: Date.now(), ...(web.carte || web.cartePage ? { carteSource: { ...(web.carte || {}), page: web.cartePage || null } } : {}) } : {}), holes: c.holes.map(h => ({ par: parseInt(h.par, 10), si: parseInt(h.si, 10) })),
-          tees: c.tees.filter(t => String(t.name).trim()).map(t => ({ ...t, name: String(t.name).trim(), rating: num(t.rating), slope: parseInt(t.slope, 10) })) };
-        const sis = out.holes.map(h => h.si).sort((a, b) => a - b).join(',');
-        if (!out.name) return toast('Donnez un nom au terrain.');
-        if (out.holes.some(h => !(h.par >= 3 && h.par <= 6))) return toast('Chaque normale doit être entre 3 et 6.');
-        if (sis !== Array.from({ length: 18 }, (_, i) => i + 1).join(',')) return toast('Les handicaps doivent utiliser 1 à 18, une fois chacun.');
-        if (!out.tees.length || out.tees.some(t => !(t.rating > 50 && t.rating < 90) || !(t.slope >= 55 && t.slope <= 155))) return toast('Vérifiez l\'évaluation (ex. 70,7) et le slope (55 à 155) des tertres.');
-        if (proposition) {
-          try { const nc = await Store.decideProposal(proposition.id, true, out, (P.todo.find(x => x.id === proposition.id) || {}).photos); P.todo = P.todo.filter(p => p.id !== proposition.id); S.courses = await Store.listCourses(); toast('Terrain approuvé : il est dans la banque.'); go('courses', { editCourse: null }); chargerPropositions(); if (nc) preparerFiche(nc); }
-          catch (e) { toast('Approbation impossible : ' + e.message); }
-          return;
-        }
-        if (!c.id && !P.admin) {
-          const g = curGroup(), moi = (S.players.find(p => p.id === meId()) || {}).name || ls.get('pelland.me', '') || '';
-          const photos = await photosPourVerif(S.cardImgs || []);
-          try { const p = await Store.proposeCourse({ ...out, ...(web ? { web } : {}) }, { proposePar: moi, groupeNom: g.name || '', ...(photos.length ? { photos } : {}) }); P.mine.push(p); demanderAjout('Terrain', out.name, `${out.city || ''}\nGroupe : ${g.name || ''}\nDemandé par : ${moi}\nLa carte proposée attend dans l’app (Terrains, à approuver).`).catch(() => { }); toast('Demande envoyée à l’équipe du Fanion. Merci !'); go(S.draft ? 'setup' : 'courses', { editCourse: null }); }
-          catch (e) { toast('Envoi impossible : ' + e.message); }
-          return;
-        }
-        try { const nc = await Store.saveCourse(out); S.courses = await Store.listCourses(); toast(web ? 'Terrain approuvé et ajouté à la banque.' : 'Terrain enregistré.'); go(S.draft ? 'setup' : 'courses', { editCourse: null }); if (web) preparerFiche(nc); }
-        catch (e) { toast('Enregistrement impossible : ' + e.message); }
-      };
     },
     setup(v) {
       commonNav(v);
@@ -4196,7 +3576,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
     let extra = '';
     if (course) { if (course.id !== d.courseId) d.courseId = course.id; extra = `Terrain : ${course.name}. `; }
     else if (/\b(terrain|on joue (au|a)|golf)\b/.test(nt)) {
-      const r0 = `Je ne trouve pas ce terrain. Terrains disponibles : ${S.courses.map(x => x.name).join(', ')}. Pour un nouveau terrain, ajoutez-le d'abord dans Terrains, à l'accueil.`;
+      const r0 = `Je ne trouve pas ce terrain. Terrains disponibles : ${S.courses.map(x => x.name).join(', ')}. Pour un nouveau terrain, demandez-le à l'équipe du Fanion : « Demander un terrain », dans Créer une partie.`;
       setReply(r0); Voice.say(r0); return;
     }
     let rest = text;
@@ -4833,7 +4213,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
   function vCompEdit() {
     const d = S.compDraft; $('#barTitle').textContent = d.id ? 'Modifier la compétition' : 'Nouvelle compétition';
     if (!canOrganize()) return '<section class="card"><p class="note">Seul le propriétaire du compte organisateur organise les compétitions.</p></section>';
-    if (!S.courses.length) return `<p class="note">Il faut d’abord un terrain dans la banque de terrains.</p><button class="btn" data-go="courses" type="button">Ajouter un terrain</button>`;
+    if (!S.courses.length) return `<p class="note">Aucun terrain pour l’instant : l’équipe du Fanion les ajoute.</p><button class="btn" data-addcourse type="button">Demander un terrain</button>`;
     const f = d.format, stroke = ['coups', 'stableford', 'texas', 'scramble'].includes(f) || f === 'invite' && d.jeu !== 'match';
     const fmtSel = `<select id="cmFmt">${COMP_INFO.map(x => `<option value="${x.f}" ${x.f === f ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`;
     const base = `<section class="card"><h2>La compétition</h2>
@@ -5129,7 +4509,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
         sync();
         if (!d.name.trim()) return toast('Donnez un nom à la compétition.');
         const course = S.courses.find(x => x.id === d.courseId) || S.courses[0];
-        if (!course) return toast('Ajoutez d’abord un terrain dans Terrains.');
+        if (!course) return toast('Aucun terrain pour l’instant : demandez-en un dans Créer une partie.');
         const needIdx = p => parseIdx(p.index) == null ? toast(`Entrez l’index de ${p.name} (ex. 12,4).`) || true : false;
         let extra = {};
         if (d.format === 'ryder') {
@@ -7414,7 +6794,6 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
   const ONGLETS_GOLF = [
     // Un compte joueur (pas organisateur) : Accueil, Résultats et Apprendre (décision de Francois, 3 décembre 2026)
     { texte: 'Accueil', vue: 'home', icone: 'accueil', get vues() { return ['home', ...(canOrganize() ? ['live', 'history', 'argent'] : []), 'game', 'setup', 'quatuors', 'join', 'offre', 'profil', 'listes']; } },
-    { texte: 'Parcours', vue: 'courses', icone: 'parcours', vues: ['courses', 'course', 'clubs'], visible: () => canOrganize() },
     { texte: 'Joueurs', vue: 'players', icone: 'joueurs', vues: ['players'], visible: () => canOrganize() },
     { texte: 'Stats', long: 'Statistiques', vue: 'comps', icone: 'stats', vues: ['comps', 'compOrg', 'comp', 'compEdit', 'jeux', 'jeuEdit'], visible: () => canOrganize() },
     { texte: 'Résultats', vue: 'history', icone: 'stats', vues: ['live', 'history', 'argent', 'comps', 'comp'], visible: () => !canOrganize() },
@@ -7462,7 +6841,6 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
       // Banques et Organiser : seulement pour le propriétaire du compte organisateur
       ...(!canOrganize() ? [] : [{ titre: 'Banques', icone: 'banques', items: [
         { texte: 'Joueurs', actif: v === 'players', action: () => go('players', { pMode: 'banque' }) },
-        { texte: 'Terrains', actif: ['courses', 'course', 'clubs'].includes(v), action: () => go('courses') },
         { texte: 'Jeux', actif: ['jeux', 'jeuEdit'].includes(v), action: () => go('jeux') },
         { texte: 'Compétitions', actif: (v === 'comps' && !S.compLive) || (v === 'compEdit' && !!(S.compDraft || {}).id), action: () => go('comps', { compLive: false }) },
       ] }]),
@@ -7495,7 +6873,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
   // =====================================================================
   const MODULE = {
     offreSansCompte: true,
-    vues: { home: vHome, jeux: vJeux, jeuEdit: vJeuEdit, quatuors: vQuatuors, setup: vSetup, game: () => vGame() + souvenirsHtml(S.game), join: vJoin, history: vHistory, live: vHistory, courses: vCourses, course: vCourse, clubs: vClubs, comps: vComps, compOrg: vCompOrg, compEdit: vCompEdit, comp: vComp, compTv: vCompTv, regles: vRegles, etiquette: vEtiquette, academie: vAcademie, labo: vLabo, apprendre: vApprendre, offre: vOffreGolf, voyages: vVoyages, profil: vProfil, argent: vArgent, listes: vListes },
+    vues: { home: vHome, jeux: vJeux, jeuEdit: vJeuEdit, quatuors: vQuatuors, setup: vSetup, game: () => vGame() + souvenirsHtml(S.game), join: vJoin, history: vHistory, live: vHistory, comps: vComps, compOrg: vCompOrg, compEdit: vCompEdit, comp: vComp, compTv: vCompTv, regles: vRegles, etiquette: vEtiquette, academie: vAcademie, labo: vLabo, apprendre: vApprendre, offre: vOffreGolf, voyages: vVoyages, profil: vProfil, argent: vArgent, listes: vListes },
     // Première visite sans compte : une phrase devient une partie, des invitations et une carte de pointage (essai.js)
     essai: essaiGolf,
     // L'app selon l'appareil (appareil.js) : onglets, liste des parties (iPad paysage), détails de la partie (ordinateur)
@@ -7515,7 +6893,6 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
       if (view === 'setup' && !S.offres) Store.listOffres().then(l => { S.offres = l; if (S.view === 'setup') render(); });
       if (view === 'compOrg') { S.orgDraft = S.orgDraft && S.orgDraft.comp ? S.orgDraft : null; Store.listOffres().then(l => { S.offres = l; if (S.view === 'compOrg') render(); }); }
       if (view === 'quatuors') { if (S.orgDraft && S.orgDraft.comp) S.orgDraft = null; Store.listOffres().then(l => { S.offres = l; if (S.view === 'quatuors') render(); }); Store.listQuatuors().then(l => { S.quatuors = l; }); }
-      if (view === 'course' && 'editCourse' in opts) { S.cardImgs = []; S.cardStatus = ''; }
       if (view === 'history' || view === 'live') { S.historyList = null; S.confirmDelGame = null; }
       if (view === 'labo') S.laboList = null;
       if (view === 'listes') { S.listes = null; S.listeDraft = null; S.liConfirme = null; S.liAnnG = null; }
@@ -7526,9 +6903,7 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
     },
     // Bouton retour : vrai si le module s'en occupe (sinon : accueil)
     retour() {
-      if (S.view === 'course') go(S.editCourse && S.editCourse.web ? 'clubs' : S.draft ? 'setup' : 'courses', { editCourse: null });
-      else if (S.view === 'clubs') go('courses');
-      else if (['regles', 'etiquette', 'academie', 'labo'].includes(S.view) && document.body.clientWidth < 1100) go('apprendre');
+      if (['regles', 'etiquette', 'academie', 'labo'].includes(S.view) && document.body.clientWidth < 1100) go('apprendre');
       else if (S.view === 'compTv') go('comp');
       else if (S.view === 'comp' && S.compMatch) { S.compMatch = null; render(); }
       else if (S.view === 'comp') go('comps');
@@ -7555,9 +6930,8 @@ Demandé par : ${ls.get('pelland.me', '') || ''}`).catch(() => { });
       return { courses, quatuors, jeux };
     },
     garder(d, garde) { Object.assign(S, { courses: garde(d.courses, S.courses), quatuors: garde(d.quatuors, S.quatuors), jeux: garde(d.jeux, S.jeux) }); },
-    ensuite() {
-      setTimeout(chargerPropositions, 1200);
-    },   // terrains proposés : en attente pour le groupe, à approuver pour l'équipe Fanion
+    // La banque de terrains se gère dans la console de L'Établi (sous Le Fanion) depuis le 6 décembre 2026 : plus rien à charger ici
+    ensuite() { },
     copie(d) { return { quatuors: d.quatuors, jeux: d.jeux, courses: d.courses.filter(c => !(window.QC_COURSES || []).some(q => q === c)), retired: (Store.retired || []).map(c => c.id) }; },
     // Aperçu d'une animation pour la console de L'Établi (?apercu=<cle>) : avant la connexion ; vrai si c'en est un
     apercu: params => apercuAnimation(params),

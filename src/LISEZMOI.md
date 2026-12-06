@@ -65,6 +65,9 @@ Le tronc commun ne doit appeler aucune fonction d'un module directement : seulem
   `maquettes-letabli/commun/aide.js`, identique dans toutes les apps ; `Aide.regler` dans `commun/gabarit.js`). Plus de cadre iPhone
   sur ordinateur. Actions principales : « Saisir le score » (partie) et « Passer à la ronde suivante » (soirée).
 
+- **Terrains** (6 décembre 2026) : la banque de terrains ne fait plus partie de l'app. Elle se gère dans la console de L'Établi,
+  sous Le Fanion (voir `supabase/LISEZMOI.md`). `golf/terrains.js` garde la fiche d'un terrain et « Demander un terrain ».
+
 ## Ce qui reste à faire
 
 - `logic.js` (calculs du golf) est encore chargé par l'app raquette, pour `L.norm`.

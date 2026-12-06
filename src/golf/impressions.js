@@ -97,7 +97,7 @@
         sync();
         if (!d.name.trim()) return toast('Donnez un nom à la compétition.');
         const course = S.courses.find(x => x.id === d.courseId) || S.courses[0];
-        if (!course) return toast('Ajoutez d’abord un terrain dans Terrains.');
+        if (!course) return toast('Aucun terrain pour l’instant : demandez-en un dans Créer une partie.');
         const needIdx = p => parseIdx(p.index) == null ? toast(`Entrez l’index de ${p.name} (ex. 12,4).`) || true : false;
         let extra = {};
         if (d.format === 'ryder') {

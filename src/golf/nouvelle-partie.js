@@ -43,7 +43,7 @@
   function missingList(d) {
     const out = [], idx = filledIdx(d);
     if (useOffres(d) && !d.offre) return ['la date de la partie'];
-    if (!S.courses.find(x => x.id === d.courseId) && !S.courses[0]) return ['un terrain (demandez-en un dans Terrains)'];
+    if (!S.courses.find(x => x.id === d.courseId) && !S.courses[0]) return ['un terrain (touchez « Demander un terrain »)'];
     if (idx.length < 2) d.players.forEach((p, i) => { if (i < 2 && !String(p.name || '').trim()) out.push(`le nom du joueur ${i + 1}`); });
     idx.forEach(i => { const p = d.players[i];
       const cc = S.courses.find(x => x.id === d.courseId) || S.courses[0], tees = cc ? (cc.tees || []).map(t => t.name) : [];
@@ -196,8 +196,8 @@
       ${dtOffre ? `<section class="card np-tete"><h2>${esc(jourOffre(dtOffre))}</h2>${fromOffre ? `<button class="np-terrain" type="button" data-fiche-terrain="${esc(fromOffre.id)}">${esc(fromOffre.name)} <span aria-hidden="true">›</span></button>` : od ? `<p class="np-terrain">${esc(od.course)}</p>` : ''}</section>` : ''}
       ${fromOffre || (dtOffre && od) ? '' : `<section class="card">
         <div class="step">Terrain</div>
-        ${!S.courses.length ? `<p class="note">Aucun terrain dans la banque pour l’instant.</p><button class="btn" data-go="courses" type="button">Ajouter un terrain</button>` : `<select id="course">${S.courses.map(x => `<option value="${esc(x.id)}" ${x.id === d.courseId ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
-        <p class="note">Le terrain n’est pas dans la liste ? Demandez-le dans <b>Terrains</b> : l’équipe du Fanion l’approuve et l’ajoute.</p>`}
+        ${!S.courses.length ? `<p class="note">Aucun terrain pour l’instant : l’équipe du Fanion les ajoute.</p><button class="btn" data-addcourse type="button">Demander un terrain</button>` : `<select id="course">${S.courses.map(x => `<option value="${esc(x.id)}" ${x.id === d.courseId ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
+        <p class="note">Le terrain n’est pas dans la liste ? <button class="linkbtn" data-addcourse type="button">Demander un terrain</button> : l’équipe du Fanion l’ajoute.</p>`}
       </section>`}
       ${d.offre ? '' : `<section class="card">
         <div class="step">On joue</div>
