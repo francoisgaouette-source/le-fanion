@@ -1685,3 +1685,6 @@ input[type=checkbox], input[type=radio] { accent-color: var(--green); }
 @media (min-width: 1100px) { body.connecte .hist-type { display: none; } }
 /* Profil : testeur bêta */
 .pf-code { flex-wrap: nowrap; } .pf-code input { flex: 1; min-width: 0; text-transform: uppercase; }
+/* Enjeux (6 décembre 2026) : les quatre sortes et les onglets En cours / Terminés */
+.li-sortes { flex-wrap: wrap; margin: 4px 0 6px; }
+.li-onglets { margin: 4px 0 12px; }

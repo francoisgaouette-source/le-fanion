@@ -66,7 +66,7 @@ Le tronc commun ne doit appeler aucune fonction d'un module directement : seulem
   sur ordinateur. Actions principales : « Saisir le score » (partie) et « Passer à la ronde suivante » (soirée).
 
 - **Menu commun** (brief UI v2, 6 décembre 2026) : les mêmes entrées sur les trois appareils, dans `golf/appareil.js` :
-  Accueil, Groupe (Mes joueurs, organisateur seulement), Ronde, Enjeux (les listes), Résultats (Parties, Compétitions),
+  Accueil, Groupe (Mes joueurs, organisateur seulement), Ronde, Enjeux (`golf/listes.js` : quatre sortes, `data.sorte` = saison, trou, competition, partie ; onglets En cours / Terminés), Résultats (Parties, Compétitions),
   Apprendre, Réglages (l'écran commun « compte », avec Mon profil ; en bas à gauche sur ordinateur). Plus de bouton « Profil » dans l'en-tête. Un onglet peut
   dire ses écrans de départ par `racine(vue)` (`commun/gabarit.js`) : sur ces écrans, pas de flèche de retour. Maquettes et
   décisions : `docs/etabli/ui-appareils.md` et `docs/ui/prototype/`.
