@@ -84,7 +84,7 @@
       return `<li><div class="idee-tete"><span>${(TYPE_IDEE[i.type] || TYPE_IDEE.autre)[0]} ${esc(new Date(i.cree).toLocaleDateString('fr-CA', { day: 'numeric', month: 'short' }))}</span><span class="idee-statut ${cls}">${esc(mot)}</span></div>
         <p>${esc(i.texte)}</p>${i.reponse ? `<p class="idee-rep"><b>Réponse de l’équipe :</b> ${esc(i.reponse)}</p>` : ''}</li>`;
     }).join('')}</ul>` : '';
-    openSheet(`<h3>Une idée ? Un pépin ?</h3>
+    openSheet(`<h3>Une idée ? Une question ?</h3>
       <p class="note">Ça va directement à l’équipe ${MARQUE.duNom}. On lit tout, et la réponse s’affiche ici, dans l’app.</p>
       <div class="seg idee-types">${Object.entries(TYPE_IDEE).map(([k, [ic, mot]]) => `<button type="button" data-itype="${k}" aria-pressed="${k === type}"><b>${ic}</b><small>${esc(mot)}</small></button>`).join('')}</div>
       <label class="fld"><span class="sr-only">Votre message</span><textarea id="ideeTexte" rows="4" maxlength="2000" placeholder="${esc(PLACE_IDEE[type])}"></textarea></label>

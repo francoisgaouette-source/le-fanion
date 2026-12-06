@@ -35,7 +35,7 @@
     $('#dbBadge').textContent = !navigator.onLine ? 'Hors ligne' : Store.mode === 'cloud' ? '' : 'Local';
     // Mon compte : l'ancien bouton aux initiales reste caché ; le visage de Philippe (porte.js) le remplace
     const ab = $('#acctBtn');
-    ab.hidden = true;  // Mon compte : par le menu de Philippe (HoldingAI) ; idées et pépins : les deux icônes (gabarit.js)
+    ab.hidden = true;  // Mon compte : par le menu de Philippe (HoldingAI) ; idées et questions : les deux icônes (gabarit.js)
     ab.classList.toggle('on', S.view === 'compte');
     // Le bouton « Profil » à côté du rond (Le Fanion seulement : l'Échange n'a pas ce bouton)
     const pb = $('#profilBtn'); if (pb) { pb.hidden = !!Store.needLogin || S.view === 'login' || S.sansCompte; pb.classList.toggle('on', S.view === 'profil'); }

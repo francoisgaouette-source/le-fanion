@@ -71,7 +71,7 @@
     });
     gabaritPret = true;
   }
-  // « Une idée? » (ampoule) et « Questions et pépins » (point d'interrogation) : la petite fenêtre commune aide.js
+  // « Une idée? » (ampoule) et « Questions et problèmes » (point d'interrogation) : la petite fenêtre commune aide.js
   // (identique dans toutes les apps), par-dessus la page : on reste dans l'app (barre commune, 3 décembre 2026).
   if (window.Aide) Aide.regler({ app: MARQUE.nomApp, source: 'app.' + MARQUE.domaine, marque: MARQUE.couleur, tu: true, portrait: 'samuel.webp' });   // le portrait du guide de l'app (Samuel)
   // Appelé après chaque rendu (render, src/commun/etat.js)

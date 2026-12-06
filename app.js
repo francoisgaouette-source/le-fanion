@@ -741,7 +741,7 @@
     $('#dbBadge').textContent = !navigator.onLine ? 'Hors ligne' : Store.mode === 'cloud' ? '' : 'Local';
     // Mon compte : l'ancien bouton aux initiales reste caché ; le visage de Philippe (porte.js) le remplace
     const ab = $('#acctBtn');
-    ab.hidden = true;  // Mon compte : par le menu de Philippe (HoldingAI) ; idées et pépins : les deux icônes (gabarit.js)
+    ab.hidden = true;  // Mon compte : par le menu de Philippe (HoldingAI) ; idées et questions : les deux icônes (gabarit.js)
     ab.classList.toggle('on', S.view === 'compte');
     // Le bouton « Profil » à côté du rond (Le Fanion seulement : l'Échange n'a pas ce bouton)
     const pb = $('#profilBtn'); if (pb) { pb.hidden = !!Store.needLogin || S.view === 'login' || S.sansCompte; pb.classList.toggle('on', S.view === 'profil'); }
@@ -843,7 +843,7 @@
     });
     gabaritPret = true;
   }
-  // « Une idée? » (ampoule) et « Questions et pépins » (point d'interrogation) : la petite fenêtre commune aide.js
+  // « Une idée? » (ampoule) et « Questions et problèmes » (point d'interrogation) : la petite fenêtre commune aide.js
   // (identique dans toutes les apps), par-dessus la page : on reste dans l'app (barre commune, 3 décembre 2026).
   if (window.Aide) Aide.regler({ app: MARQUE.nomApp, source: 'app.' + MARQUE.domaine, marque: MARQUE.couleur, tu: true, portrait: 'samuel.webp' });   // le portrait du guide de l'app (Samuel)
   // Appelé après chaque rendu (render, src/commun/etat.js)
@@ -1492,7 +1492,7 @@ ${SPORT.bienvenueVous}</ul></section>
       return `<li><div class="idee-tete"><span>${(TYPE_IDEE[i.type] || TYPE_IDEE.autre)[0]} ${esc(new Date(i.cree).toLocaleDateString('fr-CA', { day: 'numeric', month: 'short' }))}</span><span class="idee-statut ${cls}">${esc(mot)}</span></div>
         <p>${esc(i.texte)}</p>${i.reponse ? `<p class="idee-rep"><b>Réponse de l’équipe :</b> ${esc(i.reponse)}</p>` : ''}</li>`;
     }).join('')}</ul>` : '';
-    openSheet(`<h3>Une idée ? Un pépin ?</h3>
+    openSheet(`<h3>Une idée ? Une question ?</h3>
       <p class="note">Ça va directement à l’équipe ${MARQUE.duNom}. On lit tout, et la réponse s’affiche ici, dans l’app.</p>
       <div class="seg idee-types">${Object.entries(TYPE_IDEE).map(([k, [ic, mot]]) => `<button type="button" data-itype="${k}" aria-pressed="${k === type}"><b>${ic}</b><small>${esc(mot)}</small></button>`).join('')}</div>
       <label class="fld"><span class="sr-only">Votre message</span><textarea id="ideeTexte" rows="4" maxlength="2000" placeholder="${esc(PLACE_IDEE[type])}"></textarea></label>
