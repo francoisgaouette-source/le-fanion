@@ -73,7 +73,7 @@
       : prochaine ? `Prochaine date offerte : ${jour(prochaine.d)}, ${court(prochaine.o.course)}.`
       : quat ? `${quat} quatuor${quat > 1 ? 's' : ''} prêt${quat > 1 ? 's' : ''} à jouer.`
       : 'Aucune partie de prévue. On en monte une?';
-    $('#barTitle').innerHTML = `<span class="titre-app">${esc(APP)}</span><span class="titre-salut">${esc([prenom ? `Salut ${prenom}.` : 'Salut!', suite].filter(Boolean).join(' '))}</span>`;
+    $('#barTitle').innerHTML = `<span class="titre-app">${esc(APP)}</span><span class="titre-salut"><b>${esc(prenom ? `Salut ${prenom}.` : 'Salut!')}</b> ${esc(suite)}</span>`;
     return `
       ${Store.needLogin || charge ? '' : prochaineAction({ enCours, jouees, aRepondre, aJouer })}
       ${!Store.needLogin && Store.mode === 'cloud' && S.players && S.players.length && !meId() ? `<div class="warn">Vous êtes dans la réserve de l’organisateur : il vous ajoutera à ses joueurs quand il y aura une place.</div>` : ''}

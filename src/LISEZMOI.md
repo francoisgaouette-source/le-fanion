@@ -86,6 +86,11 @@ Le tronc commun ne doit appeler aucune fonction d'un module directement : seulem
 - **Faire connaître** (`golf/faire-connaitre.js`) : à la fin d'une partie où je joue, une fenêtre (une fois par partie,
   au plus une fois par semaine) prépare un texto avec le lien https://lefanion.ai ; la personne l'envoie elle-même.
 
+- **Ressembler à la maquette** (demande de Francois, 6 décembre 2026 ; `docs/ui/prototype/`) : `body.ui-v2` (seulement dans la page du
+  Fanion) donne les boutons principaux orange partout et, sur ordinateur, une barre du haut claire avec le titre de l'écran
+  (à l'accueil : Samuel et sa phrase), la page pleine largeur et le titre de l'écran en haut de la page (`SPORT.titreEcran`,
+  ajouté par `render()`). L'Échange garde le standard commun (barre de la couleur de l'app, rien à gauche).
+
 - **Qui a accès à quoi** (prix du 6 décembre 2026, `commun/forfait.js`, seulement si `SPORT.offre`) : `organisateurPaye()` (le coin
   a un forfait actif : `plan` = `organisateur`, ou un ancien forfait à la saison encore valide), `aParticipant()` (joueur actif chez un
   organisateur qui a son forfait), sinon compte gratuit : seulement les écrans de `SPORT.vuesGratuites` (accueil, partie, invitation,

@@ -25,6 +25,7 @@
     // Les forfaits à la saison (Groupe, Club, Ligue) restent reconnus pour ceux qui les ont payés ; « organisateur » = le forfait au mois (6 décembre 2026)
     forfaits: [{ plan: 'groupe', nom: 'Groupe', max: 32, prix: 49 }, { plan: 'club', nom: 'Club', max: 64, prix: 89 }, { plan: 'ligue', nom: 'Ligue', max: 128, prix: 149 }, { plan: 'organisateur', nom: 'Organisateur', max: 500, prix: 10 }],
     // Compte gratuit : répondre aux invitations et jouer ses parties, rien d'autre (forfait.js, vueFermee)
+    titreEcran: true,
     vuesGratuites: ['home', 'game', 'offre', 'join', 'compte', 'login'],
     // Les prix du 6 décembre 2026 (décision de Francois) : ce que l'app affiche. Ils remplacent les forfaits à la saison
     // ci-dessus, qui servent encore au nombre de joueurs actifs jusqu'au paiement au mois (Stripe, compte commun).
@@ -767,6 +768,12 @@
     // Compte gratuit (Le Fanion) : un écran fermé montre ce qu'il faut pour l'ouvrir (forfait.js)
     const fermee = vueFermee(S.view);
     v.innerHTML = fermee ? verrouHtml() : R();
+    // Le titre de l'écran en haut de la page (ordinateur ; SPORT.titreEcran, Le Fanion, maquette du 6 décembre 2026)
+    if (SPORT.titreEcran && !fermee && !['game', 'quatuors', 'login', 'compTv', 'offre', 'join'].includes(S.view)) {
+      const t = S.view === 'home' ? 'Accueil' : ($('#barTitle').textContent || '').trim(), h = v.querySelector('h1, h2');
+      if (t && !(h && h.textContent.trim() === t)) v.insertAdjacentHTML('afterbegin', `<h2 class="titre-ecran">${esc(t)}</h2>`);
+    }
+    document.body.classList.toggle('view-home', S.view === 'home');
     if (fermee) commonNav(v); else bind[S.view] && bind[S.view](v);
     gabarit();   // menus et colonnes selon l'appareil (gabarit.js)
     leoApres();
@@ -1063,7 +1070,7 @@ ${SPORT.bienvenueVous}</ul></section>
       : prochaine ? `Prochaine date offerte : ${jour(prochaine.d)}, ${court(prochaine.o.course)}.`
       : quat ? `${quat} quatuor${quat > 1 ? 's' : ''} prêt${quat > 1 ? 's' : ''} à jouer.`
       : 'Aucune partie de prévue. On en monte une?';
-    $('#barTitle').innerHTML = `<span class="titre-app">${esc(APP)}</span><span class="titre-salut">${esc([prenom ? `Salut ${prenom}.` : 'Salut!', suite].filter(Boolean).join(' '))}</span>`;
+    $('#barTitle').innerHTML = `<span class="titre-app">${esc(APP)}</span><span class="titre-salut"><b>${esc(prenom ? `Salut ${prenom}.` : 'Salut!')}</b> ${esc(suite)}</span>`;
     return `
       ${Store.needLogin || charge ? '' : prochaineAction({ enCours, jouees, aRepondre, aJouer })}
       ${!Store.needLogin && Store.mode === 'cloud' && S.players && S.players.length && !meId() ? `<div class="warn">Vous êtes dans la réserve de l’organisateur : il vous ajoutera à ses joueurs quand il y aura une place.</div>` : ''}

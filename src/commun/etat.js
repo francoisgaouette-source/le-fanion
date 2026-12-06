@@ -47,6 +47,12 @@
     // Compte gratuit (Le Fanion) : un écran fermé montre ce qu'il faut pour l'ouvrir (forfait.js)
     const fermee = vueFermee(S.view);
     v.innerHTML = fermee ? verrouHtml() : R();
+    // Le titre de l'écran en haut de la page (ordinateur ; SPORT.titreEcran, Le Fanion, maquette du 6 décembre 2026)
+    if (SPORT.titreEcran && !fermee && !['game', 'quatuors', 'login', 'compTv', 'offre', 'join'].includes(S.view)) {
+      const t = S.view === 'home' ? 'Accueil' : ($('#barTitle').textContent || '').trim(), h = v.querySelector('h1, h2');
+      if (t && !(h && h.textContent.trim() === t)) v.insertAdjacentHTML('afterbegin', `<h2 class="titre-ecran">${esc(t)}</h2>`);
+    }
+    document.body.classList.toggle('view-home', S.view === 'home');
     if (fermee) commonNav(v); else bind[S.view] && bind[S.view](v);
     gabarit();   // menus et colonnes selon l'appareil (gabarit.js)
     leoApres();

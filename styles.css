@@ -1778,3 +1778,35 @@ body.view-groupe main, body.connecte.view-groupe main { max-width: 1240px; }
 .verrou p.note { margin: 8px 0; }
 .verrou .row { margin-top: 12px; }
 .verrou a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+
+/* ---------------------------------------------------------------------------------------------
+   Le Fanion, maquette du brief UI v2 (6 décembre 2026, demande de Francois : « que l'app ressemble à la maquette »).
+   body.ui-v2 est seulement dans la page du Fanion (L'Échange garde le standard commun).
+   - Boutons principaux orange sur tous les appareils.
+   - Ordinateur : barre du haut claire avec le titre de l'écran (à l'accueil : Samuel et sa phrase), page pleine largeur,
+     titre de l'écran en haut de la page (h2.titre-ecran, ajouté par render() quand SPORT.titreEcran).
+   --------------------------------------------------------------------------------------------- */
+body.ui-v2 .btn:not(.ghost) { background: var(--orange-fonce); color: #fff; }
+body.ui-v2 .btn:not(.ghost):hover { background: #A8441A; }
+.titre-ecran { display: none; }
+@media (min-width: 1100px) {
+  body.ui-v2.connecte .bar { background: var(--bg); color: var(--ink); border-bottom: 1px solid var(--line); padding: 0 24px; min-height: 64px; }
+  body.ui-v2.connecte .bar > .ent-id { display: flex !important; }
+  body.ui-v2.connecte .bar .ent-promesse { display: none; }
+  body.ui-v2.connecte .bar .bar-title { font: 700 16px var(--body); letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.ui-v2.connecte .bar .bar-title .titre-app { display: none; }
+  body.ui-v2.connecte .bar .bar-title .titre-salut { display: inline; font-weight: 400; color: var(--muted); }
+  body.ui-v2.connecte .bar .bar-title .titre-salut b { color: var(--ink); font-weight: 700; }
+  body.ui-v2.connecte.view-home .bar > img.ent-visage { display: block !important; width: 38px; height: 38px; border: 2px solid var(--douce); order: -1; }
+  body.ui-v2.connecte .mp-action .btn { width: fit-content; padding: 0 22px; }
+  body.ui-v2.connecte .bar .aide-btn { width: 40px; height: 40px; border: 1px solid var(--line); background: var(--surface); }
+  body.ui-v2.connecte .bar .aide-btn + .aide-btn { margin-left: 0; }
+  body.ui-v2.connecte .bar .rond { border: 1px solid var(--line); }
+  body.ui-v2.connecte main { max-width: 1180px; margin: 0; padding: 22px 28px 60px; }
+  body.ui-v2.connecte.view-groupe main { max-width: 1240px; }
+  body.ui-v2.connecte.view-game main { max-width: 1280px; }
+  body.ui-v2.connecte main > .rg { margin: 0; }
+  body.ui-v2.connecte .titre-ecran { display: block; font: 800 28px/1.1 var(--titre); color: var(--nuit); margin: 0 0 16px; }
+  body.ui-v2.connecte .btn { font-family: var(--body); font-size: 16px; font-weight: 650; min-height: 46px; border-radius: 12px; }
+  body.ui-v2.connecte .btn.small { font-size: 15px; min-height: 40px; }
+}
