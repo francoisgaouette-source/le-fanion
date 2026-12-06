@@ -1717,3 +1717,20 @@ input[type=checkbox], input[type=radio] { accent-color: var(--green); }
 .ronde-fiche dd { margin: 0; font-weight: 600; }
 .astuce-idee { margin: 0; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--orange) 9%, transparent); font-size: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .ronde-anciens { margin: 18px 0 6px; font-size: 15px; color: var(--muted); }
+
+/* ---------- Accueil (brief UI v2, 6 décembre 2026) : la prochaine action, les nouvelles des N jours ---------- */
+.mp-action { border-left: 4px solid var(--marque); }
+.mp-action h2 { margin: 0; font-size: 24px; }
+.mp-action-h { display: flex; align-items: center; gap: 8px; }
+.mp-action-h small { color: var(--muted); font-weight: 600; }
+.mp-action .note { margin: 0; }
+.mp-nouvelles-tete { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px 14px; flex-wrap: wrap; }
+.mp-jours { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+.mp-jours input { width: 72px; min-height: 40px; }
+/* Fin de ronde : faire connaître Le Fanion (texto préparé par Samuel) */
+.samuel-dit { display: flex; gap: 12px; align-items: flex-start; }
+.samuel-dit img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex: none; background: var(--douce); }
+.samuel-dit p { margin: 0; }
+.fc-texto { border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; display: grid; gap: 6px; }
+.fc-texto-h { display: flex; align-items: center; gap: 8px; }
+.fc-texto p { margin: 0; white-space: pre-line; font-size: 15px; }

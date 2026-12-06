@@ -41,7 +41,7 @@
     const comp = c => `<button class="mp-partie" type="button" data-accueil-comp="${esc(c.id)}"><span class="mp-quand">${esc(c.date ? jour(new Date(c.date + 'T12:00').getTime()) : '')}</span><b>${esc(c.name)}</b><small>${esc(court((c.course || {}).name))} · ${(c.date || '') <= new Date().toISOString().slice(0, 10) ? 'classement en direct' : 'à venir'}</small><span class="mp-aller" aria-hidden="true">›</span></button>`;
     // Quoi de neuf (30 derniers jours) : joueurs, terrains, jeux, compétitions. Date d'ajout ; sinon la meilleure trace :
     // l'identifiant d'un jeu (créé avec l'heure), l'approbation d'un terrain, la dernière mise à jour d'un joueur.
-    const depuis = Date.now() - 30 * 864e5;
+    const nJours = joursNouvelles(), depuis = Date.now() - nJours * 864e5;
     const dateJeu = j => j.createdAt || (/^j[0-9a-z]{6,}$/.test(j.id || '') ? parseInt(j.id.slice(1), 36) : 0);
     const neuf = [
       ...(S.players || []).filter(x => x.membre !== false).map(x => ({ t: x.createdAt || x.updatedAt || 0, quoi: 'Nouveau joueur', nom: x.name, go: 'players', ic: 'joueurs' })),
@@ -57,9 +57,11 @@
         ['2026-12-03', 'Nouveau', 'Profil : ton index, ton tertre et l’argent des parties', 'profil', 'joueurs'],
         ['2026-12-04', 'Nouvelles animations', 'Académie : le roulé de 40 pieds et le grain du vert', 'academie', 'academie']]
         .map(([d, quoi, nom, go, ic]) => ({ t: new Date(d + 'T08:00').getTime(), quoi, nom, go, ic })),
-    ].filter(x => x.t > depuis && x.t <= Date.now() + 864e5 && x.nom).sort((a, b) => b.t - a.t).slice(0, 10);
+      // Les parties terminées de la période, avec leur fait le plus marquant (oiselets, aigles, résultat)
+      ...parties.filter(g => g.status === 'terminée').map(g => ({ t: g.finishedAt || g.createdAt || 0, quoi: 'Partie terminée', nom: court(g.course.name) + ' · ' + g.players.map(p => String(p.name || '').split(' ')[0]).join(', '), partie: g.id, ic: 'parties' })),
+    ].filter(x => x.t > depuis && x.t <= Date.now() + 864e5 && x.nom).sort((a, b) => b.t - a.t).slice(0, 20);
     const ilya = t => { const j = Math.floor((Date.now() - t) / 864e5); return j <= 0 ? 'aujourd’hui' : j === 1 ? 'hier' : `il y a ${j} jours`; };
-    const nouveaute = x => `<button class="mp-neuf" type="button" ${x.comp ? `data-accueil-comp="${esc(x.comp)}"` : x.terrain ? `data-fiche-terrain="${esc(x.terrain)}"` : `data-go="${x.go}"`}><span class="mp-neuf-ic" aria-hidden="true">${icone(x.ic)}</span><span><small>${esc(x.quoi)}</small><b>${esc(x.nom)}</b><i class="mp-neuf-quand">${esc(ilya(x.t))}</i></span></button>`;   // le type sur une ligne, le titre, puis quand : les titres sont alignés (demande de Francois)
+    const nouveaute = x => `<button class="mp-neuf" type="button" ${x.partie ? `data-liste-partie="${esc(x.partie)}"` : x.comp ? `data-accueil-comp="${esc(x.comp)}"` : x.terrain ? `data-fiche-terrain="${esc(x.terrain)}"` : `data-go="${x.go}"`}><span class="mp-neuf-ic" aria-hidden="true">${icone(x.ic)}</span><span><small>${esc(x.quoi)}</small><b>${esc(x.nom)}</b><i class="mp-neuf-quand">${esc(ilya(x.t))}</i></span></button>`;   // le type sur une ligne, le titre, puis quand : les titres sont alignés (demande de Francois)
     const autres = (S.myPlayers || []).filter(x => !x.archived && !x.deleted && (x.gid || x.groupId) !== Store.gid).length;
     const charge = S.historyList == null;
     // En-tête : au téléphone, le nom de l'app (la promesse est dessous). À l'ordinateur, le menu de gauche montre déjà le nom :
@@ -73,18 +75,55 @@
       : 'Aucune partie de prévue. On en monte une?';
     $('#barTitle').innerHTML = `<span class="titre-app">${esc(APP)}</span><span class="titre-salut">${esc([prenom ? `Salut ${prenom}.` : 'Salut!', suite].filter(Boolean).join(' '))}</span>`;
     return `
-      ${Store.needLogin || !canOrganize() ? '' : '<div class="accueil-sans-menu"><button class="btn small" type="button" data-go="quatuors">Organiser</button><button class="btn ghost small" type="button" data-go="listes">Enjeux</button></div>'}
+      ${Store.needLogin || charge ? '' : prochaineAction({ enCours, jouees, aRepondre, aJouer })}
       ${!Store.needLogin && Store.mode === 'cloud' && S.players && S.players.length && !meId() ? `<div class="warn">Vous êtes dans la réserve de l’organisateur : il vous ajoutera à ses joueurs quand il y aura une place.</div>` : ''}
       ${curGroup().archived ? `<div class="warn archived-band">Ces parties sont mises de côté.${meId() && meId() === ownerId() ? ' <button class="linkbtn" data-go="compte" type="button">Les rétablir dans Mon compte</button>' : ''}</div>` : ''}
       ${enCours.length || aJouer.length || comps.length ? `<section class="mp-bloc"><h2>Mes prochaines parties</h2><div class="mp-liste">${enCours.map(partie).join('')}${aJouer.map(aJouerHtml).join('')}${comps.map(comp).join('')}</div></section>`
-        : `<section class="mp-bloc"><h2>Mes prochaines parties</h2><p class="note mp-vide">Aucune partie de prévue.${canOrganize() ? ' <button class="linkbtn" data-go="quatuors" type="button">Offrir des dates aux joueurs</button>' : ''}</p></section>`}
+        : `<section class="mp-bloc"><h2>Mes prochaines parties</h2><p class="note mp-vide">Aucune partie de prévue.</p></section>`}
       ${listesAccueil()}
       ${aRepondre.length ? `<section class="mp-bloc"><h2>Les parties qui attendent ta réponse</h2><div class="mp-liste">${aRepondre.map(repondre).join('')}</div></section>` : ''}
       ${(() => { const fs = jouees.map(g => ({ g, l: faitsSaillants(g) })).filter(x => x.l.length); return fs.length ? `<section class="mp-bloc"><h2>Faits saillants</h2><div class="mp-faits">${fs.map(({ g, l }) => `<button class="mp-fait" type="button" data-liste-partie="${esc(g.id)}"><span class="mp-quand">${esc(jour(g.createdAt))} · ${esc(court(g.course.name))}</span><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></button>`).join('')}</div></section>` : ''; })()}
-      <section class="mp-bloc"><h2>Nouveautés</h2>${neuf.length ? `<div class="mp-neufs">${neuf.map(nouveaute).join('')}</div>` : '<p class="note mp-vide">Rien de nouveau ces 30 derniers jours.</p>'}</section>
+      <section class="mp-bloc"><div class="mp-nouvelles-tete"><h2>Nouvelles des ${nJours} dernier${nJours > 1 ? 's' : ''} jour${nJours > 1 ? 's' : ''}</h2>
+        <label class="mp-jours">Nombre de jours <input id="joursNouvelles" type="number" inputmode="numeric" min="1" max="90" value="${nJours}"></label></div>
+        ${neuf.length ? `<div class="mp-neufs">${neuf.map(nouveaute).join('')}</div>` : '<p class="note mp-vide">Rien de neuf pendant cette période.</p>'}</section>
       ${retourCarte()}
       ${Store.mode === 'local' && Store.error ? `<div class="warn"><b>Pourquoi le mode local :</b> ${esc(Store.error)}</div>` : ''}`;
   }
+  // Nouvelles des N derniers jours (brief UI v2, décision de Francois, 6 décembre 2026) : N est gardé sur l'appareil
+  const joursNouvelles = () => Math.max(1, Math.min(90, Math.round(+ls.get('fanion.joursNouvelles', 7)) || 7));
+  document.addEventListener('change', e => { if (e.target && e.target.id === 'joursNouvelles') { ls.set('fanion.joursNouvelles', Math.max(1, Math.min(90, Math.round(+e.target.value) || 7))); render(); } });
+
+  // La prochaine action (brief UI v2, 6 décembre 2026) : une seule chose à faire, avec un seul bouton principal.
+  // Dans l'ordre : reprendre la partie en cours, régler le 19e d'une partie finie aujourd'hui, répondre à une invitation,
+  // puis (organisateur) préparer la prochaine ronde, ou (joueur) voir sa prochaine ronde.
+  function prochaineAction({ enCours, jouees, aRepondre, aJouer }) {
+    const court = n => String(n || '').replace(/^Club de golf /i, '');
+    const carte = (petit, titre, texte, bouton, attr, etat) => `<section class="card mp-action"><div class="mp-action-h"><small>${esc(petit)}</small>${etat ? `<span class="org-prep">${esc(etat)}</span>` : ''}</div>
+      <h2>${esc(titre)}</h2>${texte ? `<p class="note">${esc(texte)}</p>` : ''}${bouton ? `<button class="btn" type="button" ${attr}>${esc(bouton)}</button>` : ''}</section>`;
+    const g = enCours[0];
+    if (g) { const n = Object.keys(g.scores || {}).filter(k => (g.scores[k] || []).some(v => v != null)).map(Number), h = n.length ? Math.max(...n) + 1 : (g.firstHole || 1);
+      return carte('Partie en cours · ' + court(g.course.name), 'Reprendre la partie', g.players.map(p => p.name.split(' ')[0]).join(', '), h <= 18 ? `Reprendre au trou ${h}` : 'Ouvrir la carte', `data-liste-partie="${esc(g.id)}"`, 'Partie en cours'); }
+    const fini = jouees.find(x => Date.now() - (x.finishedAt || x.createdAt || 0) < 18 * 3600e3);
+    if (fini) return carte('Partie terminée · ' + court(fini.course.name), 'Régler le 19e', 'Le résultat et qui doit quoi à qui sont dans la carte.', 'Voir le 19e', `data-liste-partie="${esc(fini.id)}"`, 'Terminée');
+    const r0 = aRepondre[0];
+    if (r0) return carte('Invitation · ' + court(r0.o.course), 'Répondre à l’invitation', `${r0.dts.map(d => fmtDate(d, r0.o)).join(' · ')} : répondez avant le ${new Date(r0.o.deadline).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' })}.`, 'Répondre', `data-accueil-offre="${esc(r0.o.id)}"`, 'En attente de votre réponse');
+    const ronde = canOrganize() ? mesRondes().find(r => monCoin(r.o)) : null;
+    if (ronde) { const { o, dt } = ronde, cle = esc(o.id + '|' + dt), n = inscrits(o, dt).length, fs = (o.foursomes || {})[dt], et = etatRonde(o, dt), ouvert = etatOffre(o).ouvert;
+      const aller = (tab, mot) => [mot, `data-accueil-ronde="${cle}|${tab}"`];
+      const [bouton, attr] = (o.cartes || {})[dt] ? aller('pointage', 'Ouvrir les cartes')
+        : fs && dt - Date.now() < 36 * 3600e3 ? aller('pointage', 'Démarrer la ronde')
+        : fs ? aller('quatuors', 'Voir les foursomes')
+        : !ouvert && n >= 2 ? aller('quatuors', 'Former les foursomes')
+        : aller('invites', 'Voir les réponses');
+      const titre = (o.cartes || {})[dt] ? 'La ronde est démarrée' : fs ? (dt - Date.now() < 36 * 3600e3 ? 'Démarrer la ronde' : 'Les foursomes sont formés') : !ouvert && n >= 2 ? 'Former les foursomes' : 'Les réponses arrivent';
+      const texte = `${n} inscrit${n > 1 ? 's' : ''}${placesDe(o) ? ' sur ' + placesDe(o) : ''}. ${ouvert ? 'Date butoir : ' + fmtHeure(o.deadline) + '.' : 'Les inscriptions sont fermées.'}`;
+      return carte(`${fmtDate(dt, o)} · ${court(o.course)}`, titre, texte, bouton, attr, et.t); }
+    const a0 = aJouer[0];
+    if (a0) return carte(`${fmtDate(a0.dt, a0.o)} · ${court(a0.o.course)}`, 'Vous êtes inscrit', 'Votre foursome et votre tertre sont dans la ronde.', 'Voir ma ronde', `data-accueil-offre="${esc(a0.o.id)}"`, '');
+    return carte('Aucune ronde à venir', canOrganize() ? 'Préparer la prochaine ronde' : 'Pas de ronde pour l’instant', canOrganize() ? 'Dans Ronde, touchez « Créer une ronde » : un terrain, des dates, et vos joueurs répondent.' : 'L’organisateur envoie les invitations : vous les verrez ici.', canOrganize() ? 'Aller à Ronde' : '', 'data-go="quatuors"', '');
+  }
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-accueil-ronde]'); if (!b) return; const [id, dt, tab] = b.dataset.accueilRonde.split('|'); go('quatuors', { rondeSel: id + '|' + dt, rondeTab: tab, orgDraft: null }); });
+
   // « Profil » en haut, à côté du rond du compte (demande de Francois, 5 décembre 2026) : remplace la carte « Mon profil » du bas
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#profilBtn, [data-go-profil]')) go('profil'); });
   document.addEventListener('click', e => { if (!e.target.closest) return; const o = e.target.closest('[data-accueil-offre]'); if (o) { go('offre', { offreId: o.dataset.accueilOffre }); return; } const c = e.target.closest('[data-accueil-comp]'); if (c) openComp(c.dataset.accueilComp); });

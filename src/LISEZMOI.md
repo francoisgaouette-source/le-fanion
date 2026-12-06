@@ -74,6 +74,11 @@ Le tronc commun ne doit appeler aucune fonction d'un module directement : seulem
   « Mes rondes » avec « Créer une ronde » (le formulaire d'invitation d'`organiser.js`) ; puis 5 onglets (`S.rondeTab`) :
   Invités, Lieu et date, Jeu et conditions, Quatuors et départs, Pointage (« Démarrer la ronde » ouvre Nouvelle partie
   remplie ; une fois les cartes créées, on les ouvre d'ici). Pas de bouton « Inviter » dans l'en-tête.
+- **L'Accueil** (`golf/accueil.js`) : en haut, une seule prochaine action (`prochaineAction`) : reprendre la partie,
+  régler le 19e, répondre, préparer la prochaine ronde. Puis « Nouvelles des N derniers jours » (N gardé dans
+  `fanion.joursNouvelles`). « Créer une ronde » n'est plus à l'accueil.
+- **Faire connaître** (`golf/faire-connaitre.js`) : à la fin d'une partie où je joue, une fenêtre (une fois par partie,
+  au plus une fois par semaine) prépare un texto avec le lien https://lefanion.ai ; la personne l'envoie elle-même.
 
 - **Terrains** (6 décembre 2026) : la banque de terrains ne fait plus partie de l'app. Elle se gère dans la console de L'Établi,
   sous Le Fanion (voir `supabase/LISEZMOI.md`). `golf/terrains.js` garde la fiche d'un terrain et « Demander un terrain ».
