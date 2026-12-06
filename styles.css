@@ -1669,7 +1669,6 @@ input[type=checkbox], input[type=radio] { accent-color: var(--green); }
 .np-ptee .vide { border-color: #c0392b; background: #fdf1f0; }
 /* Terrain principal (Nouvelle invitation) */
 .org-terrain-l { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .org-terrain-l select { flex: 1; min-width: 180px; margin: 0; }
-.org-principal[aria-pressed="true"] { color: #b8860b; border-color: #d4a017; }
 /* L'explication d'un jeu sous son animation */
 .info-jeu { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
 /* Le petit « i » : la fenêtre s'ouvre au milieu de l'écran (demande de Francois, 3 décembre 2026) */

@@ -2877,9 +2877,16 @@ ${SPORT.bienvenueVous}</ul></section>
   // on voit sa fiche, et l'organisateur peut demander un terrain qui manque (la demande arrive dans la console).
   // Demander un terrain : le nom, le site web du club et la carte de pointage (photos). La demande va dans la console de L'Établi ;
   // les photos sont gardées avec la demande pour que l'équipe crée le terrain.
-  function demanderTerrainSheet() {
+  // « ＋ Ajouter terrain » dans l'invitation (demande de Francois, 6 décembre 2026) : samuel = true, seulement le nom et le
+  // site ; la demande va à Samuel dans la console, qui prépare la carte, et l'équipe l'approuve (l'approbation reste).
+  function demanderTerrainSheet(samuel) {
     let photos = [];
-    openSheet(`<h3>Demander l’ajout d’un nouveau terrain</h3>
+    openSheet(samuel ? `<h3>Ajouter un terrain</h3>
+      <p class="note">Samuel prépare la carte de pointage à partir du site du terrain. L’équipe du Fanion la vérifie, puis le terrain apparaît dans la liste.</p>
+      <label>Nom du terrain<input id="dtNom" type="text" maxlength="90" placeholder="ex. Reserva Conchal Golf Club" autocomplete="off"></label>
+      <label>Site web du terrain<input id="dtSite" type="url" inputmode="url" maxlength="120" placeholder="ex. reservaconchal.com" autocomplete="off"></label>
+      <div class="row"><button class="btn small" id="dtEnvoyer" type="button">Envoyer à Samuel</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`
+      : `<h3>Demander l’ajout d’un nouveau terrain</h3>
       <p class="note">Le nom, le site web du club et la carte de pointage : l’équipe du Fanion ajoute le terrain à la banque.</p>
       <label>Nom du club et du parcours<input id="dtNom" type="text" placeholder="ex. Club de golf Royal Laval, parcours Rivière"></label>
       <label>Site web du club<input id="dtSite" type="url" inputmode="url" placeholder="ex. golfroyallaval.com"></label>
@@ -2888,18 +2895,21 @@ ${SPORT.bienvenueVous}</ul></section>
       <div class="row"><button class="btn small" id="dtEnvoyer" type="button">Envoyer la demande</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
       const q = s => sh.querySelector(s);
       q('[data-close]').onclick = closeSheet;
-      q('#dtPhotos').onchange = e => { photos = [...e.target.files].slice(0, 3).map(f => URL.createObjectURL(f)); q('#dtApercus').innerHTML = photos.map(u => `<img src="${u}" alt="Carte de pointage">`).join(''); };
+      if (samuel) setTimeout(() => q('#dtNom').focus(), 50);
+      if (q('#dtPhotos')) q('#dtPhotos').onchange = e => { photos = [...e.target.files].slice(0, 3).map(f => URL.createObjectURL(f)); q('#dtApercus').innerHTML = photos.map(u => `<img src="${u}" alt="Carte de pointage">`).join(''); };
       q('#dtEnvoyer').onclick = async () => {
         const nom = q('#dtNom').value.trim(), site = q('#dtSite').value.trim();
         if (!nom) return toast('Donne le nom du terrain.');
         if (!/^\S+\.\S{2,}/.test(site.replace(/^https?:\/\//i, ''))) return toast('Donne le site web du club.');
-        if (!photos.length) return toast('Ajoute une photo de la carte de pointage.');
+        if (!samuel && !photos.length) return toast('Ajoute une photo de la carte de pointage.');
+        const deja = samuel && S.courses.find(c => L.norm(c.name) === L.norm(nom));
+        if (deja) { closeSheet(); if (S.orgDraft) S.orgDraft.course = deja.name; toast(`${deja.name} est déjà dans la liste.`); render(); return; }
         const b = q('#dtEnvoyer'); b.disabled = true; b.textContent = 'Envoi…';
         try {
           const ph = await photosPourVerif(photos), moi = (S.players.find(x => x.id === meId()) || {}).name || ls.get('pelland.me', '') || '';
           await Store.proposeCourse({ name: nom, site, holes: [], tees: [], demande: true }, { proposePar: moi, groupeNom: groupName(), photos: ph });
-          await demanderAjout('Terrain', nom, `Site web : ${site}\nGroupe : ${groupName()}\nDemandé par : ${moi}\nCarte de pointage : ${ph.length} photo${ph.length > 1 ? 's' : ''}, dans la console de L’Établi (Le Fanion, Banque de terrains).`).catch(() => { });
-          closeSheet(); toast('Demande envoyée à l’équipe du Fanion. Merci !');
+          await demanderAjout('Terrain', nom, `Site web : ${site}\nGroupe : ${groupName()}\nDemandé par : ${moi}\n${samuel ? 'À Samuel : préparer la carte de pointage à partir du site, puis l’approuver' : `Carte de pointage : ${ph.length} photo${ph.length > 1 ? 's' : ''}`}, dans la console de L’Établi (Le Fanion, Banque de terrains).`).catch(() => { });
+          closeSheet(); toast(samuel ? `Envoyé à Samuel : il prépare la carte de « ${nom} », puis l’équipe du Fanion la vérifie.` : 'Demande envoyée à l’équipe du Fanion. Merci !');
         } catch (e) { b.disabled = false; b.textContent = 'Envoyer la demande'; toast('Envoi impossible : ' + e.message); }
       };
     });
@@ -5762,14 +5772,10 @@ ${SPORT.bienvenueVous}</ul></section>
   // Le terrain principal (demande de Francois, 3 décembre 2026) : celui qu'on utilise tout le temps, choisi d'avance
   // dans chaque nouvelle invitation ; on peut en prendre un autre en tout temps. Gardé dans la fiche de l'organisateur
   // (table joueurs, champ data) pour le retrouver sur tous ses appareils, et sur cet appareil.
-  const terrainPrincipal = () => { const moi = (S.players || []).find(p => p.id === meId()), t = (moi && moi.terrainPrincipal) || ls.get('pelland.terrainPrincipal.' + Store.gid, '') || '';
+  // Depuis le 6 décembre 2026, il se choisit seulement dans le Profil (décision de Francois) ; l'ancien choix gardé sur
+  // l'appareil sert encore à qui n'a pas de fiche de joueur.
+  const terrainPrincipal = () => { const moi = (S.players || []).find(p => p.id === meId()), t = (moi ? moi.terrainPrincipal : ls.get('pelland.terrainPrincipal.' + Store.gid, '')) || '';
     return S.courses.some(c => c.name === t) ? t : ''; };
-  async function choisirPrincipal(nom) {
-    const t = terrainPrincipal() === nom ? '' : nom; ls.set('pelland.terrainPrincipal.' + Store.gid, t);
-    const moi = (S.players || []).find(p => p.id === meId());
-    if (moi) { moi.terrainPrincipal = t; try { await Store.majJoueur(moi.id, { terrainPrincipal: t }); } catch (e) { } }
-    toast(t ? `${t} : votre terrain principal.` : 'Plus de terrain principal.'); render();
-  }
   // Invitation pour une compétition (demande de Francois, 4 décembre 2026) : le même déroulement que pour une partie
   // (terrain, dates, date butoir, réponses Oui / Non en direct), avec le format de la compétition (comp). À la date butoir,
   // « Préparer la compétition » ouvre la compétition avec les inscrits, pour former les équipes.
@@ -5784,7 +5790,7 @@ ${SPORT.bienvenueVous}</ul></section>
       ${f.comp ? `<label>Format<select id="ofFmt">${FMT_COMP().map(x => `<option value="${x.f}" ${x.f === f.comp ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : ''}
       ${etiquettes().length ? `<label>Qui inviter<select id="ofEtiq"><option value="">Tous mes joueurs actifs (${invitesDe('').length})</option>${etiquettes().map(x => `<option value="${esc(x.id)}" ${f.etiquette === x.id ? 'selected' : ''}>${esc(x.nom)} (${invitesDe(x.id).length})</option>`).join('')}</select></label>` : ''}
       <label>Terrain<span class="org-terrain-l"><select id="ofCourse">${(() => { const pr = terrainPrincipal(); return [...S.courses].sort((a, b) => (b.name === pr) - (a.name === pr)).map(c => `<option value="${esc(c.name)}" ${c.name === f.course ? 'selected' : ''}>${esc(c.name)}${c.name === pr ? ' ★ principal' : ''}</option>`).join(''); })()}</select>
-        <button type="button" class="btn ghost small org-principal" data-ofprincipal aria-pressed="${terrainPrincipal() === f.course}">${terrainPrincipal() === f.course ? '★ Terrain principal' : '☆ En faire mon principal'}</button></span></label>
+        <button type="button" class="btn ghost small" data-ofajoutterrain>＋ Ajouter terrain</button></span></label>
       <div class="lbl">On joue</div>
       <div class="seg holes-seg">${[['18', '18 trous', '1 à 18'], ['front', '9 trous aller', '1 à 9'], ['back', '9 trous retour', '10 à 18']].map(([k, t, r]) => `<button type="button" data-oftrous="${k}" aria-pressed="${(f.trous || '18') === k}"><b>${t}</b><small>Trous ${r}</small></button>`).join('')}</div>
       <div class="lbl">${f.comp ? 'Les compétitions (une par date)' : 'Les parties (une par date)'}</div>
@@ -6125,7 +6131,7 @@ ${SPORT.bienvenueVous}</ul></section>
   // ---------- Les clics ----------
   document.addEventListener('click', e => {
     if (!e.target.closest) return;
-    if (e.target.closest('[data-ofprincipal]') && S.orgDraft) { e.preventDefault(); lireFormulaire(); choisirPrincipal(S.orgDraft.course); return; }
+    if (e.target.closest('[data-ofajoutterrain]') && S.orgDraft) { e.preventDefault(); lireFormulaire(); demanderTerrainSheet(true); return; }
     const of = e.target.closest('[data-of]');
     if (of) {
       const a = of.dataset.of;

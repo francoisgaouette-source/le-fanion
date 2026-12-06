@@ -4,9 +4,16 @@
   // on voit sa fiche, et l'organisateur peut demander un terrain qui manque (la demande arrive dans la console).
   // Demander un terrain : le nom, le site web du club et la carte de pointage (photos). La demande va dans la console de L'Établi ;
   // les photos sont gardées avec la demande pour que l'équipe crée le terrain.
-  function demanderTerrainSheet() {
+  // « ＋ Ajouter terrain » dans l'invitation (demande de Francois, 6 décembre 2026) : samuel = true, seulement le nom et le
+  // site ; la demande va à Samuel dans la console, qui prépare la carte, et l'équipe l'approuve (l'approbation reste).
+  function demanderTerrainSheet(samuel) {
     let photos = [];
-    openSheet(`<h3>Demander l’ajout d’un nouveau terrain</h3>
+    openSheet(samuel ? `<h3>Ajouter un terrain</h3>
+      <p class="note">Samuel prépare la carte de pointage à partir du site du terrain. L’équipe du Fanion la vérifie, puis le terrain apparaît dans la liste.</p>
+      <label>Nom du terrain<input id="dtNom" type="text" maxlength="90" placeholder="ex. Reserva Conchal Golf Club" autocomplete="off"></label>
+      <label>Site web du terrain<input id="dtSite" type="url" inputmode="url" maxlength="120" placeholder="ex. reservaconchal.com" autocomplete="off"></label>
+      <div class="row"><button class="btn small" id="dtEnvoyer" type="button">Envoyer à Samuel</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`
+      : `<h3>Demander l’ajout d’un nouveau terrain</h3>
       <p class="note">Le nom, le site web du club et la carte de pointage : l’équipe du Fanion ajoute le terrain à la banque.</p>
       <label>Nom du club et du parcours<input id="dtNom" type="text" placeholder="ex. Club de golf Royal Laval, parcours Rivière"></label>
       <label>Site web du club<input id="dtSite" type="url" inputmode="url" placeholder="ex. golfroyallaval.com"></label>
@@ -15,18 +22,21 @@
       <div class="row"><button class="btn small" id="dtEnvoyer" type="button">Envoyer la demande</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
       const q = s => sh.querySelector(s);
       q('[data-close]').onclick = closeSheet;
-      q('#dtPhotos').onchange = e => { photos = [...e.target.files].slice(0, 3).map(f => URL.createObjectURL(f)); q('#dtApercus').innerHTML = photos.map(u => `<img src="${u}" alt="Carte de pointage">`).join(''); };
+      if (samuel) setTimeout(() => q('#dtNom').focus(), 50);
+      if (q('#dtPhotos')) q('#dtPhotos').onchange = e => { photos = [...e.target.files].slice(0, 3).map(f => URL.createObjectURL(f)); q('#dtApercus').innerHTML = photos.map(u => `<img src="${u}" alt="Carte de pointage">`).join(''); };
       q('#dtEnvoyer').onclick = async () => {
         const nom = q('#dtNom').value.trim(), site = q('#dtSite').value.trim();
         if (!nom) return toast('Donne le nom du terrain.');
         if (!/^\S+\.\S{2,}/.test(site.replace(/^https?:\/\//i, ''))) return toast('Donne le site web du club.');
-        if (!photos.length) return toast('Ajoute une photo de la carte de pointage.');
+        if (!samuel && !photos.length) return toast('Ajoute une photo de la carte de pointage.');
+        const deja = samuel && S.courses.find(c => L.norm(c.name) === L.norm(nom));
+        if (deja) { closeSheet(); if (S.orgDraft) S.orgDraft.course = deja.name; toast(`${deja.name} est déjà dans la liste.`); render(); return; }
         const b = q('#dtEnvoyer'); b.disabled = true; b.textContent = 'Envoi…';
         try {
           const ph = await photosPourVerif(photos), moi = (S.players.find(x => x.id === meId()) || {}).name || ls.get('pelland.me', '') || '';
           await Store.proposeCourse({ name: nom, site, holes: [], tees: [], demande: true }, { proposePar: moi, groupeNom: groupName(), photos: ph });
-          await demanderAjout('Terrain', nom, `Site web : ${site}\nGroupe : ${groupName()}\nDemandé par : ${moi}\nCarte de pointage : ${ph.length} photo${ph.length > 1 ? 's' : ''}, dans la console de L’Établi (Le Fanion, Banque de terrains).`).catch(() => { });
-          closeSheet(); toast('Demande envoyée à l’équipe du Fanion. Merci !');
+          await demanderAjout('Terrain', nom, `Site web : ${site}\nGroupe : ${groupName()}\nDemandé par : ${moi}\n${samuel ? 'À Samuel : préparer la carte de pointage à partir du site, puis l’approuver' : `Carte de pointage : ${ph.length} photo${ph.length > 1 ? 's' : ''}`}, dans la console de L’Établi (Le Fanion, Banque de terrains).`).catch(() => { });
+          closeSheet(); toast(samuel ? `Envoyé à Samuel : il prépare la carte de « ${nom} », puis l’équipe du Fanion la vérifie.` : 'Demande envoyée à l’équipe du Fanion. Merci !');
         } catch (e) { b.disabled = false; b.textContent = 'Envoyer la demande'; toast('Envoi impossible : ' + e.message); }
       };
     });

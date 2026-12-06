@@ -315,12 +315,12 @@ async function signe(env, u) {
   return btoa(String.fromCharCode(...s.slice(0, 18))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 async function carteVue(env, u) { return 'https://lefanion.ai/api/terrains/carte?u=' + encodeURIComponent(u) + '&s=' + await signe(env, u); }
-async function carteClub(env, { nom, ville, parcours, region }) {
+async function carteClub(env, { nom, ville, parcours, region, site }) {
   const auQc = !region || REGIONS_QC.includes(region), lieu = auQc ? 'Québec' : region;
   const qui = `${nom}${parcours ? ' – parcours « ' + parcours + ' »' : ''}${ville ? ' (' + ville + ', ' + lieu + ')' : ' (' + lieu + ')'}`;
   const { data, urls } = await claudeWeb(env, {
     model: env.TERRAINS_MODEL_CARTE || 'claude-sonnet-5-5', system: TERRAINS_SYS, search: 6, fetchMax: 5, maxTokens: 3000, auQc,
-    prompt: `Trouve la carte de pointage officielle de : ${qui}. Cherche le site du club et les sites de cartes de pointage (golfingrecord.com, bluegolf, golfpass, 18birdies, golflink, ${auQc ? 'Golf Québec' : 'la fédération de golf du pays'}…) et ouvre les pages pour lire les chiffres.
+    prompt: `Trouve la carte de pointage officielle de : ${qui}.${site ? ` Site web du club : ${site} (ouvre-le d’abord).` : ''} Cherche le site du club et les sites de cartes de pointage (golfingrecord.com, bluegolf, golfpass, 18birdies, golflink, ${auQc ? 'Golf Québec' : 'la fédération de golf du pays'}…) et ouvre les pages pour lire les chiffres.
 Il faut : la normale (par) et le handicap (stroke index, 1 = trou le plus difficile) de chaque trou, et pour chaque tertre son nom (couleur), son évaluation (course rating) et son slope, pour les hommes de préférence.
 Très important pour la vérification : donne l’adresse exacte du fichier de la carte de pointage elle-même (image .jpg/.png/.webp ou PDF) telle que vue dans les pages ouvertes — souvent sur le site du club (« carte de pointage », « scorecard ») — dans "carte_fichier", et l’adresse de la page web qui montre la carte dans "carte_page". N’invente jamais une adresse : null si tu ne l’as pas vue.
 Réponds par : {"name":"…","city":"…","holes":[{"par":4,"si":7}, … 18 trous dans l’ordre],"tees":[{"name":"Bleu","rating":71.2,"slope":128}],"carte_fichier":"https://…","carte_page":"https://…","confiance":"haute|moyenne|basse","notes":"ce qui manque ou semble douteux"}`
@@ -479,7 +479,7 @@ export default {
       // L'équipe de la console fait le répertoire des terrains du Québec (des centaines de fiches) : plafond plus haut
       if (tooMany('terrains:' + (who.user_id || who.sub), who.console ? 250 : 40)) return json({ error: 'Beaucoup de recherches d’un coup : réessayez dans quelques minutes.' }, 429, origin);
       try {
-        const out = data.action === 'region' ? await clubsRegion(env, data.region) : data.action === 'fiche' ? await ficheClub(env, { nom: String(data.nom).slice(0, 90), ville: String(data.ville || '').slice(0, 60), site: String(data.site || '').replace(/[\s<>]/g, '').slice(0, 120) }) : await carteClub(env, { nom: String(data.nom).slice(0, 90), ville: String(data.ville || '').slice(0, 60), parcours: String(data.parcours || '').slice(0, 60), region: data.region });
+        const out = data.action === 'region' ? await clubsRegion(env, data.region) : data.action === 'fiche' ? await ficheClub(env, { nom: String(data.nom).slice(0, 90), ville: String(data.ville || '').slice(0, 60), site: String(data.site || '').replace(/[\s<>]/g, '').slice(0, 120) }) : await carteClub(env, { nom: String(data.nom).slice(0, 90), ville: String(data.ville || '').slice(0, 60), parcours: String(data.parcours || '').slice(0, 60), region: data.region, site: String(data.site || '').replace(/[\s<>`]/g, '').slice(0, 120) });
         if (out.carte) out.carte.vue = await carteVue(env, out.carte.url);
         if (out.photo) out.photo.vue = await carteVue(env, out.photo.url);
         if (ctx) ctx.waitUntil(cache.put(ck, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=1209600' } })));

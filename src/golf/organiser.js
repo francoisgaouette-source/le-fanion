@@ -66,14 +66,10 @@
   // Le terrain principal (demande de Francois, 3 décembre 2026) : celui qu'on utilise tout le temps, choisi d'avance
   // dans chaque nouvelle invitation ; on peut en prendre un autre en tout temps. Gardé dans la fiche de l'organisateur
   // (table joueurs, champ data) pour le retrouver sur tous ses appareils, et sur cet appareil.
-  const terrainPrincipal = () => { const moi = (S.players || []).find(p => p.id === meId()), t = (moi && moi.terrainPrincipal) || ls.get('pelland.terrainPrincipal.' + Store.gid, '') || '';
+  // Depuis le 6 décembre 2026, il se choisit seulement dans le Profil (décision de Francois) ; l'ancien choix gardé sur
+  // l'appareil sert encore à qui n'a pas de fiche de joueur.
+  const terrainPrincipal = () => { const moi = (S.players || []).find(p => p.id === meId()), t = (moi ? moi.terrainPrincipal : ls.get('pelland.terrainPrincipal.' + Store.gid, '')) || '';
     return S.courses.some(c => c.name === t) ? t : ''; };
-  async function choisirPrincipal(nom) {
-    const t = terrainPrincipal() === nom ? '' : nom; ls.set('pelland.terrainPrincipal.' + Store.gid, t);
-    const moi = (S.players || []).find(p => p.id === meId());
-    if (moi) { moi.terrainPrincipal = t; try { await Store.majJoueur(moi.id, { terrainPrincipal: t }); } catch (e) { } }
-    toast(t ? `${t} : votre terrain principal.` : 'Plus de terrain principal.'); render();
-  }
   // Invitation pour une compétition (demande de Francois, 4 décembre 2026) : le même déroulement que pour une partie
   // (terrain, dates, date butoir, réponses Oui / Non en direct), avec le format de la compétition (comp). À la date butoir,
   // « Préparer la compétition » ouvre la compétition avec les inscrits, pour former les équipes.
@@ -88,7 +84,7 @@
       ${f.comp ? `<label>Format<select id="ofFmt">${FMT_COMP().map(x => `<option value="${x.f}" ${x.f === f.comp ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : ''}
       ${etiquettes().length ? `<label>Qui inviter<select id="ofEtiq"><option value="">Tous mes joueurs actifs (${invitesDe('').length})</option>${etiquettes().map(x => `<option value="${esc(x.id)}" ${f.etiquette === x.id ? 'selected' : ''}>${esc(x.nom)} (${invitesDe(x.id).length})</option>`).join('')}</select></label>` : ''}
       <label>Terrain<span class="org-terrain-l"><select id="ofCourse">${(() => { const pr = terrainPrincipal(); return [...S.courses].sort((a, b) => (b.name === pr) - (a.name === pr)).map(c => `<option value="${esc(c.name)}" ${c.name === f.course ? 'selected' : ''}>${esc(c.name)}${c.name === pr ? ' ★ principal' : ''}</option>`).join(''); })()}</select>
-        <button type="button" class="btn ghost small org-principal" data-ofprincipal aria-pressed="${terrainPrincipal() === f.course}">${terrainPrincipal() === f.course ? '★ Terrain principal' : '☆ En faire mon principal'}</button></span></label>
+        <button type="button" class="btn ghost small" data-ofajoutterrain>＋ Ajouter terrain</button></span></label>
       <div class="lbl">On joue</div>
       <div class="seg holes-seg">${[['18', '18 trous', '1 à 18'], ['front', '9 trous aller', '1 à 9'], ['back', '9 trous retour', '10 à 18']].map(([k, t, r]) => `<button type="button" data-oftrous="${k}" aria-pressed="${(f.trous || '18') === k}"><b>${t}</b><small>Trous ${r}</small></button>`).join('')}</div>
       <div class="lbl">${f.comp ? 'Les compétitions (une par date)' : 'Les parties (une par date)'}</div>
@@ -429,7 +425,7 @@
   // ---------- Les clics ----------
   document.addEventListener('click', e => {
     if (!e.target.closest) return;
-    if (e.target.closest('[data-ofprincipal]') && S.orgDraft) { e.preventDefault(); lireFormulaire(); choisirPrincipal(S.orgDraft.course); return; }
+    if (e.target.closest('[data-ofajoutterrain]') && S.orgDraft) { e.preventDefault(); lireFormulaire(); demanderTerrainSheet(true); return; }
     const of = e.target.closest('[data-of]');
     if (of) {
       const a = of.dataset.of;
