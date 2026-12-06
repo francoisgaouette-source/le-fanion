@@ -40,7 +40,7 @@
       // Sans compte : pas de barrière, l'essai reste visible (le menu offre seulement de se connecter)
       window.HOLDINGAI_PORTE = Store.uid
         ? { app: MARQUE.id, nomApp: MARQUE.nomApp, personnage: MARQUE.personnage, prenom: Store.nom || '', connecte: true,
-            liens: Store.noGroup ? [] : [{ texte: SG() ? 'Mon forfait' : 'Mes groupes et forfait', action: () => go('compte') }], surDeconnexion: () => Store.logout() }
+            liens: Store.noGroup ? [] : [{ texte: 'Réglages', action: () => go('compte') }], surDeconnexion: () => Store.logout() }
         : { app: MARQUE.id, nomApp: MARQUE.nomApp, personnage: MARQUE.personnage, connecte: false };
     }
     // Lien d'invitation sans compte (décision de Francois, 4 décembre 2026) : on répond Oui / Non, le compte vient ensuite

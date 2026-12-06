@@ -791,6 +791,7 @@
     banques: '<path d="M3 9.5 12 4l9 5.5M5 10v8M9.7 10v8M14.3 10v8M19 10v8M3 20h18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
     trophee: '<path d="M7 4h10v4a5 5 0 0 1-10 0V4zM7 6H4v1.5a3 3 0 0 0 3 3M17 6h3v1.5a3 3 0 0 1-3 3M12 13v4M8.5 20h7M10 17h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
     regles: '<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5zM5 19.5A1.5 1.5 0 0 0 6.5 21H19" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8h6M9 11.5h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+    reglages: '<circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
     compte: '<circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c1-4.4 4.2-6.5 8-6.5s7 2.1 8 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   };
   const icone = k => `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">${ICONES[k] || ''}</svg>`;
@@ -1232,8 +1233,12 @@ ${SPORT.bienvenueVous}</ul></section>
         : '<button class="btn ghost small" data-grpstate="archive" type="button">Archiver le groupe</button>'}<button class="btn ghost small danger-txt" data-grpstate="delete" type="button">Supprimer le groupe</button>
         <small>Archiver : le groupe est mis de côté pour tous, rien n’est perdu et vous pouvez le rétablir. Supprimer : il disparaît pour tous avec ses parties, ses dates et ses compétitions, sans retour possible.</small></div>` : ''}</div>`).join('') || '<p class="note">Aucun groupe pour l’instant.</p>'}</div>`;
   }
+  // Réglages (compétence etabli-reglages, 6 décembre 2026) : les six blocs communs (reglages.js, identique dans toutes les apps),
+  // puis « Réglages du Fanion » : le forfait du groupe, les groupes, le mode bêta. Arrivée après la connexion (S.fromLogin) :
+  // l'écran sert seulement à choisir son groupe.
   function vCompte() {
-    $('#barTitle').textContent = 'Mon compte';
+    $('#barTitle').textContent = S.fromLogin ? 'Mon compte' : 'Réglages';
+    if (!S.fromLogin) return '<div id="rgCommuns"></div>';
     if (S.acctGroups == null) { Store.myGroupList().then(l => { S.acctGroups = l; S.myPlayers = l; if (S.view === 'compte') render(); }).catch(() => { S.acctGroups = []; render(); }); return '<p class="note">Chargement…</p>'; }
     const u = { uid: Store.uid }, cell = (Store.e164 || '').replace(/^\+1/, '');
     const mine = S.acctGroups.find(g => g.gid === Store.gid) || S.acctGroups[0];
@@ -1250,15 +1255,27 @@ ${SPORT.bienvenueVous}</ul></section>
       ${S.acctGroups.some(x => x.archived) ? `<h3 class="acct-h">Groupes archivés (${S.acctGroups.filter(x => x.archived).length})</h3>
         ${groupRows(S.acctGroups.filter(x => x.archived), S.fromLogin ? null : Store.gid, S.acctGroups)}<p class="note">Un groupe archivé garde ses joueurs, ses parties et ses résultats. Son propriétaire peut le rétablir.</p>` : ''}
       <p class="note">Ce sont les groupes où votre cellulaire est inscrit. Pour en rejoindre un autre, demandez à son organisateur de vous ajouter dans Joueurs.</p>`}
-      <div class="row acct-actions"><button class="btn ghost small" type="button" data-hai-inviter>💌 Inviter quelqu’un</button><button class="btn ghost small" data-avis type="button">Donner mon avis</button><button class="btn ghost small" data-idee type="button">💡 Une idée ?</button></div>
       <button class="btn ghost danger-txt acct-logout" id="logout2" type="button">Se déconnecter</button>`;
+  }
+  // Ce qui est propre à l'app, sous « Réglages du Fanion » : forfait du groupe (nombre de joueurs), groupes, mode bêta.
+  function reglagesPropresHtml() {
+    const l = S.acctGroups || [], u = Store.uid;
+    return `${forfaitHtml()}
+      ${SG() ? organiserMoiHtml() : `<h3 class="acct-h acct-h-act"><span>Mes groupes (${l.filter(x => !x.archived).length})</span><button class="btn ghost small" data-viral type="button">+ Créer un groupe</button></h3>
+      ${groupRows(l.filter(x => !x.archived), Store.gid, l)}
+      ${l.some(x => x.archived) ? `<h3 class="acct-h">Groupes archivés (${l.filter(x => x.archived).length})</h3>
+        ${groupRows(l.filter(x => x.archived), Store.gid, l)}<p class="note">Un groupe archivé garde ses joueurs, ses parties et ses résultats. Son propriétaire peut le rétablir.</p>` : ''}
+      <p class="note">Ce sont les groupes où votre cellulaire est inscrit. Pour en rejoindre un autre, demandez à son organisateur de vous ajouter dans Joueurs.</p>`}
+      ${typeof carteTesteur === 'function' ? carteTesteur() : ''}
+      ${typeof forfaitsAppHtml === 'function' ? forfaitsAppHtml() : ''}
+      ${u ? `<p class="note uid-ligne">Identifiant du compte, pour l’aide : <code>${esc(u)}</code> <button class="linkbtn" data-copyuid="${esc(u)}" type="button">Copier</button>${P.admin ? ' · <b>approbateur des terrains ✓</b>' : ''}</p>` : ''}`;
   }
   // Forfait du groupe actif (le propriétaire peut passer au forfait Groupe ou le renouveler)
   function forfaitHtml() {
     const pl = planOf(), n = (S.players || []).length, meOwner = !!meId() && meId() === ownerId();
     const own = (S.players || []).find(p => p.id === ownerId());
     const until = pl.until ? 'jusqu’au ' + new Date(pl.until).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long', year: 'numeric' }) : pl.expired ? 'saison terminée' : 'sans limite de temps';
-    return `<h3 class="acct-h">${SG() ? 'Forfait' : 'Forfait · ' + esc(groupName())}</h3>
+    return `<h3 class="acct-h">${SG() ? 'Nombre de joueurs' : 'Forfait du groupe · ' + esc(groupName())}</h3>
       <div class="acct-box">
         <div class="forfait-l"><b>${pl.name}</b><span class="${n > pl.max ? 'over' : ''}">${n} / ${pl.max} joueurs</span><span>${until}</span></div>
         ${SPORT.forfaits ? forfaitsListe() : ''}
@@ -1320,6 +1337,14 @@ ${SPORT.bienvenueVous}</ul></section>
     try { await Store.switchGroup(x); ls.set('pelland.lastGame', null); location.href = location.pathname; } catch (e) { toast(e.message); }
   }
   function bindCompte(v) {
+      const rg = v.querySelector('#rgCommuns');
+      if (rg && window.Reglages) {
+        if (S.acctGroups == null) Store.myGroupList().then(l => { S.acctGroups = l; S.myPlayers = l; if (S.view === 'compte') render(); }).catch(() => { S.acctGroups = []; });
+        Reglages.monter(rg, { app: (window.APP_CONFIG.HOLDINGAI || {}).app, nom: MARQUE.nomApp, feminin: MARQUE.id === 'lechange' ? false : undefined, tu: true,
+          base: { url: window.APP_CONFIG.supabaseUrl, cle: window.APP_CONFIG.supabaseKey },
+          surDeconnexion: () => Store.logout(),
+          propres: el => { el.innerHTML = S.acctGroups == null ? '<p class="note">Chargement…</p>' : reglagesPropresHtml(); } });
+      }
       commonNav(v);
       v.querySelectorAll('[data-gopen]').forEach(b => b.onclick = () => { b.disabled = true; b.textContent = '…'; openGroup(S.acctGroups[+b.dataset.gopen]); });
       v.querySelectorAll('[data-grpstate]').forEach(b => b.onclick = () => setGroupState(b.dataset.grpstate));
@@ -6360,7 +6385,7 @@ ${SPORT.bienvenueVous}</ul></section>
     $('#barTitle').textContent = 'Profil';
     if (!S.profil) { if (!S.profilCharge) { S.profilCharge = true; chargerProfil().finally(() => { S.profilCharge = false; }); } return '<p class="note">Chargement…</p>'; }
     const P = S.profil;
-    if (!P.recs.length) return `<section class="card"><h2>Profil</h2><p class="note">Votre profil apparaît quand un organisateur vous a ajouté à ses joueurs et que vous êtes connecté à votre compte avec ce cellulaire.</p></section>${forfaitProfilHtml()}${facturesHtml()}${carteTesteur()}`;
+    if (!P.recs.length) return `<section class="card"><h2>Profil</h2><p class="note">Votre profil apparaît quand un organisateur vous a ajouté à ses joueurs et que vous êtes connecté à votre compte avec ce cellulaire.</p></section>`;
     const f = S.profilForm || (S.profilForm = { nom: P.recs[0].name || '', photo: premier(P.recs, 'photo'), index: String(premier(P.recs, 'index')).replace('.', ','), tertre: premier(P.recs, 'tertreDefaut'), terrain: premier(P.recs, 'terrainPrincipal') });
     // Les tertres du terrain principal (sinon de tous les terrains connus)
     const tp = (S.courses || []).find(c => c.name === f.terrain), tees = tp && (tp.tees || []).length ? tp.tees.map(t => t.name) : tertresConnus(); if (f.tertre && !tees.includes(f.tertre)) tees.unshift(f.tertre);
@@ -6378,12 +6403,11 @@ ${SPORT.bienvenueVous}</ul></section>
         <p class="note">Vos organisateurs voient ces infos. Votre tertre par défaut sert quand vous n’en choisissez pas en répondant Oui.${P.recs.length > 1 ? ` Le profil est le même chez vos ${P.recs.length} organisateurs.` : ''}</p>
         <button class="btn" type="button" data-pf-enreg>Enregistrer</button>
       </section>
-      ${carteMembreHtml(premier(P.recs, 'carteMembre'))}
-      ${forfaitProfilHtml()}
-      ${facturesHtml()}
-      ${carteTesteur()}`;
+      ${carteMembreHtml(premier(P.recs, 'carteMembre'))}`;
   }
-  // Mon forfait, et Factures et paiements (demande de Francois, 5 décembre 2026). Les forfaits officiels du 4 décembre :
+  // Mon forfait, Factures et paiements et le mode bêta sont passés dans Réglages (6 décembre 2026, etabli-reglages) :
+  // le forfait réel vient du compte commun (forfait_actif). La liste des forfaits officiels reste affichée, à titre d'information,
+  // sous « Réglages du Fanion » (forfaitsAppHtml). Les forfaits officiels du 4 décembre :
   // gratuit, participant (5 $ / mois ou 50 $ / an), organisateur (25 $ / mois ou 250 $ / an), avant taxes.
   // Les paiements (Stripe, par le compte commun) ne sont pas encore branchés : on montre le forfait et les prix, sans bouton d'achat.
   const FORFAITS_FANION = [
@@ -6395,16 +6419,11 @@ ${SPORT.bienvenueVous}</ul></section>
     const t = Store.testeur; if (t && t.testeur && t.mode) return t.mode() || 'organisateur';
     return canOrganize() ? 'organisateur' : 'gratuit';
   }
-  function forfaitProfilHtml() {
-    const k = forfaitActuel(), f = FORFAITS_FANION.find(x => x.cle === k) || FORFAITS_FANION[0];
-    return `<section class="card pf-forfait"><h2>Mon forfait</h2>
-      <p class="pf-forfait-actuel"><b>${esc(f.nom)}</b></p>
+  function forfaitsAppHtml() {
+    const k = forfaitActuel();
+    return `<section class="card pf-forfait"><h2>Les forfaits du Fanion</h2>
       <ul class="pf-forfaits">${FORFAITS_FANION.map(x => `<li class="${x.cle === k ? 'on' : ''}"><div><b>${esc(x.nom)}</b><span>${esc(x.prix)}</span></div><small>${esc(x.quoi)}</small></li>`).join('')}</ul>
       <p class="note">Prix avant taxes. Les paiements arrivent bientôt : en attendant, tout reste gratuit.</p></section>`;
-  }
-  function facturesHtml() {
-    return `<section class="card pf-factures"><h2>Factures et paiements</h2>
-      <p class="note">Aucune facture pour l’instant. Tes reçus et tes paiements apparaîtront ici après ton premier paiement.</p></section>`;
   }
   // Carte de membre du club (demande de Francois, 4 décembre 2026) : une photo de la carte, rangée dans la fiche
   // du joueur comme la photo (champ data.carteMembre), enregistrée tout de suite chez chacun de ses organisateurs.
@@ -6513,7 +6532,7 @@ ${SPORT.bienvenueVous}</ul></section>
       const ty = e.target.closest('[data-histtab]'); if (ty && ty.dataset.histtab !== 'argent') go('live', { histTab: ty.dataset.histtab });
       return;
     }
-    if (S.view !== 'profil' || !e.target.closest) return;
+    if (!['profil', 'compte'].includes(S.view) || !e.target.closest) return;
     if (e.target.closest('[data-pf-codeouvrir]')) { lireProfil(); S.pfCodeOuvert = true; render(); setTimeout(() => { const i = $('#pfCode'); if (i) i.focus(); }, 50); return; }
     if (e.target.closest('[data-pf-code]')) { lireProfil(); activerCode(); return; }
     const pm = e.target.closest('[data-pf-mode]'); if (pm) { lireProfil(); choisirModeBeta(pm.dataset.pfMode); return; }
@@ -6805,6 +6824,8 @@ ${SPORT.bienvenueVous}</ul></section>
     { texte: 'Résultats', vue: 'history', icone: 'stats', vues: ['live', 'history', 'argent', 'comps', 'comp'], visible: () => !canOrganize() },
     // Téléphone et iPad (sans menu de gauche) : Règles, Étiquette, Académie et Laboratoire sous « Apprendre » (2 décembre 2026)
     { texte: 'Apprendre', vue: 'apprendre', icone: 'academie', vues: ['apprendre', 'regles', 'etiquette', 'academie', 'labo'] },
+    // Réglages : toujours le dernier onglet (etabli-reglages, 6 décembre 2026)
+    { texte: 'Réglages', vue: 'compte', icone: 'reglages', vues: ['compte'] },
   ];
   // Trous joués (au moins un score) et nombre de trous de la partie
   function avancePartie(g) {
@@ -6865,6 +6886,8 @@ ${SPORT.bienvenueVous}</ul></section>
       { titre: 'Étiquette', icone: 'etiquette', bas: true, actif: v === 'etiquette', action: () => go('etiquette') },
       { titre: 'Académie', icone: 'academie', bas: true, actif: v === 'academie', action: () => go('academie') },
       { titre: 'Laboratoire', icone: 'labo', bas: true, actif: v === 'labo', action: () => go('labo') },
+      // Réglages : en bas du menu latéral (etabli-reglages, 6 décembre 2026)
+      { titre: 'Réglages', icone: 'reglages', bas: true, actif: v === 'compte', action: () => go('compte') },
       { titre: 'Résultats', icone: 'stats', items: [
         // Résultats : Parties et Compétitions en sous-menus ; En cours / Terminés en onglets dans la page (demande de Francois, 4 décembre 2026)
         { texte: 'Parties', actif: (['live', 'history'].includes(v) && hist === 'parties') || v === 'game', action: () => go(v === 'history' ? 'history' : 'live', { histTab: 'parties' }) },
@@ -6996,7 +7019,7 @@ ${SPORT.bienvenueVous}</ul></section>
       // Sans compte : pas de barrière, l'essai reste visible (le menu offre seulement de se connecter)
       window.HOLDINGAI_PORTE = Store.uid
         ? { app: MARQUE.id, nomApp: MARQUE.nomApp, personnage: MARQUE.personnage, prenom: Store.nom || '', connecte: true,
-            liens: Store.noGroup ? [] : [{ texte: SG() ? 'Mon forfait' : 'Mes groupes et forfait', action: () => go('compte') }], surDeconnexion: () => Store.logout() }
+            liens: Store.noGroup ? [] : [{ texte: 'Réglages', action: () => go('compte') }], surDeconnexion: () => Store.logout() }
         : { app: MARQUE.id, nomApp: MARQUE.nomApp, personnage: MARQUE.personnage, connecte: false };
     }
     // Lien d'invitation sans compte (décision de Francois, 4 décembre 2026) : on répond Oui / Non, le compte vient ensuite

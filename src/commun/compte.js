@@ -5,8 +5,12 @@
         : '<button class="btn ghost small" data-grpstate="archive" type="button">Archiver le groupe</button>'}<button class="btn ghost small danger-txt" data-grpstate="delete" type="button">Supprimer le groupe</button>
         <small>Archiver : le groupe est mis de côté pour tous, rien n’est perdu et vous pouvez le rétablir. Supprimer : il disparaît pour tous avec ses parties, ses dates et ses compétitions, sans retour possible.</small></div>` : ''}</div>`).join('') || '<p class="note">Aucun groupe pour l’instant.</p>'}</div>`;
   }
+  // Réglages (compétence etabli-reglages, 6 décembre 2026) : les six blocs communs (reglages.js, identique dans toutes les apps),
+  // puis « Réglages du Fanion » : le forfait du groupe, les groupes, le mode bêta. Arrivée après la connexion (S.fromLogin) :
+  // l'écran sert seulement à choisir son groupe.
   function vCompte() {
-    $('#barTitle').textContent = 'Mon compte';
+    $('#barTitle').textContent = S.fromLogin ? 'Mon compte' : 'Réglages';
+    if (!S.fromLogin) return '<div id="rgCommuns"></div>';
     if (S.acctGroups == null) { Store.myGroupList().then(l => { S.acctGroups = l; S.myPlayers = l; if (S.view === 'compte') render(); }).catch(() => { S.acctGroups = []; render(); }); return '<p class="note">Chargement…</p>'; }
     const u = { uid: Store.uid }, cell = (Store.e164 || '').replace(/^\+1/, '');
     const mine = S.acctGroups.find(g => g.gid === Store.gid) || S.acctGroups[0];
@@ -23,15 +27,27 @@
       ${S.acctGroups.some(x => x.archived) ? `<h3 class="acct-h">Groupes archivés (${S.acctGroups.filter(x => x.archived).length})</h3>
         ${groupRows(S.acctGroups.filter(x => x.archived), S.fromLogin ? null : Store.gid, S.acctGroups)}<p class="note">Un groupe archivé garde ses joueurs, ses parties et ses résultats. Son propriétaire peut le rétablir.</p>` : ''}
       <p class="note">Ce sont les groupes où votre cellulaire est inscrit. Pour en rejoindre un autre, demandez à son organisateur de vous ajouter dans Joueurs.</p>`}
-      <div class="row acct-actions"><button class="btn ghost small" type="button" data-hai-inviter>💌 Inviter quelqu’un</button><button class="btn ghost small" data-avis type="button">Donner mon avis</button><button class="btn ghost small" data-idee type="button">💡 Une idée ?</button></div>
       <button class="btn ghost danger-txt acct-logout" id="logout2" type="button">Se déconnecter</button>`;
+  }
+  // Ce qui est propre à l'app, sous « Réglages du Fanion » : forfait du groupe (nombre de joueurs), groupes, mode bêta.
+  function reglagesPropresHtml() {
+    const l = S.acctGroups || [], u = Store.uid;
+    return `${forfaitHtml()}
+      ${SG() ? organiserMoiHtml() : `<h3 class="acct-h acct-h-act"><span>Mes groupes (${l.filter(x => !x.archived).length})</span><button class="btn ghost small" data-viral type="button">+ Créer un groupe</button></h3>
+      ${groupRows(l.filter(x => !x.archived), Store.gid, l)}
+      ${l.some(x => x.archived) ? `<h3 class="acct-h">Groupes archivés (${l.filter(x => x.archived).length})</h3>
+        ${groupRows(l.filter(x => x.archived), Store.gid, l)}<p class="note">Un groupe archivé garde ses joueurs, ses parties et ses résultats. Son propriétaire peut le rétablir.</p>` : ''}
+      <p class="note">Ce sont les groupes où votre cellulaire est inscrit. Pour en rejoindre un autre, demandez à son organisateur de vous ajouter dans Joueurs.</p>`}
+      ${typeof carteTesteur === 'function' ? carteTesteur() : ''}
+      ${typeof forfaitsAppHtml === 'function' ? forfaitsAppHtml() : ''}
+      ${u ? `<p class="note uid-ligne">Identifiant du compte, pour l’aide : <code>${esc(u)}</code> <button class="linkbtn" data-copyuid="${esc(u)}" type="button">Copier</button>${P.admin ? ' · <b>approbateur des terrains ✓</b>' : ''}</p>` : ''}`;
   }
   // Forfait du groupe actif (le propriétaire peut passer au forfait Groupe ou le renouveler)
   function forfaitHtml() {
     const pl = planOf(), n = (S.players || []).length, meOwner = !!meId() && meId() === ownerId();
     const own = (S.players || []).find(p => p.id === ownerId());
     const until = pl.until ? 'jusqu’au ' + new Date(pl.until).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long', year: 'numeric' }) : pl.expired ? 'saison terminée' : 'sans limite de temps';
-    return `<h3 class="acct-h">${SG() ? 'Forfait' : 'Forfait · ' + esc(groupName())}</h3>
+    return `<h3 class="acct-h">${SG() ? 'Nombre de joueurs' : 'Forfait du groupe · ' + esc(groupName())}</h3>
       <div class="acct-box">
         <div class="forfait-l"><b>${pl.name}</b><span class="${n > pl.max ? 'over' : ''}">${n} / ${pl.max} joueurs</span><span>${until}</span></div>
         ${SPORT.forfaits ? forfaitsListe() : ''}
@@ -93,6 +109,14 @@
     try { await Store.switchGroup(x); ls.set('pelland.lastGame', null); location.href = location.pathname; } catch (e) { toast(e.message); }
   }
   function bindCompte(v) {
+      const rg = v.querySelector('#rgCommuns');
+      if (rg && window.Reglages) {
+        if (S.acctGroups == null) Store.myGroupList().then(l => { S.acctGroups = l; S.myPlayers = l; if (S.view === 'compte') render(); }).catch(() => { S.acctGroups = []; });
+        Reglages.monter(rg, { app: (window.APP_CONFIG.HOLDINGAI || {}).app, nom: MARQUE.nomApp, feminin: MARQUE.id === 'lechange' ? false : undefined, tu: true,
+          base: { url: window.APP_CONFIG.supabaseUrl, cle: window.APP_CONFIG.supabaseKey },
+          surDeconnexion: () => Store.logout(),
+          propres: el => { el.innerHTML = S.acctGroups == null ? '<p class="note">Chargement…</p>' : reglagesPropresHtml(); } });
+      }
       commonNav(v);
       v.querySelectorAll('[data-gopen]').forEach(b => b.onclick = () => { b.disabled = true; b.textContent = '…'; openGroup(S.acctGroups[+b.dataset.gopen]); });
       v.querySelectorAll('[data-grpstate]').forEach(b => b.onclick = () => setGroupState(b.dataset.grpstate));

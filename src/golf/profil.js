@@ -82,7 +82,7 @@
     $('#barTitle').textContent = 'Profil';
     if (!S.profil) { if (!S.profilCharge) { S.profilCharge = true; chargerProfil().finally(() => { S.profilCharge = false; }); } return '<p class="note">Chargement…</p>'; }
     const P = S.profil;
-    if (!P.recs.length) return `<section class="card"><h2>Profil</h2><p class="note">Votre profil apparaît quand un organisateur vous a ajouté à ses joueurs et que vous êtes connecté à votre compte avec ce cellulaire.</p></section>${forfaitProfilHtml()}${facturesHtml()}${carteTesteur()}`;
+    if (!P.recs.length) return `<section class="card"><h2>Profil</h2><p class="note">Votre profil apparaît quand un organisateur vous a ajouté à ses joueurs et que vous êtes connecté à votre compte avec ce cellulaire.</p></section>`;
     const f = S.profilForm || (S.profilForm = { nom: P.recs[0].name || '', photo: premier(P.recs, 'photo'), index: String(premier(P.recs, 'index')).replace('.', ','), tertre: premier(P.recs, 'tertreDefaut'), terrain: premier(P.recs, 'terrainPrincipal') });
     // Les tertres du terrain principal (sinon de tous les terrains connus)
     const tp = (S.courses || []).find(c => c.name === f.terrain), tees = tp && (tp.tees || []).length ? tp.tees.map(t => t.name) : tertresConnus(); if (f.tertre && !tees.includes(f.tertre)) tees.unshift(f.tertre);
@@ -100,12 +100,11 @@
         <p class="note">Vos organisateurs voient ces infos. Votre tertre par défaut sert quand vous n’en choisissez pas en répondant Oui.${P.recs.length > 1 ? ` Le profil est le même chez vos ${P.recs.length} organisateurs.` : ''}</p>
         <button class="btn" type="button" data-pf-enreg>Enregistrer</button>
       </section>
-      ${carteMembreHtml(premier(P.recs, 'carteMembre'))}
-      ${forfaitProfilHtml()}
-      ${facturesHtml()}
-      ${carteTesteur()}`;
+      ${carteMembreHtml(premier(P.recs, 'carteMembre'))}`;
   }
-  // Mon forfait, et Factures et paiements (demande de Francois, 5 décembre 2026). Les forfaits officiels du 4 décembre :
+  // Mon forfait, Factures et paiements et le mode bêta sont passés dans Réglages (6 décembre 2026, etabli-reglages) :
+  // le forfait réel vient du compte commun (forfait_actif). La liste des forfaits officiels reste affichée, à titre d'information,
+  // sous « Réglages du Fanion » (forfaitsAppHtml). Les forfaits officiels du 4 décembre :
   // gratuit, participant (5 $ / mois ou 50 $ / an), organisateur (25 $ / mois ou 250 $ / an), avant taxes.
   // Les paiements (Stripe, par le compte commun) ne sont pas encore branchés : on montre le forfait et les prix, sans bouton d'achat.
   const FORFAITS_FANION = [
@@ -117,16 +116,11 @@
     const t = Store.testeur; if (t && t.testeur && t.mode) return t.mode() || 'organisateur';
     return canOrganize() ? 'organisateur' : 'gratuit';
   }
-  function forfaitProfilHtml() {
-    const k = forfaitActuel(), f = FORFAITS_FANION.find(x => x.cle === k) || FORFAITS_FANION[0];
-    return `<section class="card pf-forfait"><h2>Mon forfait</h2>
-      <p class="pf-forfait-actuel"><b>${esc(f.nom)}</b></p>
+  function forfaitsAppHtml() {
+    const k = forfaitActuel();
+    return `<section class="card pf-forfait"><h2>Les forfaits du Fanion</h2>
       <ul class="pf-forfaits">${FORFAITS_FANION.map(x => `<li class="${x.cle === k ? 'on' : ''}"><div><b>${esc(x.nom)}</b><span>${esc(x.prix)}</span></div><small>${esc(x.quoi)}</small></li>`).join('')}</ul>
       <p class="note">Prix avant taxes. Les paiements arrivent bientôt : en attendant, tout reste gratuit.</p></section>`;
-  }
-  function facturesHtml() {
-    return `<section class="card pf-factures"><h2>Factures et paiements</h2>
-      <p class="note">Aucune facture pour l’instant. Tes reçus et tes paiements apparaîtront ici après ton premier paiement.</p></section>`;
   }
   // Carte de membre du club (demande de Francois, 4 décembre 2026) : une photo de la carte, rangée dans la fiche
   // du joueur comme la photo (champ data.carteMembre), enregistrée tout de suite chez chacun de ses organisateurs.
@@ -235,7 +229,7 @@
       const ty = e.target.closest('[data-histtab]'); if (ty && ty.dataset.histtab !== 'argent') go('live', { histTab: ty.dataset.histtab });
       return;
     }
-    if (S.view !== 'profil' || !e.target.closest) return;
+    if (!['profil', 'compte'].includes(S.view) || !e.target.closest) return;
     if (e.target.closest('[data-pf-codeouvrir]')) { lireProfil(); S.pfCodeOuvert = true; render(); setTimeout(() => { const i = $('#pfCode'); if (i) i.focus(); }, 50); return; }
     if (e.target.closest('[data-pf-code]')) { lireProfil(); activerCode(); return; }
     const pm = e.target.closest('[data-pf-mode]'); if (pm) { lireProfil(); choisirModeBeta(pm.dataset.pfMode); return; }

@@ -10,6 +10,8 @@
     { texte: 'Résultats', vue: 'history', icone: 'stats', vues: ['live', 'history', 'argent', 'comps', 'comp'], visible: () => !canOrganize() },
     // Téléphone et iPad (sans menu de gauche) : Règles, Étiquette, Académie et Laboratoire sous « Apprendre » (2 décembre 2026)
     { texte: 'Apprendre', vue: 'apprendre', icone: 'academie', vues: ['apprendre', 'regles', 'etiquette', 'academie', 'labo'] },
+    // Réglages : toujours le dernier onglet (etabli-reglages, 6 décembre 2026)
+    { texte: 'Réglages', vue: 'compte', icone: 'reglages', vues: ['compte'] },
   ];
   // Trous joués (au moins un score) et nombre de trous de la partie
   function avancePartie(g) {
@@ -70,6 +72,8 @@
       { titre: 'Étiquette', icone: 'etiquette', bas: true, actif: v === 'etiquette', action: () => go('etiquette') },
       { titre: 'Académie', icone: 'academie', bas: true, actif: v === 'academie', action: () => go('academie') },
       { titre: 'Laboratoire', icone: 'labo', bas: true, actif: v === 'labo', action: () => go('labo') },
+      // Réglages : en bas du menu latéral (etabli-reglages, 6 décembre 2026)
+      { titre: 'Réglages', icone: 'reglages', bas: true, actif: v === 'compte', action: () => go('compte') },
       { titre: 'Résultats', icone: 'stats', items: [
         // Résultats : Parties et Compétitions en sous-menus ; En cours / Terminés en onglets dans la page (demande de Francois, 4 décembre 2026)
         { texte: 'Parties', actif: (['live', 'history'].includes(v) && hist === 'parties') || v === 'game', action: () => go(v === 'history' ? 'history' : 'live', { histTab: 'parties' }) },

@@ -13,6 +13,8 @@
     { texte: 'Rotations', vue: 'soiree', icone: 'rotations', vues: ['soiree'], action: ouvrirRotations },
     { texte: 'Joueurs', vue: 'players', icone: 'joueurs', vues: ['players'] },
     { texte: 'Lieux', vue: 'lieux', icone: 'lieux', vues: ['lieux'] },
+    // Réglages : toujours le dernier onglet (etabli-reglages, 6 décembre 2026)
+    { texte: 'Réglages', vue: 'compte', icone: 'reglages', vues: ['compte'] },
   ];
   // Colonne de droite (ordinateur) : la rotation de la soirée ouverte
   function detailRaquette(view) {
