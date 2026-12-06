@@ -51,7 +51,9 @@
     // Le sport a ses propres prix (Le Fanion, 6 décembre 2026) : les joueurs actifs, puis les forfaits et leurs prix
     if (SPORT.offre) return `<h3 class="acct-h">Joueurs actifs et forfaits</h3>
       <div class="acct-box">
-        <div class="forfait-l"><b>${pl.paid ? esc(pl.name) : 'Gratuit'}</b><span class="${n > pl.max ? 'over' : ''}">${n} / ${pl.max} joueurs actifs</span><span>${until}</span></div>
+        <div class="forfait-l">${meOwner
+          ? `<b>${organisateurPaye() ? 'Organisateur' : 'Forfait Organisateur pas encore actif'}</b><span>${n} joueur${n > 1 ? 's' : ''} actif${n > 1 ? 's' : ''}</span>`
+          : `<b>${aParticipant() ? 'Participant' : 'Gratuit'}</b><span>${aParticipant() ? 'Offert par votre organisateur' : 'Répondre aux invitations et jouer'}</span>`}</div>
         ${offreListe()}
         ${meOwner ? `<div class="row"><a class="btn ghost small" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait')}">Nous écrire</a></div>` : ''}
       </div>`;

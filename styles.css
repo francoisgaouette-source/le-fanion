@@ -1773,3 +1773,8 @@ body.view-groupe main, body.connecte.view-groupe main { max-width: 1240px; }
 .offre-liste li { display: block; }
 .offre-liste .offre-prix { font-weight: 700; font-variant-numeric: tabular-nums; }
 .offre-liste small { display: block; color: var(--muted); font-size: 14px; margin-top: 2px; }
+/* Compte gratuit : l'écran fermé et la carte de l'accueil (6 décembre 2026) */
+.verrou h2 { margin-top: 0; }
+.verrou p.note { margin: 8px 0; }
+.verrou .row { margin-top: 12px; }
+.verrou a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }

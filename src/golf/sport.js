@@ -6,7 +6,10 @@
     sansGroupe: true,
     // Forfaits payants : le nombre de joueurs actifs (décision de Francois, 3 décembre 2026). Le Gratuit : 4.
     // « plan » est la valeur que l'équipe inscrit dans la base après le paiement.
-    forfaits: [{ plan: 'groupe', nom: 'Groupe', max: 32, prix: 49 }, { plan: 'club', nom: 'Club', max: 64, prix: 89 }, { plan: 'ligue', nom: 'Ligue', max: 128, prix: 149 }],
+    // Les forfaits à la saison (Groupe, Club, Ligue) restent reconnus pour ceux qui les ont payés ; « organisateur » = le forfait au mois (6 décembre 2026)
+    forfaits: [{ plan: 'groupe', nom: 'Groupe', max: 32, prix: 49 }, { plan: 'club', nom: 'Club', max: 64, prix: 89 }, { plan: 'ligue', nom: 'Ligue', max: 128, prix: 149 }, { plan: 'organisateur', nom: 'Organisateur', max: 500, prix: 10 }],
+    // Compte gratuit : répondre aux invitations et jouer ses parties, rien d'autre (forfait.js, vueFermee)
+    vuesGratuites: ['home', 'game', 'offre', 'join', 'compte', 'login'],
     // Les prix du 6 décembre 2026 (décision de Francois) : ce que l'app affiche. Ils remplacent les forfaits à la saison
     // ci-dessus, qui servent encore au nombre de joueurs actifs jusqu'au paiement au mois (Stripe, compte commun).
     offre: {

@@ -44,8 +44,10 @@
     document.body.classList.toggle('view-game', S.view === 'game');
     $('#dock').hidden = !showDock; document.body.classList.toggle('no-dock', !showDock);
     const R = { ...MODULE.vues, offre: MODULE.vues.offre || vOffre, players: vPlayers, login: vLogin, compte: vCompte }[S.view];
-    v.innerHTML = R();
-    bind[S.view] && bind[S.view](v);
+    // Compte gratuit (Le Fanion) : un écran fermé montre ce qu'il faut pour l'ouvrir (forfait.js)
+    const fermee = vueFermee(S.view);
+    v.innerHTML = fermee ? verrouHtml() : R();
+    if (fermee) commonNav(v); else bind[S.view] && bind[S.view](v);
     gabarit();   // menus et colonnes selon l'appareil (gabarit.js)
     leoApres();
   }
@@ -62,4 +64,4 @@
   // Qui peut organiser : le propriétaire et les organisateurs qu'il nomme (tout le monde tant qu'il n'y a pas de propriétaire)
   // Testeur bêta : en mode « gratuit » ou « payant », il voit l'app comme un joueur, même s'il possède un groupe
   const modeBeta = () => (Store.testeur && Store.testeur.testeur && Store.testeur.mode()) || null;
-  const canOrganize = () => !['gratuit', 'payant'].includes(modeBeta()) && isOrganizer(meId());
+  const canOrganize = () => !['gratuit', 'payant'].includes(modeBeta()) && isOrganizer(meId()) && organisateurPaye();

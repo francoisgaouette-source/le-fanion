@@ -12,6 +12,42 @@
   function forfaits() { return SPORT.forfaits || [{ plan: 'groupe', nom: 'Groupe', max: 16, prix: 49 }]; }
   // Le forfait suivant (plus de joueurs), ou rien si on a déjà le plus grand
   function forfaitSuivant(pl) { pl = pl || planOf(); return forfaits().find(x => x.max > pl.max) || null; }
+  // ---------------- Qui a accès à quoi (Le Fanion, décision de Francois, 6 décembre 2026) ----------------
+  // Seulement si le sport a ses prix (SPORT.offre) ; L'Échange garde tout ouvert. Dans la base, seul Fanion change le
+  // forfait d'un groupe (plan, paid_until) : la console, ou plus tard le paiement Stripe.
+  // - Organisateur : son coin a un forfait actif (planOf().paid).
+  // - Participant : joueur actif (membre) chez au moins un organisateur qui a son forfait. (Le Participant payé seul viendra avec Stripe.)
+  // - Gratuit : répondre aux invitations et jouer ses parties (SPORT.vuesGratuites), rien d'autre.
+  // Testeur bêta : le mode choisi (gratuit, payant, organisateur) l'emporte. Sans compte (essai, mode local) : tout est ouvert,
+  // sauf si l'appareil a « fanion.essaiAcces » (pour essayer le blocage hors ligne).
+  const accesVerifie = () => !!SPORT.offre && (Store.mode === 'cloud' ? !S.sansCompte && !Store.needLogin : !!ls.get('fanion.essaiAcces', 0));
+  const planPaye = r => planOf({ plan: r.plan, paidUntil: r.paid_until, maxJoueurs: r.max_joueurs }).paid;
+  function organisateurPaye() {
+    if (!accesVerifie()) return true;
+    const m = modeBeta(); if (m) return m === 'organisateur';
+    return planOf().paid;
+  }
+  function aParticipant() {
+    if (!accesVerifie()) return true;
+    const m = modeBeta(); if (m) return m !== 'gratuit';
+    if (Store.mode !== 'cloud') return planOf().paid && meId() && ((S.players || []).find(p => p.id === meId()) || {}).membre !== false;
+    return (Store._mesGroupes || []).some(r => !r.deleted && (r.joueur || {}).membre !== false && planPaye(r));
+  }
+  // L'écran demandé est-il fermé ? '' s'il est ouvert, sinon le forfait qu'il faut
+  function vueFermee(view) {
+    const libres = SPORT.vuesGratuites; if (!libres || libres.includes(view) || aParticipant()) return '';
+    return 'participant';
+  }
+  // Ce qu'on montre à la place d'un écran fermé (et sur l'accueil d'un compte gratuit)
+  function verrouHtml(court) {
+    const o = SPORT.offre, org = ownsAGroup(), ligne = k => o.lignes.find(x => x.nom === k) || {};
+    const mail = `<a class="btn${court ? ' ghost small' : ''}" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent(org ? 'Forfait Organisateur' : 'Forfait Participant')}">Nous écrire</a>`;
+    const texte = org
+      ? `Votre forfait Organisateur n’est pas encore actif. Il donne les rondes, les invitations, les quatuors, les enjeux et votre Groupe, et vos joueurs actifs ont tout le reste sans payer : ${ligne('Organisateur').prix}, plus taxes.`
+      : `Votre compte gratuit sert à répondre aux invitations et à jouer vos parties. Le profil, les résultats et l’argent, les enjeux, Samuel et Apprendre viennent avec le forfait Participant, ${ligne('Participant').prix}, plus taxes. Si votre organisateur a le forfait Organisateur, vous l’avez sans payer.`;
+    return `<section class="card verrou"><h2>${org ? 'Organiser avec ' + esc(MARQUE.nom) : 'Avec le forfait Participant'}</h2><p class="note">${esc(texte)}</p>
+      <p class="note">${esc(o.note.replace(/^Plus taxes\. /, ''))}</p><div class="row">${mail}${court ? '' : '<button class="btn ghost" type="button" data-go="home">Retour à l’accueil</button>'}</div></section>`;
+  }
   // Les prix affichés : ceux du sport (SPORT.offre, Le Fanion) ou les forfaits à la saison (L'Échange)
   function offreListe() {
     const o = SPORT.offre; if (!o) return '';

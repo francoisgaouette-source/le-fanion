@@ -6,7 +6,7 @@
   const visiteKey = () => 'fanion.leo.visite.' + (Store.uid || meId() || '');
   function leoApres() {
     if (!window.CaddieGuide) return;
-    const off = Store.needLogin || !meId() || LEO_CACHE.includes(S.view);
+    const off = Store.needLogin || !meId() || LEO_CACHE.includes(S.view) || !aParticipant();   // Samuel vient avec le forfait Participant
     if (off) { if (leo) leo.cacher(true); return; }
     if (!leo) leo = CaddieGuide.presence({ surFace: () => openCaddie(), label: 'Parler à ' + MARQUE.personnage + ', ' + MARQUE.role });
     leo.cacher(false);

@@ -22,7 +22,10 @@
     sansGroupe: true,
     // Forfaits payants : le nombre de joueurs actifs (décision de Francois, 3 décembre 2026). Le Gratuit : 4.
     // « plan » est la valeur que l'équipe inscrit dans la base après le paiement.
-    forfaits: [{ plan: 'groupe', nom: 'Groupe', max: 32, prix: 49 }, { plan: 'club', nom: 'Club', max: 64, prix: 89 }, { plan: 'ligue', nom: 'Ligue', max: 128, prix: 149 }],
+    // Les forfaits à la saison (Groupe, Club, Ligue) restent reconnus pour ceux qui les ont payés ; « organisateur » = le forfait au mois (6 décembre 2026)
+    forfaits: [{ plan: 'groupe', nom: 'Groupe', max: 32, prix: 49 }, { plan: 'club', nom: 'Club', max: 64, prix: 89 }, { plan: 'ligue', nom: 'Ligue', max: 128, prix: 149 }, { plan: 'organisateur', nom: 'Organisateur', max: 500, prix: 10 }],
+    // Compte gratuit : répondre aux invitations et jouer ses parties, rien d'autre (forfait.js, vueFermee)
+    vuesGratuites: ['home', 'game', 'offre', 'join', 'compte', 'login'],
     // Les prix du 6 décembre 2026 (décision de Francois) : ce que l'app affiche. Ils remplacent les forfaits à la saison
     // ci-dessus, qui servent encore au nombre de joueurs actifs jusqu'au paiement au mois (Stripe, compte commun).
     offre: {
@@ -761,8 +764,10 @@
     document.body.classList.toggle('view-game', S.view === 'game');
     $('#dock').hidden = !showDock; document.body.classList.toggle('no-dock', !showDock);
     const R = { ...MODULE.vues, offre: MODULE.vues.offre || vOffre, players: vPlayers, login: vLogin, compte: vCompte }[S.view];
-    v.innerHTML = R();
-    bind[S.view] && bind[S.view](v);
+    // Compte gratuit (Le Fanion) : un écran fermé montre ce qu'il faut pour l'ouvrir (forfait.js)
+    const fermee = vueFermee(S.view);
+    v.innerHTML = fermee ? verrouHtml() : R();
+    if (fermee) commonNav(v); else bind[S.view] && bind[S.view](v);
     gabarit();   // menus et colonnes selon l'appareil (gabarit.js)
     leoApres();
   }
@@ -779,7 +784,7 @@
   // Qui peut organiser : le propriétaire et les organisateurs qu'il nomme (tout le monde tant qu'il n'y a pas de propriétaire)
   // Testeur bêta : en mode « gratuit » ou « payant », il voit l'app comme un joueur, même s'il possède un groupe
   const modeBeta = () => (Store.testeur && Store.testeur.testeur && Store.testeur.mode()) || null;
-  const canOrganize = () => !['gratuit', 'payant'].includes(modeBeta()) && isOrganizer(meId());
+  const canOrganize = () => !['gratuit', 'payant'].includes(modeBeta()) && isOrganizer(meId()) && organisateurPaye();
   // ==== src/commun/gabarit.js ====
   // =====================================================================
   // L'app selon l'appareil (gabarit commun de L'Établi, 29 novembre 2026) :
@@ -1051,7 +1056,7 @@ ${SPORT.bienvenueVous}</ul></section>
     const charge = S.historyList == null;
     // En-tête : au téléphone, le nom de l'app (la promesse est dessous). À l'ordinateur, le menu de gauche montre déjà le nom :
     // Samuel dit plutôt bonjour et donne la prochaine chose utile, tirée des vraies données (règle de marque, 1er décembre 2026).
-    const prenom = firstName(Store.nom || ''), quat = (S.quatuors || []).length;
+    const prenom = firstName(Store.nom || ''), quat = (S.quatuors || []).length, libre = aParticipant();   // compte gratuit : invitations et parties seulement
     const prochaine = offres.flatMap(o => (o.dates || []).filter(d => new Date(d).getTime() > Date.now()).map(d => ({ d: new Date(d).getTime(), o }))).sort((a, b) => a.d - b.d)[0];
     const suite = Store.needLogin || charge ? ''
       : enCours.length ? `Ta partie est en cours : ${court(enCours[0].course.name)}.`
@@ -1065,12 +1070,13 @@ ${SPORT.bienvenueVous}</ul></section>
       ${curGroup().archived ? `<div class="warn archived-band">Ces parties sont mises de côté.${meId() && meId() === ownerId() ? ' <button class="linkbtn" data-go="compte" type="button">Les rétablir dans Mon compte</button>' : ''}</div>` : ''}
       ${enCours.length || aJouer.length || comps.length ? `<section class="mp-bloc"><h2>Mes prochaines parties</h2><div class="mp-liste">${enCours.map(partie).join('')}${aJouer.map(aJouerHtml).join('')}${comps.map(comp).join('')}</div></section>`
         : `<section class="mp-bloc"><h2>Mes prochaines parties</h2><p class="note mp-vide">Aucune partie de prévue.</p></section>`}
-      ${listesAccueil()}
+      ${libre ? listesAccueil() : ''}
       ${aRepondre.length ? `<section class="mp-bloc"><h2>Les parties qui attendent ta réponse</h2><div class="mp-liste">${aRepondre.map(repondre).join('')}</div></section>` : ''}
-      ${(() => { const fs = jouees.map(g => ({ g, l: faitsSaillants(g) })).filter(x => x.l.length); return fs.length ? `<section class="mp-bloc"><h2>Faits saillants</h2><div class="mp-faits">${fs.map(({ g, l }) => `<button class="mp-fait" type="button" data-liste-partie="${esc(g.id)}"><span class="mp-quand">${esc(jour(g.createdAt))} · ${esc(court(g.course.name))}</span><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></button>`).join('')}</div></section>` : ''; })()}
-      <section class="mp-bloc"><div class="mp-nouvelles-tete"><h2>Nouvelles des ${nJours} dernier${nJours > 1 ? 's' : ''} jour${nJours > 1 ? 's' : ''}</h2>
+      ${libre ? '' : verrouHtml(true)}
+      ${!libre ? '' : (() => { const fs = jouees.map(g => ({ g, l: faitsSaillants(g) })).filter(x => x.l.length); return fs.length ? `<section class="mp-bloc"><h2>Faits saillants</h2><div class="mp-faits">${fs.map(({ g, l }) => `<button class="mp-fait" type="button" data-liste-partie="${esc(g.id)}"><span class="mp-quand">${esc(jour(g.createdAt))} · ${esc(court(g.course.name))}</span><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></button>`).join('')}</div></section>` : ''; })()}
+      ${!libre ? '' : `<section class="mp-bloc"><div class="mp-nouvelles-tete"><h2>Nouvelles des ${nJours} dernier${nJours > 1 ? 's' : ''} jour${nJours > 1 ? 's' : ''}</h2>
         <label class="mp-jours">Nombre de jours <input id="joursNouvelles" type="number" inputmode="numeric" min="1" max="90" value="${nJours}"></label></div>
-        ${neuf.length ? `<div class="mp-neufs">${neuf.map(nouveaute).join('')}</div>` : '<p class="note mp-vide">Rien de neuf pendant cette période.</p>'}</section>
+        ${neuf.length ? `<div class="mp-neufs">${neuf.map(nouveaute).join('')}</div>` : '<p class="note mp-vide">Rien de neuf pendant cette période.</p>'}</section>`}
       ${retourCarte()}
       ${Store.mode === 'local' && Store.error ? `<div class="warn"><b>Pourquoi le mode local :</b> ${esc(Store.error)}</div>` : ''}`;
   }
@@ -1155,6 +1161,42 @@ ${SPORT.bienvenueVous}</ul></section>
   function forfaits() { return SPORT.forfaits || [{ plan: 'groupe', nom: 'Groupe', max: 16, prix: 49 }]; }
   // Le forfait suivant (plus de joueurs), ou rien si on a déjà le plus grand
   function forfaitSuivant(pl) { pl = pl || planOf(); return forfaits().find(x => x.max > pl.max) || null; }
+  // ---------------- Qui a accès à quoi (Le Fanion, décision de Francois, 6 décembre 2026) ----------------
+  // Seulement si le sport a ses prix (SPORT.offre) ; L'Échange garde tout ouvert. Dans la base, seul Fanion change le
+  // forfait d'un groupe (plan, paid_until) : la console, ou plus tard le paiement Stripe.
+  // - Organisateur : son coin a un forfait actif (planOf().paid).
+  // - Participant : joueur actif (membre) chez au moins un organisateur qui a son forfait. (Le Participant payé seul viendra avec Stripe.)
+  // - Gratuit : répondre aux invitations et jouer ses parties (SPORT.vuesGratuites), rien d'autre.
+  // Testeur bêta : le mode choisi (gratuit, payant, organisateur) l'emporte. Sans compte (essai, mode local) : tout est ouvert,
+  // sauf si l'appareil a « fanion.essaiAcces » (pour essayer le blocage hors ligne).
+  const accesVerifie = () => !!SPORT.offre && (Store.mode === 'cloud' ? !S.sansCompte && !Store.needLogin : !!ls.get('fanion.essaiAcces', 0));
+  const planPaye = r => planOf({ plan: r.plan, paidUntil: r.paid_until, maxJoueurs: r.max_joueurs }).paid;
+  function organisateurPaye() {
+    if (!accesVerifie()) return true;
+    const m = modeBeta(); if (m) return m === 'organisateur';
+    return planOf().paid;
+  }
+  function aParticipant() {
+    if (!accesVerifie()) return true;
+    const m = modeBeta(); if (m) return m !== 'gratuit';
+    if (Store.mode !== 'cloud') return planOf().paid && meId() && ((S.players || []).find(p => p.id === meId()) || {}).membre !== false;
+    return (Store._mesGroupes || []).some(r => !r.deleted && (r.joueur || {}).membre !== false && planPaye(r));
+  }
+  // L'écran demandé est-il fermé ? '' s'il est ouvert, sinon le forfait qu'il faut
+  function vueFermee(view) {
+    const libres = SPORT.vuesGratuites; if (!libres || libres.includes(view) || aParticipant()) return '';
+    return 'participant';
+  }
+  // Ce qu'on montre à la place d'un écran fermé (et sur l'accueil d'un compte gratuit)
+  function verrouHtml(court) {
+    const o = SPORT.offre, org = ownsAGroup(), ligne = k => o.lignes.find(x => x.nom === k) || {};
+    const mail = `<a class="btn${court ? ' ghost small' : ''}" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent(org ? 'Forfait Organisateur' : 'Forfait Participant')}">Nous écrire</a>`;
+    const texte = org
+      ? `Votre forfait Organisateur n’est pas encore actif. Il donne les rondes, les invitations, les quatuors, les enjeux et votre Groupe, et vos joueurs actifs ont tout le reste sans payer : ${ligne('Organisateur').prix}, plus taxes.`
+      : `Votre compte gratuit sert à répondre aux invitations et à jouer vos parties. Le profil, les résultats et l’argent, les enjeux, Samuel et Apprendre viennent avec le forfait Participant, ${ligne('Participant').prix}, plus taxes. Si votre organisateur a le forfait Organisateur, vous l’avez sans payer.`;
+    return `<section class="card verrou"><h2>${org ? 'Organiser avec ' + esc(MARQUE.nom) : 'Avec le forfait Participant'}</h2><p class="note">${esc(texte)}</p>
+      <p class="note">${esc(o.note.replace(/^Plus taxes\. /, ''))}</p><div class="row">${mail}${court ? '' : '<button class="btn ghost" type="button" data-go="home">Retour à l’accueil</button>'}</div></section>`;
+  }
   // Les prix affichés : ceux du sport (SPORT.offre, Le Fanion) ou les forfaits à la saison (L'Échange)
   function offreListe() {
     const o = SPORT.offre; if (!o) return '';
@@ -1342,7 +1384,9 @@ ${SPORT.bienvenueVous}</ul></section>
     // Le sport a ses propres prix (Le Fanion, 6 décembre 2026) : les joueurs actifs, puis les forfaits et leurs prix
     if (SPORT.offre) return `<h3 class="acct-h">Joueurs actifs et forfaits</h3>
       <div class="acct-box">
-        <div class="forfait-l"><b>${pl.paid ? esc(pl.name) : 'Gratuit'}</b><span class="${n > pl.max ? 'over' : ''}">${n} / ${pl.max} joueurs actifs</span><span>${until}</span></div>
+        <div class="forfait-l">${meOwner
+          ? `<b>${organisateurPaye() ? 'Organisateur' : 'Forfait Organisateur pas encore actif'}</b><span>${n} joueur${n > 1 ? 's' : ''} actif${n > 1 ? 's' : ''}</span>`
+          : `<b>${aParticipant() ? 'Participant' : 'Gratuit'}</b><span>${aParticipant() ? 'Offert par votre organisateur' : 'Répondre aux invitations et jouer'}</span>`}</div>
         ${offreListe()}
         ${meOwner ? `<div class="row"><a class="btn ghost small" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait')}">Nous écrire</a></div>` : ''}
       </div>`;
@@ -4903,7 +4947,7 @@ ${SPORT.bienvenueVous}</ul></section>
   const visiteKey = () => 'fanion.leo.visite.' + (Store.uid || meId() || '');
   function leoApres() {
     if (!window.CaddieGuide) return;
-    const off = Store.needLogin || !meId() || LEO_CACHE.includes(S.view);
+    const off = Store.needLogin || !meId() || LEO_CACHE.includes(S.view) || !aParticipant();   // Samuel vient avec le forfait Participant
     if (off) { if (leo) leo.cacher(true); return; }
     if (!leo) leo = CaddieGuide.presence({ surFace: () => openCaddie(), label: 'Parler à ' + MARQUE.personnage + ', ' + MARQUE.role });
     leo.cacher(false);

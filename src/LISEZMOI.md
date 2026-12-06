@@ -86,6 +86,13 @@ Le tronc commun ne doit appeler aucune fonction d'un module directement : seulem
 - **Faire connaître** (`golf/faire-connaitre.js`) : à la fin d'une partie où je joue, une fenêtre (une fois par partie,
   au plus une fois par semaine) prépare un texto avec le lien https://lefanion.ai ; la personne l'envoie elle-même.
 
+- **Qui a accès à quoi** (prix du 6 décembre 2026, `commun/forfait.js`, seulement si `SPORT.offre`) : `organisateurPaye()` (le coin
+  a un forfait actif : `plan` = `organisateur`, ou un ancien forfait à la saison encore valide), `aParticipant()` (joueur actif chez un
+  organisateur qui a son forfait), sinon compte gratuit : seulement les écrans de `SPORT.vuesGratuites` (accueil, partie, invitation,
+  Réglages) ; les autres montrent `verrouHtml()`. `canOrganize()` demande aussi `organisateurPaye()`. Samuel, les enjeux, les faits
+  saillants et les nouvelles de l'accueil sont pour le Participant. Le forfait d'un groupe se change seulement côté Fanion (console ou
+  SQL), jamais par l'app. Le mode testeur bêta l'emporte. Pour essayer hors ligne : `fanion.essaiAcces` = 1 dans le stockage local.
+
 - **Terrains** (6 décembre 2026) : la banque de terrains ne fait plus partie de l'app. Elle se gère dans la console de L'Établi,
   sous Le Fanion (voir `supabase/LISEZMOI.md`). `golf/terrains.js` garde la fiche d'un terrain et « Demander un terrain ».
 
