@@ -103,7 +103,7 @@
       else if (a === 'jour') { lireVoyage(); const f = S.voyageEdit, der = f.jours[f.jours.length - 1] || {}; const nd = der.date ? new Date(new Date(der.date + 'T12:00').getTime() + 864e5).toISOString().slice(0, 10) : '';
         f.jours.push({ date: nd, courseId: der.courseId || (S.courses[0] || {}).id || '' }); render(); }
       else if (a === 'enregistrer') enregistrerVoyage();
-      else if (a === 'effacer') { if (!canOrganize()) return toast('Seul le propriétaire du compte organisateur peut effacer un voyage.'); if (!S.confirmEffVoy) { S.confirmEffVoy = true; render(); return; }
+      else if (a === 'effacer') { if (!canOrganize()) return toast('Seul l’organisateur peut effacer un voyage.'); if (!S.confirmEffVoy) { S.confirmEffVoy = true; render(); return; }
         const id = S.voyageEdit.id, liste = (S.voyages || []).filter(x => x.id !== id);
         Store.saveVoyages(liste).then(() => { S.voyages = liste; S.voyageEdit = null; S.confirmEffVoy = false; render(); toast('Voyage effacé. Les cartes de pointage restent dans les résultats.'); }).catch(x => toast('Impossible : ' + x.message)); }
       else if (a === 'preparer' && v) preparerJour(v, +b.dataset.voyJour);

@@ -83,7 +83,7 @@
   async function setGroupState(kind) {
     const me = (S.acctGroups || []).find(x => x.gid === Store.gid); if (!me) return;
     const done = async (flags, msg) => {
-      try { await Store.setGroupState(flags); } catch (e) { toast('Impossible : ' + (/permission/i.test(e.message) ? 'seul le propriétaire peut le faire.' : e.message)); return false; }
+      try { await Store.setGroupState(flags); } catch (e) { toast('Impossible : ' + (/permission/i.test(e.message) ? (SG() ? 'seul l’organisateur peut le faire.' : 'seul le propriétaire peut le faire.') : e.message)); return false; }
       S.groups = await Store.listGroups().catch(() => S.groups); S.acctGroups = null; toast(msg); return true;
     };
     if (kind === 'archive') { if (await done({ archived: Date.now() }, `« ${me.name} » est archivé.`)) render(); return; }

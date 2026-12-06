@@ -1352,7 +1352,7 @@ ${SPORT.bienvenueVous}</ul></section>
   async function setGroupState(kind) {
     const me = (S.acctGroups || []).find(x => x.gid === Store.gid); if (!me) return;
     const done = async (flags, msg) => {
-      try { await Store.setGroupState(flags); } catch (e) { toast('Impossible : ' + (/permission/i.test(e.message) ? 'seul le propriétaire peut le faire.' : e.message)); return false; }
+      try { await Store.setGroupState(flags); } catch (e) { toast('Impossible : ' + (/permission/i.test(e.message) ? (SG() ? 'seul l’organisateur peut le faire.' : 'seul le propriétaire peut le faire.') : e.message)); return false; }
       S.groups = await Store.listGroups().catch(() => S.groups); S.acctGroups = null; toast(msg); return true;
     };
     if (kind === 'archive') { if (await done({ archived: Date.now() }, `« ${me.name} » est archivé.`)) render(); return; }
@@ -3436,7 +3436,7 @@ ${SPORT.bienvenueVous}</ul></section>
         garderFoursome(d);
         try { await brouillon(JSON.parse(JSON.stringify(d))); S.draft = null; S.confirmEffPrep = false; go('quatuors'); toast('Préparation sur pause. Touche « Reprendre » pour continuer.'); }
         catch (e) { toast('Impossible : ' + e.message); } };
-      const ef = v.querySelector('[data-np-effacer]'); if (ef) ef.onclick = async () => { if (!canOrganize()) return toast('Seul le propriétaire du compte organisateur peut effacer.');
+      const ef = v.querySelector('[data-np-effacer]'); if (ef) ef.onclick = async () => { if (!canOrganize()) return toast('Seul l’organisateur peut effacer.');
         if (!S.confirmEffPrep) { S.confirmEffPrep = true; render(); return; }
         try { await brouillon(null); } catch (e) { }
         S.draft = null; S.confirmEffPrep = false; go('quatuors'); toast('Préparation effacée.'); };
@@ -4289,7 +4289,7 @@ ${SPORT.bienvenueVous}</ul></section>
   const pRow = (pre, id, p, ph) => `<div class="cm-p"><input data-${pre}n="${id}" type="text" list="cmNames" placeholder="${esc(ph)}" value="${esc(p.name)}" autocapitalize="words"><input data-${pre}i="${id}" type="text" inputmode="decimal" placeholder="Index" value="${esc(p.index)}"></div>`;
   function vCompEdit() {
     const d = S.compDraft; $('#barTitle').textContent = d.id ? 'Modifier la compétition' : 'Nouvelle compétition';
-    if (!canOrganize()) return '<section class="card"><p class="note">Seul le propriétaire du compte organisateur organise les compétitions.</p></section>';
+    if (!canOrganize()) return '<section class="card"><p class="note">Seul l’organisateur organise les compétitions.</p></section>';
     if (!S.courses.length) return `<p class="note">Aucun terrain pour l’instant : l’équipe du Fanion les ajoute.</p><button class="btn" data-addcourse type="button">Demander un terrain</button>`;
     const f = d.format, stroke = ['coups', 'stableford', 'texas', 'scramble'].includes(f) || f === 'invite' && d.jeu !== 'match';
     const fmtSel = `<select id="cmFmt">${COMP_INFO.map(x => `<option value="${x.f}" ${x.f === f ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`;
@@ -4626,7 +4626,7 @@ ${SPORT.bienvenueVous}</ul></section>
       const sel = v.querySelector('#cmTeamSel'); if (sel) sel.onchange = () => { S.compTeam = sel.value; render(); };
       const ed = v.querySelector('[data-cedit]'); if (ed) ed.onclick = () => go('compEdit', { compDraft: draftOf(S.comp) });
       const dl = v.querySelector('[data-cdel]'); if (dl) dl.onclick = () => { S.confirmDelComp = true; render(); };
-      const dok = v.querySelector('[data-cdelok]'); if (dok) dok.onclick = async () => { if (!canOrganize() || !isProprio()) return toast('Seul le propriétaire du compte organisateur peut effacer une compétition.'); try { await Store.deleteComp(S.comp.id); if (S.unwatchComp) { S.unwatchComp(); S.unwatchComp = null; } go('comps', { compList: null }); toast('Compétition effacée.'); } catch (e) { toast('Impossible : ' + e.message); } };
+      const dok = v.querySelector('[data-cdelok]'); if (dok) dok.onclick = async () => { if (!canOrganize() || !isProprio()) return toast('Seul l’organisateur peut effacer une compétition.'); try { await Store.deleteComp(S.comp.id); if (S.unwatchComp) { S.unwatchComp(); S.unwatchComp = null; } go('comps', { compList: null }); toast('Compétition effacée.'); } catch (e) { toast('Impossible : ' + e.message); } };
       const tv = v.querySelector('[data-tv]'); if (tv) tv.onclick = () => { go('compTv'); try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => { }); } catch (e) { } };
       v.querySelectorAll('[data-print]').forEach(b => b.onclick = () => imprimer(S.comp, b.dataset.print));
       v.querySelectorAll('[data-mscore]').forEach(b => b.onclick = () => { S.compMatch = b.dataset.mscore; render(); window.scrollTo(0, 0); });
@@ -6447,7 +6447,7 @@ ${SPORT.bienvenueVous}</ul></section>
       else if (a === 'jour') { lireVoyage(); const f = S.voyageEdit, der = f.jours[f.jours.length - 1] || {}; const nd = der.date ? new Date(new Date(der.date + 'T12:00').getTime() + 864e5).toISOString().slice(0, 10) : '';
         f.jours.push({ date: nd, courseId: der.courseId || (S.courses[0] || {}).id || '' }); render(); }
       else if (a === 'enregistrer') enregistrerVoyage();
-      else if (a === 'effacer') { if (!canOrganize()) return toast('Seul le propriétaire du compte organisateur peut effacer un voyage.'); if (!S.confirmEffVoy) { S.confirmEffVoy = true; render(); return; }
+      else if (a === 'effacer') { if (!canOrganize()) return toast('Seul l’organisateur peut effacer un voyage.'); if (!S.confirmEffVoy) { S.confirmEffVoy = true; render(); return; }
         const id = S.voyageEdit.id, liste = (S.voyages || []).filter(x => x.id !== id);
         Store.saveVoyages(liste).then(() => { S.voyages = liste; S.voyageEdit = null; S.confirmEffVoy = false; render(); toast('Voyage effacé. Les cartes de pointage restent dans les résultats.'); }).catch(x => toast('Impossible : ' + x.message)); }
       else if (a === 'preparer' && v) preparerJour(v, +b.dataset.voyJour);
