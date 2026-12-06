@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le Fanion — prototypes UI (ordinateur, iPad, téléphone)</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="fanion-symbole.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;0,9..144,800;1,9..144,500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="proto.css">
+</head>
+<body>
+<div class="proto-barre" role="toolbar" aria-label="Réglages de la maquette">
+  <h1>Le Fanion · maquettes</h1>
+  <div class="proto-seg" id="choix-appareil" aria-label="Appareil">
+    <button data-appareil="ordi">Ordinateur</button>
+    <button data-appareil="ipad-l">iPad paysage</button>
+    <button data-appareil="ipad-p">iPad portrait</button>
+    <button data-appareil="split">iPad écran partagé</button>
+    <button data-appareil="mobile">Téléphone</button>
+  </div>
+  <label>Vue <select id="choix-role">
+    <option value="proprio">Propriétaire (François)</option>
+    <option value="orga">Organisateur (Marc)</option>
+    <option value="participant">Participant (Luc)</option>
+  </select></label>
+  <label>Forfait <select id="choix-forfait">
+    <option value="gratuit">Participant gratuit</option>
+    <option value="participant">Participant payant</option>
+    <option value="organisateur">Organisateur payant</option>
+  </select></label>
+  <label>Moment <select id="choix-moment">
+    <option value="preparation">Préparation en cours</option>
+    <option value="invitations">Invitations en attente</option>
+    <option value="encours">Partie en cours</option>
+    <option value="terminee">Ronde terminée</option>
+  </select></label>
+  <label><input type="checkbox" id="choix-horsligne"> Connexion interrompue</label>
+  <button id="reinit" title="Revenir à la ronde de référence">Réinitialiser</button>
+</div>
+<div class="proto-scene">
+  <div class="proto-cadre-zone" id="zone"><div class="proto-cadre" id="cadre"><div class="proto-ecran" id="ecran"><div id="app"></div></div></div></div>
+  <aside class="proto-test" id="test"></aside>
+</div>
+<script src="../../../logic.js"></script>
+<script src="proto.js"></script>
+</body>
+</html>
