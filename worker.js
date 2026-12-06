@@ -269,15 +269,20 @@ async function claudeWeb(env, { model, system, prompt, search = 6, fetchMax = 0,
   throw new Error('recherche trop longue');
 }
 const TERRAINS_SYS = 'Tu es un recherchiste golf pour une app québécoise. Tu cherches sur le web et tu réponds UNIQUEMENT par un objet JSON valide, sans texte autour. Tu n’inventes jamais une donnée : ce que tu ne trouves pas reste null et tu le dis dans "notes".';
+// Accès d'un club : public, semi-privé ou privé ('' si on ne sait pas)
+const accesValide = (a, prive) => ['public', 'semi_prive', 'prive'].includes(a) ? a : (a === 'semi-prive' || a === 'semi-privé') ? 'semi_prive' : prive === true ? 'prive' : '';
+const siteValide = u => (typeof u === 'string' && /^https?:\/\/[^\s<>"]+$/i.test(u.trim()) && u.length < 200 ? u.trim() : '');
 async function clubsRegion(env, region) {
   const auQc = REGIONS_QC.includes(region);
   const { data, urls } = await claudeWeb(env, {
-    model: env.TERRAINS_MODEL_LISTE || 'claude-haiku-5-5', system: TERRAINS_SYS, search: 6, maxTokens: 4000, auQc,
-    prompt: `Dresse la liste la plus complète possible des clubs et terrains de golf ouverts au public (publics et semi-privés, et les clubs privés en les indiquant) ${auQc ? `dans la région « ${region} » au Québec` : `dans la région « ${region} » (n’importe quel pays : cherche aussi dans la langue locale)`}. Pour chaque club, donne ses parcours (un club peut en avoir plusieurs : « Le Champêtre », « Parcours bleu »…). Ignore les terrains d’exercice et de mini-golf.
-Réponds par : {"clubs":[{"nom":"Club de golf …","ville":"…","parcours":[{"nom":"…","trous":18}],"prive":false}]}`
+    model: env.TERRAINS_MODEL_LISTE || 'claude-haiku-5-5', system: TERRAINS_SYS, search: 8, maxTokens: 9000, auQc,
+    prompt: `Dresse la liste la plus complète possible des clubs et terrains de golf (publics, semi-privés et privés) ${auQc ? `dans la région « ${region} » au Québec (Golf Québec et les sites des clubs sont de bonnes sources)` : `dans la région « ${region} » (n’importe quel pays : cherche aussi dans la langue locale)`}. Pour chaque club, donne ses parcours (un club peut en avoir plusieurs : « Le Champêtre », « Parcours bleu »…). Ignore les terrains d’exercice et de mini-golf.
+"acces" : "public" (tout le monde peut réserver), "semi_prive" (des membres, mais aussi des parties ouvertes au public) ou "prive" (membres et leurs invités seulement); null si tu ne sais pas. "adresse" : l’adresse civique complète si tu l’as vue, sinon null. "site" : l’adresse du site officiel du club si tu l’as vue, sinon null.
+Réponds par : {"clubs":[{"nom":"Club de golf …","ville":"…","adresse":"…","site":"https://…","acces":"public","parcours":[{"nom":"…","trous":18}]}]}`
   });
   const clubs = (Array.isArray(data.clubs) ? data.clubs : []).filter(c => c && c.nom).slice(0, 80).map(c => ({
-    nom: String(c.nom).slice(0, 90), ville: String(c.ville || '').slice(0, 60), prive: !!c.prive,
+    nom: String(c.nom).slice(0, 90), ville: String(c.ville || '').slice(0, 60), acces: accesValide(c.acces, c.prive), prive: accesValide(c.acces, c.prive) === 'prive',
+    adresse: c.adresse ? String(c.adresse).replace(/\s+/g, ' ').trim().slice(0, 160) : '', site: siteValide(c.site),
     parcours: (Array.isArray(c.parcours) && c.parcours.length ? c.parcours : [{ nom: '', trous: 18 }]).slice(0, 6).map(p => ({ nom: String((p && p.nom) || '').slice(0, 60), trous: Number(p && p.trous) || 18 }))
   })).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
   return { region, clubs, sources: urls.slice(0, 8) };
@@ -349,7 +354,8 @@ async function ficheClub(env, { nom, ville, site }) {
     prompt: `Prépare la fiche du terrain de golf : ${qui}. Ouvre le site officiel du club, puis au besoin une autre source fiable.
 1. "descriptif" : deux phrases au plus, 300 caractères au plus, en français du Québec, ton chaleureux et factuel. Seulement ce que tu as lu : type de parcours (boisé, links, vallonné, au bord de l'eau…), paysage, nombre de trous, ce qui le distingue. Pas de prix, pas de superlatif inventé.
 2. "photo_fichier" : l'adresse exacte d'une image (.jpg, .png, .webp) qui montre le parcours lui-même (allée, vert, paysage), vue dans les pages ouvertes, de préférence sur le site officiel du club. Pas de logo, pas de carte de pointage, pas de personne en gros plan. "photo_page" : la page où elle paraît. "photo_credit" : le photographe ou le titulaire s'il est indiqué. N'invente jamais une adresse : null si tu ne l'as pas vue.
-Réponds par : {"descriptif":"…","photo_fichier":"https://…","photo_page":"https://…","photo_credit":null,"notes":"ce qui manque ou semble douteux"}`
+3. "acces" : "public" (tout le monde peut réserver), "semi_prive" (club de membres qui ouvre aussi des parties au public) ou "prive" (membres et invités seulement), d'après le site du club; null si ce n'est pas clair. "adresse" : l'adresse civique complète du club (numéro, rue, ville, code postal). "site" : l'adresse du site officiel.
+Réponds par : {"descriptif":"…","photo_fichier":"https://…","photo_page":"https://…","photo_credit":null,"acces":"public","adresse":"…","site":"https://…","notes":"ce qui manque ou semble douteux"}`
   });
   const http = u => (typeof u === 'string' && /^https?:\/\/[^\s]+$/i.test(u) && u.length < 600 ? u : null);
   let photo = null;
@@ -359,7 +365,8 @@ Réponds par : {"descriptif":"…","photo_fichier":"https://…","photo_page":"h
     photo = { url: f, page, domaine: page.replace(/^https?:\/\/(www\.)?/i, '').split('/')[0], credit: data.photo_credit ? String(data.photo_credit).slice(0, 80) : '' };
   }
   const descriptif = String(data.descriptif || '').replace(/\s+/g, ' ').trim().slice(0, 400);
-  return { descriptif, photo, notes: String(data.notes || '').slice(0, 400), sources: urls.slice(0, 6) };
+  return { descriptif, photo, acces: accesValide(data.acces), adresse: data.adresse ? String(data.adresse).replace(/\s+/g, ' ').trim().slice(0, 160) : '', site: siteValide(data.site),
+    notes: String(data.notes || '').slice(0, 400), sources: urls.slice(0, 6) };
 }
 
 // Service worker de déménagement, servi seulement sur app.fanion.ai (voir fetch plus bas).
@@ -469,7 +476,8 @@ export default {
       // Mémoire de 14 jours : la même région ou la même carte ne relance pas la recherche
       const cache = caches.default, ck = new Request('https://lefanion.ai/__terrains/' + encodeURIComponent(cle.slice(0, 200)));
       if (!data.frais) { const hit = await cache.match(ck); if (hit) return json(await hit.json(), 200, origin); }
-      if (tooMany('terrains:' + (who.user_id || who.sub))) return json({ error: 'Beaucoup de recherches d’un coup : réessayez dans quelques minutes.' }, 429, origin);
+      // L'équipe de la console fait le répertoire des terrains du Québec (des centaines de fiches) : plafond plus haut
+      if (tooMany('terrains:' + (who.user_id || who.sub), who.console ? 250 : 40)) return json({ error: 'Beaucoup de recherches d’un coup : réessayez dans quelques minutes.' }, 429, origin);
       try {
         const out = data.action === 'region' ? await clubsRegion(env, data.region) : data.action === 'fiche' ? await ficheClub(env, { nom: String(data.nom).slice(0, 90), ville: String(data.ville || '').slice(0, 60), site: String(data.site || '').replace(/[\s<>]/g, '').slice(0, 120) }) : await carteClub(env, { nom: String(data.nom).slice(0, 90), ville: String(data.ville || '').slice(0, 60), parcours: String(data.parcours || '').slice(0, 60), region: data.region });
         if (out.carte) out.carte.vue = await carteVue(env, out.carte.url);

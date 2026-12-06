@@ -77,3 +77,9 @@ Faite, pas encore en ligne (`main` reste sur Firebase) :
 1. Cloudflare « pelland » (fanion.ai) se déploie tout seul depuis `main` : `worker.js` sans Firebase est en ligne. Le 26 novembre 2026 : nouvelle clé Anthropic « Le Fanion » (Léo répond) et nouvelle paire VAPID (clé publique dans `app.js`, `VAPID_PRIVATE_JWK` dans Cloudflare; les téléphones se réabonnent seuls). Textos : pas de numéro Twilio (décision de François) ; l'app ouvre Messages sur le téléphone de l'organisateur.
 2. Dans quelques semaines : supprimer le projet Firebase « pelland » (console Firebase → Paramètres du projet → Supprimer).
 3. `supabase/console/` : retirer l'acceptation des jetons Firebase de `retour-fanion` et `journal-caddie` (projet Notre épicerie).
+
+## Répertoire des terrains du Québec (6 décembre 2026)
+- Demande de Francois : Samuel répertorie tous les terrains de golf du Québec avec la mention privé, semi-privé ou public, une photo, un descriptif, le site web et l'adresse, et ils arrivent dans la banque.
+- Table `terrains_repertoire` (migration `migrations/20261206_terrains_repertoire.sql`) : une ligne par club, `statut` = `a_verifier`, `en_banque` ou `ecarte`. Aucune règle d'accès : seul `console-pont` (clé de service) la lit et la change. L'app ne la voit jamais.
+- `worker.js`, `/api/terrains` : l'action `region` donne maintenant `acces`, `adresse` et `site` pour chaque club; l'action `fiche` aussi (lus sur le site du club). Pour l'équipe de la console, le plafond passe à 250 recherches à l'heure (40 pour les organisateurs).
+- Un terrain de la banque peut porter `acces` (`public`, `semi_prive`, `prive`) et `adresse` (dans `data`).

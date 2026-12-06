@@ -148,6 +148,16 @@ create table public.cartes_terrains (
   cree bigint
 );
 
+-- Répertoire des terrains du Québec préparé par Samuel (console seulement, voir migrations/20261206_terrains_repertoire.sql)
+create table public.terrains_repertoire (
+  id text primary key check (id ~ '^[a-z0-9-]{2,90}$'),
+  region text not null,
+  statut text not null default 'a_verifier' check (statut in ('a_verifier', 'en_banque', 'ecarte')),
+  data jsonb not null default '{}',
+  cree timestamptz not null default now(),
+  maj timestamptz not null default now()
+);
+
 -- ============ Fonctions de sécurité ============
 create or replace function public.dans_groupe(g text) returns boolean
 language sql stable security definer set search_path = public as $$
@@ -280,6 +290,7 @@ alter table public.gratuits enable row level security;
 alter table public.terrains enable row level security;
 alter table public.terrains_proposes enable row level security;
 alter table public.cartes_terrains enable row level security;
+alter table public.terrains_repertoire enable row level security;  -- aucune règle : console-pont seulement
 
 -- Groupes : création par la fonction creer_groupe seulement
 create policy lire on public.groupes for select to authenticated using (public.dans_groupe(id));
