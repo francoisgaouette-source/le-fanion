@@ -9,7 +9,7 @@
   const VUES_RESULTATS = ['live', 'history', 'argent', 'comps', 'compOrg', 'comp', 'compEdit'];
   const VUES_APPRENDRE = ['apprendre', 'regles', 'etiquette', 'academie', 'labo'];
   // Ronde : la partie ouverte s'il y en a une ; sinon l'organisateur organise, le participant voit les parties en cours
-  const allerRonde = () => S.game && S.game.id ? openGame(S.game.id) : canOrganize() ? go('quatuors') : go('live', { histTab: 'parties' });
+  const allerRonde = () => S.game && S.game.id ? openGame(S.game.id) : go('quatuors');
   const ONGLETS_GOLF = [
     { texte: 'Accueil', vue: 'home', icone: 'accueil', vues: ['home', 'voyages'] },
     { texte: 'Groupe', vue: 'players', icone: 'joueurs', vues: ['players'], visible: () => canOrganize(), action: () => go('players', { pMode: 'banque' }), racine: v => v === 'players' },
@@ -60,7 +60,7 @@
       // Groupe : mes joueurs (le mini CRM de l'organisateur)
       ...(!org ? [] : [{ titre: 'Groupe', icone: 'joueurs', actif: v === 'players', action: () => go('players', { pMode: 'banque' }) }]),
       { titre: 'Ronde', icone: 'parties', items: [
-        ...(org ? [{ texte: 'Organiser une partie', actif: ['quatuors', 'setup'].includes(v), action: () => go('quatuors') }] : []),
+        { texte: 'Mes rondes', actif: ['quatuors', 'setup', 'offre'].includes(v), action: () => go('quatuors') },
         { texte: 'Partie en cours', actif: v === 'game', action: allerRondeEnCours },
         ...(org ? [{ texte: 'Jeux et conditions', actif: ['jeux', 'jeuEdit'].includes(v), action: () => go('jeux') }] : []),
       ] },

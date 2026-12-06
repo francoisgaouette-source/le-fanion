@@ -1,12 +1,12 @@
   // ---------------- Quatuors ----------------
   function vQuatuors() {
-    $('#barTitle').textContent = 'Organiser';
+    $('#barTitle').textContent = 'Ronde';
     const q = S.quatuors || [], nq = S.newQuat || (S.newQuat = { name: '', players: ['', '', '', ''] });
     const opts = i => { const taken = nq.players.filter((x, j) => j !== i && x).map(L.norm);
       return `<option value="">— Joueur ${i + 1} —</option>` + S.players.filter(p => !taken.includes(L.norm(p.name))).map(p => `<option value="${esc(p.name)}" ${p.name === nq.players[i] ? 'selected' : ''}>${esc(p.name)}</option>`).join(''); };
     void opts;
-    return `${organiserHtml()}
-      <div class="list">${q.length ? q.map(x => `<div class="item quat">
+    return `${rondeHtml()}
+      ${q.length ? '<h3 class="ronde-anciens">Quatuors enregistrés</h3>' : ''}<div class="list">${q.length ? q.map(x => `<div class="item quat">
           <div><b>${esc(x.name || x.players.join(', '))}</b>${x.name ? `<span>${esc(x.players.join(', '))}</span>` : ''}</div>
           <span class="row" style="flex-wrap:nowrap;flex:none">${S.confirmDelQ === x.id
             ? `<button class="btn small" data-qdel="${esc(x.id)}" type="button" style="background:var(--red)">Retirer</button><button class="btn ghost small" data-qcancel type="button">Annuler</button>`

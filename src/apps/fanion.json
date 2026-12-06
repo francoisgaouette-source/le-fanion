@@ -78,6 +78,7 @@
     "golf/regles.js",
     "golf/apprendre.js",
     "golf/organiser.js",
+    "golf/ronde.js",
     "golf/voyages.js",
     "golf/profil.js",
     "golf/listes.js",

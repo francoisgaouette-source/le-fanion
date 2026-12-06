@@ -70,6 +70,10 @@ Le tronc commun ne doit appeler aucune fonction d'un module directement : seulem
   Apprendre, Réglages (l'écran commun « compte », avec Mon profil ; en bas à gauche sur ordinateur). Plus de bouton « Profil » dans l'en-tête. Un onglet peut
   dire ses écrans de départ par `racine(vue)` (`commun/gabarit.js`) : sur ces écrans, pas de flèche de retour. Maquettes et
   décisions : `docs/etabli/ui-appareils.md` et `docs/ui/prototype/`.
+- **La Ronde** (`golf/ronde.js`, vue `quatuors`) : une ronde = une date d'une invitation (`offres`). En haut, la barre
+  « Mes rondes » avec « Créer une ronde » (le formulaire d'invitation d'`organiser.js`) ; puis 5 onglets (`S.rondeTab`) :
+  Invités, Lieu et date, Jeu et conditions, Quatuors et départs, Pointage (« Démarrer la ronde » ouvre Nouvelle partie
+  remplie ; une fois les cartes créées, on les ouvre d'ici). Pas de bouton « Inviter » dans l'en-tête.
 
 - **Terrains** (6 décembre 2026) : la banque de terrains ne fait plus partie de l'app. Elle se gère dans la console de L'Établi,
   sous Le Fanion (voir `supabase/LISEZMOI.md`). `golf/terrains.js` garde la fiche d'un terrain et « Demander un terrain ».
