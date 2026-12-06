@@ -59,16 +59,16 @@
     etapeOffre: 'Vos joueurs répondent par texto ; l’app forme les quatuors.',
     etapePartie: 'Choisissez le terrain et le jeu ; l’app compte tout, en direct.',
     // Samuel
-    ecrans: { home: 'Accueil', players: 'Inviter des joueurs', quatuors: 'Parties à préparer', setup: 'Créer une partie', jeux: 'Banque de jeux', live: 'Parties en cours', history: 'Parties et compétitions jouées', comps: 'Banque de compétitions', compte: 'Mon compte' },
-    questionsLeo: ['Comment inviter mes joueurs ?', 'Comment marche la press ?', 'Combien coûte le forfait Groupe ?'],
+    ecrans: { home: 'Accueil', groupe: 'Groupe', quatuors: 'Ronde', listes: 'Enjeux', live: 'Résultats', comps: 'Compétitions', jeux: 'Jeux et conditions', apprendre: 'Apprendre', regles: 'Règles', compte: 'Réglages' },
+    questionsLeo: ['Comment créer une ronde ?', 'Comment marche la press ?', 'Combien coûtent les forfaits ?'],
     leoAccueil: 'Posez-moi vos questions sur l’app, les règles des jeux ou les forfaits.',
     visite: nom => [
-      { puce: 'Bonjour !', titre: `Bienvenue${nom ? ', ' + nom : ''} ! Moi, c’est Samuel, votre caddie.`, texte: `Je vous fais faire le tour de l’app en six coups. Ça prend une minute.` },
-      { puce: 'Étape 1', titre: 'Inviter des joueurs', texte: 'Le nom et le cellulaire de chacun : l’invitation part par texto. Chaque joueur crée son compte une fois, pour toutes ses invitations.' },
-      { puce: 'Étape 2', titre: 'Parties à préparer', texte: 'Offrez quelques dates. Chacun coche les siennes, et je forme les quatuors à la date butoir.' },
-      { puce: 'Étapes 3 et 4', titre: 'Créer une partie, la suivre en direct', texte: 'Terrain, équipes, jeu et montants. Un joueur entre les scores ; les autres suivent la partie sur leur téléphone.' },
-      { puce: 'Étapes 5 et 6', titre: 'Compétitions et résultats', texte: 'Membre-membre, membre-invité, scrambles, Coupe Ryder ou tableau à élimination, avec le classement en direct. À la fin, je dis qui doit quoi à qui.' },
-      { puce: 'Les banques', titre: 'Joueurs, jeux, compétitions', texte: 'Tout ce que vous bâtissez reste là pour la prochaine saison : vos joueurs, vos jeux maison, vos formats. Les terrains sont fournis par l’équipe du Fanion.' },
+      { puce: 'Bonjour !', titre: `Bienvenue${nom ? ', ' + nom : ''} ! Moi, c’est Samuel, votre caddie.`, texte: `Je vous fais faire le tour de l’app en cinq coups. Ça prend une minute.` },
+      { puce: 'Coup 1', titre: 'Groupe', texte: 'Vos joueurs : le nom et le cellulaire de chacun, et l’invitation part par texto. Vous voyez leur index, leur présence et leur dernière sortie.' },
+      { puce: 'Coup 2', titre: 'Ronde', texte: 'Créez une ronde : un terrain et des dates. Chacun répond Oui ou Non, je forme les foursomes, puis « Démarrer la ronde » prépare les cartes.' },
+      { puce: 'Coup 3', titre: 'Le pointage en direct', texte: 'Un responsable par foursome entre les scores ; les autres suivent sur leur téléphone. À la fin, je dis qui doit quoi à qui au 19e.' },
+      { puce: 'Coup 4', titre: 'Enjeux et Résultats', texte: 'Des cagnottes pour la saison, un trou d’un coup, une compétition ou une partie. Dans Résultats : vos parties et vos compétitions, avec le classement en direct.' },
+      { puce: 'Coup 5', titre: 'L’ampoule 💡', texte: 'Un terrain, un jeu ou une compétition qui manque ? Demandez-le par l’ampoule, en haut : l’équipe l’ajoute. Vos questions, posez-les-moi en touchant mon visage.' },
     ],
     // La visite d'un compte joueur (pas organisateur) à sa première arrivée : le concept, ce qu'il peut faire,
     // puis bâtir son profil (demande de Francois, 4 décembre 2026)
@@ -91,8 +91,8 @@
     atouts: 'invitations par texto, quatuors, pointage et argent calculés',
     vueDates: 'quatuors',
     vuePartie: 'setup',
-    leoBouton: 'Parties à préparer',
-    leoProchaine: 'Prêt pour la prochaine ronde ? Offrez des dates et je forme les quatuors.',
+    leoBouton: 'Ronde',
+    leoProchaine: 'Prêt pour la prochaine ronde ? Créez-la dans Ronde et je forme les foursomes.',
   };
   // ==== src/commun/base.js ====
   // Sans groupe (Le Fanion, 3 décembre 2026) : le groupe reste dans la base, mais ne se voit plus à l'écran.
