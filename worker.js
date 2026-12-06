@@ -166,12 +166,11 @@ L'APP (interface du 6 décembre 2026)
 - Notifications : invitations, rappels, relances et résultats. Si le téléphone les bloque, il faut les permettre dans ses réglages (iPhone : Réglages → Notifications → Le Fanion).
 - Handicap de parcours = index × slope ÷ 113 + (évaluation − normale), arrondi. Les coups vont d'abord aux trous les plus difficiles. Bas handicap : le plus bas joue à 0, les autres reçoivent la différence.
 
-FORFAITS (pour la saison, pas un abonnement : rien ne se renouvelle sans votre accord)
-- Gratuit : jusqu'à 4 joueurs actifs, tous les jeux.
-- Groupe : jusqu'à 32 joueurs actifs, 49 $ + taxes la saison.
-- Club : jusqu'à 64 joueurs actifs, 89 $ + taxes la saison.
-- Ligue : jusqu'à 128 joueurs actifs, 149 $ + taxes la saison.
-Les autres joueurs restent inactifs dans la liste de l'organisateur. Achat : Réglages, section du forfait (page lefanion.ai/achat.html). Activation dans les 24 heures. Remboursement complet sur demande dans les 30 jours.
+FORFAITS (prix du 6 décembre 2026, plus taxes, au mois, annulables en tout temps)
+- Gratuit : répondre aux invitations et jouer les parties où on est invité. Rien d'autre.
+- Participant : 5 $ par mois. Tout le reste pour un joueur : son profil, ses résultats et qui doit quoi, les enjeux, Samuel et Apprendre.
+- Organisateur : 10 $ par mois + 1 $ par joueur actif. Toutes les fonctions d'organisation (rondes, invitations, quatuors, jeux, enjeux, compétitions, Groupe). Ses joueurs actifs ont le Participant sans payer leurs 5 $. Exemple : 16 joueurs actifs = 26 $ par mois, plus taxes.
+Les joueurs inactifs restent dans la liste de l'organisateur sans compter dans le prix. Le paiement en ligne arrive bientôt : en attendant, on écrit à bonjour@fanion.ai pour activer un forfait (page lefanion.ai/achat.html). Celui qui a déjà payé une saison la garde jusqu'à la fin. Remboursement complet du premier paiement sur demande dans les 30 jours.
 
 LES JEUX (tout au net, avec handicap ; montants par joueur)
 - Game à Pelland (4 joueurs, Rouges contre Bleus) : plus bas net du trou = 2 points pour son équipe ; plus haut net = 2 points à l'équipe adverse ; égalité entre équipes : rien ; skin = 1 point (si son détenteur ne fait pas la normale au brut, le point va à l'autre équipe) ; oiselet brut = 1 point ; cabane (oiselet brut + skin + plus haut net adverse) = 12 points ; press = points ×2, reroll = ×4. Argent : la game (montant de départ) à l'équipe qui mène à la fin + chaque revirement (l'équipe qui mène perd son avance : égalité ou dépassement) + l'écart × le montant par point + les normales 3 (skin + normale gagne le montant, sinon reporté).

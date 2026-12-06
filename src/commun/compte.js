@@ -48,6 +48,13 @@
     const pl = planOf(), n = (S.players || []).length, meOwner = !!meId() && meId() === ownerId();
     const own = (S.players || []).find(p => p.id === ownerId());
     const until = pl.until ? 'jusqu’au ' + new Date(pl.until).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long', year: 'numeric' }) : pl.expired ? 'saison terminée' : 'sans limite de temps';
+    // Le sport a ses propres prix (Le Fanion, 6 décembre 2026) : les joueurs actifs, puis les forfaits et leurs prix
+    if (SPORT.offre) return `<h3 class="acct-h">Joueurs actifs et forfaits</h3>
+      <div class="acct-box">
+        <div class="forfait-l"><b>${pl.paid ? esc(pl.name) : 'Gratuit'}</b><span class="${n > pl.max ? 'over' : ''}">${n} / ${pl.max} joueurs actifs</span><span>${until}</span></div>
+        ${offreListe()}
+        ${meOwner ? `<div class="row"><a class="btn ghost small" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait')}">Nous écrire</a></div>` : ''}
+      </div>`;
     return `<h3 class="acct-h">${SG() ? 'Nombre de joueurs' : 'Forfait du groupe · ' + esc(groupName())}</h3>
       <div class="acct-box">
         <div class="forfait-l"><b>${pl.name}</b><span class="${n > pl.max ? 'over' : ''}">${n} / ${pl.max} joueurs</span><span>${until}</span></div>
@@ -64,7 +71,7 @@
   }
   function organiserMoiHtml() {
     if (ownsAGroup()) return '';
-    return `<h3 class="acct-h">Organiser mes parties</h3><div class="acct-box acct-g"><div><b>Vous aussi, invitez vos joueurs</b><small>Gratuit pour 4 joueurs. Vous gardez vos invitations actuelles.</small></div><button class="btn small" data-viral type="button">Commencer</button></div>`;
+    return `<h3 class="acct-h">Organiser mes parties</h3><div class="acct-box acct-g"><div><b>Vous aussi, invitez vos joueurs</b><small>${SPORT.offre ? SPORT.offre.court : 'Gratuit pour 4 joueurs.'} Vous gardez vos invitations actuelles.</small></div><button class="btn small" data-viral type="button">Commencer</button></div>`;
   }
   // Gérer le groupe actif : archiver / rétablir / supprimer (propriétaire seulement)
   function manageGroupHtml() {

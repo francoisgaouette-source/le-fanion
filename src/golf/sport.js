@@ -7,6 +7,17 @@
     // Forfaits payants : le nombre de joueurs actifs (décision de Francois, 3 décembre 2026). Le Gratuit : 4.
     // « plan » est la valeur que l'équipe inscrit dans la base après le paiement.
     forfaits: [{ plan: 'groupe', nom: 'Groupe', max: 32, prix: 49 }, { plan: 'club', nom: 'Club', max: 64, prix: 89 }, { plan: 'ligue', nom: 'Ligue', max: 128, prix: 149 }],
+    // Les prix du 6 décembre 2026 (décision de Francois) : ce que l'app affiche. Ils remplacent les forfaits à la saison
+    // ci-dessus, qui servent encore au nombre de joueurs actifs jusqu'au paiement au mois (Stripe, compte commun).
+    offre: {
+      lignes: [
+        { nom: 'Gratuit', quoi: 'Répondre aux invitations et jouer.', prix: '0 $' },
+        { nom: 'Participant', quoi: 'Tout le reste pour un joueur : profil, résultats et argent, enjeux, Samuel, Apprendre.', prix: '5 $ par mois' },
+        { nom: 'Organisateur', quoi: 'Organiser les rondes et les compétitions. Vos joueurs actifs ont le Participant sans payer.', prix: '10 $ par mois + 1 $ par joueur actif' },
+      ],
+      court: 'Jouer est gratuit. Organiser : 10 $ par mois + 1 $ par joueur actif.',
+      note: 'Plus taxes. Au mois, annulable en tout temps. Le paiement en ligne arrive bientôt : en attendant, écrivez-nous pour activer votre forfait.',
+    },
     // Tuiles réservées à l'organisateur : explication, aperçu dessiné et fiche
     verrous: {
       players: 'Réservé à l’organisateur : il ajoute les joueurs et leur cellulaire.',
@@ -65,7 +76,7 @@
       { puce: 'Coup 5', titre: 'Votre profil', texte: 'Votre nom, une photo, votre index et votre tertre par défaut. Avec votre profil, l’organisateur prépare votre carte sans rien vous demander.' },
     ],
     // Textes
-    parrainage: app => `On organise notre golf avec ${app} : invitations par texto, quatuors, pointage et gageures calculées. Invite tes joueurs, c’est gratuit pour un quatuor :`,
+    parrainage: app => `On organise notre golf avec ${app} : invitations par texto, quatuors, pointage et gageures calculées. Pour tes joueurs, jouer est gratuit :`,
     avisExemple: 'ex. Plus besoin de 40 textos pour former les quatuors.',
     lieuExemple: 'ex. Golf Simulateur Laval, baies 2 et 3',
     amiJoueur: 'un ami golfeur',

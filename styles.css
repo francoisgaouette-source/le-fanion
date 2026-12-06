@@ -1769,3 +1769,7 @@ body.view-groupe main, body.connecte.view-groupe main { max-width: 1240px; }
 .grp-etiq-fiche { display: grid; gap: 6px; }
 .grp-etiq-fiche > small { color: var(--muted); font-weight: 600; }
 .grp-etiq-fiche .chip { cursor: pointer; min-height: 34px; padding: 4px 12px; font-size: 14px; }
+/* Les prix du Fanion (6 décembre 2026) : une ligne par forfait, ce qu'il comprend dessous */
+.offre-liste li { display: block; }
+.offre-liste .offre-prix { font-weight: 700; font-variant-numeric: tabular-nums; }
+.offre-liste small { display: block; color: var(--muted); font-size: 14px; margin-top: 2px; }

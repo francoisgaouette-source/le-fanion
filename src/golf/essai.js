@@ -56,7 +56,7 @@
       <section class="card essai-fin">
         <p><b>À ton tour.</b> Écris ta première partie et invite ta gang par texto.</p>
         <button class="btn" data-act="commencer" type="button">Commencer</button>
-        <p class="note">Gratuit pour ${SPORT.gratuitPour}. Un seul compte pour toutes les apps de L’Établi.</p>
+        <p class="note">${SPORT.offre.court} Un seul compte pour toutes les apps de L’Établi.</p>
         <p class="note"><button class="linkbtn" data-act="commencer" type="button">J’ai déjà un compte</button></p>
       </section>
       </div>`;

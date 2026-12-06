@@ -12,7 +12,13 @@
   function forfaits() { return SPORT.forfaits || [{ plan: 'groupe', nom: 'Groupe', max: 16, prix: 49 }]; }
   // Le forfait suivant (plus de joueurs), ou rien si on a déjà le plus grand
   function forfaitSuivant(pl) { pl = pl || planOf(); return forfaits().find(x => x.max > pl.max) || null; }
+  // Les prix affichés : ceux du sport (SPORT.offre, Le Fanion) ou les forfaits à la saison (L'Échange)
+  function offreListe() {
+    const o = SPORT.offre; if (!o) return '';
+    return `<ul class="info-list offre-liste">${o.lignes.map(x => `<li><b>${esc(x.nom)}</b> · <span class="offre-prix">${esc(x.prix)}</span><small>${esc(x.quoi)}</small></li>`).join('')}</ul>${o.note ? `<p class="note">${esc(o.note)}</p>` : ''}`;
+  }
   function forfaitsListe() {
+    if (SPORT.offre) return offreListe();
     const pl = planOf();
     return `<ul class="info-list forfaits-liste">${forfaits().map(x => `<li${x.max > pl.max ? '' : ' class="pris"'}><b>${x.nom}</b> : ${x.max} joueurs actifs · ${x.prix} $ + taxes la saison${x.plan === pl.plan ? ' (le vôtre)' : ''}</li>`).join('')}</ul>`;
   }
@@ -76,6 +82,11 @@
   // pour en activer un autre (sauf un joueur invité à une partie pas encore jouée).
   function limitSheetForfaits(wanted) {
     const pl = planOf(), own = (S.players || []).find(p => p.id === ownerId()), meOwner = !!meId() && meId() === ownerId(), suiv = forfaitSuivant(pl), left = Math.max(0, roomLeft());
+    if (SPORT.offre) return openSheet(`<h3>Votre liste est complète</h3>
+      <p>${pl.paid ? `Votre forfait permet ${pl.max} joueurs actifs` : `Le compte gratuit permet ${pl.max} joueurs actifs, pour essayer`}${left ? ` : il reste ${left} place${left > 1 ? 's' : ''}` : ''}. Les autres restent inactifs dans la réserve : échangez-les autant que vous voulez.</p>
+      ${offreListe()}
+      ${meOwner ? '' : `<p class="note">Seul l’organisateur${own ? ', ' + esc(own.name) + ',' : ''} peut changer de forfait.</p>`}
+      <div class="sheet-actions">${meOwner ? `<a class="btn" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait Organisateur')}">Nous écrire</a>` : ''}<button class="btn ghost" data-close type="button">${meOwner ? 'Plus tard' : 'Compris'}</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
     openSheet(`<h3>Votre liste est complète</h3>
       <p>Le forfait ${pl.name} permet ${pl.max} joueurs actifs${left ? ` : il reste ${left} place${left > 1 ? 's' : ''}` : ''}. Les autres restent inactifs dans la réserve : échangez-les autant que vous voulez.</p>
       ${forfaitsListe()}

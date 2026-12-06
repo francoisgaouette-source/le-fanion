@@ -23,6 +23,17 @@
     // Forfaits payants : le nombre de joueurs actifs (décision de Francois, 3 décembre 2026). Le Gratuit : 4.
     // « plan » est la valeur que l'équipe inscrit dans la base après le paiement.
     forfaits: [{ plan: 'groupe', nom: 'Groupe', max: 32, prix: 49 }, { plan: 'club', nom: 'Club', max: 64, prix: 89 }, { plan: 'ligue', nom: 'Ligue', max: 128, prix: 149 }],
+    // Les prix du 6 décembre 2026 (décision de Francois) : ce que l'app affiche. Ils remplacent les forfaits à la saison
+    // ci-dessus, qui servent encore au nombre de joueurs actifs jusqu'au paiement au mois (Stripe, compte commun).
+    offre: {
+      lignes: [
+        { nom: 'Gratuit', quoi: 'Répondre aux invitations et jouer.', prix: '0 $' },
+        { nom: 'Participant', quoi: 'Tout le reste pour un joueur : profil, résultats et argent, enjeux, Samuel, Apprendre.', prix: '5 $ par mois' },
+        { nom: 'Organisateur', quoi: 'Organiser les rondes et les compétitions. Vos joueurs actifs ont le Participant sans payer.', prix: '10 $ par mois + 1 $ par joueur actif' },
+      ],
+      court: 'Jouer est gratuit. Organiser : 10 $ par mois + 1 $ par joueur actif.',
+      note: 'Plus taxes. Au mois, annulable en tout temps. Le paiement en ligne arrive bientôt : en attendant, écrivez-nous pour activer votre forfait.',
+    },
     // Tuiles réservées à l'organisateur : explication, aperçu dessiné et fiche
     verrous: {
       players: 'Réservé à l’organisateur : il ajoute les joueurs et leur cellulaire.',
@@ -81,7 +92,7 @@
       { puce: 'Coup 5', titre: 'Votre profil', texte: 'Votre nom, une photo, votre index et votre tertre par défaut. Avec votre profil, l’organisateur prépare votre carte sans rien vous demander.' },
     ],
     // Textes
-    parrainage: app => `On organise notre golf avec ${app} : invitations par texto, quatuors, pointage et gageures calculées. Invite tes joueurs, c’est gratuit pour un quatuor :`,
+    parrainage: app => `On organise notre golf avec ${app} : invitations par texto, quatuors, pointage et gageures calculées. Pour tes joueurs, jouer est gratuit :`,
     avisExemple: 'ex. Plus besoin de 40 textos pour former les quatuors.',
     lieuExemple: 'ex. Golf Simulateur Laval, baies 2 et 3',
     amiJoueur: 'un ami golfeur',
@@ -1144,7 +1155,13 @@ ${SPORT.bienvenueVous}</ul></section>
   function forfaits() { return SPORT.forfaits || [{ plan: 'groupe', nom: 'Groupe', max: 16, prix: 49 }]; }
   // Le forfait suivant (plus de joueurs), ou rien si on a déjà le plus grand
   function forfaitSuivant(pl) { pl = pl || planOf(); return forfaits().find(x => x.max > pl.max) || null; }
+  // Les prix affichés : ceux du sport (SPORT.offre, Le Fanion) ou les forfaits à la saison (L'Échange)
+  function offreListe() {
+    const o = SPORT.offre; if (!o) return '';
+    return `<ul class="info-list offre-liste">${o.lignes.map(x => `<li><b>${esc(x.nom)}</b> · <span class="offre-prix">${esc(x.prix)}</span><small>${esc(x.quoi)}</small></li>`).join('')}</ul>${o.note ? `<p class="note">${esc(o.note)}</p>` : ''}`;
+  }
   function forfaitsListe() {
+    if (SPORT.offre) return offreListe();
     const pl = planOf();
     return `<ul class="info-list forfaits-liste">${forfaits().map(x => `<li${x.max > pl.max ? '' : ' class="pris"'}><b>${x.nom}</b> : ${x.max} joueurs actifs · ${x.prix} $ + taxes la saison${x.plan === pl.plan ? ' (le vôtre)' : ''}</li>`).join('')}</ul>`;
   }
@@ -1208,6 +1225,11 @@ ${SPORT.bienvenueVous}</ul></section>
   // pour en activer un autre (sauf un joueur invité à une partie pas encore jouée).
   function limitSheetForfaits(wanted) {
     const pl = planOf(), own = (S.players || []).find(p => p.id === ownerId()), meOwner = !!meId() && meId() === ownerId(), suiv = forfaitSuivant(pl), left = Math.max(0, roomLeft());
+    if (SPORT.offre) return openSheet(`<h3>Votre liste est complète</h3>
+      <p>${pl.paid ? `Votre forfait permet ${pl.max} joueurs actifs` : `Le compte gratuit permet ${pl.max} joueurs actifs, pour essayer`}${left ? ` : il reste ${left} place${left > 1 ? 's' : ''}` : ''}. Les autres restent inactifs dans la réserve : échangez-les autant que vous voulez.</p>
+      ${offreListe()}
+      ${meOwner ? '' : `<p class="note">Seul l’organisateur${own ? ', ' + esc(own.name) + ',' : ''} peut changer de forfait.</p>`}
+      <div class="sheet-actions">${meOwner ? `<a class="btn" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait Organisateur')}">Nous écrire</a>` : ''}<button class="btn ghost" data-close type="button">${meOwner ? 'Plus tard' : 'Compris'}</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
     openSheet(`<h3>Votre liste est complète</h3>
       <p>Le forfait ${pl.name} permet ${pl.max} joueurs actifs${left ? ` : il reste ${left} place${left > 1 ? 's' : ''}` : ''}. Les autres restent inactifs dans la réserve : échangez-les autant que vous voulez.</p>
       ${forfaitsListe()}
@@ -1317,6 +1339,13 @@ ${SPORT.bienvenueVous}</ul></section>
     const pl = planOf(), n = (S.players || []).length, meOwner = !!meId() && meId() === ownerId();
     const own = (S.players || []).find(p => p.id === ownerId());
     const until = pl.until ? 'jusqu’au ' + new Date(pl.until).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long', year: 'numeric' }) : pl.expired ? 'saison terminée' : 'sans limite de temps';
+    // Le sport a ses propres prix (Le Fanion, 6 décembre 2026) : les joueurs actifs, puis les forfaits et leurs prix
+    if (SPORT.offre) return `<h3 class="acct-h">Joueurs actifs et forfaits</h3>
+      <div class="acct-box">
+        <div class="forfait-l"><b>${pl.paid ? esc(pl.name) : 'Gratuit'}</b><span class="${n > pl.max ? 'over' : ''}">${n} / ${pl.max} joueurs actifs</span><span>${until}</span></div>
+        ${offreListe()}
+        ${meOwner ? `<div class="row"><a class="btn ghost small" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait')}">Nous écrire</a></div>` : ''}
+      </div>`;
     return `<h3 class="acct-h">${SG() ? 'Nombre de joueurs' : 'Forfait du groupe · ' + esc(groupName())}</h3>
       <div class="acct-box">
         <div class="forfait-l"><b>${pl.name}</b><span class="${n > pl.max ? 'over' : ''}">${n} / ${pl.max} joueurs</span><span>${until}</span></div>
@@ -1333,7 +1362,7 @@ ${SPORT.bienvenueVous}</ul></section>
   }
   function organiserMoiHtml() {
     if (ownsAGroup()) return '';
-    return `<h3 class="acct-h">Organiser mes parties</h3><div class="acct-box acct-g"><div><b>Vous aussi, invitez vos joueurs</b><small>Gratuit pour 4 joueurs. Vous gardez vos invitations actuelles.</small></div><button class="btn small" data-viral type="button">Commencer</button></div>`;
+    return `<h3 class="acct-h">Organiser mes parties</h3><div class="acct-box acct-g"><div><b>Vous aussi, invitez vos joueurs</b><small>${SPORT.offre ? SPORT.offre.court : 'Gratuit pour 4 joueurs.'} Vous gardez vos invitations actuelles.</small></div><button class="btn small" data-viral type="button">Commencer</button></div>`;
   }
   // Gérer le groupe actif : archiver / rétablir / supprimer (propriétaire seulement)
   function manageGroupHtml() {
@@ -1598,7 +1627,7 @@ ${SPORT.bienvenueVous}</ul></section>
     if (where === 'home' && (ls.get('pelland.viral.hide', 0) || 0) > Date.now()) return '';
     return `<section class="card viral"><div class="viral-flag" aria-hidden="true"><svg width="26" height="26" viewBox="${MARQUE.logoVue}">${MARQUE.logo}</svg></div>
       <div><h3>Vous aussi, organisez votre gang</h3>
-      <p>${SG() ? 'Invitez vos propres joueurs' : 'Créez votre propre groupe'} en une minute : ${SPORT.atouts}. <b>Gratuit pour 4 joueurs.</b></p>
+      <p>${SG() ? 'Invitez vos propres joueurs' : 'Créez votre propre groupe'} en une minute : ${SPORT.atouts}. <b>${SPORT.offre ? SPORT.offre.court : 'Gratuit pour 4 joueurs.'}</b></p>
       <div class="row"><button class="btn small" data-viral type="button">${SG() ? 'Organiser mes parties' : 'Créer mon groupe'}</button>${where === 'home' ? '<button class="btn ghost small" data-viralhide type="button">Plus tard</button>' : ''}</div>
       ${SG() ? '<p class="note">Vous gardez les invitations que vous recevez déjà.</p>' : `<p class="note">Vous restez dans « ${esc(groupName())} » : passez d’un groupe à l’autre à l’accueil.</p>`}</div></section>`;
   }
@@ -5167,7 +5196,7 @@ ${SPORT.bienvenueVous}</ul></section>
       <section class="card essai-fin">
         <p><b>À ton tour.</b> Écris ta première partie et invite ta gang par texto.</p>
         <button class="btn" data-act="commencer" type="button">Commencer</button>
-        <p class="note">Gratuit pour ${SPORT.gratuitPour}. Un seul compte pour toutes les apps de L’Établi.</p>
+        <p class="note">${SPORT.offre.court} Un seul compte pour toutes les apps de L’Établi.</p>
         <p class="note"><button class="linkbtn" data-act="commencer" type="button">J’ai déjà un compte</button></p>
       </section>
       </div>`;
@@ -6515,7 +6544,7 @@ ${SPORT.bienvenueVous}</ul></section>
 
   // Testeur bêta (demande de Francois, 4 décembre 2026) : un code reçu de Francois, entré une fois, puis le mode
   // qu'il veut essayer (gratuit, payant, organisateur), changeable en tout temps. Les codes sont dans la console de L'Établi.
-  const MODES_BETA = [['gratuit', 'Gratuit', 'Profil, invitations, cartes'], ['payant', 'Participant', '5 $ par mois ou 50 $ par an'], ['organisateur', 'Organisateur', 'Organise et efface tout']];
+  const MODES_BETA = [['gratuit', 'Gratuit', 'Profil, invitations, cartes'], ['payant', 'Participant', '5 $ par mois'], ['organisateur', 'Organisateur', 'Organise et efface tout']];
   function carteTesteur() {
     if (Store.mode !== 'cloud' || !window.HoldingAI || !HoldingAI.testeur) return '';
     const t = Store.testeur;
@@ -6562,25 +6591,8 @@ ${SPORT.bienvenueVous}</ul></section>
       ${carteMembreHtml(premier(P.recs, 'carteMembre'))}`;
   }
   // Mon forfait, Factures et paiements et le mode bêta sont passés dans Réglages (6 décembre 2026, etabli-reglages) :
-  // le forfait réel vient du compte commun (forfait_actif). La liste des forfaits officiels reste affichée, à titre d'information,
-  // sous « Réglages du Fanion » (forfaitsAppHtml). Les forfaits officiels du 4 décembre :
-  // gratuit, participant (5 $ / mois ou 50 $ / an), organisateur (25 $ / mois ou 250 $ / an), avant taxes.
-  // Les paiements (Stripe, par le compte commun) ne sont pas encore branchés : on montre le forfait et les prix, sans bouton d'achat.
-  const FORFAITS_FANION = [
-    { cle: 'gratuit', nom: 'Gratuit', prix: '0 $', quoi: 'Répondre aux invitations, ton profil et ta carte de membre, tes parties et tes cartes de pointage.' },
-    { cle: 'payant', nom: 'Participant', prix: '5 $ par mois ou 50 $ par an', quoi: 'Tout le gratuit, plus les statistiques, l’argent des parties, Samuel, l’Académie et le Laboratoire.' },
-    { cle: 'organisateur', nom: 'Organisateur', prix: '25 $ par mois ou 250 $ par an', quoi: 'Tout le participant, plus organiser les parties, les compétitions et les voyages. Tu peux partager ce coût avec tes joueurs.' },
-  ];
-  function forfaitActuel() {
-    const t = Store.testeur; if (t && t.testeur && t.mode) return t.mode() || 'organisateur';
-    return canOrganize() ? 'organisateur' : 'gratuit';
-  }
-  function forfaitsAppHtml() {
-    const k = forfaitActuel();
-    return `<section class="card pf-forfait"><h2>Les forfaits du Fanion</h2>
-      <ul class="pf-forfaits">${FORFAITS_FANION.map(x => `<li class="${x.cle === k ? 'on' : ''}"><div><b>${esc(x.nom)}</b><span>${esc(x.prix)}</span></div><small>${esc(x.quoi)}</small></li>`).join('')}</ul>
-      <p class="note">Prix avant taxes. Les paiements arrivent bientôt : en attendant, tout reste gratuit.</p></section>`;
-  }
+  // le forfait réel vient du compte commun (forfait_actif). Les prix (6 décembre 2026 : gratuit, participant 5 $ / mois,
+  // organisateur 10 $ / mois + 1 $ par joueur actif) sont dans SPORT.offre et s'affichent sous « Joueurs actifs et forfaits ».
   // Carte de membre du club (demande de Francois, 4 décembre 2026) : une photo de la carte, rangée dans la fiche
   // du joueur comme la photo (champ data.carteMembre), enregistrée tout de suite chez chacun de ses organisateurs.
   function carteMembreHtml(c) {

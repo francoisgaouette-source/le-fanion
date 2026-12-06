@@ -6,7 +6,7 @@
     if (where === 'home' && (ls.get('pelland.viral.hide', 0) || 0) > Date.now()) return '';
     return `<section class="card viral"><div class="viral-flag" aria-hidden="true"><svg width="26" height="26" viewBox="${MARQUE.logoVue}">${MARQUE.logo}</svg></div>
       <div><h3>Vous aussi, organisez votre gang</h3>
-      <p>${SG() ? 'Invitez vos propres joueurs' : 'Créez votre propre groupe'} en une minute : ${SPORT.atouts}. <b>Gratuit pour 4 joueurs.</b></p>
+      <p>${SG() ? 'Invitez vos propres joueurs' : 'Créez votre propre groupe'} en une minute : ${SPORT.atouts}. <b>${SPORT.offre ? SPORT.offre.court : 'Gratuit pour 4 joueurs.'}</b></p>
       <div class="row"><button class="btn small" data-viral type="button">${SG() ? 'Organiser mes parties' : 'Créer mon groupe'}</button>${where === 'home' ? '<button class="btn ghost small" data-viralhide type="button">Plus tard</button>' : ''}</div>
       ${SG() ? '<p class="note">Vous gardez les invitations que vous recevez déjà.</p>' : `<p class="note">Vous restez dans « ${esc(groupName())} » : passez d’un groupe à l’autre à l’accueil.</p>`}</div></section>`;
   }

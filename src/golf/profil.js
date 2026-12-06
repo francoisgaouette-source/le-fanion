@@ -56,7 +56,7 @@
 
   // Testeur bêta (demande de Francois, 4 décembre 2026) : un code reçu de Francois, entré une fois, puis le mode
   // qu'il veut essayer (gratuit, payant, organisateur), changeable en tout temps. Les codes sont dans la console de L'Établi.
-  const MODES_BETA = [['gratuit', 'Gratuit', 'Profil, invitations, cartes'], ['payant', 'Participant', '5 $ par mois ou 50 $ par an'], ['organisateur', 'Organisateur', 'Organise et efface tout']];
+  const MODES_BETA = [['gratuit', 'Gratuit', 'Profil, invitations, cartes'], ['payant', 'Participant', '5 $ par mois'], ['organisateur', 'Organisateur', 'Organise et efface tout']];
   function carteTesteur() {
     if (Store.mode !== 'cloud' || !window.HoldingAI || !HoldingAI.testeur) return '';
     const t = Store.testeur;
@@ -103,25 +103,8 @@
       ${carteMembreHtml(premier(P.recs, 'carteMembre'))}`;
   }
   // Mon forfait, Factures et paiements et le mode bêta sont passés dans Réglages (6 décembre 2026, etabli-reglages) :
-  // le forfait réel vient du compte commun (forfait_actif). La liste des forfaits officiels reste affichée, à titre d'information,
-  // sous « Réglages du Fanion » (forfaitsAppHtml). Les forfaits officiels du 4 décembre :
-  // gratuit, participant (5 $ / mois ou 50 $ / an), organisateur (25 $ / mois ou 250 $ / an), avant taxes.
-  // Les paiements (Stripe, par le compte commun) ne sont pas encore branchés : on montre le forfait et les prix, sans bouton d'achat.
-  const FORFAITS_FANION = [
-    { cle: 'gratuit', nom: 'Gratuit', prix: '0 $', quoi: 'Répondre aux invitations, ton profil et ta carte de membre, tes parties et tes cartes de pointage.' },
-    { cle: 'payant', nom: 'Participant', prix: '5 $ par mois ou 50 $ par an', quoi: 'Tout le gratuit, plus les statistiques, l’argent des parties, Samuel, l’Académie et le Laboratoire.' },
-    { cle: 'organisateur', nom: 'Organisateur', prix: '25 $ par mois ou 250 $ par an', quoi: 'Tout le participant, plus organiser les parties, les compétitions et les voyages. Tu peux partager ce coût avec tes joueurs.' },
-  ];
-  function forfaitActuel() {
-    const t = Store.testeur; if (t && t.testeur && t.mode) return t.mode() || 'organisateur';
-    return canOrganize() ? 'organisateur' : 'gratuit';
-  }
-  function forfaitsAppHtml() {
-    const k = forfaitActuel();
-    return `<section class="card pf-forfait"><h2>Les forfaits du Fanion</h2>
-      <ul class="pf-forfaits">${FORFAITS_FANION.map(x => `<li class="${x.cle === k ? 'on' : ''}"><div><b>${esc(x.nom)}</b><span>${esc(x.prix)}</span></div><small>${esc(x.quoi)}</small></li>`).join('')}</ul>
-      <p class="note">Prix avant taxes. Les paiements arrivent bientôt : en attendant, tout reste gratuit.</p></section>`;
-  }
+  // le forfait réel vient du compte commun (forfait_actif). Les prix (6 décembre 2026 : gratuit, participant 5 $ / mois,
+  // organisateur 10 $ / mois + 1 $ par joueur actif) sont dans SPORT.offre et s'affichent sous « Joueurs actifs et forfaits ».
   // Carte de membre du club (demande de Francois, 4 décembre 2026) : une photo de la carte, rangée dans la fiche
   // du joueur comme la photo (champ data.carteMembre), enregistrée tout de suite chez chacun de ses organisateurs.
   function carteMembreHtml(c) {
