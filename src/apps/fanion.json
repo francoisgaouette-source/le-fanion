@@ -84,6 +84,7 @@
     "golf/listes.js",
     "golf/souvenirs.js",
     "golf/faire-connaitre.js",
+    "golf/groupe.js",
     "golf/appareil.js",
     "golf/module.js",
     "commun/demarrage.js"

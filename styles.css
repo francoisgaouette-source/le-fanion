@@ -1734,3 +1734,30 @@ input[type=checkbox], input[type=radio] { accent-color: var(--green); }
 .fc-texto { border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; display: grid; gap: 6px; }
 .fc-texto-h { display: flex; align-items: center; gap: 8px; }
 .fc-texto p { margin: 0; white-space: pre-line; font-size: 15px; }
+
+/* ---------- Groupe : le mini CRM des joueurs (brief UI v2, 6 décembre 2026) ---------- */
+.grp-tete { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; }
+.grp-tete h2 { margin: 0; }
+.grp-tete .note { margin: 2px 0 0; }
+.grp-outils { display: grid; gap: 8px; }
+.grp-outils input[type=search] { max-width: 420px; }
+.grp-filtres .chip { cursor: pointer; border: 1px solid transparent; min-height: 32px; }
+.grp-grille { display: grid; gap: 14px; align-items: start; }
+.grp-grille.avec-fiche { grid-template-columns: minmax(0, 1fr) 340px; }
+.grp-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.grp-table th, .grp-table td { padding: 10px 10px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+.grp-table th { font-size: 13px; color: var(--muted); font-weight: 600; }
+.grp-table .n { text-align: right; font-variant-numeric: tabular-nums; }
+.grp-table tbody tr { cursor: pointer; }
+.grp-table tbody tr:hover { background: color-mix(in srgb, var(--marque) 6%, transparent); }
+.grp-table tbody tr.choisi { background: color-mix(in srgb, var(--marque) 12%, transparent); box-shadow: inset 3px 0 0 var(--marque); }
+.grp-table .etiq-tag { margin-right: 4px; }
+.grp-inactif { color: var(--muted); font-weight: 600; }
+.grp-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; width: 100%; }
+.grp-fiche-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.grp-fiche-h h2 { margin: 0; }
+.grp-fiche .linkbtn { justify-self: start; }
+/* Le Groupe a besoin de la largeur : tableau complet et fiche à droite */
+body.view-groupe main, body.connecte.view-groupe main { max-width: 1240px; }
+.grp-item > div > b { display: inline; margin-right: 6px; }
+.grp-item > div > span:last-child { display: block; color: var(--muted); font-size: 14px; margin-top: 2px; }

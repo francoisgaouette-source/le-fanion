@@ -6,7 +6,7 @@
     // Réglages du Fanion : le profil de golfeur (index, tertre, terrain principal, photo, carte de membre), qui
     // s'ouvrait par le bouton « Profil » de l'en-tête avant le menu commun (brief UI v2, 6 décembre 2026)
     reglagesPropres: () => `<section class="card"><h2>Mon profil de golfeur</h2><p class="note">Index, tertre par défaut, terrain principal, photo et carte de membre. Vos organisateurs voient ces infos.</p><button class="btn" type="button" data-go-profil>Ouvrir mon profil</button></section>`,
-    vues: { home: vHome, jeux: vJeux, jeuEdit: vJeuEdit, quatuors: vQuatuors, setup: vSetup, game: () => vGame() + souvenirsHtml(S.game) + faireConnaitreAuBesoin(S.game), join: vJoin, history: vHistory, live: vHistory, comps: vComps, compOrg: vCompOrg, compEdit: vCompEdit, comp: vComp, compTv: vCompTv, regles: vRegles, etiquette: vEtiquette, academie: vAcademie, labo: vLabo, apprendre: vApprendre, offre: vOffreGolf, voyages: vVoyages, profil: vProfil, argent: vArgent, listes: vListes },
+    vues: { home: vHome, jeux: vJeux, jeuEdit: vJeuEdit, quatuors: vQuatuors, setup: vSetup, game: () => vGame() + souvenirsHtml(S.game) + faireConnaitreAuBesoin(S.game), join: vJoin, history: vHistory, live: vHistory, comps: vComps, compOrg: vCompOrg, compEdit: vCompEdit, comp: vComp, compTv: vCompTv, regles: vRegles, etiquette: vEtiquette, academie: vAcademie, labo: vLabo, apprendre: vApprendre, offre: vOffreGolf, voyages: vVoyages, profil: vProfil, argent: vArgent, listes: vListes, groupe: vGroupe },
     // Première visite sans compte : une phrase devient une partie, des invitations et une carte de pointage (essai.js)
     essai: essaiGolf,
     // L'app selon l'appareil (appareil.js) : onglets, liste des parties (iPad paysage), détails de la partie (ordinateur)
@@ -19,6 +19,7 @@
       if (view === 'comps') S.compList = null;
     },
     avant(view) {
+      document.body.classList.toggle('view-groupe', view === 'groupe');   // le Groupe prend toute la largeur (styles.css)
       if (view !== 'game' && view !== 'setup' && Voice.wake) Voice.setWake(false);
     },
     // Après avoir changé d'écran
@@ -37,6 +38,7 @@
     // Bouton retour : vrai si le module s'en occupe (sinon : accueil)
     retour() {
       if (['regles', 'etiquette', 'academie', 'labo'].includes(S.view) && document.body.clientWidth < 1100) go('apprendre');
+      else if (S.view === 'players' && canOrganize()) go('groupe');
       else if (S.view === 'compTv') go('comp');
       else if (S.view === 'comp' && S.compMatch) { S.compMatch = null; render(); }
       else if (S.view === 'comp') go('comps');

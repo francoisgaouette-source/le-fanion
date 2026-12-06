@@ -77,6 +77,10 @@ Le tronc commun ne doit appeler aucune fonction d'un module directement : seulem
 - **L'Accueil** (`golf/accueil.js`) : en haut, une seule prochaine action (`prochaineAction`) : reprendre la partie,
   régler le 19e, répondre, préparer la prochaine ronde. Puis « Nouvelles des N derniers jours » (N gardé dans
   `fanion.joursNouvelles`). « Créer une ronde » n'est plus à l'accueil.
+- **Groupe** (`golf/groupe.js`, vue `groupe`, organisateur seulement) : le mini CRM. Tableau de tous mes joueurs (actifs
+  et inactifs) : index, cellulaire, étiquettes, rondes de l'année, présence, dernière sortie ; recherche, filtre par
+  étiquette ; fiche à droite (ordinateur) ou seule (téléphone). Tout est calculé à partir des joueurs, des invitations,
+  des parties et des enjeux : rien de nouveau n'est enregistré. « Gérer mes joueurs » ouvre l'ancien écran `players`.
 - **Faire connaître** (`golf/faire-connaitre.js`) : à la fin d'une partie où je joue, une fenêtre (une fois par partie,
   au plus une fois par semaine) prépare un texto avec le lien https://lefanion.ai ; la personne l'envoie elle-même.
 

@@ -12,7 +12,7 @@
   const allerRonde = () => S.game && S.game.id ? openGame(S.game.id) : go('quatuors');
   const ONGLETS_GOLF = [
     { texte: 'Accueil', vue: 'home', icone: 'accueil', vues: ['home', 'voyages'] },
-    { texte: 'Groupe', vue: 'players', icone: 'joueurs', vues: ['players'], visible: () => canOrganize(), action: () => go('players', { pMode: 'banque' }), racine: v => v === 'players' },
+    { texte: 'Groupe', vue: 'groupe', icone: 'joueurs', vues: ['groupe', 'players'], visible: () => canOrganize(), racine: v => v === 'groupe' },
     { texte: 'Ronde', vue: 'quatuors', icone: 'parties', vues: VUES_RONDE, action: allerRonde, racine: v => v === 'quatuors' },
     { texte: 'Enjeux', vue: 'listes', icone: 'enjeux', vues: ['listes'] },
     { texte: 'Résultats', vue: 'live', icone: 'stats', vues: VUES_RESULTATS, action: () => go('live', { histTab: 'parties' }), racine: v => ['live', 'history'].includes(v) },
@@ -58,7 +58,7 @@
     return [
       { titre: 'Accueil', icone: 'accueil', actif: v === 'home', action: () => go('home') },
       // Groupe : mes joueurs (le mini CRM de l'organisateur)
-      ...(!org ? [] : [{ titre: 'Groupe', icone: 'joueurs', actif: v === 'players', action: () => go('players', { pMode: 'banque' }) }]),
+      ...(!org ? [] : [{ titre: 'Groupe', icone: 'joueurs', actif: v === 'groupe' || v === 'players', action: () => go('groupe') }]),
       { titre: 'Ronde', icone: 'parties', items: [
         { texte: 'Mes rondes', actif: ['quatuors', 'setup', 'offre'].includes(v), action: () => go('quatuors') },
         { texte: 'Partie en cours', actif: v === 'game', action: allerRondeEnCours },
