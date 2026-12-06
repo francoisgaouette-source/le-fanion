@@ -792,6 +792,7 @@
     trophee: '<path d="M7 4h10v4a5 5 0 0 1-10 0V4zM7 6H4v1.5a3 3 0 0 0 3 3M17 6h3v1.5a3 3 0 0 1-3 3M12 13v4M8.5 20h7M10 17h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
     regles: '<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5zM5 19.5A1.5 1.5 0 0 0 6.5 21H19" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8h6M9 11.5h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
     reglages: '<circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+    enjeux: '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14.8 9.2c-.5-.9-1.5-1.4-2.8-1.4-1.6 0-2.7.8-2.7 2s1 1.7 2.7 2.1c1.8.4 2.9 1 2.9 2.2s-1.2 2.1-2.9 2.1c-1.4 0-2.5-.6-3-1.6M12 6v1.8M12 16.2V18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
     compte: '<circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c1-4.4 4.2-6.5 8-6.5s7 2.1 8 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   };
   const icone = k => `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">${ICONES[k] || ''}</svg>`;
@@ -851,7 +852,8 @@
     if (!gabaritPret) gabaritMenus();
     const connecte = !Store.needLogin && S.view !== 'login';
     const o = connecte ? ongletDe(S.view) : null;
-    const racine = !!o && !o.action && o.vue === S.view;   // un onglet qui ouvre une tâche (Rotations) reste une tâche
+    // Un onglet qui ouvre une tâche (Rotations) reste une tâche ; un onglet peut dire lui-même ses écrans de départ (racine(vue))
+    const racine = !!o && (o.racine ? o.racine(S.view) : !o.action && o.vue === S.view);
     const b = document.body.classList;
     b.toggle('connecte', connecte);
     try { localStorage.setItem('etabli.gabarit', connecte ? 'connecte' : ''); } catch (e) { }   // pour le premier affichage (index.html)
@@ -1058,7 +1060,7 @@ ${SPORT.bienvenueVous}</ul></section>
       ${Store.mode === 'local' && Store.error ? `<div class="warn"><b>Pourquoi le mode local :</b> ${esc(Store.error)}</div>` : ''}`;
   }
   // « Profil » en haut, à côté du rond du compte (demande de Francois, 5 décembre 2026) : remplace la carte « Mon profil » du bas
-  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#profilBtn')) go('profil'); });
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#profilBtn, [data-go-profil]')) go('profil'); });
   document.addEventListener('click', e => { if (!e.target.closest) return; const o = e.target.closest('[data-accueil-offre]'); if (o) { go('offre', { offreId: o.dataset.accueilOffre }); return; } const c = e.target.closest('[data-accueil-comp]'); if (c) openComp(c.dataset.accueilComp); });
 
   // Faits saillants d'une partie terminée (demande de Francois, 4 décembre 2026) : le résultat, le meilleur score,
@@ -1260,7 +1262,8 @@ ${SPORT.bienvenueVous}</ul></section>
   // Ce qui est propre à l'app, sous « Réglages du Fanion » : forfait du groupe (nombre de joueurs), groupes, mode bêta.
   function reglagesPropresHtml() {
     const l = S.acctGroups || [], u = Store.uid;
-    return `${forfaitHtml()}
+    // Le module peut ajouter ses propres réglages en tête (ex. Le Fanion : le profil de golfeur)
+    return `${MODULE.reglagesPropres ? MODULE.reglagesPropres() : ''}${forfaitHtml()}
       ${SG() ? organiserMoiHtml() : `<h3 class="acct-h acct-h-act"><span>Mes groupes (${l.filter(x => !x.archived).length})</span><button class="btn ghost small" data-viral type="button">+ Créer un groupe</button></h3>
       ${groupRows(l.filter(x => !x.archived), Store.gid, l)}
       ${l.some(x => x.archived) ? `<h3 class="acct-h">Groupes archivés (${l.filter(x => x.archived).length})</h3>
@@ -6816,16 +6819,23 @@ ${SPORT.bienvenueVous}</ul></section>
   // Le Fanion selon l'appareil (gabarit commun, src/commun/gabarit.js) : les onglets, la liste des parties (iPad paysage)
   // et les détails de la partie (colonne de droite sur ordinateur). Aucun calcul ici : tout vient de logic.js.
   // =====================================================================
+  // Menu commun aux trois appareils (brief UI v2 et décisions de Francois, 6 décembre 2026) :
+  // Accueil, Groupe (mes joueurs, organisateur), Ronde, Enjeux, Résultats, Apprendre, Réglages.
+  // Plus de rôle « propriétaire » à l'écran : l'organisateur (canOrganize) et les participants.
+  const VUES_RONDE = ['quatuors', 'setup', 'game', 'join', 'offre', 'jeux', 'jeuEdit'];
+  const VUES_RESULTATS = ['live', 'history', 'argent', 'comps', 'compOrg', 'comp', 'compEdit'];
+  const VUES_APPRENDRE = ['apprendre', 'regles', 'etiquette', 'academie', 'labo'];
+  // Ronde : la partie ouverte s'il y en a une ; sinon l'organisateur organise, le participant voit les parties en cours
+  const allerRonde = () => S.game && S.game.id ? openGame(S.game.id) : canOrganize() ? go('quatuors') : go('live', { histTab: 'parties' });
   const ONGLETS_GOLF = [
-    // Un compte joueur (pas organisateur) : Accueil, Résultats et Apprendre (décision de Francois, 3 décembre 2026)
-    { texte: 'Accueil', vue: 'home', icone: 'accueil', get vues() { return ['home', ...(canOrganize() ? ['live', 'history', 'argent'] : []), 'game', 'setup', 'quatuors', 'join', 'offre', 'profil', 'listes']; } },
-    { texte: 'Joueurs', vue: 'players', icone: 'joueurs', vues: ['players'], visible: () => canOrganize() },
-    { texte: 'Stats', long: 'Statistiques', vue: 'comps', icone: 'stats', vues: ['comps', 'compOrg', 'comp', 'compEdit', 'jeux', 'jeuEdit'], visible: () => canOrganize() },
-    { texte: 'Résultats', vue: 'history', icone: 'stats', vues: ['live', 'history', 'argent', 'comps', 'comp'], visible: () => !canOrganize() },
-    // Téléphone et iPad (sans menu de gauche) : Règles, Étiquette, Académie et Laboratoire sous « Apprendre » (2 décembre 2026)
-    { texte: 'Apprendre', vue: 'apprendre', icone: 'academie', vues: ['apprendre', 'regles', 'etiquette', 'academie', 'labo'] },
-    // Réglages : toujours le dernier onglet (etabli-reglages, 6 décembre 2026)
-    { texte: 'Réglages', vue: 'compte', icone: 'reglages', vues: ['compte'] },
+    { texte: 'Accueil', vue: 'home', icone: 'accueil', vues: ['home', 'voyages'] },
+    { texte: 'Groupe', vue: 'players', icone: 'joueurs', vues: ['players'], visible: () => canOrganize(), action: () => go('players', { pMode: 'banque' }), racine: v => v === 'players' },
+    { texte: 'Ronde', vue: 'quatuors', icone: 'parties', vues: VUES_RONDE, action: allerRonde, racine: v => v === 'quatuors' },
+    { texte: 'Enjeux', vue: 'listes', icone: 'enjeux', vues: ['listes'] },
+    { texte: 'Résultats', vue: 'live', icone: 'stats', vues: VUES_RESULTATS, action: () => go('live', { histTab: 'parties' }), racine: v => ['live', 'history'].includes(v) },
+    { texte: 'Apprendre', vue: 'apprendre', icone: 'academie', vues: VUES_APPRENDRE },
+    // Réglages : l'écran commun de L'Établi (compte : Mon profil, forfait, factures…) ; toujours le dernier onglet
+    { texte: 'Réglages', vue: 'compte', icone: 'reglages', vues: ['compte', 'profil'] },
   ];
   // Trous joués (au moins un score) et nombre de trous de la partie
   function avancePartie(g) {
@@ -6858,50 +6868,46 @@ ${SPORT.bienvenueVous}</ul></section>
     return `<h2>Parties</h2>${l.length ? `<div class="lg-items">${l.map(g => `<button type="button" class="lg-item ${S.game && S.game.id === g.id ? 'choisi' : ''}" data-liste-partie="${esc(g.id)}"><b>${esc(fmt(g))} · ${esc(g.course.name.replace(/^Club de golf /i, ''))}</b><small>${g.players.map(p => esc(p.name.split(' ')[0])).join(', ')}</small></button>`).join('')}</div>` : '<p class="note">Aucune partie en cours.</p>'}`;
   }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-liste-partie]'); if (b) openGame(b.dataset.listePartie); });
-  // Menu de gauche sur ordinateur (demande de Francois, 1er décembre 2026) : Banques, Groupes, Parties, Compétitions, Résultats
-
+  // Menu de gauche sur ordinateur : les mêmes entrées qu'au téléphone et à l'iPad (brief UI v2, 6 décembre 2026) ;
+  // Réglages en bas à gauche. Les nouveaux jeux, terrains et compétitions se demandent par l'ampoule (💡).
   function menuGolf() {
-    const v = S.view, hist = S.histTab || 'parties';
+    const v = S.view, hist = S.histTab || 'parties', org = canOrganize();
     return [
-      // Le profil s'ouvre par le bouton « Profil » en haut, à côté du rond du compte (demande de Francois, 5 décembre 2026)
       { titre: 'Accueil', icone: 'accueil', actif: v === 'home', action: () => go('home') },
-      // Banques et Organiser : seulement pour le propriétaire du compte organisateur
-      ...(!canOrganize() ? [] : [{ titre: 'Banques', icone: 'banques', items: [
-        { texte: 'Joueurs', actif: v === 'players', action: () => go('players', { pMode: 'banque' }) },
-        { texte: 'Jeux', actif: ['jeux', 'jeuEdit'].includes(v), action: () => go('jeux') },
-        { texte: 'Compétitions', actif: (v === 'comps' && !S.compLive) || (v === 'compEdit' && !!(S.compDraft || {}).id), action: () => go('comps', { compLive: false }) },
-      ] }]),
-      // Organiser : des parties ou une compétition (nouvelle compétition, format au choix ; celles en cours sont sous Résultats)
-      // Seul le propriétaire du compte organisateur organise (et efface) parties, voyages et compétitions (décision de Francois, 3 décembre 2026)
-      ...(!canOrganize() ? [] : [{ titre: 'Organiser', icone: 'parties', items: [
-        { texte: 'Parties', actif: v === 'quatuors', action: () => go('quatuors') },
-        // Voyages : bientôt (demande de Francois, 4 décembre 2026) ; l'écran reste dans le code
-        { texte: 'Voyages · bientôt', actif: false, action: () => toast('Les voyages arrivent bientôt.') },
-        { texte: 'Compétitions', actif: v === 'compOrg' || (v === 'compEdit' && !(S.compDraft || {}).id), action: () => isProprio() ? go('compOrg') : toast('Seul l’organisateur peut organiser une compétition.') },
-        // Listes : la cagnotte du trou d'un coup (listes.js, demande de Francois, 4 décembre 2026)
-        { texte: 'Listes', actif: v === 'listes', action: () => go('listes') },
-      ] }]),
-      // En bas à gauche, toujours visibles : Règles, Étiquette, Académie, Laboratoire (apprendre.js ; demande de Francois, 2 décembre 2026)
-      { titre: 'Règles', icone: 'regles', bas: true, actif: v === 'regles', action: () => go('regles') },
-      { titre: 'Étiquette', icone: 'etiquette', bas: true, actif: v === 'etiquette', action: () => go('etiquette') },
-      { titre: 'Académie', icone: 'academie', bas: true, actif: v === 'academie', action: () => go('academie') },
-      { titre: 'Laboratoire', icone: 'labo', bas: true, actif: v === 'labo', action: () => go('labo') },
-      // Réglages : en bas du menu latéral (etabli-reglages, 6 décembre 2026)
-      { titre: 'Réglages', icone: 'reglages', bas: true, actif: v === 'compte', action: () => go('compte') },
-      { titre: 'Résultats', icone: 'stats', items: [
-        // Résultats : Parties et Compétitions en sous-menus ; En cours / Terminés en onglets dans la page (demande de Francois, 4 décembre 2026)
-        { texte: 'Parties', actif: (['live', 'history'].includes(v) && hist === 'parties') || v === 'game', action: () => go(v === 'history' ? 'history' : 'live', { histTab: 'parties' }) },
-        { texte: 'Argent', actif: v === 'argent', action: () => go('argent') },
-        { texte: 'Compétitions', actif: (['live', 'history'].includes(v) && hist === 'comps') || v === 'comp' || (v === 'comps' && !!S.compLive), action: () => go(v === 'history' ? 'history' : 'live', { histTab: 'comps' }) },
+      // Groupe : mes joueurs (le mini CRM de l'organisateur)
+      ...(!org ? [] : [{ titre: 'Groupe', icone: 'joueurs', actif: v === 'players', action: () => go('players', { pMode: 'banque' }) }]),
+      { titre: 'Ronde', icone: 'parties', items: [
+        ...(org ? [{ texte: 'Organiser une partie', actif: ['quatuors', 'setup'].includes(v), action: () => go('quatuors') }] : []),
+        { texte: 'Partie en cours', actif: v === 'game', action: allerRondeEnCours },
+        ...(org ? [{ texte: 'Jeux et conditions', actif: ['jeux', 'jeuEdit'].includes(v), action: () => go('jeux') }] : []),
       ] },
-    ].map(m => m.items ? { ...m, items: [...m.items].sort((x, y) => x.texte.localeCompare(y.texte, 'fr')) } : m);   // sous-menus en ordre alphabétique (demande de Francois, 3 décembre 2026)
+      { titre: 'Enjeux', icone: 'enjeux', actif: v === 'listes', action: () => go('listes') },
+      { titre: 'Résultats', icone: 'stats', items: [
+        { texte: 'Parties', actif: ['live', 'history'].includes(v) && hist === 'parties', action: () => go(v === 'history' ? 'history' : 'live', { histTab: 'parties' }) },
+        { texte: 'Compétitions', actif: (['live', 'history'].includes(v) && hist === 'comps') || v === 'comp' || v === 'comps' || v === 'compOrg' || v === 'compEdit', action: () => go(v === 'history' ? 'history' : 'live', { histTab: 'comps' }) },
+        ...(org ? [{ texte: 'Organiser une compétition', actif: v === 'compOrg', action: () => go('compOrg') }] : []),
+      ] },
+      { titre: 'Apprendre', icone: 'academie', items: [
+        { texte: 'Académie', actif: v === 'academie', action: () => go('academie') },
+        { texte: 'Laboratoire', actif: v === 'labo', action: () => go('labo') },
+        { texte: 'Règles', actif: v === 'regles', action: () => go('regles') },
+        { texte: 'Étiquette', actif: v === 'etiquette', action: () => go('etiquette') },
+      ] },
+      // En bas à gauche, toujours visible
+      { titre: 'Réglages', icone: 'reglages', bas: true, actif: v === 'compte' || v === 'profil', action: () => go('compte') },
+    ];
   }
+  // « Partie en cours » : la partie ouverte, sinon la liste des parties en cours
+  function allerRondeEnCours() { if (S.game && S.game.id) openGame(S.game.id); else go('live', { histTab: 'parties' }); }
   // ==== src/golf/module.js ====
   // =====================================================================
   // Le module golf, vu du tronc commun : écrans, navigation, données au démarrage, liens d'ouverture
   // =====================================================================
   const MODULE = {
     offreSansCompte: true,
+    // Réglages du Fanion : le profil de golfeur (index, tertre, terrain principal, photo, carte de membre), qui
+    // s'ouvrait par le bouton « Profil » de l'en-tête avant le menu commun (brief UI v2, 6 décembre 2026)
+    reglagesPropres: () => `<section class="card"><h2>Mon profil de golfeur</h2><p class="note">Index, tertre par défaut, terrain principal, photo et carte de membre. Vos organisateurs voient ces infos.</p><button class="btn" type="button" data-go-profil>Ouvrir mon profil</button></section>`,
     vues: { home: vHome, jeux: vJeux, jeuEdit: vJeuEdit, quatuors: vQuatuors, setup: vSetup, game: () => vGame() + souvenirsHtml(S.game), join: vJoin, history: vHistory, live: vHistory, comps: vComps, compOrg: vCompOrg, compEdit: vCompEdit, comp: vComp, compTv: vCompTv, regles: vRegles, etiquette: vEtiquette, academie: vAcademie, labo: vLabo, apprendre: vApprendre, offre: vOffreGolf, voyages: vVoyages, profil: vProfil, argent: vArgent, listes: vListes },
     // Première visite sans compte : une phrase devient une partie, des invitations et une carte de pointage (essai.js)
     essai: essaiGolf,

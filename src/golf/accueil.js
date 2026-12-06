@@ -86,7 +86,7 @@
       ${Store.mode === 'local' && Store.error ? `<div class="warn"><b>Pourquoi le mode local :</b> ${esc(Store.error)}</div>` : ''}`;
   }
   // « Profil » en haut, à côté du rond du compte (demande de Francois, 5 décembre 2026) : remplace la carte « Mon profil » du bas
-  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#profilBtn')) go('profil'); });
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#profilBtn, [data-go-profil]')) go('profil'); });
   document.addEventListener('click', e => { if (!e.target.closest) return; const o = e.target.closest('[data-accueil-offre]'); if (o) { go('offre', { offreId: o.dataset.accueilOffre }); return; } const c = e.target.closest('[data-accueil-comp]'); if (c) openComp(c.dataset.accueilComp); });
 
   // Faits saillants d'une partie terminée (demande de Francois, 4 décembre 2026) : le résultat, le meilleur score,

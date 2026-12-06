@@ -256,3 +256,27 @@ h3 { font: 700 17px var(--titre); margin: 0 0 8px; color: var(--nuit); }
 .dette .montant { white-space: nowrap; }
 #app.mobile .dossier-tete .btn, #app.split .dossier-tete .btn { min-height: 40px; padding: 6px 12px; font-size: 14px; }
 #app.mobile .dossier-tete .rangee, #app.split .dossier-tete .rangee { margin-left: 0; }
+
+/* Mes rondes : la liste des rondes et « Créer une ronde », au-dessus de la ronde ouverte (6 déc. 2026) */
+.rondes-barre { display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin: -4px 0 16px; background: var(--douce, #DFDFCE); border-radius: 14px; }
+.rondes-barre .rb-titre { font-weight: 700; font-size: 13px; color: var(--nuit, #0C2416); white-space: nowrap; }
+.rondes-barre .rb-liste { display: flex; gap: 8px; overflow-x: auto; flex: 1; min-width: 0; scrollbar-width: none; }
+.rondes-barre .rb-ronde { flex: none; text-align: left; min-height: 44px; padding: 5px 12px; border-radius: 10px; border: 1px solid transparent; background: rgba(255,255,255,.55); font: inherit; cursor: pointer; line-height: 1.2; }
+.rondes-barre .rb-ronde b { display: block; font-size: 14px; }
+.rondes-barre .rb-ronde small { font-size: 12px; color: var(--pale, #5b6b60); }
+.rondes-barre .rb-ronde[aria-current="true"] { background: #fff; border-color: var(--marque, #2D562B); box-shadow: inset 3px 0 0 var(--marque, #2D562B); }
+.rondes-barre .rb-creer { flex: none; white-space: nowrap; }
+#app.mobile .rondes-barre, #app.split .rondes-barre { flex-wrap: wrap; }
+#app.mobile .rondes-barre .rb-liste, #app.split .rondes-barre .rb-liste { order: 3; flex-basis: 100%; }
+#app.mobile .rondes-barre .rb-creer, #app.split .rondes-barre .rb-creer { margin-left: auto; min-height: 40px; padding: 6px 12px; font-size: 14px; }
+
+/* 7 entrées dans la barre du bas (Accueil, Groupe, Ronde, Enjeux, Résultats, Apprendre, Réglages) : elles se partagent la largeur */
+#app.mobile .nav a, #app.split .nav a, #app.ipad-p .nav a { flex: 1 1 0; min-width: 0; padding: 6px 1px; font-size: 10.5px; letter-spacing: -.1px; white-space: nowrap; }
+/* Groupe : les filtres défilent sur une ligne au téléphone */
+#app.mobile .crm-filtres, #app.split .crm-filtres, #app.ipad-p .crm-filtres { flex-wrap: nowrap; overflow-x: auto; width: 100%; scrollbar-width: none; }
+#app.mobile .crm-filtres button, #app.split .crm-filtres button, #app.ipad-p .crm-filtres button { flex: none; }
+.crm-table td, .crm-table th { white-space: nowrap; }
+.crm-table td.n .pastille { font-size: 11px; }
+/* Renvoi vers l'ampoule « Une idée? » (nouveaux jeux, terrains, compétitions) */
+.astuce-idee { margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; background: rgba(217,102,47,.08); font-size: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.astuce-idee .btn.lien { min-height: 32px; padding: 0; }

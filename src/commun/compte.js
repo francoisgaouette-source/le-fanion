@@ -32,7 +32,8 @@
   // Ce qui est propre à l'app, sous « Réglages du Fanion » : forfait du groupe (nombre de joueurs), groupes, mode bêta.
   function reglagesPropresHtml() {
     const l = S.acctGroups || [], u = Store.uid;
-    return `${forfaitHtml()}
+    // Le module peut ajouter ses propres réglages en tête (ex. Le Fanion : le profil de golfeur)
+    return `${MODULE.reglagesPropres ? MODULE.reglagesPropres() : ''}${forfaitHtml()}
       ${SG() ? organiserMoiHtml() : `<h3 class="acct-h acct-h-act"><span>Mes groupes (${l.filter(x => !x.archived).length})</span><button class="btn ghost small" data-viral type="button">+ Créer un groupe</button></h3>
       ${groupRows(l.filter(x => !x.archived), Store.gid, l)}
       ${l.some(x => x.archived) ? `<h3 class="acct-h">Groupes archivés (${l.filter(x => x.archived).length})</h3>

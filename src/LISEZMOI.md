@@ -65,6 +65,12 @@ Le tronc commun ne doit appeler aucune fonction d'un module directement : seulem
   `maquettes-letabli/commun/aide.js`, identique dans toutes les apps ; `Aide.regler` dans `commun/gabarit.js`). Plus de cadre iPhone
   sur ordinateur. Actions principales : « Saisir le score » (partie) et « Passer à la ronde suivante » (soirée).
 
+- **Menu commun** (brief UI v2, 6 décembre 2026) : les mêmes entrées sur les trois appareils, dans `golf/appareil.js` :
+  Accueil, Groupe (Mes joueurs, organisateur seulement), Ronde, Enjeux (les listes), Résultats (Parties, Compétitions),
+  Apprendre, Réglages (l'écran commun « compte », avec Mon profil ; en bas à gauche sur ordinateur). Plus de bouton « Profil » dans l'en-tête. Un onglet peut
+  dire ses écrans de départ par `racine(vue)` (`commun/gabarit.js`) : sur ces écrans, pas de flèche de retour. Maquettes et
+  décisions : `docs/etabli/ui-appareils.md` et `docs/ui/prototype/`.
+
 - **Terrains** (6 décembre 2026) : la banque de terrains ne fait plus partie de l'app. Elle se gère dans la console de L'Établi,
   sous Le Fanion (voir `supabase/LISEZMOI.md`). `golf/terrains.js` garde la fiche d'un terrain et « Demander un terrain ».
 

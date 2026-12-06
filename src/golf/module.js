@@ -3,6 +3,9 @@
   // =====================================================================
   const MODULE = {
     offreSansCompte: true,
+    // Réglages du Fanion : le profil de golfeur (index, tertre, terrain principal, photo, carte de membre), qui
+    // s'ouvrait par le bouton « Profil » de l'en-tête avant le menu commun (brief UI v2, 6 décembre 2026)
+    reglagesPropres: () => `<section class="card"><h2>Mon profil de golfeur</h2><p class="note">Index, tertre par défaut, terrain principal, photo et carte de membre. Vos organisateurs voient ces infos.</p><button class="btn" type="button" data-go-profil>Ouvrir mon profil</button></section>`,
     vues: { home: vHome, jeux: vJeux, jeuEdit: vJeuEdit, quatuors: vQuatuors, setup: vSetup, game: () => vGame() + souvenirsHtml(S.game), join: vJoin, history: vHistory, live: vHistory, comps: vComps, compOrg: vCompOrg, compEdit: vCompEdit, comp: vComp, compTv: vCompTv, regles: vRegles, etiquette: vEtiquette, academie: vAcademie, labo: vLabo, apprendre: vApprendre, offre: vOffreGolf, voyages: vVoyages, profil: vProfil, argent: vArgent, listes: vListes },
     // Première visite sans compte : une phrase devient une partie, des invitations et une carte de pointage (essai.js)
     essai: essaiGolf,

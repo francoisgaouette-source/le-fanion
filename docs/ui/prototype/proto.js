@@ -22,18 +22,34 @@
     { id: 'l', nom: 'Luc', index: 22.5 }, { id: 'j', nom: 'Julie', index: 9.8 }, { id: 'e', nom: 'Éric', index: 14.2 },
     { id: 'p', nom: 'Paul', index: 16.9 }, { id: 'a', nom: 'Ana', index: 20.3 }, { id: 'b', nom: 'Bob', index: 11.0 }, { id: 's', nom: 'Sylvie', index: 25.1 }
   ];
-  const J = id => JOUEURS.find(x => x.id === id);
+  const J = id => JOUEURS.find(x => x.id === id) || (S.crmNouveaux || []).find(x => x.id === id);
+  // Groupe (mini CRM de l'organisateur) : coordonnées, étiquettes, présence, notes. Données d'exemple (numéros 555 fictifs).
+  const CRM = {
+    f: { tel: '514 555-0101', tertre: 'Blancs', tags: ['Habitué'], rondes: 6, derniere: '29 mai', presence: 100, note: '' },
+    m: { tel: '514 555-0102', tertre: 'Bleus', tags: ['Habitué'], rondes: 6, derniere: '29 mai', presence: 100, note: 'Tient la carte du quatuor 1.' },
+    d: { tel: '450 555-0103', tertre: 'Blancs', tags: ['Habitué'], rondes: 5, derniere: '29 mai', presence: 83, note: '' },
+    l: { tel: '514 555-0104', tertre: 'Rouges', tags: ['Habitué'], rondes: 5, derniere: '15 mai', presence: 83, note: 'Préfère les départs après 8 h.' },
+    j: { tel: '438 555-0105', tertre: 'Rouges', tags: ['Habitué'], rondes: 4, derniere: '29 mai', presence: 67, note: '' },
+    e: { tel: '514 555-0106', tertre: 'Blancs', tags: ['Remplaçant'], rondes: 3, derniere: '15 mai', presence: 50, note: '' },
+    p: { tel: '450 555-0107', tertre: 'Blancs', tags: ['Habitué'], rondes: 4, derniere: '1er mai', presence: 67, note: '' },
+    a: { tel: '514 555-0108', tertre: 'Rouges', tags: ['Nouveau'], rondes: 1, derniere: '29 mai', presence: 100, note: 'Amie de Julie, première saison.' },
+    b: { tel: '514 555-0109', tertre: 'Blancs', tags: ['Remplaçant', 'À relancer'], rondes: 2, derniere: '1er mai', presence: 33, note: 'Répond tard aux textos.' },
+    s: { tel: '438 555-0110', tertre: 'Rouges', tags: ['Remplaçant'], rondes: 1, derniere: '1er mai', presence: 17, note: '' }
+  };
+  const crm = id => ({ tel: '—', tertre: 'Blancs', tags: ['Nouveau'], rondes: 0, derniere: '—', presence: 0, note: '', ...(CRM[id] || {}), ...((S.crmNotes || {})[id] != null ? { note: S.crmNotes[id] } : {}) });
+  const ETIQUETTES = ['Habitué', 'Remplaçant', 'Nouveau', 'À relancer'];
   const PARTIE = ['f', 'm', 'd', 'l']; // le quatuor 1 joue la game à Pelland ; ordre fixe d'un trou à l'autre
   const SCRIPT = { 1: [5, 4, 5, 6], 2: [6, 5, 7, 6], 3: [3, 3, 4, 4], 4: [5, 4, 4, 6], 5: [5, 5, 6, 5], 6: [5, 6, 6, 7], 7: [4, 5, 4, 6], 8: [3, 3, 4, 3], 9: [5, 4, 6, 5],
     10: [4, 4, 5, 6], 11: [4, 2, 4, 4], 12: [6, 5, 6, 7], 13: [5, 4, 5, 5], 14: [4, 5, 6, 5], 15: [3, 3, 3, 4], 16: [5, 4, 5, 6], 17: [5, 5, 7, 6], 18: [4, 4, 5, 5] };
   const SKINS = { 3: 0, 8: 3, 11: 1, 15: 2 }; // trou : joueur qui a la skin
   const ROLES = {
-    proprio: { moi: 'f', nom: 'Propriétaire', configurer: true, corriger: true, confirmer: true },
-    orga: { moi: 'm', nom: 'Organisateur', configurer: true, corriger: true, confirmer: true },
+    // Plus de rôle « propriétaire » (décision de Francois, 6 déc. 2026) : l'organisateur et les participants
+    orga: { moi: 'f', nom: 'Organisateur', configurer: true, corriger: true, confirmer: true },
     participant: { moi: 'l', nom: 'Participant', configurer: false, corriger: false, confirmer: false }
   };
   // Ordre du brief (version 2) : le jeu avant les quatuors
-  const ONGLETS = [['groupe', 'Le groupe'], ['lieu', 'Lieu et date'], ['jeu', 'Jeu et conditions'], ['quatuors', 'Quatuors et départs'], ['pointage', 'Pointage'], ['resultat', 'Résultat et 19e']];
+  const ONGLETS = [['groupe', 'Invités'], ['lieu', 'Lieu et date'], ['jeu', 'Jeu et conditions'], ['quatuors', 'Quatuors et départs'], ['pointage', 'Pointage']];
+  // Le 19e (résultat et règlements) est dans Pointage ; les enjeux ont leur propre entrée (décisions de Francois, 6 déc. 2026)
   // Les trois comptes (prix avant taxes ; tout reste gratuit jusqu'à l'activation des paiements)
   const FORFAITS = {
     gratuit: { nom: 'Participant gratuit', prix: '0 $', inclus: ['Répondre aux invitations', 'Profil et carte de membre', 'Ses parties et ses cartes de pointage'] },
@@ -67,7 +83,7 @@
 
   function etatDepart(moment, garde) {
     const s = {
-      appareil: 'ordi', role: 'proprio', horsLigne: false, ...(garde || {}),
+      appareil: 'ordi', role: 'orga', horsLigne: false, ...(garde || {}),
       forfait: 'organisateur', ...(garde || {}),
       moment, ecran: 'accueil', onglet: 'quatuors', ui: { trouSel: null, volet: 'trou', capsule: null, ficheJoueur: 'f', reglage: null, etapeLieu: 1, jours: 7, resTab: 'parties', regTab: 'profil' },
       reponses: { f: 'oui', m: 'oui', d: 'oui', l: 'oui', j: 'oui', e: 'oui', p: 'oui', a: 'oui', b: 'attente', s: 'non' },
@@ -76,11 +92,12 @@
       quatuors: [{ id: 1, depart: '8 h 10', joueurs: ['f', 'm', 'd', 'l'] }, { id: 2, depart: '8 h 20', joueurs: ['j', 'e', 'p', 'a'] }, { id: 3, depart: '8 h 30', joueurs: [] }],
       departsConfirmes: true,
       jeu: { type: 'pelland', stake: 10, leadChangeValue: 5, perPoint: 1, par3Value: 5, mode: 'bas' },
-      // « Créer un bet » (anciennement Liste). Quatre sortes (décision de Francois, 6 déc. 2026) :
+      // « Créer un enjeu » (anciennement Liste). Quatre sortes (décision de Francois, 6 déc. 2026) :
       // la saison, le trou d'un coup (comme src/golf/listes.js), une compétition, une partie.
       bets: [
         { id: 'b1', sorte: 'trou', nom: 'Trou d’un coup 2027', montant: 50, annee: 2027, joueurs: ['f', 'm', 'd', 'l', 'j', 'p'], gagnant: null },
         { id: 'b2', sorte: 'saison', nom: 'Meilleur net de la saison', montant: 20, annee: 2027, joueurs: ['f', 'm', 'd', 'l'], gagnant: null },
+        { id: 'b0', sorte: 'saison', nom: 'Meilleur net 2026', montant: 20, annee: 2026, joueurs: ['f', 'm', 'd', 'l'], gagnant: 'm' },
         { id: 'b3', sorte: 'partie', nom: 'Le moins de putts aujourd’hui', montant: 5, annee: 2027, joueurs: ['f', 'm', 'd', 'l'], gagnant: null }
       ], betBrouillon: null,
       profil: { nom: 'François', index: '12,4', terrain: 'riviere', tertre: 'Blancs', photo: false, carte: false },
@@ -96,9 +113,9 @@
       const fin = moment === 'encours' ? 6 : 18;
       s.trous = range(1, fin); s.scores = JSON.parse(JSON.stringify(SCRIPT)); s.events = evenementsScriptes(fin);
       range(fin + 1, 18).forEach(h => delete s.scores[h]);
-      s.trouCourant = moment === 'encours' ? 7 : 18; s.onglet = moment === 'encours' ? 'pointage' : 'resultat';
+      s.trouCourant = moment === 'encours' ? 7 : 18; s.onglet = 'pointage';
       // Un trou corrigé : au 4, Daniel avait d'abord 5 ; Marc l'a corrigé à 4 après le trou.
-      s.corrections = [{ trou: 4, joueur: 2, avant: 5, apres: 4, par: 'Marc', note: 'corrigé au départ du 5' }];
+      s.corrections = [{ trou: 4, joueur: 2, avant: 5, apres: 4, par: 'François', note: 'corrigé au départ du 5' }];
       if (moment === 'encours') s.brouillon = { trou: 7, scores: [null, null, null, null], skin: undefined, compris: null };
       if (moment === 'terminee') s.faireConnaitre = 'a-montrer';
     }
@@ -110,7 +127,7 @@
   if (!S || !S.moment) S = etatDepart('encours');
   const sauver = () => localStorage.setItem(CLE, JSON.stringify(S));
   const maj = () => { sauver(); rendre(); };
-  const R = () => ROLES[S.role];
+  const R = () => ROLES[S.role] || ROLES.orga;
   // Ce qu'on garde en changeant de moment : appareil, rôle, forfait, connexion et avancement du test
   const garde = () => ({ appareil: S.appareil, role: S.role, forfait: S.forfait, horsLigne: S.horsLigne, test: S.test });
   // Test de réception : on note sur quels appareils on a travaillé (reprise sur un autre appareil)
@@ -169,7 +186,7 @@
     const k = Math.min(1, (zone.clientWidth - 10) / (w + pad), (zone.clientHeight - 10) / (h + pad));
     cadre.style.transform = `scale(${k})`;
     document.querySelectorAll('[data-appareil]').forEach(b => b.setAttribute('aria-pressed', b.dataset.appareil === S.appareil));
-    document.getElementById('choix-role').value = S.role;
+    if (!ROLES[S.role]) S.role = 'orga'; document.getElementById('choix-role').value = S.role;
     document.getElementById('choix-moment').value = S.moment;
     document.getElementById('choix-forfait').value = S.forfait;
     document.getElementById('choix-horsligne').checked = S.horsLigne;
@@ -212,13 +229,14 @@
   function nav() {
     const a = (ecran, ico, txt, cls = '') => `<a href="#" data-a="aller" data-v="${ecran}" class="${cls}" ${S.ecran === ecran ? 'aria-current="page"' : ''}><span class="ico">${ico}</span><span>${txt}</span></a>`;
     const sous = S.ecran === 'dossier' && S.appareil === 'ordi' ? ONGLETS.map(([k, t]) => `<a href="#" class="sous" data-a="onglet" data-v="${k}" ${S.onglet === k ? 'aria-current="page"' : ''}>${t}</a>`).join('') : '';
-    const sousRes = S.ecran === 'resultats' && S.appareil === 'ordi' ? [['argent', 'Argent'], ['comps', 'Compétitions'], ['parties', 'Parties']].map(([k, t]) => `<a href="#" class="sous" data-a="res-tab" data-v="${k}" ${S.ui.resTab === k ? 'aria-current="page"' : ''}>${t}</a>`).join('') : '';
+    const sousBets = S.ecran === 'bets' && S.appareil === 'ordi' ? [['encours', 'En cours'], ['termines', 'Terminés']].map(([k, t]) => `<a href="#" class="sous" data-a="bet-tab" data-v="${k}" ${(S.ui.betTab || 'encours') === k ? 'aria-current="page"' : ''}>${t}</a>`).join('') : '';
+    const sousRes = S.ecran === 'resultats' && S.appareil === 'ordi' ? [['comps', 'Compétitions'], ['parties', 'Parties']].map(([k, t]) => `<a href="#" class="sous" data-a="res-tab" data-v="${k}" ${S.ui.resTab === k ? 'aria-current="page"' : ''}>${t}</a>`).join('') : '';
     if (S.appareil !== 'ordi' && S.appareil !== 'ipad-l') {
-      return `<nav class="nav" aria-label="Menu">${a('accueil', '🏠', 'Accueil')}${a('dossier', '⛳', 'Ronde')}${a('resultats', '📊', 'Résultats')}${a('apprendre', '🎓', 'Apprendre')}${a('reglages', '⚙️', 'Réglages')}</nav>`;
+      return `<nav class="nav" aria-label="Menu">${a('accueil', '🏠', 'Accueil')}${a('joueurs', '👥', 'Groupe')}${a('dossier', '⛳', 'Ronde')}${a('bets', '💰', 'Enjeux')}${a('resultats', '📊', 'Résultats')}${a('apprendre', '🎓', 'Apprendre')}${a('reglages', '⚙️', 'Réglages')}</nav>`;
     }
     return `<nav class="nav" aria-label="Menu">
       <div class="marque"><img src="fanion-symbole.svg" alt=""><span><b>Le Fanion</b><small>Fait à L’Établi</small></span></div>
-      ${a('accueil', '🏠', 'Accueil')}${a('dossier', '⛳', 'Ronde')}${sous}${a('resultats', '📊', 'Résultats')}${sousRes}${a('apprendre', '🎓', 'Apprendre')}
+      ${a('accueil', '🏠', 'Accueil')}${a('joueurs', '👥', 'Groupe')}${a('dossier', '⛳', 'Ronde')}${sous}${a('bets', '💰', 'Enjeux')}${sousBets}${a('resultats', '📊', 'Résultats')}${sousRes}${a('apprendre', '🎓', 'Apprendre')}
       <div class="bas">${a('reglages', '⚙️', 'Réglages')}</div></nav>`;
   }
 
@@ -228,9 +246,9 @@
     if (S.appareil === 'mobile' || S.appareil === 'split' || S.appareil === 'ipad-p') {
       return `<header class="haut"><div class="nom-app"><img src="fanion-symbole.svg" alt="">Le Fanion</div>${rond}</header>`;
     }
-    const titres = { dossier: (ONGLETS.find(o => o[0] === S.onglet) || [, 'Ronde'])[1], resultats: 'Résultats', apprendre: 'Apprendre', reglages: 'Réglages' };
+    const titres = { dossier: (ONGLETS.find(o => o[0] === S.onglet) || [, 'Ronde'])[1], joueurs: 'Groupe', bets: 'Enjeux', resultats: 'Résultats', apprendre: 'Apprendre', reglages: 'Réglages' };
     const phrase = S.ecran === 'accueil' ? `<img class="visage" src="${RACINE}samuel.webp" alt="Samuel"><div class="phrase">${phraseSamuel()}</div>` : `<div class="phrase"><b>${titres[S.ecran]}</b></div>`;
-    return `<header class="haut">${phrase}<button class="icone-btn" title="Une idée?">💡</button><button class="icone-btn" title="Questions et pépins">?</button>${rond}</header>`;
+    return `<header class="haut">${phrase}<button class="icone-btn" title="Une idée?" data-a="idee" data-v="">💡</button><button class="icone-btn" title="Questions et pépins">?</button>${rond}</header>`;
   }
   function phraseSamuel() {
     const n = J(moi()).nom;
@@ -250,12 +268,14 @@
     if (S.ecran === 'accueil') return accueil();
     if (S.ecran === 'apprendre') return apprendre();
     if (S.ecran === 'resultats') return resultats();
+    if (S.ecran === 'bets') return betsEcran();
+    if (S.ecran === 'joueurs') return groupeEcran();
     if (S.ecran === 'reglages' || S.ecran === 'compte') return reglages();
     return dossier();
   }
 
   // ---------------- Accueil ----------------
-  // La prochaine action de la ronde, « Créer une ronde », puis « Nouvelles des N derniers jours »
+  // La prochaine action de la ronde, puis « Nouvelles des N derniers jours »
   function prochaineAction() {
     const q = monQuatuor(), org = R().configurer;
     let titre, texte, bouton;
@@ -264,7 +284,7 @@
     else if (S.moment === 'invitations' && org && !S.departsConfirmes) [titre, texte, bouton] = ['Former les quatuors', `${confirmes().length} confirmés. Samuel a une proposition.`, ['onglet', 'quatuors', 'Voir les quatuors']];
     else if (S.moment === 'invitations' && org) [titre, texte, bouton] = ['Démarrer la ronde', `Départs confirmés : premier départ à ${S.quatuors[0].depart}.`, ['demarrer', '', 'Démarrer la ronde']];
     else if (S.moment === 'invitations') [titre, texte, bouton] = ['Vous êtes inscrit', S.departsConfirmes && q ? `Votre départ : ${q.depart}.` : 'Les départs seront confirmés bientôt.', ['onglet', 'quatuors', 'Mon quatuor']];
-    else if (fini()) { const m = argent(jeu()); [titre, texte, bouton] = ['Régler le 19e', m.tie ? 'Égalité : personne ne doit rien.' : `Les ${EQ[m.k]} gagnent par ${m.d} : ${dollars(m.tot)} par joueur.`, ['onglet', 'resultat', 'Voir le 19e']]; }
+    else if (fini()) { const m = argent(jeu()); [titre, texte, bouton] = ['Régler le 19e', m.tie ? 'Égalité : personne ne doit rien.' : `Les ${EQ[m.k]} gagnent par ${m.d} : ${dollars(m.tot)} par joueur.`, ['voir-19e', '', 'Voir le 19e']]; }
     else [titre, texte, bouton] = [`Reprendre au trou ${S.trouCourant}`, L.totalText(jeu()), ['onglet', 'pointage', `Reprendre au trou ${S.trouCourant}`]];
     if (S.moment === 'invitations' && S.departsConfirmes && q) S.test.depart = true;
     return `<div class="carte"><div class="rangee"><small>Sortie du ${dateCourte()} · ${lieuTxt()}</small><span class="pousse">${etatRonde()}</span></div>
@@ -278,12 +298,12 @@
       <ul class="liste">${liste.map(([d, i, t]) => `<li><span style="font-size:20px">${i}</span><span>${t}</span><small class="pousse" style="color:var(--pale);white-space:nowrap">il y a ${d} j</small></li>`).join('') || '<li>Rien de neuf pendant cette période.</li>'}</ul></div>`;
   }
   function accueil() {
-    const creer = R().configurer ? `<button class="btn ${etroit() ? 'plein' : 'principal pousse'}" data-a="creer">＋ Créer une ronde</button>` : ''; // au téléphone, une seule action principale par écran
+    // « Créer une ronde » n'est plus dans l'Accueil : seulement dans Ronde (décision de Francois, 6 déc. 2026)
     const att = S.invites.filter(id => S.reponses[id] === 'attente');
     const manquantes = `<div class="carte"><h3>Réponses manquantes</h3>${att.length ? `<ul class="liste">${att.map(id => `<li>${av(id)}<b>${J(id).nom}</b>${R().configurer ? `<button class="btn lien pousse" data-a="relancer" data-v="${id}">Relancer</button>` : '<span class="pousse pastille attente">En attente</span>'}</li>`).join('')}</ul>` : '<p class="sous-titre">Aucune.</p>'}</div>`;
     const autres = `<div class="carte"><h3>Autres sorties</h3><ul class="liste"><li>📅 <span>Samedi 26 juin · Pinegrove</span><span class="pousse pastille">Préparation en cours</span></li><li>📅 <span>Samedi 10 juillet · Rivière</span><span class="pousse pastille">Préparation en cours</span></li></ul></div>`;
-    const tete = `<div class="rangee" style="margin-bottom:12px"><h2 class="ecran">Accueil</h2>${etroit() ? '' : creer}</div>`;
-    if (etroit()) return `<div class="page">${tete}${prochaineAction()}${creer ? `<div style="margin:12px 0">${creer}</div>` : '<div style="height:12px"></div>'}${nouvelles()}<div style="height:12px"></div>${manquantes}</div>`;
+    const tete = `<div class="rangee" style="margin-bottom:12px"><h2 class="ecran">Accueil</h2></div>`;
+    if (etroit()) return `<div class="page">${tete}${prochaineAction()}<div style="height:12px"></div>${nouvelles()}<div style="height:12px"></div>${manquantes}</div>`;
     if (S.appareil === 'ordi') return `<div class="page">${tete}<div class="grille g2" style="grid-template-columns:2fr 1fr;align-items:start"><div>${prochaineAction()}<div style="height:14px"></div>${nouvelles()}</div><div>${manquantes}<div style="height:14px"></div>${autres}</div></div></div>`;
     return `<div class="page">${tete}${prochaineAction()}<div style="height:12px"></div><div class="grille g2" style="align-items:start">${nouvelles()}<div>${manquantes}<div style="height:12px"></div>${autres}</div></div></div>`;
   }
@@ -295,17 +315,63 @@
     return `<span class="pastille">Préparation en cours</span>${att ? ' <span class="pastille attente">Invitations en attente</span>' : ''}`;
   }
 
+  // Nouveaux jeux, terrains ou compétitions : on les demande par l'ampoule 💡 « Une idée? » (décision de Francois, 6 déc. 2026).
+  // L'équipe de L'Établi les ajoute dans la console ; l'app ne les crée pas elle-même.
+  const SUJETS_IDEE = { terrain: 'Un nouveau terrain', jeu: 'Un nouveau jeu', competition: 'Une nouvelle compétition', autre: 'Autre idée' };
+  const astuce = (sujet, texte) => `<p class="astuce-idee">💡 ${texte} <button class="btn lien" data-a="idee" data-v="${sujet}">Demandez-le par l’ampoule</button></p>`;
+  // ---------------- Groupe : le mini CRM des joueurs (au-dessus de Ronde) ----------------
+  function groupeEcran() {
+    const org = R().configurer, filtre = S.ui.crmFiltre || 'Tous', q = (S.ui.crmQ || '').toLowerCase();
+    const tous = JOUEURS.concat(S.crmNouveaux || []);
+    const vus = tous.filter(x => filtre === 'Tous' || crm(x.id).tags.includes(filtre));
+    const cache = x => q && !x.nom.toLowerCase().includes(q) ? 'hidden' : '';
+    const tags = id => crm(id).tags.map(t => `<span class="pastille ${t === 'À relancer' ? 'attente' : t === 'Nouveau' ? 'ok' : ''}" style="margin:1px 2px">${t}</span>`).join('');
+    const outils = `<div class="rangee" style="flex-wrap:wrap;gap:8px;margin-bottom:12px"><input data-champ="crm-q" value="${esc(S.ui.crmQ || '')}" placeholder="🔍 Chercher un joueur" style="flex:1;min-width:180px;padding:10px;border-radius:10px;border:1px solid var(--trait);font-size:16px">
+      <div class="choix crm-filtres">${['Tous', ...ETIQUETTES].map(t => `<button class="txt" aria-pressed="${filtre === t}" data-a="crm-filtre" data-v="${t}">${t} (${t === 'Tous' ? tous.length : tous.filter(x => crm(x.id).tags.includes(t)).length})</button>`).join('')}</div></div>`;
+    const ajouter = org ? `<button class="btn principal" data-a="crm-ajouter">＋ Ajouter un joueur</button>` : '';
+    const tete = `<div class="rangee" style="margin-bottom:6px"><div><h2 class="ecran">Groupe</h2><p class="sous-titre" style="margin:0">${org ? 'Vos joueurs : coordonnées, présence, notes. Seuls les organisateurs voient les coordonnées et les notes.' : 'Les joueurs du groupe.'}</p></div><span class="pousse">${ajouter}</span></div>`;
+    const sel = S.ui.crmFiche, f = sel && J(sel);
+    const fiche = id => {
+      const x = J(id), c = crm(id), rep = S.reponses[id], prochain = S.invites.includes(id) ? pastilleRep(rep) : '<span class="pastille">Pas invité</span>';
+      const enjeux = S.bets.filter(b => !b.gagnant && b.joueurs.includes(id)).map(b => esc(b.nom)).join(', ') || 'aucun';
+      return `<div class="carte"><div class="rangee">${av(id)}<div><h3 style="margin:0">${x.nom}${id === moi() ? ' (vous)' : ''}</h3><div>${tags(id)}</div></div></div>
+        <ul class="liste" style="margin-top:8px"><li><span>Index</span><b class="pousse chiffre">${String(x.index).replace('.', ',')}</b></li>${org ? `<li><span>Cellulaire</span><b class="pousse chiffre">${c.tel}</b></li>` : ''}<li><span>Tertre par défaut</span><b class="pousse">${c.tertre}</b></li>
+        <li><span>Rondes en 2027</span><b class="pousse chiffre">${c.rondes}</b></li><li><span>Présence</span><b class="pousse chiffre">${c.presence} %</b></li><li><span>Dernière sortie</span><b class="pousse">${c.derniere}</b></li>
+        <li><span>Ronde du ${dateCourte().replace(/^\w+ /, '')}</span><span class="pousse">${prochain}</span></li><li><span>Enjeux en cours</span><span class="pousse" style="text-align:right">${enjeux}</span></li></ul>
+        ${org ? `<label style="display:block;margin-top:8px"><small>Note (vue seulement par les organisateurs)</small><textarea data-champ="crm-note" data-id="${id}" rows="2" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--trait);font:inherit">${esc(c.note)}</textarea></label>
+        <div class="rangee" style="flex-wrap:wrap;gap:8px;margin-top:8px"><button class="btn" data-a="crm-texto" data-v="${id}">💬 Texto</button><button class="btn" data-a="crm-inviter" data-v="${id}">✉️ Inviter à une ronde</button>${c.tags.includes('À relancer') ? `<button class="btn" data-a="crm-relance-faite" data-v="${id}">✓ Relancé</button>` : ''}</div>` : ''}</div>`;
+    };
+    const ligne = x => { const c = crm(x.id); return `<li ${cache(x)} data-crm-nom="${esc(x.nom.toLowerCase())}" style="cursor:pointer;${sel === x.id ? 'background:var(--douce);border-radius:10px' : ''}" data-a="crm-fiche" data-v="${x.id}">${av(x.id)}<span><b>${x.nom}</b><br><small>Index ${String(x.index).replace('.', ',')} · ${c.rondes} rondes · ${c.presence} %</small></span><span class="pousse" style="text-align:right">${tags(x.id)}</span><span>›</span></li>`; };
+    const liste = `<div class="carte"><ul class="liste">${vus.map(ligne).join('') || '<li>Personne avec cette étiquette.</li>'}</ul></div>`;
+    if (S.appareil === 'ordi') {
+      const table = `<div class="carte" style="overflow:auto"><table class="carte-pointage crm-table"><thead><tr><th class="n">Joueur</th><th>Index</th>${org ? '<th>Cellulaire</th>' : ''}<th class="n">Étiquettes</th><th>Rondes</th><th>Présence</th><th>Dernière</th></tr></thead><tbody>
+        ${vus.map(x => { const c = crm(x.id); return `<tr ${cache(x)} data-crm-nom="${esc(x.nom.toLowerCase())}" class="${sel === x.id ? 'sel' : ''}" style="cursor:pointer" data-a="crm-fiche" data-v="${x.id}"><td class="n">${x.nom}${x.id === moi() ? ' (vous)' : ''}</td><td>${String(x.index).replace('.', ',')}</td>${org ? `<td>${c.tel}</td>` : ''}<td class="n" style="font-family:var(--texte)">${tags(x.id)}</td><td>${c.rondes}</td><td>${c.presence} %</td><td style="font-family:var(--texte)">${c.derniere}</td></tr>`; }).join('')}</tbody></table></div>`;
+      return `<div class="page">${tete}${outils}<div class="grille" style="grid-template-columns:2.1fr 1fr;align-items:start">${table}${fiche(f ? sel : 'f')}</div></div>`;
+    }
+    if (S.appareil === 'ipad-l') return `<div class="page">${tete}${outils}<div class="grille g2" style="align-items:start">${liste}${fiche(f ? sel : 'f')}</div></div>`;
+    // Téléphone, iPad portrait, écran partagé : la liste, puis la fiche seule
+    if (f) return `<div class="page"><button class="retour-volet" data-a="crm-fiche" data-v="">‹ Groupe</button>${fiche(sel)}</div>`;
+    return `<div class="page">${tete}${outils}${liste}</div>`;
+  }
+
   // ---------------- Dossier de ronde ----------------
   function dossier() {
     const tete = `<div class="dossier-tete"><div><h2 class="ecran">Sortie du ${dateCourte()}</h2>
-      <div class="sous-titre" style="margin:0"><span>📍 ${lieuTxt()}</span><span>📅 ${dateTxt()}</span><span>👥 ${confirmes().length} confirmés</span>${etatRonde()}</div></div>
-      <div class="rangee pousse">${R().configurer ? `<button class="btn" data-a="inviter-ronde">✉️ Inviter à cette ronde</button><button class="btn ${etroit() ? '' : 'principal'}" data-a="creer">＋ Créer une ronde</button>` : ''}</div></div>`;
+      <div class="sous-titre" style="margin:0"><span>📍 ${lieuTxt()}</span><span>📅 ${dateTxt()}</span><span>👥 ${confirmes().length} confirmés</span>${etatRonde()}</div></div></div>`;
+    // Plus de bouton « Inviter à cette ronde » en haut (décision de Francois, 6 déc. 2026) : on invite dans l'onglet Le groupe
+    // « Créer une ronde » monte au-dessus de la ronde ouverte, avec la liste des rondes, pour ne pas la confondre
+    // avec une commande de la ronde en cours (décision de Francois, 6 déc. 2026)
+    const etiquette = { preparation: 'Préparation', invitations: 'Invitations', encours: 'En cours', terminee: 'Terminée' }[S.moment];
+    const rondes = `<div class="rondes-barre" role="navigation" aria-label="Mes rondes"><span class="rb-titre">Mes rondes</span><div class="rb-liste">
+      <button class="rb-ronde" aria-current="true"><b>${dateCourte().replace(/^\w+ /, '')}</b><small>${esc(lieuTxt().replace(/^Club de golf (de la )?/i, ''))} · ${etiquette}</small></button>
+      ${[['26 juin', 'Pinegrove'], ['10 juillet', 'Rivière']].map(([d, l]) => `<button class="rb-ronde" data-a="toast" data-v="Dans la maquette, une seule ronde est remplie : celle du 12 juin."><b>${d}</b><small>${l} · Préparation</small></button>`).join('')}</div>
+      ${R().configurer ? `<button class="btn principal rb-creer" data-a="creer">＋ Créer une ronde</button>` : ''}</div>`;
     const onglets = S.appareil === 'ordi' ? '' : `<div class="onglets" role="tablist">${ONGLETS.map(([k, t]) => `<button role="tab" data-a="onglet" data-v="${k}" aria-selected="${S.onglet === k}">${t}</button>`).join('')}</div>`;
     const plein = S.onglet === 'pointage' && (S.appareil.startsWith('ipad') || S.appareil === 'split') && S.moment !== 'preparation' && S.moment !== 'invitations';
-    const contenu = { groupe, lieu, quatuors, jeu: jeuEcran, pointage, resultat }[S.onglet]();
-    if (plein) return `<div style="display:flex;flex-direction:column;height:100%"><div style="padding:14px 18px 0">${S.appareil === 'split' ? '' : tete}${onglets}</div><div style="flex:1;min-height:0">${contenu}</div></div>`;
+    const contenu = { groupe, lieu, quatuors, jeu: jeuEcran, pointage }[S.onglet]();
+    if (plein) return `<div style="display:flex;flex-direction:column;height:100%"><div style="padding:14px 18px 0">${S.appareil === 'split' ? '' : rondes + tete}${onglets}</div><div style="flex:1;min-height:0">${contenu}</div></div>`;
     if (S.appareil === 'mobile' && S.onglet === 'pointage') return `<div class="page">${onglets}${contenu}</div>`;
-    return `<div class="page">${tete}${onglets}${contenu}</div>`;
+    return `<div class="page">${rondes}${tete}${onglets}${contenu}</div>`;
   }
 
   // ----- Le groupe -----
@@ -337,7 +403,7 @@
   function lieu() {
     const org = R().configurer;
     if (!org) return `<div class="carte"><h3>Lieu et date</h3><p style="font-size:18px;margin:0"><b>${lieuTxt()}</b></p><p class="sous-titre">${dateTxt()} · choisis par l’organisateur</p></div>`;
-    const terrains = `<div class="carte"><h3>Terrain</h3><p class="sous-titre">Votre banque de terrains. ★ = terrain principal.</p>${TERRAINS.map(([k, n, d]) => `<button class="option-vote ${S.lieu === k ? 'choisi' : ''}" style="width:100%;text-align:left" data-a="choisir-lieu" data-v="${k}"><div><b>${k === S.profil.terrain ? '★ ' : ''}${n}</b><div class="sous-titre" style="margin:0">${d}</div></div>${S.lieu === k ? '<span class="pastille ok">Choisi</span>' : '<span class="pastille">Choisir</span>'}</button>`).join('')}</div>`;
+    const terrains = `<div class="carte"><h3>Terrain</h3><p class="sous-titre">Votre banque de terrains. ★ = terrain principal.</p>${TERRAINS.map(([k, n, d]) => `<button class="option-vote ${S.lieu === k ? 'choisi' : ''}" style="width:100%;text-align:left" data-a="choisir-lieu" data-v="${k}"><div><b>${k === S.profil.terrain ? '★ ' : ''}${n}</b><div class="sous-titre" style="margin:0">${d}</div></div>${S.lieu === k ? '<span class="pastille ok">Choisi</span>' : '<span class="pastille">Choisir</span>'}</button>`).join('')}${astuce('terrain', 'Votre terrain n’est pas dans la liste?')}</div>`;
     const date = `<div class="carte"><h3>Date et premier départ</h3><label style="display:block;margin-bottom:10px"><small>Date</small><br><input type="date" data-champ="date" value="${S.date}" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--trait);font-size:16px"></label>
       <small>Premier départ</small><div class="choix" style="margin-top:4px">${HEURES.map(h => `<button class="txt" aria-pressed="${S.heure === h}" data-a="choisir-heure" data-v="${h}">${h}</button>`).join('')}</div>
       <p class="sous-titre" style="margin-top:12px">Réponses attendues avant le ${S.butoir}.</p></div>`;
@@ -384,7 +450,7 @@
       ${sel === 0 ? gauche : carteQuatuor(qs)}${confirmation}`;
   }
 
-  // ----- Jeu et conditions : le jeu, ses montants, et « Créer un bet » (anciennement Liste) -----
+  // ----- Jeu et conditions : le jeu, ses montants, et « Créer un enjeu » (anciennement Liste) -----
   const COMPETITIONS = ['Coupe du printemps', 'Championnat du club 2027'];
   const SORTES_BET = {
     saison: { nom: 'La saison', regle: 'Chaque joueur met le montant. Le gagnant de la saison (ex. meilleur net) prend la cagnotte à la fin de l’année.', attente: 'Se règle à la fin de la saison.', declarer: 'Déclarer le gagnant de la saison' },
@@ -396,7 +462,7 @@
   const REGLAGES = [['stake', 'La game', '$'], ['leadChangeValue', 'Chaque revirement', '$'], ['perPoint', 'Chaque point d’écart', '$'], ['par3Value', 'Normale 3 (skin + normale)', '$']];
   function bets() {
     const b = S.betBrouillon, org = R().configurer;
-    const form = b ? `<div class="carte" style="border-color:var(--orange)"><h3>Créer un bet</h3>
+    const form = b ? `<div class="carte" style="border-color:var(--orange)"><h3>Créer un enjeu</h3>
       <small>Pour quoi?</small><div class="choix" style="margin:4px 0 6px">${Object.entries(SORTES_BET).map(([k, x]) => `<button class="txt" aria-pressed="${b.sorte === k}" data-a="bet-sorte" data-v="${k}">${x.nom}</button>`).join('')}</div>
       <p class="sous-titre">${SORTES_BET[b.sorte].regle}</p>
       <label style="display:block"><small>Nom</small><br><input data-champ="bet-nom" value="${esc(b.nom)}" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--trait)"></label>
@@ -404,29 +470,37 @@
       <small>Les joueurs (${b.joueurs.length})</small><div class="choix" style="margin:4px 0 8px">${S.invites.concat(S.invites.length ? [] : JOUEURS.map(x => x.id)).map(id => `<button class="txt" aria-pressed="${b.joueurs.includes(id)}" data-a="bet-joueur" data-v="${id}">${J(id).nom}</button>`).join('')}</div>
       <p>Cagnotte : <b class="chiffre">${dollars(b.joueurs.length * (+b.montant || 0))}</b></p>
       <div class="rangee"><button class="btn" data-a="bet-annuler">Annuler</button><button class="btn principal pousse" data-a="bet-enregistrer">Enregistrer</button></div></div>` : '';
-    const cartes = S.bets.map(x => `<div class="carte"><small style="color:var(--orange);font-weight:700">${portee(x)}</small><h3 style="margin:2px 0">${esc(x.nom)}</h3>
+    const tab = S.ui.betTab || 'encours', vus = S.bets.filter(x => tab === 'termines' ? !!x.gagnant : !x.gagnant);
+    const cartes = vus.map(x => `<div class="carte"><small style="color:var(--orange);font-weight:700">${portee(x)}</small><h3 style="margin:2px 0">${esc(x.nom)}</h3>
       <p style="margin:0"><b class="chiffre">${dollars(x.joueurs.length * x.montant)}</b> · ${x.joueurs.length} joueurs à ${dollars(x.montant)}</p>
       <p class="sous-titre">${x.gagnant ? `🏆 ${J(x.gagnant).nom} ${x.sorte === 'trou' ? 'a réussi un trou d’un coup' : 'gagne'} : chacun des autres lui doit ${dollars(x.montant)}.` : SORTES_BET[x.sorte].attente}</p>
       <small>${x.joueurs.map(id => J(id).nom).join(', ')}</small>${org && !x.gagnant ? `<div style="margin-top:8px"><button class="btn" data-a="bet-declarer" data-v="${x.id}">${SORTES_BET[x.sorte].declarer}</button></div>` : ''}</div>`).join('');
-    return `<div class="carte douce"><div class="rangee"><h3 style="margin:0">Bets</h3>${org && !b ? '<button class="btn principal pousse" data-a="bet-creer">＋ Créer un bet</button>' : ''}</div>${org ? '' : '<p class="sous-titre">Seul l’organisateur crée un bet. Vous voyez ceux dont vous faites partie.</p>'}</div>${form}${cartes}`;
+    return `<div class="carte douce"><div class="rangee"><h3 style="margin:0">Enjeux</h3>${org && !b ? '<button class="btn principal pousse" data-a="bet-creer">＋ Créer un enjeu</button>' : ''}</div>${org ? '' : '<p class="sous-titre">Seul l’organisateur crée un enjeu. Vous voyez ceux dont vous faites partie.</p>'}</div>${form}${cartes ? `<div class="${S.ecran === 'bets' && (S.appareil === 'ordi' || S.appareil === 'ipad-l') ? 'grille g2' : ''}" style="align-items:start">${cartes}</div>` : `<div class="carte vide"><b>${tab === 'termines' ? 'Aucun enjeu terminé' : 'Aucun enjeu en cours'}</b>${tab === 'termines' ? 'Un enjeu passe ici quand son gagnant est déclaré.' : 'Créez un enjeu pour la saison, un trou d’un coup, une compétition ou une partie.'}</div>`}`;
   }
+  function betsEcran() {
+    if (S.betBrouillon) S.test.bet = true;
+    const tab = S.ui.betTab || 'encours', n = k => S.bets.filter(x => k === 'termines' ? !!x.gagnant : !x.gagnant).length;
+    const onglets = S.appareil === 'ordi' ? '' : `<div class="onglets" role="tablist">${[['encours', 'En cours'], ['termines', 'Terminés']].map(([k, t]) => `<button role="tab" data-a="bet-tab" data-v="${k}" aria-selected="${tab === k}">${t} (${n(k)})</button>`).join('')}</div>`;
+    const corps = bets();
+    return `<div class="page"><h2 class="ecran">Enjeux · ${tab === 'termines' ? 'Terminés' : 'En cours'}</h2><p class="sous-titre">La saison, un trou d’un coup, une compétition ou une partie.</p>${onglets}${corps}</div>`;
+  }
+  const renvoiBets = () => `<div class="carte douce" style="margin-top:12px"><div class="rangee"><span>💰 Les enjeux (saison, trou d’un coup, compétition, partie) ont leur propre onglet.</span><button class="btn pousse" data-a="aller" data-v="bets">Ouvrir Enjeux</button></div></div>`;
   function jeuEcran() {
     const j = S.jeu, org = R().configurer;
-    if (S.betBrouillon) S.test.bet = true;
     const resume = `<div class="carte douce"><h3>Résumé</h3><p style="margin:0">La game à Pelland, 4 joueurs en équipes de deux, coups de handicap ${j.mode === 'bas' ? 'au plus bas (le meilleur joue à zéro)' : 'complets'}.</p>
       <ul><li>Plus bas net du trou : 2 points ; plus haut net : 2 points à l’autre équipe ; skin : 1 point.</li><li>Press : trou × 2. Reroll : × 4.</li><li>Au 19e : ${j.stake} $ la game + ${j.leadChangeValue} $ par revirement + ${j.perPoint} $ par point d’écart + normales 3 à ${j.par3Value} $ (reportées).</li></ul>
       <p style="margin:0">Rouges : ${nomsEq(0)} · Bleus : ${nomsEq(1)}</p></div>`;
     const jeux = [['pelland', 'La game à Pelland', '4 joueurs, équipes de 2'], ['nassau', 'Nassau', '2 ou 4 joueurs'], ['skins', 'Skins', 'Chacun pour soi'], ['vegas', 'Vegas', '4 joueurs']];
-    const choix = `<div class="carte"><h3>Jeu</h3>${jeux.map(([k, n, d]) => `<div class="option-vote ${j.type === k ? 'choisi' : ''}"><div><b>${n}</b><div class="sous-titre" style="margin:0">${d}</div></div>${j.type === k ? '<span class="pastille ok">Choisi</span>' : org ? `<button class="btn" data-a="toast" data-v="Les autres jeux suivent le même gabarit : maquette pour la game à Pelland seulement.">Choisir</button>` : ''}</div>`).join('')}</div>`;
+    const choix = `<div class="carte"><h3>Jeu</h3>${jeux.map(([k, n, d]) => `<div class="option-vote ${j.type === k ? 'choisi' : ''}"><div><b>${n}</b><div class="sous-titre" style="margin:0">${d}</div></div>${j.type === k ? '<span class="pastille ok">Choisi</span>' : org ? `<button class="btn" data-a="toast" data-v="Les autres jeux suivent le même gabarit : maquette pour la game à Pelland seulement.">Choisir</button>` : ''}</div>`).join('')}${astuce('jeu', 'Vous voulez un autre jeu?')}</div>`;
     if (etroit()) {
       // Téléphone : le résumé, puis un réglage à la fois pour l'organisateur
       if (S.ui.reglage && org) { const [k, t] = REGLAGES.find(x => x[0] === S.ui.reglage); return `<button class="retour-volet" data-a="reglage" data-v="">‹ Retour</button><div class="carte"><h3>${t}</h3><div class="choix">${[1, 2, 5, 10, 20].map(v => `<button aria-pressed="${j[k] === v}" data-a="regler" data-v="${k}:${v}">${v} $</button>`).join('')}</div></div>`; }
-      return `${resume}${org ? `<div class="carte"><h3>Réglages</h3><ul class="liste"><li style="cursor:pointer" data-a="toast" data-v="Choix du jeu : même liste que sur l’ordinateur."><span>Jeu</span><b class="pousse">La game à Pelland</b><span>›</span></li>${REGLAGES.map(([k, t]) => `<li style="cursor:pointer" data-a="reglage" data-v="${k}"><span>${t}</span><b class="pousse chiffre">${j[k]} $</b><span>›</span></li>`).join('')}</ul></div>` : ''}<div style="height:12px"></div>${bets()}`;
+      return `${resume}${org ? `<div class="carte"><h3>Réglages</h3><ul class="liste"><li style="cursor:pointer" data-a="toast" data-v="Choix du jeu : même liste que sur l’ordinateur."><span>Jeu</span><b class="pousse">La game à Pelland</b><span>›</span></li>${REGLAGES.map(([k, t]) => `<li style="cursor:pointer" data-a="reglage" data-v="${k}"><span>${t}</span><b class="pousse chiffre">${j[k]} $</b><span>›</span></li>`).join('')}</ul></div>` : ''}${renvoiBets()}`;
     }
     const params = `<div class="carte"><h3>Montants</h3>${REGLAGES.map(([k, t]) => `<div class="rangee" style="padding:6px 0"><span>${t}</span><span class="pousse">${org ? `<button class="pm" style="width:40px;height:40px" data-a="regler" data-v="${k}:${Math.max(0, j[k] - 1)}">−</button> <b class="chiffre" style="display:inline-block;width:46px;text-align:center">${j[k]} $</b> <button class="pm" style="width:40px;height:40px" data-a="regler" data-v="${k}:${j[k] + 1}">+</button>` : `<b class="chiffre">${j[k]} $</b>`}</span></div>`).join('')}</div>`;
-    if (S.appareil === 'ipad-p') return `${resume}<div style="height:12px"></div>${choix}${params}<div style="height:12px"></div>${bets()}`;
-    if (S.appareil === 'ipad-l') return `<div class="grille g2" style="align-items:start"><div>${resume}<div style="height:12px"></div>${bets()}</div><div>${choix}${params}</div></div>`;
-    return `<div class="grille g3" style="align-items:start">${choix}${params}${resume}</div><div style="height:14px"></div>${bets()}`;
+    if (S.appareil === 'ipad-p') return `${resume}<div style="height:12px"></div>${choix}${params}${renvoiBets()}`;
+    if (S.appareil === 'ipad-l') return `<div class="grille g2" style="align-items:start"><div>${resume}${renvoiBets()}</div><div>${choix}${params}</div></div>`;
+    return `<div class="grille g3" style="align-items:start">${choix}${params}${resume}</div>${renvoiBets()}`;
   }
 
   // ----- Pointage -----
@@ -436,8 +510,13 @@
       return `<div class="carte vide"><b>La ronde n’est pas démarrée</b>Le pointage s’ouvre quand l’organisateur démarre la ronde, le jour de la sortie.${pret ? '<br><br><button class="btn principal" data-a="demarrer">Démarrer la ronde</button>' : ''}</div>`;
     }
     S.test.pointage = true; marquerAppareil();
-    if (S.appareil === 'mobile') return S.ui.carteMobile ? `<button class="retour-volet" data-a="carte-mobile" data-v="">‹ Saisie du trou</button>${carteComplete()}` : saisieTrou(S.ui.trouSel || S.trouCourant, true) + `<button class="btn plein" style="margin-top:10px" data-a="carte-mobile" data-v="1">Voir la carte complète</button>`;
-    if (S.appareil === 'ordi') return pointageOrdi();
+    const dix = `<div id="dix-neuf" style="margin-top:16px"><h3 class="ecran-sous">⛳ Le 19e</h3>${resultat()}</div>`;
+    if (S.appareil === 'mobile') {
+      if (S.ui.carteMobile) return `<button class="retour-volet" data-a="carte-mobile" data-v="">‹ Saisie du trou</button>${carteComplete()}`;
+      const saisie = saisieTrou(S.ui.trouSel || S.trouCourant, true) + `<button class="btn plein" style="margin-top:10px" data-a="carte-mobile" data-v="1">Voir la carte complète</button>`;
+      return fini() ? dix + `<div style="height:12px"></div>` + saisie : saisie + dix;
+    }
+    if (S.appareil === 'ordi') return pointageOrdi() + dix;
     return suivreRonde();
   }
   const statutTrou = h => S.attente.includes(h) ? '<span class="pastille sync">En attente de synchro</span>' : S.corrections.some(c => c.trou === h) ? '<span class="pastille corr">Corrigé</span>'
@@ -483,7 +562,7 @@
       <div class="points-trou"><div class="rangee"><span class="gros">${res}</span>${statutTrou(h)}<span class="pousse">${L.totalText(g)}</span></div>
       <details><summary>Voir le détail du calcul</summary><p>${L.describeHolePoints(g, h)}</p><p>${L.describeSkin(g, h)} ${L.describePar3(g, h)}</p>${corr.map(c => `<p>✎ ${c.par} a corrigé ${J(PARTIE[c.joueur]).nom} : ${c.avant} → ${c.apres} (${c.note}).</p>`).join('')}</details></div>
       ${S.dernierConfirme === h ? `<div style="margin-top:10px">${samuel(explicationTrou(g, h))}</div>` : ''}
-      <div class="rangee" style="margin-top:12px">${R().corriger ? `<button class="btn" data-a="corriger" data-v="${h}">✎ Corriger ce trou</button>` : ''}${h < 18 && (S.trous.includes(h + 1) || h + 1 === S.trouCourant) ? `<button class="btn principal pousse ${telephone ? 'gros' : ''}" data-a="trou" data-v="${h + 1}">Trou ${h + 1} →</button>` : ''}${fini() ? `<button class="btn principal pousse" data-a="onglet" data-v="resultat">Voir le 19e →</button>` : ''}</div>`;
+      <div class="rangee" style="margin-top:12px">${R().corriger ? `<button class="btn" data-a="corriger" data-v="${h}">✎ Corriger ce trou</button>` : ''}${h < 18 && (S.trous.includes(h + 1) || h + 1 === S.trouCourant) ? `<button class="btn principal pousse ${telephone ? 'gros' : ''}" data-a="trou" data-v="${h + 1}">Trou ${h + 1} →</button>` : ''}${fini() ? `<button class="btn principal pousse" data-a="voir-19e">Voir le 19e →</button>` : ''}</div>`;
   }
   function explicationTrou(g, h) {
     const r = L.holePoints(g, h), ht = L.holeTotal(g, h);
@@ -508,13 +587,13 @@
     const h = S.ui.trouSel || S.trouCourant;
     const liste = `<div class="trous-liste">${range(1, 18).map(x => `<button data-a="trou" data-v="${x}" aria-current="${x === h}"><span class="n">${x}</span><span><b>Normale ${trouInfo(x).par}</b><br><span class="info">${trouInfo(x).verges} v · ${S.trous.includes(x) ? (() => { const ht = L.holeTotal(jeu(), x); return ht ? (ht[0] === ht[1] ? 'égal' : `${EQ[ht[0] > ht[1] ? 0 : 1]} +${Math.max(...ht)}`) : ''; })() : '—'}</span></span>${statutTrou(x)}</button>`).join('')}</div>`;
     const classe = classement(), v = S.ui.volet || 'trou';
-    const trou = v === 'carte' ? `<div style="overflow:auto">${carteComplete()}</div>` : saisieTrou(h, false);
+    const trou = v === 'carte' ? `<div style="overflow:auto">${carteComplete()}</div>` : v === '19e' ? `<div id="dix-neuf">${resultat()}</div>` : saisieTrou(h, false);
     if (S.appareil === 'ipad-l') {
-      const bascule = `<div class="choix" style="margin-bottom:10px"><button class="txt" aria-pressed="${v !== 'carte'}" data-a="volet" data-v="trou">Trou ${h}</button><button class="txt" aria-pressed="${v === 'carte'}" data-a="volet" data-v="carte">Carte de pointage</button></div>`;
+      const bascule = `<div class="choix" style="margin-bottom:10px"><button class="txt" aria-pressed="${v !== 'carte'}" data-a="volet" data-v="trou">Trou ${h}</button><button class="txt" aria-pressed="${v === 'carte'}" data-a="volet" data-v="carte">Carte de pointage</button><button class="txt" aria-pressed="${v === '19e'}" data-a="volet" data-v="19e">19e</button></div>`;
       return `<div class="suivre"><section aria-label="Trous">${liste}</section><section aria-label="Trou ${h}">${bascule}${trou}</section><section aria-label="Classement">${classe}</section></div>`;
     }
     // Portrait ou écran partagé : un volet à la fois ; le trou choisi et la saisie en cours sont gardés
-    const seg = `<div class="choix" style="padding:0 14px 10px">${[['liste', 'Trous'], ['trou', 'Trou ' + h], ['carte', 'Carte'], ['classement', 'Classement']].map(([k, x]) => `<button class="txt" aria-pressed="${v === k}" data-a="volet" data-v="${k}">${x}</button>`).join('')}</div>`;
+    const seg = `<div class="choix" style="padding:0 14px 10px">${[['liste', 'Trous'], ['trou', 'Trou ' + h], ['carte', 'Carte'], ['classement', 'Classement'], ['19e', '19e']].map(([k, x]) => `<button class="txt" aria-pressed="${v === k}" data-a="volet" data-v="${k}">${x}</button>`).join('')}</div>`;
     return `${seg}<div class="suivre un-volet" style="padding-top:0;height:calc(100% - 64px)"><section>${v === 'liste' ? liste : v === 'classement' ? classe : trou}</section></div>`;
   }
   function classement() {
@@ -524,7 +603,7 @@
     return `<h3>Classement</h3><div class="score-equipes">${[0, 1].map(t => `<div class="equipe-${t}"><small>${EQ[t]}</small><b>${tot.tot[t]}</b><small>${nomsEq(t)}</small></div>`).join('')}</div>
       <p style="margin:10px 0">${L.totalText(g)} ${m.tie ? '' : `<br><b>${fini() ? 'Gain' : 'En ce moment'} : ${dollars(m.tot)}</b> par joueur pour les ${EQ[m.k]}.`}</p>
       <table class="carte-pointage"><thead><tr><th class="n">Joueur</th><th>Brut</th><th>Net</th><th>vs N</th></tr></thead><tbody>${pj.map(x => `<tr><td class="n"><span class="equipe-${equipeDe(x.i)}"><span class="point-eq"></span></span> ${J(x.id).nom}</td><td>${x.t.gross}</td><td>${x.t.net}</td><td>${signe(x.t.netToPar)}</td></tr>`).join('')}</tbody></table>
-      <button class="btn plein" style="margin-top:12px" data-a="onglet" data-v="resultat">Résultat et 19e</button>`;
+      <button class="btn plein" style="margin-top:12px" data-a="voir-19e">Voir le 19e</button>`;
   }
   function carteComplete() {
     const g = jeu(), h = S.ui.trouSel || S.trouCourant, [a, b] = [1, 18];
@@ -535,11 +614,11 @@
   }
   function pointageOrdi() {
     const h = S.ui.trouSel || S.trouCourant, carte = carteComplete();
-    const corr = `<div class="carte"><h3>Corrections</h3>${S.corrections.map(c => `<p style="margin:4px 0">✎ Trou ${c.trou} : ${J(PARTIE[c.joueur]).nom} ${c.avant} → ${c.apres}, par ${c.par} (${c.note}).</p>`).join('') || '<p class="sous-titre">Aucune.</p>'}${R().corriger ? '<small>Cliquez sur un trou de la carte pour le corriger.</small>' : '<small>Seuls l’organisateur et le propriétaire corrigent.</small>'}</div>`;
+    const corr = `<div class="carte"><h3>Corrections</h3>${S.corrections.map(c => `<p style="margin:4px 0">✎ Trou ${c.trou} : ${J(PARTIE[c.joueur]).nom} ${c.avant} → ${c.apres}, par ${c.par} (${c.note}).</p>`).join('') || '<p class="sous-titre">Aucune.</p>'}${R().corriger ? '<small>Cliquez sur un trou de la carte pour le corriger.</small>' : '<small>Seul l’organisateur corrige.</small>'}</div>`;
     return `<div class="grille" style="grid-template-columns:1.6fr 1fr;align-items:start">${carte}<div><div class="carte">${saisieTrou(h, false)}</div><div class="carte">${classement()}</div>${corr}</div></div>`;
   }
 
-  // ----- Résultat et 19e -----
+  // ----- Le 19e (dans Pointage) : résultat, qui doit quoi à qui, détail du calcul -----
   function resultat() {
     if (!S.trous.length) return `<div class="carte vide"><b>Pas encore de résultat</b>Le 19e se remplit trou par trou pendant la partie.</div>`;
     const g = jeu(), m = argent(g);
@@ -551,7 +630,7 @@
     const detail = `<div class="carte"><h3>Détail du calcul</h3>${m.parts.map(p => `<div class="calc-ligne"><span>${p[1]}</span><span>${dollars(p[0])}</span></div>`).join('')}<div class="calc-ligne" style="font-weight:800"><span>Par joueur</span><span>${dollars(m.tot)}</span></div>
       <details style="margin-top:8px" ${S.ui.detail ? 'open' : ''} data-a="detail-ouvert"><summary style="cursor:pointer;color:var(--bouton);font-weight:650;min-height:36px">Trou par trou</summary>${S.trous.map(h => `<div class="calc-ligne"><span>Trou ${h}${S.corrections.some(c => c.trou === h) ? ' ✎' : ''}</span><span style="font-family:var(--texte);font-weight:500">${L.calcText(g, h)}</span></div>`).join('')}
       <p style="font-size:13px">Revirements : ${m.lc}. Normales 3 : ${m.p3.results.map(r => `trou ${r.hole} ${r.status === 'won' ? `${EQ[r.team]} ${r.amount} $` : r.status === 'carried' ? `reporté (${r.value} $)` : 'à venir'}`).join(' · ')}.</p></details></div>`;
-    const cls = `<div class="carte">${classement().replace(/<button[^>]*>Résultat et 19e<\/button>/, '')}</div>`;
+    const cls = `<div class="carte">${classement().replace(/<button[^>]*>Voir le 19e<\/button>/, '')}</div>`;
     if (S.appareil === 'mobile' || S.appareil === 'split') {
       return `<h3>${titre}</h3>${bulle}<div style="height:12px"></div>${reglements}${S.ui.detail19 ? detail + cls : `<button class="btn plein gros" style="margin-top:12px" data-a="detail19">Voir le détail du calcul</button>`}`;
     }
@@ -571,25 +650,21 @@
   }
   // ---------------- Résultats : Argent, Compétitions, Parties (menu principal) ----------------
   const PARTIES_PASSEES = [['29 mai', 'Pinegrove', 'Bleus +6', -23], ['15 mai', 'Club de la Rivière', 'Rouges +4', 19], ['1er mai', 'Pinegrove', 'Égalité', 0]];
+  // Résultats : Compétitions et Parties ; plus d'Argent (décision de Francois, 6 déc. 2026)
   function resultats() {
     S.test.historique = true; marquerAppareil();
     const tab = S.ui.resTab || 'parties', g = S.trous.length ? jeu() : null, m = g ? argent(g) : null;
     const monGain = m && !m.tie ? (EQUIPES[m.k].map(i => PARTIE[i]).includes(moi()) ? m.tot : PARTIE.includes(moi()) ? -m.tot : 0) : 0;
-    const onglets = S.appareil === 'ordi' ? '' : `<div class="onglets" role="tablist">${[['argent', 'Argent'], ['comps', 'Compétitions'], ['parties', 'Parties']].map(([k, x]) => `<button role="tab" data-a="res-tab" data-v="${k}" aria-selected="${tab === k}">${x}</button>`).join('')}</div>`;
+    const onglets = S.appareil === 'ordi' ? '' : `<div class="onglets" role="tablist">${[['comps', 'Compétitions'], ['parties', 'Parties']].map(([k, x]) => `<button role="tab" data-a="res-tab" data-v="${k}" aria-selected="${tab === k}">${x}</button>`).join('')}</div>`;
     const signe = n => n > 0 ? `+${dollars(n)}` : n < 0 ? `−${dollars(-n)}` : '0 $';
     let contenu;
     if (tab === 'parties') {
-      const courante = g ? `<li style="cursor:pointer" data-a="onglet" data-v="resultat"><span>⛳</span><span><b>Sortie du ${dateCourte()}</b><br><small>${lieuTxt()} · ${fini() ? 'terminée' : `en cours, trou ${S.trouCourant}`}</small></span><span class="pousse">${L.totalText(g)}</span><span>›</span></li>` : '';
-      contenu = `<div class="carte"><h3>Parties</h3><ul class="liste">${courante}${PARTIES_PASSEES.map(([d, t, r]) => `<li style="cursor:pointer" data-a="toast" data-v="Bilan de la sortie du ${d} : même écran « Résultat et 19e »."><span>⛳</span><span><b>Sortie du ${d}</b><br><small>${t}</small></span><span class="pousse">${r}</span><span>›</span></li>`).join('')}</ul></div>`;
-    } else if (tab === 'argent') {
-      const lignes = (g ? [[`Sortie du ${dateCourte()}${fini() ? '' : ' (provisoire)'}`, monGain]] : []).concat(PARTIES_PASSEES.map(([d, , , v]) => [`Sortie du ${d}`, v]));
-      const total = lignes.reduce((a, x) => a + x[1], 0);
-      contenu = `<div class="carte"><h3>Argent</h3><div class="score-equipes"><div style="--eq:var(--marque)"><small>Solde de la saison</small><b>${signe(total)}</b></div></div>
-        <ul class="liste" style="margin-top:8px">${lignes.map(([t, v]) => `<li><span>${t}</span><b class="pousse chiffre">${signe(v)}</b></li>`).join('')}${S.bets.map(b => `<li><span>Bet · ${esc(b.nom)}</span><b class="pousse chiffre">${b.gagnant ? (b.gagnant === moi() ? signe(b.montant * (b.joueurs.length - 1)) : signe(-b.montant)) : '0 $'}</b></li>`).join('')}</ul></div>`;
+      const courante = g ? `<li style="cursor:pointer" data-a="voir-19e"><span>⛳</span><span><b>Sortie du ${dateCourte()}</b><br><small>${lieuTxt()} · ${fini() ? 'terminée' : `en cours, trou ${S.trouCourant}`}</small></span><span class="pousse" style="text-align:right">${L.totalText(g)}<br><b class="chiffre">${signe(monGain)}</b></span><span>›</span></li>` : '';
+      contenu = `<div class="carte"><h3>Parties</h3><ul class="liste">${courante}${PARTIES_PASSEES.map(([d, t, r, v]) => `<li style="cursor:pointer" data-a="toast" data-v="Bilan de la sortie du ${d} : même écran que le 19e du Pointage."><span>⛳</span><span><b>Sortie du ${d}</b><br><small>${t}</small></span><span class="pousse" style="text-align:right">${r}<br><b class="chiffre">${signe(v)}</b></span><span>›</span></li>`).join('')}</ul></div>`;
     } else {
-      contenu = `<div class="carte"><h3>Compétitions</h3><ul class="liste"><li><span>🏆</span><span><b>Coupe du printemps</b><br><small>3 rondes sur 5 · vous êtes 4e</small></span><span class="pousse pastille ok">En cours</span></li><li><span>🏆</span><span><b>Championnat du club 2026</b><br><small>Terminé · Marc gagne</small></span><span class="pousse pastille">Terminé</span></li></ul></div>`;
+      contenu = `<div class="carte"><h3>Compétitions</h3><ul class="liste"><li><span>🏆</span><span><b>Coupe du printemps</b><br><small>3 rondes sur 5 · vous êtes 4e</small></span><span class="pousse pastille ok">En cours</span></li><li><span>🏆</span><span><b>Championnat du club 2026</b><br><small>Terminé · Marc gagne</small></span><span class="pousse pastille">Terminé</span></li></ul>${astuce('competition', 'Une nouvelle compétition?')}</div>`;
     }
-    return `<div class="page"><h2 class="ecran">Résultats</h2><p class="sous-titre">Argent, Compétitions et Parties. Une partie ouvre son bilan (Résultat et 19e).</p>${onglets}${contenu}</div>`;
+    return `<div class="page"><h2 class="ecran">Résultats</h2><p class="sous-titre">Compétitions et Parties. Une partie ouvre son bilan (le 19e) ; ce que vous avez gagné ou perdu est indiqué à côté.</p>${onglets}${contenu}</div>`;
   }
 
   // ---------------- Réglages : profil, carte de membre, forfait, factures, testeur bêta ----------------
@@ -632,9 +707,9 @@
     aller: v => { S.ecran = v; if (v === 'accueil') S.ui.trouSel = null; },
     'ouvrir-dossier': () => { S.ecran = 'dossier'; },
     onglet: v => { S.ecran = 'dossier'; S.onglet = v; if (v === 'pointage') { S.ui.trouSel = null; S.ui.volet = 'trou'; } },
-    // Créer une ronde : la même commande dans Accueil et dans Ronde ; terrain et date choisis tout de suite
+    // Créer une ronde : dans Ronde seulement ; terrain et date choisis tout de suite
     creer: () => { fenetre(`<h3>Créer une ronde</h3><p class="sous-titre">Terrain et date, avec la banque de terrains et le calendrier actuels.</p>
-      <small>Terrain</small><div class="choix" style="margin:4px 0 10px">${TERRAINS.map(([k, n]) => `<button class="txt" aria-pressed="${k === S.profil.terrain}" data-a="creer-terrain" data-v="${k}">${k === S.profil.terrain ? '★ ' : ''}${n.replace('Club de golf ', '')}</button>`).join('')}</div>
+      <small>Terrain</small><div class="choix" style="margin:4px 0 10px">${TERRAINS.map(([k, n]) => `<button class="txt" aria-pressed="${k === S.profil.terrain}" data-a="creer-terrain" data-v="${k}">${k === S.profil.terrain ? '★ ' : ''}${n.replace('Club de golf ', '')}</button>`).join('')}</div>${astuce('terrain', 'Votre terrain n’est pas là?')}
       <label><small>Date</small><br><input type="date" id="creer-date" value="2027-06-12" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--trait);font-size:16px"></label>
       <div class="rangee" style="margin-top:14px"><button class="btn" data-a="fermer">Annuler</button><button class="btn principal pousse" data-a="creer-ok">Créer la ronde</button></div>`); S.ui.creerTerrain = S.profil.terrain; return false; },
     'creer-terrain': (v, el) => { S.ui.creerTerrain = v; el.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === el)); return false; },
@@ -647,6 +722,19 @@
     'simuler-oui': v => { S.reponses[v] = 'oui'; toast(`${J(v).nom} a répondu oui : il est dans les disponibles.`); },
     repondre: v => { S.reponses[moi()] = v; toast(v === 'oui' ? `Réponse envoyée : présent (tertres ${S.profil.tertre.toLowerCase()}, votre tertre par défaut).` : 'Réponse envoyée : absent.'); },
     fiche: v => { S.ui.ficheJoueur = v; },
+    idee: v => { document.querySelectorAll('.voile').forEach(x => x.remove()); fenetre(`${samuel('Une idée? Un terrain, un jeu ou une compétition qui manque? Dites-le-moi : l’équipe de L’Établi l’ajoute, et vous le retrouvez dans l’app.')}
+      <small>Sujet</small><div class="choix" style="margin:4px 0 8px">${Object.entries(SUJETS_IDEE).map(([k, t]) => `<button class="txt" aria-pressed="${(v || 'autre') === k}" data-a="idee-sujet" data-v="${k}">${t}</button>`).join('')}</div>
+      <textarea id="idee-texte" rows="3" placeholder="${v === 'terrain' ? 'ex. Club de golf du Lac, à Magog' : v === 'jeu' ? 'ex. Le Wolf, pour 4 joueurs' : v === 'competition' ? 'ex. Une ligue du mardi soir, 10 semaines' : 'Votre idée'}" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--trait);font:inherit;font-size:16px"></textarea>
+      <div class="rangee" style="margin-top:12px"><button class="btn" data-a="fermer">Annuler</button><button class="btn principal pousse" data-a="idee-envoyer">Envoyer</button></div>`); return false; },
+    'idee-sujet': (v, el) => { el.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === el)); return false; },
+    'idee-envoyer': () => { const t = ((document.getElementById('idee-texte') || {}).value || '').trim(); if (!t) { toast('Écrivez votre idée en quelques mots.'); return false; } document.querySelectorAll('.voile').forEach(x => x.remove()); toast('Merci! Votre demande est envoyée à l’équipe de L’Établi (dans la maquette, rien n’est envoyé).'); return false; },
+    'crm-fiche': v => { S.ecran = 'joueurs'; S.ui.crmFiche = v || null; S.test.groupe = true; },
+    'crm-filtre': v => { S.ui.crmFiltre = v; },
+    'crm-texto': v => { toast(`Messages s’ouvre pour écrire à ${J(v).nom} (dans la maquette, rien n’est envoyé).`); return false; },
+    'crm-inviter': v => { S.ecran = 'dossier'; S.onglet = 'groupe'; toast(`Choisissez la ronde : ${J(v).nom} recevra l’invitation par texto (aperçu avant l’envoi).`); },
+    'crm-relance-faite': v => { CRM[v].tags = CRM[v].tags.filter(t => t !== 'À relancer'); toast('Étiquette « À relancer » retirée.'); },
+    'crm-ajouter': () => { fenetre(`<h3>Ajouter un joueur</h3><label style="display:block;margin:8px 0"><small>Prénom et nom</small><br><input id="crm-nom" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--trait);font-size:16px"></label><label style="display:block;margin:8px 0"><small>Cellulaire</small><br><input id="crm-tel" inputmode="tel" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--trait);font-size:16px"></label><label style="display:block;margin:8px 0"><small>Index</small><br><input id="crm-index" inputmode="decimal" style="width:120px;padding:10px;border-radius:10px;border:1px solid var(--trait);font-size:16px"></label><div class="rangee" style="margin-top:12px"><button class="btn" data-a="fermer">Annuler</button><button class="btn principal pousse" data-a="crm-ajout-ok">Ajouter</button></div>`); return false; },
+    'crm-ajout-ok': () => { const nom = (document.getElementById('crm-nom') || {}).value || ''; if (!nom.trim()) { toast('Écrivez le nom du joueur.'); return false; } const id = 'n' + Date.now(); S.crmNouveaux = (S.crmNouveaux || []).concat({ id, nom: nom.trim(), index: parseFloat(((document.getElementById('crm-index') || {}).value || '0').replace(',', '.')) || 0 }); CRM[id] = { tel: (document.getElementById('crm-tel') || {}).value || '—', tertre: 'Blancs', tags: ['Nouveau'], rondes: 0, derniere: '—', presence: 0, note: '' }; S.ui.crmFiche = etroit() ? null : id; document.querySelectorAll('.voile').forEach(x => x.remove()); toast(`${nom.trim()} est ajouté au groupe.`); },
     'choisir-lieu': v => { S.lieu = v; },
     'choisir-heure': v => { S.heure = v; },
     'etape-lieu': v => { S.ui.etapeLieu = +v; },
@@ -657,8 +745,10 @@
     'bet-creer': () => { S.betBrouillon = { sorte: 'trou', competition: COMPETITIONS[0], nom: 'Trou d’un coup ' + new Date(S.date).getFullYear(), montant: 50, annee: new Date(S.date).getFullYear(), joueurs: confirmes().length ? confirmes() : ['f', 'm', 'd', 'l'] }; S.test.bet = true; marquerAppareil(); },
     'bet-joueur': v => { const b = S.betBrouillon, i = b.joueurs.indexOf(v); if (i >= 0) b.joueurs.splice(i, 1); else b.joueurs.push(v); },
     'bet-annuler': () => { S.betBrouillon = null; },
-    'bet-enregistrer': () => { const b = S.betBrouillon; if (!b.nom.trim()) { toast('Écris un nom.'); return; } if (!(+b.montant > 0)) { toast('Le montant doit être plus grand que 0.'); return; } if (b.joueurs.length < 2) { toast('Coche au moins 2 joueurs.'); return; } S.bets.push({ id: 'b' + Date.now(), sorte: b.sorte, competition: b.competition, nom: b.nom.trim(), montant: +b.montant, annee: +b.annee, joueurs: b.joueurs.slice(), gagnant: null }); S.betBrouillon = null; toast('Bet enregistré.'); },
-    'bet-declarer': v => { const b = S.bets.find(x => x.id === v); b.gagnant = b.joueurs.includes('l') ? 'l' : b.joueurs[0]; toast(`${J(b.gagnant).nom} gagne la cagnotte de ${dollars(b.montant * b.joueurs.length)}.`); },
+    'bet-enregistrer': () => { const b = S.betBrouillon; if (!b.nom.trim()) { toast('Écris un nom.'); return; } if (!(+b.montant > 0)) { toast('Le montant doit être plus grand que 0.'); return; } if (b.joueurs.length < 2) { toast('Coche au moins 2 joueurs.'); return; } S.bets.push({ id: 'b' + Date.now(), sorte: b.sorte, competition: b.competition, nom: b.nom.trim(), montant: +b.montant, annee: +b.annee, joueurs: b.joueurs.slice(), gagnant: null }); S.betBrouillon = null; toast('Enjeu enregistré.'); },
+    'bet-declarer': v => { const b = S.bets.find(x => x.id === v); S.ui.betTab = 'termines'; b.gagnant = b.joueurs.includes('l') ? 'l' : b.joueurs[0]; toast(`${J(b.gagnant).nom} gagne la cagnotte de ${dollars(b.montant * b.joueurs.length)}.`); },
+    'bet-tab': v => { S.ecran = 'bets'; S.ui.betTab = v; },
+    'voir-19e': () => { S.ecran = 'dossier'; S.onglet = 'pointage'; S.ui.carteMobile = null; S.ui.volet = '19e'; setTimeout(() => { const e = document.getElementById('dix-neuf'); if (e) e.scrollIntoView({ block: 'start' }); }, 60); },
     'res-tab': v => { S.ecran = 'resultats'; S.ui.resTab = v; },
     'reg-tab': v => { S.ui.regTab = v; },
     'reg-ouvrir': v => { S.ui.regOuvert = !!v; if (v) S.ui.regTab = v; },
@@ -773,6 +863,8 @@
     if (c === 'date') { if (v) S.date = v; sauver(); return; }
     if (c.startsWith('bet-')) { S.betBrouillon[c.slice(4)] = v; sauver(); return; }
     if (c.startsWith('profil-')) { S.profil[c.slice(7)] = v; sauver(); return; }
+    if (c === 'crm-note') { S.crmNotes = { ...(S.crmNotes || {}), [e.target.dataset.id]: v }; sauver(); return; }
+    if (c === 'crm-q') { S.ui.crmQ = v; sauver(); const q = v.toLowerCase(); document.querySelectorAll('[data-crm-nom]').forEach(x => { x.hidden = !!q && !x.dataset.crmNom.includes(q); }); return; }
   });
   document.getElementById('app').addEventListener('change', e => {
     const c = e.target.dataset && e.target.dataset.champ;
@@ -801,13 +893,13 @@
     const t = S.test, li = (ok, txt) => `<li class="${ok ? 'fait' : ''}">${txt}</li>`, apps = t.appareils || [];
     document.getElementById('test').innerHTML = `<h2>Test de réception</h2>
       <p>Même rôle et même forfait sur les trois formats (<b>${R().nom}</b>, ${FORFAITS[S.forfait].nom}). Changez d’appareil en haut quand vous voulez : le dossier suit.</p>
-      <ol>${li(t.creer, '<b>Créer une ronde</b> (Accueil ou Ronde).')}${li(t.bet, 'Ouvrir <b>Créer un bet</b> dans Jeu et conditions.')}${li(t.quatuors, 'Retrouver <b>les quatuors</b>.')}${li(t.pointage, 'Vérifier <b>le pointage</b>.')}${li(t.historique, 'Ouvrir <b>les historiques</b> (Résultats).')}${li(t.reglages, 'Accéder aux <b>Réglages</b>.')}${li(apps.length > 1, `Reprendre sur <b>un autre appareil</b> : l’avancement est gardé${apps.length ? ` (vu sur : ${apps.join(', ')})` : ''}.`)}${li(t.connaitre, 'Ronde terminée : la fenêtre <b>« faire connaître Le Fanion »</b> apparaît et peut être ignorée.')}</ol>
+      <ol>${li(t.creer, '<b>Créer une ronde</b> (dans Ronde).')}${li(t.bet, 'Ouvrir <b>Créer un enjeu</b> dans Enjeux.')}${li(t.quatuors, 'Retrouver <b>les quatuors</b>.')}${li(t.pointage, 'Vérifier <b>le pointage</b>.')}${li(t.historique, 'Ouvrir <b>les historiques</b> (Résultats).')}${li(t.reglages, 'Accéder aux <b>Réglages</b>.')}${li(apps.length > 1, `Reprendre sur <b>un autre appareil</b> : l’avancement est gardé${apps.length ? ` (vu sur : ${apps.join(', ')})` : ''}.`)}${li(t.connaitre, 'Ronde terminée : la fenêtre <b>« faire connaître Le Fanion »</b> apparaît et peut être ignorée.')}</ol>
       <button data-t="debut">Commencer le test</button>${S.moment !== 'terminee' && t.creer ? '<button data-t="fin">Aller à la fin de la ronde</button>' : ''}
       <p><b>États à voir :</b> préparation en cours, invitations en attente, partie en cours (après « Démarrer la ronde »), score incomplet ou confirmé, correction (trou 4), connexion interrompue (case en haut), ronde terminée.</p>
       <p>Les points et le 19e viennent du vrai moteur du Fanion (<code>logic.js</code>). Le terrain, les verges, les nouvelles et l’historique sont des exemples.</p>`;
     document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
-      if (b.dataset.t === 'debut') { S = etatDepart('encours', { appareil: S.appareil, role: 'proprio', forfait: 'organisateur' }); S.test = {}; S.ecran = 'accueil'; }
-      else { const g = garde(), q = S.quatuors, l = S.lieu, d = S.date; S = etatDepart('terminee', g); S.quatuors = q; S.lieu = l; S.date = d; S.ecran = 'dossier'; S.onglet = 'resultat'; }
+      if (b.dataset.t === 'debut') { S = etatDepart('encours', { appareil: S.appareil, role: 'orga', forfait: 'organisateur' }); S.test = {}; S.ecran = 'accueil'; }
+      else { const g = garde(), q = S.quatuors, l = S.lieu, d = S.date; S = etatDepart('terminee', g); S.quatuors = q; S.lieu = l; S.date = d; S.ecran = 'dossier'; S.onglet = 'pointage'; S.ui.volet = '19e'; }
       maj();
     });
   }
@@ -816,6 +908,6 @@
   // (même forme que le gabarit de la compétence etabli-ui-appareils)
   window.protoApp = { etat: () => S, regler: o => { Object.assign(S, o); rendre(); }, moment: m => { S = etatDepart(m, garde()); rendre(); },
     moments: ['preparation', 'invitations', 'encours', 'terminee'], roles: Object.keys(ROLES), appareils: Object.keys(TAILLES),
-    vues: [{ ecran: 'accueil' }, { ecran: 'resultats', ui: { ...S.ui, resTab: 'argent' } }, { ecran: 'resultats', ui: { ...S.ui, resTab: 'comps' } }, { ecran: 'resultats', ui: { ...S.ui, resTab: 'parties' } }, { ecran: 'apprendre' }, ...SECTIONS_REG.map(([k]) => ({ ecran: 'reglages', ui: { ...S.ui, regTab: k, regOuvert: true } })), ...ONGLETS.map(([o]) => ({ ecran: 'dossier', onglet: o }))] };
+    vues: [{ ecran: 'accueil' }, { ecran: 'resultats', ui: { ...S.ui, resTab: 'comps' } }, { ecran: 'resultats', ui: { ...S.ui, resTab: 'parties' } }, { ecran: 'apprendre' }, { ecran: 'joueurs', ui: { ...S.ui, crmFiche: null } }, { ecran: 'joueurs', ui: { ...S.ui, crmFiche: 'b' } }, { ecran: 'bets', ui: { ...S.ui, betTab: 'encours' } }, { ecran: 'bets', ui: { ...S.ui, betTab: 'termines' } }, { ecran: 'dossier', onglet: 'pointage', ui: { ...S.ui, volet: '19e' } }, ...SECTIONS_REG.map(([k]) => ({ ecran: 'reglages', ui: { ...S.ui, regTab: k, regOuvert: true } })), ...ONGLETS.map(([o]) => ({ ecran: 'dossier', onglet: o }))] };
   rendre();
 })();
