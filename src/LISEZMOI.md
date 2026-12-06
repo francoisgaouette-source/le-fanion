@@ -81,6 +81,8 @@ Le tronc commun ne doit appeler aucune fonction d'un module directement : seulem
   et inactifs) : index, cellulaire, étiquettes, rondes de l'année, présence, dernière sortie ; recherche, filtre par
   étiquette ; fiche à droite (ordinateur) ou seule (téléphone). Tout est calculé à partir des joueurs, des invitations,
   des parties et des enjeux : rien de nouveau n'est enregistré. « Gérer mes joueurs » ouvre l'ancien écran `players`.
+  Étiquettes plutôt que notes privées (décision de Francois, 6 décembre 2026) : on les crée (suggestions Habitué,
+  Remplaçant, Nouveau, À relancer) et on les colle d'un toucher dans la fiche ; elles restent celles de `commun/banque.js`.
 - **Faire connaître** (`golf/faire-connaitre.js`) : à la fin d'une partie où je joue, une fenêtre (une fois par partie,
   au plus une fois par semaine) prépare un texto avec le lien https://lefanion.ai ; la personne l'envoie elle-même.
 

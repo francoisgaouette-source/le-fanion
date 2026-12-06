@@ -1761,3 +1761,11 @@ input[type=checkbox], input[type=radio] { accent-color: var(--green); }
 body.view-groupe main, body.connecte.view-groupe main { max-width: 1240px; }
 .grp-item > div > b { display: inline; margin-right: 6px; }
 .grp-item > div > span:last-child { display: block; color: var(--muted); font-size: 14px; margin-top: 2px; }
+/* Groupe : les étiquettes se créent et se collent d'un toucher (décision de Francois, 6 décembre 2026) */
+.grp-filtres { align-items: center; }
+.grp-filtres .chip small, .grp-etiq-fiche .chip small { font-weight: 700; opacity: .75; margin-left: 2px; }
+.grp-filtres .btn { min-height: 34px; padding: 4px 12px; }
+.grp-sugg { margin: 0; }
+.grp-etiq-fiche { display: grid; gap: 6px; }
+.grp-etiq-fiche > small { color: var(--muted); font-weight: 600; }
+.grp-etiq-fiche .chip { cursor: pointer; min-height: 34px; padding: 4px 12px; font-size: 14px; }

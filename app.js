@@ -7155,7 +7155,7 @@ ${SPORT.bienvenueVous}</ul></section>
     const tete = `<section class="grp-tete"><div><h2>Mes joueurs</h2><p class="note">${actifs} actif${actifs > 1 ? 's' : ''} · ${tous.length - actifs} inactif${tous.length - actifs > 1 ? 's' : ''}. Touchez un nom pour voir sa fiche.</p></div>
       <div class="row"><button class="btn small" type="button" data-grp-ajout>＋ Ajouter un joueur</button><button class="btn ghost small" type="button" data-grp-gerer>Gérer mes joueurs</button></div></section>
       <div class="grp-outils"><input id="grpQ" type="search" placeholder="Chercher un nom ou un numéro" value="${esc(S.grpQ || '')}" autocomplete="off">
-        ${etiquettes().length ? `<div class="chips grp-filtres"><button class="chip ${S.filtreEtiq ? 'alt' : ''}" type="button" data-grp-filtre="">Tous</button>${etiquettes().map(x => `<button class="chip ${S.filtreEtiq === x.id ? '' : 'alt'}" type="button" data-grp-filtre="${esc(x.id)}">${esc(x.nom)}</button>`).join('')}</div>` : ''}</div>`;
+        ${barreEtiquettesGroupe(tous)}</div>`;
     const ligne = p => { const s = statsJoueur(p);
       return `<tr data-grp-fiche="${esc(p.id)}" class="${fiche && fiche.id === p.id ? 'choisi' : ''}" tabindex="0"><td><b>${esc(p.name)}</b>${p.membre === false ? ' <small class="grp-inactif">inactif</small>' : ''}</td><td class="n">${esc(String(hcpJoueur(p) || '—').replace('.', ','))}</td><td>${esc(telDe(p) || '—')}</td><td>${etiqChips(p) || ''}</td><td class="n">${s.annee}</td><td class="n">${s.presence == null ? '—' : s.presence + ' %'}</td><td>${esc(jourCourtG(s.derniere))}</td></tr>`; };
     const carte = p => { const s = statsJoueur(p);
@@ -7165,6 +7165,28 @@ ${SPORT.bienvenueVous}</ul></section>
       : `<div class="grp-grille ${fiche ? 'avec-fiche' : ''}"><div class="card-scroll">${liste.length ? `<table class="grp-table"><thead><tr><th>Joueur</th><th class="n">Index</th><th>Cellulaire</th><th>Étiquettes</th><th class="n">Rondes ${new Date().getFullYear()}</th><th class="n">Présence</th><th>Dernière sortie</th></tr></thead><tbody>${liste.map(ligne).join('')}</tbody></table>` : `<div style="padding:12px">${vide}</div>`}</div>
         ${fiche ? ficheJoueurHtml(fiche, false) : ''}</div>`;
     return tete + corps + '<p class="note">Rondes : les dates passées où le joueur a dit Oui cette année. Présence : ses Oui sur les dates passées où il était invité.</p>';
+  }
+
+  // Les étiquettes (décision de Francois, 6 décembre 2026 : des étiquettes plutôt que des notes privées).
+  // Elles existent déjà (commun/banque.js : liste dans le groupe, ids dans chaque joueur) ; ici on les crée et on les colle d'un toucher.
+  const SUGGESTIONS_ETIQ = ['Habitué', 'Remplaçant', 'Nouveau', 'À relancer'];
+  function barreEtiquettesGroupe(tous) {
+    const l = etiquettes(), n = id => tous.filter(p => aEtiq(p, id)).length;
+    return `<div class="chips grp-filtres">${l.length ? `<button class="chip ${S.filtreEtiq ? 'alt' : ''}" type="button" data-grp-filtre="">Tous <small>${tous.length}</small></button>${l.map(x => `<button class="chip ${S.filtreEtiq === x.id ? '' : 'alt'}" type="button" data-grp-filtre="${esc(x.id)}">${esc(x.nom)} <small>${n(x.id)}</small></button>`).join('')}` : ''}
+      <button class="btn ghost small" type="button" data-etiqgerer>${l.length ? 'Gérer les étiquettes' : '＋ Créer une étiquette'}</button></div>
+      ${l.length ? '' : `<p class="note grp-sugg">Suggestions : ${SUGGESTIONS_ETIQ.map(x => `<button class="linkbtn" type="button" data-grp-sugg="${esc(x)}">${esc(x)}</button>`).join(' · ')} <button class="btn small" type="button" data-grp-sugg="*">Créer les quatre</button></p>`}`;
+  }
+  async function collerEtiquette(pid, eid) {
+    const p = tousMesJoueurs().find(x => x.id === pid); if (!p) return;
+    const ids = aEtiq(p, eid) ? (p.etiquettes || []).filter(x => x !== eid) : (p.etiquettes || []).concat(eid);
+    p.etiquettes = ids; render();   // tout de suite à l'écran
+    try { await Store.majJoueur(pid, { etiquettes: ids }); S.players = await Store.listPlayers(); S.bank = await Store.listBank().catch(() => S.bank); render(); }
+    catch (e) { toast('Impossible : ' + e.message); }
+  }
+  async function creerSuggestions(noms) {
+    const l = etiquettes(), neuves = noms.filter(n => !l.some(x => L.norm(x.nom) === L.norm(n))).map((nom, k) => ({ id: 'e' + Date.now().toString(36) + k, nom }));
+    if (!neuves.length) return;
+    try { await enregistrerEtiquettes(l.concat(neuves)); toast(neuves.length > 1 ? 'Étiquettes créées.' : 'Étiquette créée.'); render(); } catch (e) { toast('Impossible : ' + e.message); }
   }
 
   function ficheJoueurHtml(p, seule) {
@@ -7184,10 +7206,9 @@ ${SPORT.bienvenueVous}</ul></section>
     ];
     return `<section class="card grp-fiche">${seule ? '<button class="linkbtn" type="button" data-grp-fiche="">‹ Tous mes joueurs</button>' : ''}
       <div class="grp-fiche-h"><h2>${esc(p.name)}</h2>${seule ? '' : '<button class="btn ghost small" type="button" data-grp-fiche="" aria-label="Fermer la fiche">✕</button>'}</div>
-      ${etiqChips(p) ? `<div class="chips">${etiqChips(p)}</div>` : ''}
+      <div class="grp-etiq-fiche"><small>Étiquettes</small><div class="chips">${etiquettes().map(x => `<button type="button" class="chip ${aEtiq(p, x.id) ? '' : 'alt'}" aria-pressed="${aEtiq(p, x.id)}" data-grp-etiq="${esc(p.id)}|${esc(x.id)}">${aEtiq(p, x.id) ? '✓ ' : ''}${esc(x.nom)}</button>`).join('')}<button type="button" class="chip alt" data-etiqgerer>＋ Étiquette</button></div></div>
       <dl class="ronde-fiche">${lignes.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
       <div class="row">${p.phone ? `<button class="btn small" type="button" data-grp-texto="${esc(p.id)}">Texto</button>` : `<button class="btn small" type="button" data-grp-gerer>Ajouter son numéro</button>`}
-        <button class="btn ghost small" type="button" data-etiqj="${esc(p.id)}">Étiquettes</button>
         ${p.phone && !hasAccepted(p) ? `<button class="btn ghost small" type="button" data-relancer="${esc(p.id)}">Relancer l’invitation</button>` : ''}
         ${rp && rp.e !== 'Oui' && rp.e !== 'Non' ? `<button class="btn ghost small" type="button" data-accueil-ronde="${esc(rp.r.o.id + '|' + rp.r.dt)}|invites">Voir la ronde</button>` : ''}</div></section>`;
   }
@@ -7196,6 +7217,8 @@ ${SPORT.bienvenueVous}</ul></section>
     if (!e.target.closest || S.view !== 'groupe') return;
     const f = e.target.closest('[data-grp-fiche]'); if (f) { S.grpFiche = f.dataset.grpFiche || null; render(); if (document.body.clientWidth < 900) window.scrollTo(0, 0); return; }
     const fl = e.target.closest('[data-grp-filtre]'); if (fl) { S.filtreEtiq = fl.dataset.grpFiltre; render(); return; }
+    const ce = e.target.closest('[data-grp-etiq]'); if (ce) { const [pid, eid] = ce.dataset.grpEtiq.split('|'); collerEtiquette(pid, eid); return; }
+    const sg = e.target.closest('[data-grp-sugg]'); if (sg) { creerSuggestions(sg.dataset.grpSugg === '*' ? SUGGESTIONS_ETIQ : [sg.dataset.grpSugg]); return; }
     if (e.target.closest('[data-grp-ajout]')) { ajoutJoueurSheet(); return; }
     if (e.target.closest('[data-grp-gerer]')) { go('players', { pMode: 'banque' }); return; }
     const t = e.target.closest('[data-grp-texto]'); if (t) { const p = tousMesJoueurs().find(x => x.id === t.dataset.grpTexto); if (p && p.phone) openSmsApp([String(p.phone).replace(/\D/g, '')], `Salut ${String(p.name).split(' ')[0]}! `); }
