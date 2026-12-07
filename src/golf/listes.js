@@ -39,7 +39,7 @@
   }
   // Le premier trou d'un coup d'un joueur de la liste, dans les parties de l'année
   function trouDunCoup(liste, games) {
-    const debut = new Date(liste.annee, 0, 1).getTime(), fin = new Date(liste.annee + 1, 0, 1).getTime(), noms = (liste.joueurs || []).map(L.norm);
+    const debut = new Date(liste.annee, 0, 1).getTime(), fin = new Date(liste.annee + 1, 0, 1).getTime(), noms = joueursPari(liste).map(L.norm);
     let best = null;
     (games || []).forEach(g => {
       const t = g.createdAt || 0; if (t < debut || t >= fin) return;
@@ -52,7 +52,12 @@
     });
     return best;
   }
-  const cagnotte = x => (x.joueurs || []).length * (+x.montant || 0);
+  // Un pari est une invitation (Francois, 8 décembre 2026) : chaque joueur reçoit l'invitation et accepte (ou refuse) ;
+  // seuls ceux qui ont accepté sont dans la cagnotte. Les paris d'avant (sans « invitation ») : tout le monde est dedans.
+  const repPari = (x, n) => Object.keys(x).filter(k => k.startsWith('acc_')).map(k => x[k]).find(r => r && L.norm(r.name || '') === L.norm(n));
+  const etatPari = (x, n) => { if (!x.invitation) return 'oui'; const r = repPari(x, n); return !r ? 'attente' : r.oui ? 'oui' : 'non'; };
+  const joueursPari = x => (x.joueurs || []).filter(n => etatPari(x, n) === 'oui');
+  const cagnotte = x => joueursPari(x).length * (+x.montant || 0);
   // Charge les listes ; un trou d'un coup trouvé dans les cartes est gardé tout de suite dans la liste (le premier trouvé reste)
   async function chargerListes(games) {
     const [l, g] = await Promise.all([listerListes(), games ? Promise.resolve(games) : Store.listGames().catch(() => [])]);
@@ -63,7 +68,7 @@
       try {
         await Store.saveOffre({ id: x.id, groupId: x.groupId, gagnant: t }, true);
         Push.notify({ title: `Trou d’un coup de ${t.nom} !`, body: `${t.ou}. ${t.nom} remporte la cagnotte « ${x.nom} » : ${fmt$(cagnotte(x))}.`, url: './', tag: 'tdc-' + x.id,
-          playerIds: (S.players || []).filter(p => (x.joueurs || []).some(n => L.norm(n) === L.norm(p.name))).map(p => p.id) });
+          playerIds: (S.players || []).filter(p => joueursPari(x).some(n => L.norm(n) === L.norm(p.name))).map(p => p.id) });
       } catch (e) { }
     }
     return l.sort((a, b) => (b.annee - a.annee) || ((b.createdAt || 0) - (a.createdAt || 0)));
@@ -71,7 +76,7 @@
   // Les dettes des cagnottes gagnées : chacun des autres joueurs de la liste doit le montant au gagnant
   function dettesListes(listes) {
     const out = [];
-    (listes || []).filter(x => x.gagnant).forEach(x => (x.joueurs || []).filter(n => L.norm(n) !== L.norm(x.gagnant.nom))
+    (listes || []).filter(x => x.gagnant).forEach(x => joueursPari(x).filter(n => L.norm(n) !== L.norm(x.gagnant.nom))
       .forEach(n => out.push({ de: n, a: x.gagnant.nom, m: +x.montant || 0, quand: x.gagnant.quand || 0 })));
     return out;
   }
@@ -108,11 +113,11 @@
     const enCours = vus.filter(x => !x.gagnant), finis = vus.filter(x => !!x.gagnant);
     const moi = L.norm(monNomDans() || ls.get('pelland.me', '') || ''), miens = enCours.filter(x => (x.joueurs || []).some(n => L.norm(n) === moi));
     const enJeu = enCours.reduce((t, x) => t + cagnotte(x), 0), gagnes = finis.filter(x => L.norm(x.gagnant.nom || '') === moi).length;
-    const carteMr = x => { const k = sorteDe(x), so = SORTES_ENJEU[k], conf = S.liConfirme === x.id, j = x.joueurs || [];
-      return `<div class="mr-carte mr-enjeu" role="button" tabindex="0" data-li-ouvrir="${esc(x.id)}"><div class="mr-date ${x.gagnant ? 'gris' : 'orange'} mr-tuile-montant"><span class="j">${esc(fmt$(cagnotte(x)).replace(/\s?\$$/, ''))}</span><span class="m">$ en jeu</span></div><span class="mr-corps"><b>${esc(x.nom)}</b><span class="mr-h">${esc(porteeEnjeu(x))} · ${j.length} joueur${j.length > 1 ? 's' : ''} à ${fmt$(+x.montant || 0)}</span>
+    const carteMr = x => { const k = sorteDe(x), so = SORTES_ENJEU[k], conf = S.liConfirme === x.id, j = joueursPari(x), att = (x.joueurs || []).filter(n => etatPari(x, n) === 'attente'), monEtat = etatPari(x, monNomDans(x.groupId) || '');
+      return `<div class="mr-carte mr-enjeu" role="button" tabindex="0" data-li-ouvrir="${esc(x.id)}"><div class="mr-date ${x.gagnant ? 'gris' : 'orange'} mr-tuile-montant"><span class="j">${esc(fmt$(cagnotte(x)).replace(/\s?\$$/, ''))}</span><span class="m">$ en jeu</span></div><span class="mr-corps"><b>${esc(x.nom)}</b><span class="mr-h">${esc(porteeEnjeu(x))} · ${j.length} joueur${j.length > 1 ? 's' : ''} à ${fmt$(+x.montant || 0)}${att.length ? ` · ${att.length} sans réponse` : ''}</span>
         <span class="mr-rang"><span class="mr-avs">${mrAvs(j)}</span></span>
         <span class="mr-bas">${x.gagnant ? `<span class="mr-gagnant">${k === 'trou' ? '⛳' : '🏆'} <b>${esc(x.gagnant.nom)}</b>${x.gagnant.quand ? ' · ' + esc(new Date(x.gagnant.quand).toLocaleDateString('fr-CA', { day: 'numeric', month: 'short' })) : ''}</span>` : `<span class="mr-note">${so.attente}</span>`}</span>
-        <span class="mr-fin"><span class="mr-poursuivre">Voir le pari ›</span></span></span></div>`; };
+        <span class="mr-fin">${!x.gagnant && monEtat === 'attente' ? boutonsPari(x) : '<span class="mr-poursuivre">Voir le pari ›</span>'}</span></span></div>`; };
     return mrTete('Pari', 'La saison, un trou d’un coup, une compétition ou une partie : chacun met le montant, le gagnant prend la cagnotte.' + (org ? '' : ' Seul l’organisateur crée un pari.'),
         `${f || !org ? '' : '<button class="btn mr-creer" type="button" data-li-nouvelle>＋ Créer un pari</button>'}`)
       + (form ? form + '' : '')
@@ -124,16 +129,31 @@
       // L'ancien Argent est maintenant dans Paris (Francois, 7 décembre 2026) : les gains de chacun et qui doit quoi à qui
       + `<h2 class="li-argent-titre">Argent</h2><div class="li-argent">${argentSections()}</div>`);
   }
+  const boutonsPari = x => `<span class="row pari-rep"><button class="btn small" type="button" data-pari-rep="${esc(x.id)}|1">J’accepte</button><button class="btn ghost small" type="button" data-pari-rep="${esc(x.id)}|0">Non merci</button></span>`;
+  // Le joueur accepte ou refuse le pari : sa réponse est rangée dans le pari (acc_<joueur>), comme les réponses aux rondes
+  async function repondrePari(x, oui) {
+    const me = monNomDans(x.groupId); if (!me) return toast('Connectez-vous d’abord.');
+    const key = 'acc_' + presKey(me), r = { name: me, oui, at: Date.now() };
+    try { await Store.saveOffre({ id: x.id, groupId: x.groupId, [key]: r }, true); x[key] = r; toast(oui ? 'C’est noté : vous êtes dans le pari.' : 'C’est noté : vous n’êtes pas dans ce pari.'); render(); }
+    catch (e) { toast('Impossible d’enregistrer : ' + (e.message || e)); }
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-pari-rep]'); if (!b) return; e.preventDefault(); e.stopPropagation();
+    const [id, oui] = b.dataset.pariRep.split('|'), x = [...(S.listes || []), ...(S.listesAccueil || [])].find(y => y.id === id);
+    if (x) { b.disabled = true; repondrePari(x, oui === '1'); }
+  }, true);
   // La page d'un pari : même présentation que la page d'une ronde (en-tête, puis les joueurs au style de Mes joueurs, puis les actions)
   function pariHtml(x, org) {
-    const k = sorteDe(x), so = SORTES_ENJEU[k], j = x.joueurs || [], conf = S.liConfirme === x.id, g = x.gagnant, gn = g ? L.norm(g.nom || '') : '';
+    const k = sorteDe(x), so = SORTES_ENJEU[k], j = x.joueurs || [], conf = S.liConfirme === x.id, g = x.gagnant, gn = g ? L.norm(g.nom || '') : '', nP = joueursPari(x).length, monEtat = etatPari(x, monNomDans(x.groupId) || '');
     const quand = q => esc(new Date(q).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long', year: 'numeric' }));
-    const pastille = n => g ? (L.norm(n) === gn ? `<span class="pl-st ok">${k === 'trou' ? '⛳' : '🏆'} Gagnant</span>` : `<span class="pl-st wait">Doit ${fmt$(+x.montant || 0)}</span>`) : `<span class="pl-st none">${fmt$(+x.montant || 0)}</span>`;
+    const pastille = n => etatPari(x, n) === 'attente' ? '<span class="pl-st wait">Invitation envoyée</span>' : etatPari(x, n) === 'non' ? '<span class="pl-st notif-bad">Refusé</span>' : g ? (L.norm(n) === gn ? `<span class="pl-st ok">${k === 'trou' ? '⛳' : '🏆'} Gagnant</span>` : `<span class="pl-st wait">Doit ${fmt$(+x.montant || 0)}</span>`) : `<span class="pl-st none">${fmt$(+x.montant || 0)}</span>`;
     $('#barTitle').textContent = 'Pari ' + (g ? 'terminé' : 'en cours');   // le même mot que le titre de la page : pas de titre en double
     return `<section class="ronde-tete"><div><h2>Pari ${g ? 'terminé' : 'en cours'}</h2>
-        <p class="ronde-infos"><span>🎯 ${esc(x.nom)} · ${esc(porteeEnjeu(x))}</span><span>💰 ${fmt$(cagnotte(x))} en jeu</span><span>👥 ${j.length} joueur${j.length > 1 ? 's' : ''} à ${fmt$(+x.montant || 0)}</span><span class="org-prep ${g ? 'fini' : ''}">${g ? 'Terminé' : 'En cours'}</span></p></div></section>
+        <p class="ronde-infos"><span>🎯 ${esc(x.nom)} · ${esc(porteeEnjeu(x))}</span><span>💰 ${fmt$(cagnotte(x))} en jeu</span><span>👥 ${nP} joueur${nP > 1 ? 's' : ''} à ${fmt$(+x.montant || 0)}</span><span class="org-prep ${g ? 'fini' : ''}">${g ? 'Terminé' : 'En cours'}</span></p></div></section>
       <section class="card"><h2>Joueurs</h2>
         <p class="note">${g ? `${k === 'trou' ? '⛳' : '🏆'} <b>${esc(g.nom)}</b> ${k === 'trou' ? 'a réussi un trou d’un coup' : 'gagne'}${g.ou ? ` (${esc(g.ou)})` : ''}${g.quand ? ', ' + quand(g.quand) : ''}. Chacun des autres lui doit ${fmt$(+x.montant || 0)} (dans « Mes comptes », plus bas dans Pari).` : so.attente}</p>
+        ${!g && monEtat === 'attente' ? `<div class="pari-invit"><p><b>Vous êtes invité à ce pari</b> : ${fmt$(+x.montant || 0)} chacun, le gagnant prend la cagnotte. Acceptez-vous?</p>${boutonsPari(x)}</div>` : ''}
+        ${x.invitation ? `<p class="note">Chaque joueur reçoit une invitation et accepte le pari : seuls ceux qui acceptent sont dans la cagnotte.</p>` : ''}
         <div class="org-invites"><ul>${j.map(n => `<li><b>${esc(n)}</b>${pastille(n)}</li>`).join('')}</ul></div>
         ${!org ? '' : `<div class="row">${g ? `<button class="btn ghost small" type="button" data-li-annulerg="${esc(x.id)}">${S.liAnnG === x.id ? 'Confirmer ?' : 'Annuler le gagnant'}</button>`
           : `<button class="btn small" type="button" data-li-declarer="${esc(x.id)}">${so.declarer}</button>`}<button class="btn ghost small" type="button" data-li-modifier="${esc(x.id)}">Modifier</button><button class="btn ghost small" type="button" data-li-effacer="${esc(x.id)}">${conf ? 'Confirmer ?' : 'Effacer'}</button></div>`}</section>`;
@@ -179,20 +199,27 @@
     if (f.joueurs.length < 2) return toast('Coche au moins 2 joueurs.');
     const x = { id: f.id || 'li' + Date.now().toString(36), groupId: Store.gid, type: 'liste', sorte: k, ...(k === 'trou' ? { defi: 'trou-d-un-coup' } : {}), nom: f.nom.trim(), montant, annee,
       competition: k === 'competition' ? f.competition : null, partie: k === 'partie' ? f.partie : null, joueurs: f.joueurs, by: Store.nom || '', createdAt: f.createdAt || Date.now() };
-    try { await Store.saveOffre(x, true); S.listeDraft = null; S.listes = null; S.liTab = 'encours'; toast('Pari enregistré.'); render(); }
+    // Un nouveau pari est une invitation : celui qui le crée y est d'office (s'il joue), les autres reçoivent l'invitation
+    const avant = f.id ? (S.listes || []).find(y => y.id === f.id) : null, me = monNomDans() || '';
+    if (!avant) { x.invitation = true; if (me && f.joueurs.some(n => L.norm(n) === L.norm(me))) x['acc_' + presKey(me)] = { name: me, oui: true, at: Date.now() }; }
+    const nouveaux = (avant && !avant.invitation) ? [] : f.joueurs.filter(n => L.norm(n) !== L.norm(me) && !(avant && (avant.joueurs || []).some(m => L.norm(m) === L.norm(n))));
+    try { await Store.saveOffre(x, true); S.listeDraft = null; S.listes = null; S.liTab = 'encours'; toast(nouveaux.length ? `Pari enregistré : ${nouveaux.length} invitation${nouveaux.length > 1 ? 's' : ''} envoyée${nouveaux.length > 1 ? 's' : ''}.` : 'Pari enregistré.'); render();
+      // L'invitation (sur le bêta, Push ne part pas pour vrai : voir textos-push.js)
+      if (nouveaux.length) Push.notify({ title: `Invitation : pari « ${x.nom} »`, body: `${fmt$(montant)} chacun, le gagnant prend la cagnotte. Ouvrez Pari pour accepter.`, url: './', tag: 'pari-' + x.id,
+        playerIds: (S.players || []).filter(p => nouveaux.some(n => L.norm(n) === L.norm(p.name))).map(p => p.id) }); }
     catch (e) { toast('Impossible d’enregistrer : ' + (e.message || e)); }
   }
   function declarerGagnant(x) {
     if (sorteDe(x) === 'trou') return declarerTrou(x);
     openSheet(`<h3>Déclarer le gagnant</h3><p class="note">${esc(x.nom)} · le gagnant prend la cagnotte de ${fmt$(cagnotte(x))} : chacun des autres lui doit ${fmt$(+x.montant || 0)}.</p>
-      <label>Qui<select id="ltQui">${(x.joueurs || []).map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select></label>
+      <label>Qui<select id="ltQui">${joueursPari(x).map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select></label>
       <div class="row"><button class="btn small" type="button" id="ltGo">Déclarer</button><button class="btn ghost small" type="button" data-close>Annuler</button></div>`, sh => {
       sh.querySelector('[data-close]').onclick = closeSheet;
       sh.querySelector('#ltGo').onclick = async () => {
         const nom = sh.querySelector('#ltQui').value, g = { nom, quand: Date.now(), declare: true }; closeSheet();
         try { await Store.saveOffre({ id: x.id, groupId: x.groupId, gagnant: g }, true); x.gagnant = g; S.liTab = 'termines'; toast(`Bravo ${nom} !`);
           Push.notify({ title: `${nom} gagne le pari « ${x.nom} »`, body: `Cagnotte de ${fmt$(cagnotte(x))} : chacun des autres lui doit ${fmt$(+x.montant || 0)}.`, url: './', tag: 'enjeu-' + x.id,
-            playerIds: (S.players || []).filter(p => (x.joueurs || []).some(n => L.norm(n) === L.norm(p.name))).map(p => p.id) });
+            playerIds: (S.players || []).filter(p => joueursPari(x).some(n => L.norm(n) === L.norm(p.name))).map(p => p.id) });
           render(); }
         catch (e) { toast('Impossible d’enregistrer : ' + (e.message || e)); }
       };
@@ -201,7 +228,7 @@
   function declarerTrou(x) {
     const auj = new Date().toISOString().slice(0, 10);
     openSheet(`<h3>Déclarer un trou d’un coup</h3><p class="note">${esc(x.nom)} · le premier de la liste remporte la cagnotte de ${fmt$(cagnotte(x))}.</p>
-      <label>Qui<select id="ltQui">${(x.joueurs || []).map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select></label>
+      <label>Qui<select id="ltQui">${joueursPari(x).map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select></label>
       <label>Quand<input id="ltQuand" type="date" value="${auj}"></label>
       <label>Où (terrain et trou)<input id="ltOu" type="text" placeholder="ex. Reserva Conchal, trou 7"></label>
       <div class="row"><button class="btn small" type="button" id="ltGo">Déclarer</button><button class="btn ghost small" type="button" data-close>Annuler</button></div>`, sh => {
@@ -213,7 +240,7 @@
         const g = { nom, quand, ou, declare: true }; closeSheet();
         try { await Store.saveOffre({ id: x.id, groupId: x.groupId, gagnant: g }, true); x.gagnant = g; S.liTab = 'termines'; toast(`Bravo ${nom} !`);
           Push.notify({ title: `Trou d’un coup de ${nom} !`, body: `${ou ? ou + '. ' : ''}${nom} remporte la cagnotte « ${x.nom} » : ${fmt$(cagnotte(x))}.`, url: './', tag: 'tdc-' + x.id,
-            playerIds: (S.players || []).filter(p => (x.joueurs || []).some(n => L.norm(n) === L.norm(p.name))).map(p => p.id) });
+            playerIds: (S.players || []).filter(p => joueursPari(x).some(n => L.norm(n) === L.norm(p.name))).map(p => p.id) });
           render(); }
         catch (e) { toast('Impossible d’enregistrer : ' + (e.message || e)); }
       };
@@ -227,7 +254,7 @@
     if (!l.length) return '';
     return `<section class="mp-bloc"><h2>Mes paris</h2><div class="mp-liste">${l.map(x => `<div class="li-accueil"><b>${esc(x.nom)}</b>
       <span>${x.gagnant ? (sorteDe(x) === 'trou' ? `⛳ ${esc(x.gagnant.nom)} a réussi un trou d’un coup et remporte la cagnotte de ${fmt$(cagnotte(x))}.` : `🏆 ${esc(x.gagnant.nom)} remporte la cagnotte de ${fmt$(cagnotte(x))}.`)
-        : `Cagnotte : ${fmt$(cagnotte(x))} · ${(x.joueurs || []).length} joueurs. ${SORTES_ENJEU[sorteDe(x)].attente.replace(/^Personne encore\. /, '')}`}</span></div>`).join('')}</div></section>`;
+        : etatPari(x, monNomDans(x.groupId) || '') === 'attente' ? `Invitation : ${fmt$(+x.montant || 0)} chacun, le gagnant prend la cagnotte. Acceptez-vous?` : `Cagnotte : ${fmt$(cagnotte(x))} · ${joueursPari(x).length} joueurs. ${SORTES_ENJEU[sorteDe(x)].attente.replace(/^Personne encore\. /, '')}`}</span>${!x.gagnant && etatPari(x, monNomDans(x.groupId) || '') === 'attente' ? boutonsPari(x) : ''}</div>`).join('')}</div></section>`;
   }
 
   document.addEventListener('click', e => {

@@ -193,7 +193,7 @@
       comptes = `<section class="card pf-argent"><h2>Mes comptes</h2>
         ${so.length ? `${doivent.length ? `<div class="lbl">Ils vous doivent</div><ul class="pf-soldes">${doivent.map(ligne).join('')}</ul>` : ''}
           ${dois.length ? `<div class="lbl">Vous leur devez</div><ul class="pf-soldes">${dois.map(ligne).join('')}</ul>` : ''}
-          ${(P.listes || []).filter(x => x.gagnant && (x.joueurs || []).some(n => noms.some(m => L.norm(m) === L.norm(n)))).map(x => `<p class="note">⛳ Comprend la cagnotte « ${esc(x.nom)} » : ${esc(x.gagnant.nom)} a réussi un trou d’un coup ; chacun des autres lui doit ${fmt$(+x.montant || 0)}.</p>`).join('')}
+          ${(P.listes || []).filter(x => x.gagnant && joueursPari(x).some(n => noms.some(m => L.norm(m) === L.norm(n)))).map(x => `<p class="note">⛳ Comprend la cagnotte « ${esc(x.nom)} » : ${esc(x.gagnant.nom)} a réussi un trou d’un coup ; chacun des autres lui doit ${fmt$(+x.montant || 0)}.</p>`).join('')}
           <p class="note">Qui vous doit et à qui vous devez, selon les parties terminées : chaque perdant paie les gagnants, au prorata. « Réglé » remet le compte à zéro avec ce joueur.</p>`
         : '<p class="note">Personne ne vous doit rien et vous ne devez rien à personne.</p>'}</section>`;
     }
