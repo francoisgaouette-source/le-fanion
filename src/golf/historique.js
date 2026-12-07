@@ -22,7 +22,7 @@
     if (!['history', 'live'].includes(S.view) || !e.target.closest) return;
     const ty = e.target.closest('[data-histtab]'); if (ty) { if (ty.dataset.histtab === 'argent') go('argent'); else { S.histTab = ty.dataset.histtab; render(); } return; }
     const t = e.target.closest('[data-histvue]'); if (t) { if (S.view !== t.dataset.histvue) go(t.dataset.histvue, { histTab: S.histTab || 'parties' }); return; }
-    if (e.target.closest('[data-go-comporg]')) { go('compOrg'); return; }   // sans sous-menu, on organise depuis la page
+    if (e.target.closest('[data-go-comporg]')) { go('quatuors', { rondeSel: null, rondeTab: null, orgDraft: null }); nouvelleInvitation(true); return; }   // le même formulaire que « Créer une ronde »   // sans sous-menu, on organise depuis la page
     const c = e.target.closest('[data-comp]'); if (c) openComp(c.dataset.comp);
   });
   // Résultats, la page d'ensemble (demande de Francois, 6 décembre 2026) : en haut les parties, en bas les compétitions,
@@ -32,10 +32,10 @@
     if (S.compList == null) return mrTete('Compétition', 'Chargement…', '');
     const l = S.compList.slice(), par = k => l.filter(c => etatComp(c) === k);
     const avenir = par('avenir').sort((a, b) => (a.date || '').localeCompare(b.date || '')), encours = par('encours'), finies = par('fini').sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-    const proch = avenir[0] || encours[0];
-    return mrTete('Compétition', proch ? `Prochaine : ${esc(proch.name)}, ${esc(new Date(proch.date + 'T12:00').toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' }))}.` : 'Aucune compétition à venir pour l’instant.', canOrganize() ? '<button class="btn mr-creer" type="button" data-go-comporg>＋ Organiser une compétition</button>' : '')
+    const proch = avenir[0] || encours[0], prep = mesComps().filter(r => !(r.o.cartes || {})[r.dt]);   // les compétitions en préparation (invitations), comme les rondes
+    return mrTete('Compétition', !proch && prep[0] ? `En préparation : ${esc(court(prep[0].o.course))}, ${esc(fmtDate(prep[0].dt, prep[0].o))}.` : proch ? `Prochaine : ${esc(proch.name)}, ${esc(new Date(proch.date + 'T12:00').toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' }))}.` : 'Aucune compétition à venir pour l’instant.', canOrganize() ? '<button class="btn mr-creer" type="button" data-go-comporg>＋ Organiser une compétition</button>' : '')
       + mrCols([
-        { k: 'avenir', titre: 'À venir', couleur: 'var(--orange)', n: avenir.length, html: avenir.map(c => carteComp(c, 'avenir')).join(''), vide: 'Aucune compétition à venir.' },
+        { k: 'avenir', titre: 'À venir', couleur: 'var(--orange)', n: prep.length + avenir.length, html: prep.map(r => carteRonde(r, 'orange')).join('') + avenir.map(c => carteComp(c, 'avenir')).join(''), vide: 'Aucune compétition à venir.' },
         { k: 'encours', titre: 'En cours', couleur: 'var(--marque)', n: encours.length, html: encours.map(c => carteComp(c, 'encours')).join(''), vide: 'Aucune compétition en cours.' },
         { k: 'finies', titre: 'Terminées', couleur: '#9aa69e', n: finies.length, html: finies.map(c => carteComp(c, 'fini')).join(''), vide: 'Aucune compétition terminée.' },
       ]);

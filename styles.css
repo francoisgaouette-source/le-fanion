@@ -2015,3 +2015,8 @@ main:has(> .rg-cadre) { align-content: start; }
 .mr-carte:hover .mr-poursuivre, .mr-carte:focus-visible .mr-poursuivre { filter: brightness(1.08); }
 /* Page d'une ronde : rien ne s'étire quand le contenu est court (onglets en pilules hautes, grand vide) */
 main:has(.ronde-onglets) { align-content: start; }
+/* L'Argent au bas de la page Paris : un titre comme les colonnes, puis les gains et mes comptes côte à côte (ordinateur) */
+.li-argent-titre { font: 700 17px var(--display); letter-spacing: .3px; text-transform: uppercase; margin: 22px 4px 10px; }
+.li-argent { display: grid; gap: 14px; background: #f3ead8; border-radius: 14px; padding: 12px; }
+.li-argent > .card { margin: 0; }
+@media (min-width: 900px) { .li-argent { grid-template-columns: 1fr 1fr; align-items: start; } }

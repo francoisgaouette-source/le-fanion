@@ -2717,7 +2717,7 @@ ${SPORT.bienvenueVous}</ul></section>
     if (!['history', 'live'].includes(S.view) || !e.target.closest) return;
     const ty = e.target.closest('[data-histtab]'); if (ty) { if (ty.dataset.histtab === 'argent') go('argent'); else { S.histTab = ty.dataset.histtab; render(); } return; }
     const t = e.target.closest('[data-histvue]'); if (t) { if (S.view !== t.dataset.histvue) go(t.dataset.histvue, { histTab: S.histTab || 'parties' }); return; }
-    if (e.target.closest('[data-go-comporg]')) { go('compOrg'); return; }   // sans sous-menu, on organise depuis la page
+    if (e.target.closest('[data-go-comporg]')) { go('quatuors', { rondeSel: null, rondeTab: null, orgDraft: null }); nouvelleInvitation(true); return; }   // le même formulaire que « Créer une ronde »   // sans sous-menu, on organise depuis la page
     const c = e.target.closest('[data-comp]'); if (c) openComp(c.dataset.comp);
   });
   // Résultats, la page d'ensemble (demande de Francois, 6 décembre 2026) : en haut les parties, en bas les compétitions,
@@ -2727,10 +2727,10 @@ ${SPORT.bienvenueVous}</ul></section>
     if (S.compList == null) return mrTete('Compétition', 'Chargement…', '');
     const l = S.compList.slice(), par = k => l.filter(c => etatComp(c) === k);
     const avenir = par('avenir').sort((a, b) => (a.date || '').localeCompare(b.date || '')), encours = par('encours'), finies = par('fini').sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-    const proch = avenir[0] || encours[0];
-    return mrTete('Compétition', proch ? `Prochaine : ${esc(proch.name)}, ${esc(new Date(proch.date + 'T12:00').toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' }))}.` : 'Aucune compétition à venir pour l’instant.', canOrganize() ? '<button class="btn mr-creer" type="button" data-go-comporg>＋ Organiser une compétition</button>' : '')
+    const proch = avenir[0] || encours[0], prep = mesComps().filter(r => !(r.o.cartes || {})[r.dt]);   // les compétitions en préparation (invitations), comme les rondes
+    return mrTete('Compétition', !proch && prep[0] ? `En préparation : ${esc(court(prep[0].o.course))}, ${esc(fmtDate(prep[0].dt, prep[0].o))}.` : proch ? `Prochaine : ${esc(proch.name)}, ${esc(new Date(proch.date + 'T12:00').toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' }))}.` : 'Aucune compétition à venir pour l’instant.', canOrganize() ? '<button class="btn mr-creer" type="button" data-go-comporg>＋ Organiser une compétition</button>' : '')
       + mrCols([
-        { k: 'avenir', titre: 'À venir', couleur: 'var(--orange)', n: avenir.length, html: avenir.map(c => carteComp(c, 'avenir')).join(''), vide: 'Aucune compétition à venir.' },
+        { k: 'avenir', titre: 'À venir', couleur: 'var(--orange)', n: prep.length + avenir.length, html: prep.map(r => carteRonde(r, 'orange')).join('') + avenir.map(c => carteComp(c, 'avenir')).join(''), vide: 'Aucune compétition à venir.' },
         { k: 'encours', titre: 'En cours', couleur: 'var(--marque)', n: encours.length, html: encours.map(c => carteComp(c, 'encours')).join(''), vide: 'Aucune compétition en cours.' },
         { k: 'finies', titre: 'Terminées', couleur: '#9aa69e', n: finies.length, html: finies.map(c => carteComp(c, 'fini')).join(''), vide: 'Aucune compétition terminée.' },
       ]);
@@ -6506,7 +6506,10 @@ ${SPORT.bienvenueVous}</ul></section>
   const ONGLETS_RONDE = [['invites', 'Invités'], ['lieu', 'Lieu et date'], ['jeu', 'Jeu et conditions'], ['quatuors', 'Quatuors et départs'], ['pointage', 'Pointage']];
   // Les rondes à venir (et celles d'hier, pour finir le pointage), de la plus proche à la plus lointaine
   const mesRondes = () => offresActives(false).flatMap(o => (o.dates || []).filter(dt => dt > Date.now() - 864e5).map(dt => ({ o, dt, cle: o.id + '|' + dt }))).sort((a, b) => a.dt - b.dt);
-  function rondeChoisie(l) { return l.find(r => r.cle === S.rondeSel) || l[0] || null; }
+  // Les compétitions en préparation suivent le même déroulement que les rondes (Francois, 7 décembre 2026) : même formulaire,
+  // même page (Invités, puis « La compétition » au lieu du jeu et des quatuors). Elles s'affichent dans la page Compétition.
+  const mesComps = () => offresActives(true).flatMap(o => (o.dates || []).filter(dt => dt > Date.now() - 864e5).map(dt => ({ o, dt, cle: o.id + '|' + dt }))).sort((a, b) => a.dt - b.dt);
+  function rondeChoisie(l) { return l.find(r => r.cle === S.rondeSel) || mesComps().find(r => r.cle === S.rondeSel) || l[0] || null; }
   // L'état de la préparation, écrit (jamais seulement une couleur)
   function etatRonde(o, dt) {
     if ((o.cartes || {})[dt]) return { k: 'fini', t: 'Ronde démarrée' };
@@ -6547,6 +6550,9 @@ ${SPORT.bienvenueVous}</ul></section>
       ${astuceIdee('Le terrain n’est pas dans la liste?')}</section>`;
   }
   function ongletJeu(o, dt, orga) {
+    if (o.comp) return `<section class="card"><h2>La compétition</h2><p>Format : ${esc(fmtName(o.comp.format))}</p>
+      <p class="note">${orga ? 'Quand les réponses sont entrées, préparez la compétition : les inscrits sont cochés, vous formez les équipes et les cartes.' : 'L’organisateur forme les équipes à la date butoir.'}</p>
+      ${orga ? `<div class="row"><button class="btn small" type="button" data-org-comp="${esc(o.id)}|${dt}">${(o.cartes || {})[dt] ? 'Voir la compétition' : 'Préparer la compétition'}</button></div>` : ''}</section>`;
     const j = (o.jeux || {})[dt], ca = (o.cartes || {})[dt], prep = ca && ca.prep;
     const texte = j ? jeuTexte(j) : prep ? (prep.sansJeu ? 'Pas de jeu : on compte les coups, au brut et au net.' : jeuTexte(prep)) : '';
     return `<section class="card"><h2>Jeu et conditions</h2>
@@ -6682,17 +6688,17 @@ ${SPORT.bienvenueVous}</ul></section>
 
   function rondeHtml() {
     const l = mesRondes(), r = rondeChoisie(l);
-    if (S.orgDraft && !S.orgDraft.comp) return barreRondes(l, null) + formulaireHtml(S.orgDraft);
+    if (S.orgDraft) return barreRondes(l, null) + formulaireHtml(S.orgDraft);   // une ronde ou une compétition : le même formulaire
     if (!S.rondeSel && !S.rondeTab) return accueilRonde(l);
     if (!r) return barreRondes(l, null) + `<section class="card"><h2>Aucune ronde à venir</h2><p class="note">${canOrganize() ? 'Touchez « Créer une ronde » : un terrain, une ou plusieurs dates, et vos joueurs répondent Oui ou Non.' : 'L’organisateur envoie les invitations : elles apparaîtront ici.'}</p></section>`;
-    const { o, dt } = r, orga = canOrganize() && monCoin(o), et = etatRonde(o, dt), tab = ONGLETS_RONDE.some(x => x[0] === S.rondeTab) ? S.rondeTab : 'invites';
+    const { o, dt } = r, orga = canOrganize() && monCoin(o), et = etatRonde(o, dt), onglets = r.o.comp ? [['invites', 'Invités'], ['jeu', 'La compétition']] : ONGLETS_RONDE, tab = onglets.some(x => x[0] === S.rondeTab) ? S.rondeTab : 'invites';
     const nOui = inscrits(o, dt).length;
-    $('#barTitle').textContent = (ONGLETS_RONDE.find(x => x[0] === tab) || [, 'Ronde'])[1];   // la barre du haut dit l'onglet ouvert (maquette)
+    $('#barTitle').textContent = (onglets.find(x => x[0] === tab) || [, 'Ronde'])[1];   // la barre du haut dit l'onglet ouvert (maquette)
     const corps = tab === 'invites' ? ongletInvites(o, dt, orga) : tab === 'lieu' ? ongletLieu(o, dt) : tab === 'jeu' ? ongletJeu(o, dt, orga) : tab === 'quatuors' ? ongletQuatuors(o, dt, orga) : ongletPointage(o, dt, orga);
     return `${barreRondes(l, r)}
-      <section class="ronde-tete"><div><h2>Sortie du ${esc(new Date(dt).toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' }))}</h2>
+      <section class="ronde-tete"><div><h2>${o.comp ? 'Compétition du ' : 'Sortie du '}${esc(new Date(dt).toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' }))}</h2>
         <p class="ronde-infos"><span>📍 ${esc(court(o.course))}</span><span>📅 ${esc(fmtDate(dt, o))}</span><span>👥 ${nOui} confirmé${nOui > 1 ? 's' : ''}</span><span class="org-prep ${et.k === 'fini' ? 'fini' : ''}">${esc(et.t)}</span></p></div></section>
-      <nav class="ronde-onglets" aria-label="Onglets de la ronde">${ONGLETS_RONDE.filter(([k]) => !ONGLETS_CACHES.includes(k) || k === tab).map(([k, t]) => `<button type="button" data-ronde-tab="${k}" aria-pressed="${tab === k}">${t}${k === 'invites' ? ` <small>${nOui}</small>` : ''}</button>`).join('')}</nav>
+      <nav class="ronde-onglets" aria-label="Onglets de la ronde">${onglets.filter(([k]) => !ONGLETS_CACHES.includes(k) || k === tab).map(([k, t]) => `<button type="button" data-ronde-tab="${k}" aria-pressed="${tab === k}">${t}${k === 'invites' ? ` <small>${nOui}</small>` : ''}</button>`).join('')}</nav>
       ${corps}`;
   }
 
@@ -6703,6 +6709,8 @@ ${SPORT.bienvenueVous}</ul></section>
     if (e.target.closest('.mr-carte button, .mr-carte a')) return;
     const op = e.target.closest('.mr-carte[data-open]'); if (op) { openGame(op.dataset.open); return; }
     const cp = e.target.closest('.mr-carte[data-comp]'); if (cp) { openComp(cp.dataset.comp); return; }
+    // Une compétition en préparation (page Compétition) : elle s'ouvre comme une ronde
+    const rs = e.target.closest('[data-ronde-sel]'); if (rs && S.view !== 'quatuors') { go('quatuors', { rondeSel: rs.dataset.rondeSel, rondeTab: null, orgDraft: null }); return; }
   });
   document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.mr-carte[role=button]')) { e.preventDefault(); e.target.click(); } });
   document.addEventListener('click', e => {
@@ -7011,7 +7019,11 @@ ${SPORT.bienvenueVous}</ul></section>
     $('#barTitle').textContent = 'Argent';
     // Argent est dans Enjeux (Francois, 6 décembre 2026) : les mêmes choix que la page Enjeux
     const haut = mrTete('Argent', 'Les gains de chacun et qui doit quoi à qui.', '<button class="btn ghost mr-creer" type="button" data-ar-li="encours">‹ Paris</button>');   // design « Mes rondes »
-    if (!S.profil) { if (!S.profilCharge) { S.profilCharge = true; chargerProfil().finally(() => { S.profilCharge = false; }); } return haut + '<p class="note">Chargement…</p>'; }
+    return haut + argentSections();
+  }
+  // L'ancien Argent, affiché aussi au bas de la page Paris (Francois, 7 décembre 2026) : les gains de chacun et mes comptes
+  function argentSections() {
+    if (!S.profil) { if (!S.profilCharge) { S.profilCharge = true; chargerProfil().finally(() => { S.profilCharge = false; }); } return '<p class="note">Chargement…</p>'; }
     const P = S.profil, gj = gainsJoueurs(P.jeux);
     const signe = m => (m > 0 ? '+' : m < 0 ? '−' : '') + fmt$(Math.abs(m));
     const classement = `<section class="card ar-gains"><h2>Les gains</h2>
@@ -7030,7 +7042,7 @@ ${SPORT.bienvenueVous}</ul></section>
           <p class="note">Qui vous doit et à qui vous devez, selon les parties terminées : chaque perdant paie les gagnants, au prorata. « Réglé » remet le compte à zéro avec ce joueur.</p>`
         : '<p class="note">Personne ne vous doit rien et vous ne devez rien à personne.</p>'}</section>`;
     }
-    return haut + classement + comptes;
+    return classement + comptes;
   }
   async function reglerProfil(k) {
     const P = S.profil; if (!P) return;
@@ -7040,10 +7052,10 @@ ${SPORT.bienvenueVous}</ul></section>
     catch (e) { toast('Impossible d’enregistrer : ' + (e.message || e)); }
   }
   document.addEventListener('click', e => {
-    if (S.view === 'argent' && e.target.closest) {
+    if (['argent', 'listes'].includes(S.view) && e.target.closest) {
       const r = e.target.closest('[data-pf-regle]'); if (r) { reglerProfil(r.dataset.pfRegle); return; }
-      const li = e.target.closest('[data-ar-li]'); if (li && li.dataset.arLi !== 'argent') go('listes', { liTab: li.dataset.arLi });
-      return;
+      const li = e.target.closest('[data-ar-li]'); if (li && li.dataset.arLi !== 'argent') { go('listes', { liTab: li.dataset.arLi }); return; }
+      if (S.view === 'argent') return;
     }
     if (!['profil', 'compte'].includes(S.view) || !e.target.closest) return;
     if (e.target.closest('[data-pf-codeouvrir]')) { lireProfil(); S.pfCodeOuvert = true; render(); setTimeout(() => { const i = $('#pfCode'); if (i) i.focus(); }, 50); return; }
@@ -7184,13 +7196,15 @@ ${SPORT.bienvenueVous}</ul></section>
         ${!org ? '' : `<span class="mr-actions">${x.gagnant ? `<button class="btn ghost small" type="button" data-li-annulerg="${esc(x.id)}">${S.liAnnG === x.id ? 'Confirmer ?' : 'Annuler le gagnant'}</button>`
           : `<button class="btn small" type="button" data-li-declarer="${esc(x.id)}">${so.declarer}</button>`}<button class="btn ghost small" type="button" data-li-modifier="${esc(x.id)}">Modifier</button><button class="btn ghost small" type="button" data-li-effacer="${esc(x.id)}">${conf ? 'Confirmer ?' : 'Effacer'}</button></span>`}</span></div>`; };
     return mrTete('Paris', 'La saison, un trou d’un coup, une compétition ou une partie : chacun met le montant, le gagnant prend la cagnotte.' + (org ? '' : ' Seul l’organisateur crée un pari.'),
-        `<button class="btn ghost mr-creer" type="button" data-go-argent>Argent</button>${f || !org ? '' : '<button class="btn mr-creer" type="button" data-li-nouvelle>＋ Créer un pari</button>'}`)
+        `${f || !org ? '' : '<button class="btn mr-creer" type="button" data-li-nouvelle>＋ Créer un pari</button>'}`)
       + form
       + mrMoi('Mes paris', [[miens.length, 'en cours'], [fmt$(enJeu), 'en jeu', enJeu > 0], [gagnes, `gagné${gagnes > 1 ? 's' : ''}`]], '')
       + mrCols([
         { k: 'encours', titre: 'En cours', couleur: 'var(--orange)', n: enCours.length, html: enCours.map(carteMr).join(''), vide: org ? 'Aucun pari en cours. Touchez « Créer un pari ».' : 'Aucun pari en cours pour vous.' },
         { k: 'termines', titre: 'Terminés', couleur: '#9aa69e', n: finis.length, html: finis.map(carteMr).join(''), vide: 'Un pari passe ici quand son gagnant est déclaré.' },
-      ]);
+      ])
+      // L'ancien Argent est maintenant dans Paris (Francois, 7 décembre 2026) : les gains de chacun et qui doit quoi à qui
+      + `<h2 class="li-argent-titre">Argent</h2><div class="li-argent">${argentSections()}</div>`;
   }
   // Le formulaire « Créer un enjeu » (ou le modifier)
   function formEnjeu(f) {
@@ -7586,9 +7600,10 @@ ${SPORT.bienvenueVous}</ul></section>
       if (view === 'quatuors' && S.historyList == null) Store.listGames().then(l => { S.historyList = l; if (S.view === 'quatuors') render(); }).catch(() => {});   // Mes rondes : les terminées
       if (view === 'quatuors') { if (S.orgDraft && S.orgDraft.comp) S.orgDraft = null; Store.listOffres().then(l => { S.offres = l; if (S.view === 'quatuors') render(); }); Store.listQuatuors().then(l => { S.quatuors = l; }); }
       if (view === 'history' || view === 'live') { S.historyList = null; S.confirmDelGame = null; }
+      if ((view === 'history' || view === 'live') && opts && opts.histTab === 'comps') Store.listOffres().then(l => { S.offres = l; if (['history', 'live'].includes(S.view)) render(); }).catch(() => {});   // Compétition : les invitations en préparation
       if (view === 'players') Promise.all([Store.listGames().catch(() => S.historyList || []), Store.listOffres().catch(() => S.offres || [])]).then(([l, o]) => { S.historyList = l; S.offres = o; if (S.view === 'players') render(); });
       if (view === 'labo') S.laboList = null;
-      if (view === 'listes') { S.listes = null; S.listeDraft = null; S.liConfirme = null; S.liAnnG = null; S.liTab = S.liTab || 'encours'; }
+      if (view === 'listes') { S.profil = null; S.pfConfirme = null; S.listes = null; S.listeDraft = null; S.liConfirme = null; S.liAnnG = null; S.liTab = S.liTab || 'encours'; }
       if (view === 'profil' || view === 'compte') { S.profil = null; S.profilForm = null; S.pfConfirme = null; }   // le profil de golfeur est aussi dans Réglages
       if (view === 'voyages') { S.voyages = null; S.historyList = null; S.voyageEdit = null; }
       if (view === 'setup') { setHeard('Touchez le micro et dites les joueurs et leurs index.'); setReply(''); }

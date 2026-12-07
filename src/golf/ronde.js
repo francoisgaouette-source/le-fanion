@@ -11,7 +11,10 @@
   const ONGLETS_RONDE = [['invites', 'Invités'], ['lieu', 'Lieu et date'], ['jeu', 'Jeu et conditions'], ['quatuors', 'Quatuors et départs'], ['pointage', 'Pointage']];
   // Les rondes à venir (et celles d'hier, pour finir le pointage), de la plus proche à la plus lointaine
   const mesRondes = () => offresActives(false).flatMap(o => (o.dates || []).filter(dt => dt > Date.now() - 864e5).map(dt => ({ o, dt, cle: o.id + '|' + dt }))).sort((a, b) => a.dt - b.dt);
-  function rondeChoisie(l) { return l.find(r => r.cle === S.rondeSel) || l[0] || null; }
+  // Les compétitions en préparation suivent le même déroulement que les rondes (Francois, 7 décembre 2026) : même formulaire,
+  // même page (Invités, puis « La compétition » au lieu du jeu et des quatuors). Elles s'affichent dans la page Compétition.
+  const mesComps = () => offresActives(true).flatMap(o => (o.dates || []).filter(dt => dt > Date.now() - 864e5).map(dt => ({ o, dt, cle: o.id + '|' + dt }))).sort((a, b) => a.dt - b.dt);
+  function rondeChoisie(l) { return l.find(r => r.cle === S.rondeSel) || mesComps().find(r => r.cle === S.rondeSel) || l[0] || null; }
   // L'état de la préparation, écrit (jamais seulement une couleur)
   function etatRonde(o, dt) {
     if ((o.cartes || {})[dt]) return { k: 'fini', t: 'Ronde démarrée' };
@@ -52,6 +55,9 @@
       ${astuceIdee('Le terrain n’est pas dans la liste?')}</section>`;
   }
   function ongletJeu(o, dt, orga) {
+    if (o.comp) return `<section class="card"><h2>La compétition</h2><p>Format : ${esc(fmtName(o.comp.format))}</p>
+      <p class="note">${orga ? 'Quand les réponses sont entrées, préparez la compétition : les inscrits sont cochés, vous formez les équipes et les cartes.' : 'L’organisateur forme les équipes à la date butoir.'}</p>
+      ${orga ? `<div class="row"><button class="btn small" type="button" data-org-comp="${esc(o.id)}|${dt}">${(o.cartes || {})[dt] ? 'Voir la compétition' : 'Préparer la compétition'}</button></div>` : ''}</section>`;
     const j = (o.jeux || {})[dt], ca = (o.cartes || {})[dt], prep = ca && ca.prep;
     const texte = j ? jeuTexte(j) : prep ? (prep.sansJeu ? 'Pas de jeu : on compte les coups, au brut et au net.' : jeuTexte(prep)) : '';
     return `<section class="card"><h2>Jeu et conditions</h2>
@@ -187,17 +193,17 @@
 
   function rondeHtml() {
     const l = mesRondes(), r = rondeChoisie(l);
-    if (S.orgDraft && !S.orgDraft.comp) return barreRondes(l, null) + formulaireHtml(S.orgDraft);
+    if (S.orgDraft) return barreRondes(l, null) + formulaireHtml(S.orgDraft);   // une ronde ou une compétition : le même formulaire
     if (!S.rondeSel && !S.rondeTab) return accueilRonde(l);
     if (!r) return barreRondes(l, null) + `<section class="card"><h2>Aucune ronde à venir</h2><p class="note">${canOrganize() ? 'Touchez « Créer une ronde » : un terrain, une ou plusieurs dates, et vos joueurs répondent Oui ou Non.' : 'L’organisateur envoie les invitations : elles apparaîtront ici.'}</p></section>`;
-    const { o, dt } = r, orga = canOrganize() && monCoin(o), et = etatRonde(o, dt), tab = ONGLETS_RONDE.some(x => x[0] === S.rondeTab) ? S.rondeTab : 'invites';
+    const { o, dt } = r, orga = canOrganize() && monCoin(o), et = etatRonde(o, dt), onglets = r.o.comp ? [['invites', 'Invités'], ['jeu', 'La compétition']] : ONGLETS_RONDE, tab = onglets.some(x => x[0] === S.rondeTab) ? S.rondeTab : 'invites';
     const nOui = inscrits(o, dt).length;
-    $('#barTitle').textContent = (ONGLETS_RONDE.find(x => x[0] === tab) || [, 'Ronde'])[1];   // la barre du haut dit l'onglet ouvert (maquette)
+    $('#barTitle').textContent = (onglets.find(x => x[0] === tab) || [, 'Ronde'])[1];   // la barre du haut dit l'onglet ouvert (maquette)
     const corps = tab === 'invites' ? ongletInvites(o, dt, orga) : tab === 'lieu' ? ongletLieu(o, dt) : tab === 'jeu' ? ongletJeu(o, dt, orga) : tab === 'quatuors' ? ongletQuatuors(o, dt, orga) : ongletPointage(o, dt, orga);
     return `${barreRondes(l, r)}
-      <section class="ronde-tete"><div><h2>Sortie du ${esc(new Date(dt).toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' }))}</h2>
+      <section class="ronde-tete"><div><h2>${o.comp ? 'Compétition du ' : 'Sortie du '}${esc(new Date(dt).toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' }))}</h2>
         <p class="ronde-infos"><span>📍 ${esc(court(o.course))}</span><span>📅 ${esc(fmtDate(dt, o))}</span><span>👥 ${nOui} confirmé${nOui > 1 ? 's' : ''}</span><span class="org-prep ${et.k === 'fini' ? 'fini' : ''}">${esc(et.t)}</span></p></div></section>
-      <nav class="ronde-onglets" aria-label="Onglets de la ronde">${ONGLETS_RONDE.filter(([k]) => !ONGLETS_CACHES.includes(k) || k === tab).map(([k, t]) => `<button type="button" data-ronde-tab="${k}" aria-pressed="${tab === k}">${t}${k === 'invites' ? ` <small>${nOui}</small>` : ''}</button>`).join('')}</nav>
+      <nav class="ronde-onglets" aria-label="Onglets de la ronde">${onglets.filter(([k]) => !ONGLETS_CACHES.includes(k) || k === tab).map(([k, t]) => `<button type="button" data-ronde-tab="${k}" aria-pressed="${tab === k}">${t}${k === 'invites' ? ` <small>${nOui}</small>` : ''}</button>`).join('')}</nav>
       ${corps}`;
   }
 
@@ -208,6 +214,8 @@
     if (e.target.closest('.mr-carte button, .mr-carte a')) return;
     const op = e.target.closest('.mr-carte[data-open]'); if (op) { openGame(op.dataset.open); return; }
     const cp = e.target.closest('.mr-carte[data-comp]'); if (cp) { openComp(cp.dataset.comp); return; }
+    // Une compétition en préparation (page Compétition) : elle s'ouvre comme une ronde
+    const rs = e.target.closest('[data-ronde-sel]'); if (rs && S.view !== 'quatuors') { go('quatuors', { rondeSel: rs.dataset.rondeSel, rondeTab: null, orgDraft: null }); return; }
   });
   document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.mr-carte[role=button]')) { e.preventDefault(); e.target.click(); } });
   document.addEventListener('click', e => {

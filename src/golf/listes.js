@@ -113,13 +113,15 @@
         ${!org ? '' : `<span class="mr-actions">${x.gagnant ? `<button class="btn ghost small" type="button" data-li-annulerg="${esc(x.id)}">${S.liAnnG === x.id ? 'Confirmer ?' : 'Annuler le gagnant'}</button>`
           : `<button class="btn small" type="button" data-li-declarer="${esc(x.id)}">${so.declarer}</button>`}<button class="btn ghost small" type="button" data-li-modifier="${esc(x.id)}">Modifier</button><button class="btn ghost small" type="button" data-li-effacer="${esc(x.id)}">${conf ? 'Confirmer ?' : 'Effacer'}</button></span>`}</span></div>`; };
     return mrTete('Paris', 'La saison, un trou d’un coup, une compétition ou une partie : chacun met le montant, le gagnant prend la cagnotte.' + (org ? '' : ' Seul l’organisateur crée un pari.'),
-        `<button class="btn ghost mr-creer" type="button" data-go-argent>Argent</button>${f || !org ? '' : '<button class="btn mr-creer" type="button" data-li-nouvelle>＋ Créer un pari</button>'}`)
+        `${f || !org ? '' : '<button class="btn mr-creer" type="button" data-li-nouvelle>＋ Créer un pari</button>'}`)
       + form
       + mrMoi('Mes paris', [[miens.length, 'en cours'], [fmt$(enJeu), 'en jeu', enJeu > 0], [gagnes, `gagné${gagnes > 1 ? 's' : ''}`]], '')
       + mrCols([
         { k: 'encours', titre: 'En cours', couleur: 'var(--orange)', n: enCours.length, html: enCours.map(carteMr).join(''), vide: org ? 'Aucun pari en cours. Touchez « Créer un pari ».' : 'Aucun pari en cours pour vous.' },
         { k: 'termines', titre: 'Terminés', couleur: '#9aa69e', n: finis.length, html: finis.map(carteMr).join(''), vide: 'Un pari passe ici quand son gagnant est déclaré.' },
-      ]);
+      ])
+      // L'ancien Argent est maintenant dans Paris (Francois, 7 décembre 2026) : les gains de chacun et qui doit quoi à qui
+      + `<h2 class="li-argent-titre">Argent</h2><div class="li-argent">${argentSections()}</div>`;
   }
   // Le formulaire « Créer un enjeu » (ou le modifier)
   function formEnjeu(f) {

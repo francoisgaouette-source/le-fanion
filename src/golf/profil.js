@@ -174,7 +174,11 @@
     $('#barTitle').textContent = 'Argent';
     // Argent est dans Enjeux (Francois, 6 décembre 2026) : les mêmes choix que la page Enjeux
     const haut = mrTete('Argent', 'Les gains de chacun et qui doit quoi à qui.', '<button class="btn ghost mr-creer" type="button" data-ar-li="encours">‹ Paris</button>');   // design « Mes rondes »
-    if (!S.profil) { if (!S.profilCharge) { S.profilCharge = true; chargerProfil().finally(() => { S.profilCharge = false; }); } return haut + '<p class="note">Chargement…</p>'; }
+    return haut + argentSections();
+  }
+  // L'ancien Argent, affiché aussi au bas de la page Paris (Francois, 7 décembre 2026) : les gains de chacun et mes comptes
+  function argentSections() {
+    if (!S.profil) { if (!S.profilCharge) { S.profilCharge = true; chargerProfil().finally(() => { S.profilCharge = false; }); } return '<p class="note">Chargement…</p>'; }
     const P = S.profil, gj = gainsJoueurs(P.jeux);
     const signe = m => (m > 0 ? '+' : m < 0 ? '−' : '') + fmt$(Math.abs(m));
     const classement = `<section class="card ar-gains"><h2>Les gains</h2>
@@ -193,7 +197,7 @@
           <p class="note">Qui vous doit et à qui vous devez, selon les parties terminées : chaque perdant paie les gagnants, au prorata. « Réglé » remet le compte à zéro avec ce joueur.</p>`
         : '<p class="note">Personne ne vous doit rien et vous ne devez rien à personne.</p>'}</section>`;
     }
-    return haut + classement + comptes;
+    return classement + comptes;
   }
   async function reglerProfil(k) {
     const P = S.profil; if (!P) return;
@@ -203,10 +207,10 @@
     catch (e) { toast('Impossible d’enregistrer : ' + (e.message || e)); }
   }
   document.addEventListener('click', e => {
-    if (S.view === 'argent' && e.target.closest) {
+    if (['argent', 'listes'].includes(S.view) && e.target.closest) {
       const r = e.target.closest('[data-pf-regle]'); if (r) { reglerProfil(r.dataset.pfRegle); return; }
-      const li = e.target.closest('[data-ar-li]'); if (li && li.dataset.arLi !== 'argent') go('listes', { liTab: li.dataset.arLi });
-      return;
+      const li = e.target.closest('[data-ar-li]'); if (li && li.dataset.arLi !== 'argent') { go('listes', { liTab: li.dataset.arLi }); return; }
+      if (S.view === 'argent') return;
     }
     if (!['profil', 'compte'].includes(S.view) || !e.target.closest) return;
     if (e.target.closest('[data-pf-codeouvrir]')) { lireProfil(); S.pfCodeOuvert = true; render(); setTimeout(() => { const i = $('#pfCode'); if (i) i.focus(); }, 50); return; }
