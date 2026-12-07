@@ -64,16 +64,10 @@
     const nouveaute = x => `<button class="mp-neuf" type="button" ${x.partie ? `data-liste-partie="${esc(x.partie)}"` : x.comp ? `data-accueil-comp="${esc(x.comp)}"` : x.terrain ? `data-fiche-terrain="${esc(x.terrain)}"` : `data-go="${x.go}"`}><span class="mp-neuf-ic" aria-hidden="true">${icone(x.ic)}</span><span><small>${esc(x.quoi)}</small><b>${esc(x.nom)}</b><i class="mp-neuf-quand">${esc(ilya(x.t))}</i></span></button>`;   // le type sur une ligne, le titre, puis quand : les titres sont alignés (demande de Francois)
     const autres = (S.myPlayers || []).filter(x => !x.archived && !x.deleted && (x.gid || x.groupId) !== Store.gid).length;
     const charge = S.historyList == null;
-    // En-tête : au téléphone, le nom de l'app (la promesse est dessous). À l'ordinateur, le menu de gauche montre déjà le nom :
-    // Samuel dit plutôt bonjour et donne la prochaine chose utile, tirée des vraies données (règle de marque, 1er décembre 2026).
+    // En-tête : au téléphone, le nom de l'app ; à l'ordinateur, le titre de l'écran comme partout (barre commune de L'Établi :
+    // jamais le visage du guide ni sa phrase dans la barre ; Francois, 6 décembre 2026).
     const prenom = firstName(Store.nom || ''), quat = (S.quatuors || []).length, libre = aParticipant();   // compte gratuit : invitations et parties seulement
-    const prochaine = offres.flatMap(o => (o.dates || []).filter(d => new Date(d).getTime() > Date.now()).map(d => ({ d: new Date(d).getTime(), o }))).sort((a, b) => a.d - b.d)[0];
-    const suite = Store.needLogin || charge ? ''
-      : enCours.length ? `Ta partie est en cours : ${court(enCours[0].course.name)}.`
-      : prochaine ? `Prochaine date offerte : ${jour(prochaine.d)}, ${court(prochaine.o.course)}.`
-      : quat ? `${quat} quatuor${quat > 1 ? 's' : ''} prêt${quat > 1 ? 's' : ''} à jouer.`
-      : 'Aucune partie de prévue. On en monte une?';
-    $('#barTitle').innerHTML = `<span class="titre-app">${esc(APP)}</span><span class="titre-salut"><b>${esc(prenom ? `Salut ${prenom}.` : 'Salut!')}</b> ${esc(suite)}</span>`;
+    $('#barTitle').innerHTML = `<span class="titre-app">${esc(APP)}</span><span class="titre-salut"><b>Accueil</b></span>`;
     // Maquette du brief UI v2 (6 décembre 2026) : à gauche la prochaine action et les nouvelles, à droite ce qui attend
     // (réponses manquantes, invitations, autres sorties). Au téléphone, une seule colonne, dans l'ordre de « order » (styles.css).
     const avert = `${!Store.needLogin && Store.mode === 'cloud' && S.players && S.players.length && !meId() ? `<div class="warn">Vous êtes dans la réserve de l’organisateur : il vous ajoutera à ses joueurs quand il y aura une place.</div>` : ''}

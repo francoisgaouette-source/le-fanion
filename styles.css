@@ -1797,7 +1797,6 @@ body.ui-v2 .btn:not(.ghost):hover { background: #A8441A; }
   body.ui-v2.connecte .bar .bar-title .titre-app { display: none; }
   body.ui-v2.connecte .bar .bar-title .titre-salut { display: inline; font-weight: 400; color: var(--muted); }
   body.ui-v2.connecte .bar .bar-title .titre-salut b { color: var(--ink); font-weight: 700; }
-  body.ui-v2.connecte.view-home .bar > img.ent-visage { display: block !important; width: 38px; height: 38px; border: 2px solid var(--douce); order: -1; }
   body.ui-v2.connecte .mp-action .btn { width: fit-content; padding: 0 22px; }
   body.ui-v2.connecte .bar .aide-btn { width: 40px; height: 40px; border: 1px solid var(--line); background: var(--surface); }
   body.ui-v2.connecte .bar .aide-btn + .aide-btn { margin-left: 0; }
