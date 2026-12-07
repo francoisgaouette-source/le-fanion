@@ -2006,3 +2006,7 @@ body.ui-v2 main:has(> .mr-tete) > .list { background: #f3ead8; border: 0; border
 body.ui-v2 main:has(> .mr-tete) > .list > .pl-row { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
 /* Réglages : la page reste en haut même quand le contenu est court (sinon un grand vide sous le titre) */
 main:has(> .rg-cadre) { align-content: start; }
+/* « Poursuivre » sur les rondes en préparation : un vrai bouton à l'œil (toute la carte reste cliquable) */
+.mr-fin { display: inline-flex; align-items: center; gap: 10px; margin-left: auto; }
+.mr-poursuivre { display: inline-flex; align-items: center; min-height: 32px; padding: 0 14px; border-radius: 999px; background: var(--orange-fonce, #C4511B); color: #fff; font-weight: 700; font-size: 14px; white-space: nowrap; }
+.mr-carte:hover .mr-poursuivre, .mr-carte:focus-visible .mr-poursuivre { filter: brightness(1.08); }
