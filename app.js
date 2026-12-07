@@ -1082,8 +1082,8 @@ ${SPORT.bienvenueVous}</ul></section>
         ${neuf.length ? `<div class="mp-neufs">${neuf.map(nouveaute).join('')}</div>` : '<p class="note mp-vide">Rien de neuf pendant cette période.</p>'}</section>`;
     const enjeux = libre ? listesAccueil() : '';
     // Au design « Mes rondes » (Francois, 7 décembre 2026) : en-tête et bande à mon nom, puis les colonnes de l'accueil
-    const p0 = aJouer[0], tete = Store.needLogin ? '' : mrTete(prenom ? `Bonjour ${prenom}` : 'Accueil', p0 ? `Prochaine partie : ${esc(fmtDate(p0.dt, p0.o))}, ${esc(court(p0.o.course))}. ${esc(dansJours(p0.dt))}.` : 'Aucune partie de prévue pour l’instant.', canOrganize() ? '<button class="btn mr-creer" type="button" data-go="quatuors">＋ Créer une ronde</button>' : '')
-      + mrMoi('Mon golf', [[aRepondre.reduce((t, x) => t + x.dts.length, 0), 'à répondre', aRepondre.length > 0], [aJouer.length, `partie${aJouer.length > 1 ? 's' : ''} à venir`], [enCours.length, 'en cours']], '');
+    // L'en-tête « Bonjour … » et « Créer une ronde » sont retirés (Francois, 7 décembre 2026) : on garde la bande à mon nom
+    const tete = Store.needLogin ? '' : mrMoi('Mon golf', [[aRepondre.reduce((t, x) => t + x.dts.length, 0), 'à répondre', aRepondre.length > 0], [aJouer.length, `partie${aJouer.length > 1 ? 's' : ''} à venir`], [enCours.length, 'en cours']], '');
     return `${tete}${avert}<div class="acc-grille">
       <div class="acc-col acc-gauche">${Store.needLogin || charge ? '' : prochaineAction({ enCours, jouees, aRepondre, aJouer })}${libre ? '' : verrouHtml(true)}${nouvelles}${faits}</div>
       <div class="acc-col acc-droite">${Store.needLogin || charge ? '' : reponsesManquantes()}${attente}${sorties}${enjeux ? `<div class="acc-enjeux">${enjeux}</div>` : ''}</div>
