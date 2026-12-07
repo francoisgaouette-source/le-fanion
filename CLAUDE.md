@@ -31,6 +31,9 @@ Lis `src/LISEZMOI.md` avant tout changement important.
   ou, si `main` a bougé, `git merge beta`), envoyer `main`. GitHub Pages met la vraie app à jour en une minute ou deux.
 - **Urgence sur la vraie app** (bogue qui bloque les joueurs) : corriger sur `main`, puis ramener la correction dans `beta` (`git checkout beta && git merge main`).
   Après chaque publication, `beta` et `main` doivent être pareils.
+- **Rien ne part pour vrai depuis le bêta** : textos, notifications, partages et envois du compte sont simulés (`BETA` dans
+  `src/commun/textos-push.js`, et un filet dans `beta.js`). Tout nouvel envoi (texto, courriel, notification, invitation) doit faire de même sur le bêta.
+  La pastille « BÊTA » laisse le testeur voir l'app comme participant gratuit, participant payant ou organisateur (`modeBeta()`).
 - **Base de données** : le bêta et la vraie app partagent la même base. Une migration ne fait qu'**ajouter** (table, colonne avec valeur par défaut,
   fonction) tant que le changement n'est pas publié : jamais retirer ni renommer ce que la vraie app utilise encore.
 - Le site (lefanion.ai, Worker `pelland`, `wrangler.jsonc`) et L'Échange ne passent pas par le bêta.

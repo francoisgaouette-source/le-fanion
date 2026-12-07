@@ -2,7 +2,9 @@
 // Le serveur du bêta (worker-beta.js) ajoute ce fichier à la page ; sur app.lefanion.ai, il n'est jamais chargé.
 // - Seuls les testeurs bêta (code de testeur actif, créé dans la console de L'Établi) passent la porte.
 //   Les autres voient « réservé aux testeurs », avec : me connecter, entrer mon code, ou aller à la vraie app.
-// - Une pastille « BÊTA » reste en haut, dans la bande verte (demande de Francois, 7 décembre 2026) : elle ouvre l'avis de vive voix (menu de Philippe, porte.js).
+// - Une pastille « BÊTA » reste en haut, dans la bande verte (demande de Francois, 7 décembre 2026) : elle ouvre un menu pour
+//   voir l'app comme participant gratuit, participant payant ou organisateur (mode de testeur), et pour donner son avis.
+// - Rien ne part pour vrai : textos, notifications, partages et envois du compte sont simulés (filet ici, et textos-push.js). : elle ouvre l'avis de vive voix (menu de Philippe, porte.js).
 // - Les données sont les vraies (même base que l'app) : les parties jouées ici comptent.
 (function () {
   "use strict";
@@ -22,7 +24,15 @@ font:600 17px/50px inherit;font-family:inherit;text-align:center;text-decoration
 #beta-pastille{position:fixed;top:calc(16px + env(safe-area-inset-top));left:58%;transform:translateX(-50%);z-index:2147483000;background:#fff;color:${VERT};
 border:2px solid #fff;border-radius:99px;padding:9px 22px;font:800 17px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:.06em;
 box-shadow:0 2px 10px rgba(0,0,0,.3);cursor:pointer;white-space:nowrap}
-@media (max-width:700px){#beta-pastille{left:50%;top:calc(8px + env(safe-area-inset-top));padding:6px 14px;font-size:14px}}`;
+@media (max-width:700px){#beta-pastille{left:50%;top:calc(8px + env(safe-area-inset-top));padding:6px 14px;font-size:14px}}
+#beta-menu{position:fixed;top:calc(66px + env(safe-area-inset-top));left:58%;transform:translateX(-50%);z-index:2147483001;width:min(320px,calc(100vw - 24px));background:#fff;color:#1d1b18;
+border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:10px;font:15px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+#beta-menu .t{margin:4px 8px 6px;font-weight:800;color:${VERT};letter-spacing:.04em;text-transform:uppercase;font-size:12px}
+#beta-menu button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:10px;padding:9px 10px;cursor:pointer;font:inherit;color:inherit}
+#beta-menu button:hover{background:#f2eadb}#beta-menu button[aria-pressed="true"]{background:#e3eedf}
+#beta-menu b{display:block}#beta-menu small{color:#6b665e}#beta-menu hr{border:0;border-top:1px solid #eee5d6;margin:6px 4px}
+#beta-menu .n{margin:6px 8px 4px;font-size:12px;color:#6b665e}
+@media (max-width:700px){#beta-menu{left:50%;top:calc(50px + env(safe-area-inset-top))}}`;
   const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -36,19 +46,62 @@ box-shadow:0 2px 10px rgba(0,0,0,.3);cursor:pointer;white-space:nowrap}
     document.documentElement.style.overflow = "hidden";
     return d;
   }
-  function ouvrir() {
+  // Les comptes à essayer (les mêmes que la carte « Mode bêta » du profil) : l'app lit le mode au démarrage
+  const MODES = [["gratuit", "Participant gratuit", "Ce que voit un joueur qui ne paie pas"], ["payant", "Participant payant", "Le forfait Participant"],
+    ["organisateur", "Organisateur", "Celui qui organise le groupe"]];
+  const NOM_MODE = { gratuit: "gratuit", payant: "payant", organisateur: "organisateur" };
+  function ouvrir(t) {
     const d = document.getElementById("beta-porte"); if (d) d.remove();
     document.documentElement.style.overflow = "";
     if (document.getElementById("beta-pastille")) return;
+    const mode = (t && t.mode && t.mode("fanion")) || "organisateur";
     const b = document.createElement("button");
-    b.id = "beta-pastille"; b.type = "button"; b.textContent = "BÊTA · Mon avis";
-    b.title = "Vous êtes sur la version bêta. Touchez pour donner votre avis.";
-    b.addEventListener("click", () => {
-      if (window.HoldingAIPorte && HoldingAIPorte.avisVocal) HoldingAIPorte.avisVocal({ app: "fanion", nomApp: "Le Fanion (bêta)" });
-      else alert("Pour donner votre avis : l'ampoule 💡 en haut de l'app.");
+    b.id = "beta-pastille"; b.type = "button"; b.setAttribute("aria-expanded", "false");
+    b.textContent = "BÊTA · " + NOM_MODE[mode] + " ▾";
+    b.title = "Version bêta : changer de compte à essayer, ou donner votre avis.";
+    const menu = document.createElement("div");
+    menu.id = "beta-menu"; menu.hidden = true;
+    menu.innerHTML = `<p class="t">Voir l'app comme</p>${MODES.map(([k, mot, sous]) => `<button type="button" data-mode="${k}" aria-pressed="${k === mode}"><b>${k === mode ? "✓ " : ""}${esc(mot)}</b><small>${esc(sous)}</small></button>`).join("")}
+<hr><button type="button" data-avis><b>🎙️ Donner mon avis</b><small>Dites ce qui accroche, l'équipe le lit</small></button>
+<p class="n">Bêta : les textos, notifications et partages sont simulés, rien ne part. Les réponses et pointages sont les vrais.</p>`;
+    b.addEventListener("click", (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; b.setAttribute("aria-expanded", String(!menu.hidden)); });
+    document.addEventListener("click", (e) => { if (!menu.hidden && !menu.contains(e.target)) { menu.hidden = true; b.setAttribute("aria-expanded", "false"); } });
+    menu.addEventListener("click", async (e) => {
+      const m = e.target.closest("[data-mode]"), a = e.target.closest("[data-avis]");
+      if (a) {
+        menu.hidden = true;
+        if (window.HoldingAIPorte && HoldingAIPorte.avisVocal) HoldingAIPorte.avisVocal({ app: "fanion", nomApp: "Le Fanion (bêta)" });
+        else alert("Pour donner votre avis : l'ampoule 💡 en haut de l'app.");
+      }
+      if (m && m.dataset.mode !== mode) {
+        m.querySelector("b").textContent = "Un instant…";
+        try { await HoldingAI.modeTesteur("fanion", m.dataset.mode); location.reload(); }
+        catch (x) { alert((x && x.message) || "Impossible de changer de compte."); menu.hidden = true; }
+      }
     });
-    document.body.appendChild(b);
+    document.body.appendChild(b); document.body.appendChild(menu);
   }
+
+  // Filet de sécurité : rien ne part pour vrai depuis le bêta, même si l'app oubliait de le simuler
+  function pasVrai(texte) {
+    const t = document.createElement("div"); t.textContent = texte; t.setAttribute("role", "status");
+    t.style.cssText = "position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2147483002;background:#1d1b18;color:#fff;padding:10px 16px;border-radius:10px;font:15px/1.3 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:calc(100vw - 32px)";
+    document.body.appendChild(t); setTimeout(() => t.remove(), 3500);
+  }
+  const fetchVrai = window.fetch.bind(window);
+  window.fetch = function (entree, init) {
+    const u = String((entree && entree.url) || entree || ""), methode = ((init && init.method) || (entree && entree.method) || "GET").toUpperCase();
+    if (methode === "POST" && (/\/api\/sms$/.test(u) || /\/api\/push$/.test(u) || /\/functions\/v1\/envoyer\b/.test(u))) {
+      return Promise.resolve(new Response(JSON.stringify({ ok: true, beta: true, sent: 0, failed: [] }), { status: 200, headers: { "Content-Type": "application/json" } }));
+    }
+    return fetchVrai(entree, init);
+  };
+  try { Object.defineProperty(navigator, "share", { configurable: true, value: async () => { pasVrai("Bêta : partage simulé, rien n'est parti."); } }); } catch (e) { /* rien */ }
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest && e.target.closest('a[href^="sms:"]');
+    if (a) { e.preventDefault(); e.stopPropagation(); pasVrai("Bêta : texto simulé, rien n'est parti."); }
+  }, true);
+
   // Au retour de la page de connexion, l'adresse porte ?code=…&state=… : l'app échange le code contre les jetons un peu plus tard
   const revient = /[?&]state=/.test(location.search) && /[?&](code|error)=/.test(location.search);
   const lienVraie = `<a class="b sec" href="${VRAIE}">Aller à l'app du Fanion</a>`;
@@ -64,7 +117,7 @@ box-shadow:0 2px 10px rgba(0,0,0,.3);cursor:pointer;white-space:nowrap}
 ${erreur ? `<p class="err">${esc(erreur)}</p>` : ""}<button type="button" id="beta-activer">Activer mon code</button></div>${lienVraie}`);
     const champ = d.querySelector("#beta-code");
     const activer = async () => {
-      try { const t = await HoldingAI.activerTesteur(champ.value); if (t && t.testeur) ouvrir(); else demanderCode("Ce code n'est pas actif."); }
+      try { const t = await HoldingAI.activerTesteur(champ.value); if (t && t.testeur) ouvrir(t); else demanderCode("Ce code n'est pas actif."); }
       catch (e) { demanderCode(e && e.message ? e.message : "Code refusé."); }
     };
     d.querySelector("#beta-activer").addEventListener("click", activer);
@@ -84,7 +137,7 @@ ${erreur ? `<p class="err">${esc(erreur)}</p>` : ""}<button type="button" id="be
     }
     if (!session) return demanderConnexion();
     const t = await HoldingAI.testeur();
-    if (t && t.testeur) ouvrir(); else demanderCode();
+    if (t && t.testeur) ouvrir(t); else demanderCode();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", verifier); else verifier();
 })();

@@ -4862,6 +4862,10 @@ ${SPORT.bienvenueVous}</ul></section>
   });
   // ==== src/commun/textos-push.js ====
   const SMS_API = MARQUE.api + '/api/sms';
+  // Bêta (beta.lefanion.ai, demande de Francois, 7 décembre 2026) : rien ne part pour vrai. Textos, notifications et
+  // partages sont simulés ; l'app dit ce qui serait parti. Les données (réponses, pointages…) restent les vraies.
+  const BETA = /^beta\./.test(location.hostname);
+  const simule = (quoi) => toast('Bêta : ' + quoi + ' simulé, rien n’est parti.');
   // =====================================================================
   // Notifications de l'app (Web Push) : gratuites, envoyées par le serveur Fanion aux membres abonnés du groupe
   // =====================================================================
@@ -4932,6 +4936,7 @@ ${SPORT.bienvenueVous}</ul></section>
     // Avertit les membres du groupe (sauf soi) ; playerIds = seulement ces joueurs
     async notify(data) {
       if (Store.mode !== 'cloud' || !Store.uid) return;
+      if (BETA) return simule('avis aux membres');
       try { const tok = await Store.token(); await fetch(PUSH_API, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ groupId: Store.gid, ...data }) }); } catch (e) { console.warn('notification', e.message); }
     }
   };
@@ -4962,6 +4967,7 @@ ${SPORT.bienvenueVous}</ul></section>
   }
   async function openSms(nums, text) {
     nums = (nums || []).filter(Boolean);
+    if (BETA) return simule(`texto à ${nums.length || 'aucun'} joueur${nums.length > 1 ? 's' : ''}`);
     if (Store.mode === 'cloud' && nums.length && await smsService()) {
       try {
         const tok = await Store.token();
@@ -4974,6 +4980,7 @@ ${SPORT.bienvenueVous}</ul></section>
     openSmsApp(nums, text);
   }
   function openSmsApp(nums, text) {
+    if (BETA) return simule('texto');
     const body = encodeURIComponent(text), ios = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
     const url = ios ? `sms:/open?addresses=${nums.join(',')}&body=${body}` : `sms:${nums.join(',')}?body=${body}`;
     window.__lastSms = url; (window.top || window).location.href = url;
