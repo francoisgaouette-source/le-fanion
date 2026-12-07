@@ -262,6 +262,8 @@
   ];
   function vApprendre() {
     $('#barTitle').textContent = 'Apprendre';
-    return `<div class="apprendre-liste">${APPRENDRE.map(x => `<button type="button" class="card apprendre-carte" data-apprendre="${x.vue}"><span class="apprendre-ico">${icone(x.icone)}</span><span><b>${esc(x.titre)}</b><small>${esc(x.texte)}</small></span></button>`).join('')}</div>`;
+    // Au design « Mes rondes » (Francois, 7 décembre 2026) : en-tête, puis une carte par écran, la tuile porte l'icône
+    return mrTete('Apprendre', 'Les règles, l’étiquette, des leçons courtes et l’analyse de vos parties.', '')
+      + `<div class="mr-grille-app">${APPRENDRE.map(x => `<button type="button" class="mr-carte" data-apprendre="${x.vue}"><span class="mr-date mr-tuile-ico">${icone(x.icone)}</span><span class="mr-corps"><b>${esc(x.titre)}</b><span class="mr-h">${esc(x.texte)}</span></span></button>`).join('')}</div>`;
   }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-apprendre]'); if (b) go(b.dataset.apprendre); });

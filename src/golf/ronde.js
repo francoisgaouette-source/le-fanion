@@ -98,6 +98,34 @@
   const heure = (dt, o) => { const t = fmtDate(dt, o); const m = t.match(/à (.+)$/); return m ? m[1] : ''; };
   const jourSemaine = ms => { const t = new Date(ms).toLocaleDateString('fr-CA', { weekday: 'long' }); return t.charAt(0).toUpperCase() + t.slice(1); };
 
+  // Briques du design « Mes rondes », réutilisées par Résultats, Compétitions, Enjeux et Apprendre (Francois, 7 décembre 2026)
+  const mrTete = (titre, sous, boutons) => `<div class="mr-tete"><div><h1>${esc(titre)}</h1>${sous ? `<p>${sous}</p>` : ''}</div>${boutons ? `<div class="mr-tete-btns">${boutons}</div>` : ''}</div>`;
+  const mrMoi = (sous, cpts, corps) => { const nom = monNomDans() || ls.get('pelland.me', '') || 'Moi';
+    return `<section class="mr-moi"><div class="mr-moi-tete"><span class="mr-av" style="background:var(--orange)">${esc(mrInitiales(nom))}</span><div><h2>${esc(nom)}</h2><small>${esc(sous)}</small></div>
+      <div class="mr-cpts">${cpts.map(([n, t, chaud]) => `<span class="mr-cpt ${chaud ? 'chaud' : ''}"><b>${n}</b> ${esc(t)}</span>`).join('')}</div></div>${corps || ''}</section>`; };
+  const mrCols = cols => `<nav class="mr-sauts">${cols.map(c => `<button type="button" data-mr-saut="${c.k}">${esc(c.titre)} <b>${c.n}</b></button>`).join('')}</nav>
+    <div class="mr-cols mr-cols-${cols.length}">${cols.map(c => `<div class="mr-col" id="mr-${c.k}"><h3><span class="mr-point" style="background:${c.couleur}"></span>${esc(c.titre)} <span class="mr-pastille">${c.n}</span></h3>${c.html || `<p class="mr-note mr-col-vide">${c.vide}</p>`}</div>`).join('')}</div>`;
+  const mrAvs = noms => noms.slice(0, 4).map(n => `<i style="background:${couleurDe(n)}" title="${esc(n)}">${esc(mrInitiales(n))}</i>`).join('') + (noms.length > 4 ? `<i style="background:#5b6b62">+${noms.length - 4}</i>` : '');
+  // Partie en cours, en carte
+  function carteEnCours(g) {
+    const trous = Object.keys(g.scores || {}).filter(k => (g.scores[k] || []).some(v => v != null)).length, noms = (g.players || []).map(p => p.name);
+    return `<div class="mr-carte" role="button" tabindex="0" data-open="${esc(g.id)}">${tuileDate(g.createdAt, 'orange')}<span class="mr-corps"><b>${esc(court(g.course.name))}</b><span class="mr-h">${esc(jourSemaine(g.createdAt))} · ${noms.length} joueurs</span>
+      <span class="mr-rang"><span class="mr-avs">${mrAvs(noms)}</span><span class="mr-jauge"><span style="width:${Math.round(trous / 18 * 100)}%"></span></span><small>${trous} / 18</small></span>
+      <span class="mr-bas"><span class="mr-compte">● En cours</span></span></span></div>`;
+  }
+  // Compétition, en carte : la tuile dit sa date ; orange à venir, verte en cours, grise terminée
+  function carteComp(c, etat) {
+    const nom = (COMP_INFO.find(x => x.f === (c.format || 'match')) || {}).name || '';
+    return `<div class="mr-carte" role="button" tabindex="0" data-comp="${esc(c.id)}">${tuileDate(new Date((c.date || '') + 'T12:00').getTime() || Date.now(), etat === 'avenir' ? 'orange' : etat === 'encours' ? '' : 'gris')}<span class="mr-corps"><b>${esc(c.name || 'Compétition')}</b><span class="mr-h">${esc(court((c.course || {}).name || ''))}${nom ? ' · ' + esc(nom) : ''}</span>
+      <span class="mr-bas"><span class="mr-note">${esc(compSub(c))}</span><span class="mr-compte ${etat === 'fini' ? 'plus' : ''}">${etat === 'avenir' ? esc(dansJours(new Date(c.date + 'T12:00'))) : etat === 'encours' ? '● En cours' : '✓ Terminée'}</span></span></span></div>`;
+  }
+  function etatComp(c) {
+    const today = new Date().toISOString().slice(0, 10), from = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+    const fin = [c.date, ...(c.rounds || []).map(r => r.date)].filter(Boolean).sort().pop() || '';
+    if ((c.date || '') > today) return 'avenir';
+    return fin >= from || (c.format === 'tableau' && !(tbBrackets(c).main.champion)) ? 'encours' : 'fini';
+  }
+
   function mesInvitations() {
     return (S.offres || []).filter(o => o.type !== 'liste' && offreVisible(o)).flatMap(o => {
       const me = L.norm(monNomDans(o.groupId)), r = offreReps(o).find(x => L.norm(x.name || '') === me) || {};
@@ -133,8 +161,8 @@
     const b = tt.slice().sort((a, c) => a.net - c.net)[0];
     const moi = [monNomDans(g.groupId), ls.get('pelland.me', '')].filter(Boolean).map(L.norm), k = (g.players || []).findIndex(p => moi.includes(L.norm(p.name || '')));
     const m = k < 0 ? null : Math.round((gainsPartie(g)[k] || 0) * 100) / 100;
-    return `<button type="button" class="mr-carte" data-open="${esc(g.id)}">${tuileDate(g.createdAt, 'gris')}<span class="mr-corps"><b>${esc(court(g.course.name))}</b><span class="mr-h">${esc(jourSemaine(g.createdAt))} · ${(g.players || []).length} joueurs</span>
-      <span class="mr-bas">${b ? `<span class="mr-gagnant">🏆 <b>${moi.includes(L.norm(b.p.name || '')) ? 'Vous' : esc(b.p.name)}</b> · net ${b.net}</span>` : '<span class="mr-note">Aucun score</span>'}${m ? `<span class="mr-compte ${m > 0 ? 'plus' : 'moins'}">${m > 0 ? '+' : '−'}${fmt$(Math.abs(m))}</span>` : ''}</span></span></button>`;
+    return `<div class="mr-carte" role="button" tabindex="0" data-open="${esc(g.id)}">${tuileDate(g.createdAt, 'gris')}<span class="mr-corps"><b>${esc(court(g.course.name))}</b><span class="mr-h">${esc(jourSemaine(g.createdAt))} · ${(g.players || []).length} joueurs</span>
+      <span class="mr-bas">${b ? `<span class="mr-gagnant">🏆 <b>${moi.includes(L.norm(b.p.name || '')) ? 'Vous' : esc(b.p.name)}</b> · net ${b.net}</span>` : '<span class="mr-note">Aucun score</span>'}${m ? `<span class="mr-compte ${m > 0 ? 'plus' : 'moins'}">${m > 0 ? '+' : '−'}${fmt$(Math.abs(m))}</span>` : ''}</span></span></div>`;
   }
   function accueilRonde(l) {
     $('#barTitle').textContent = 'Mes rondes';
@@ -168,12 +196,19 @@
       ${corps}`;
   }
 
+  // Cartes du design « Mes rondes » (toutes les vues) : sauter à une section, ouvrir une partie ou une compétition
+  document.addEventListener('click', e => {
+    if (!e.target.closest) return;
+    const sa = e.target.closest('[data-mr-saut]'); if (sa) { const c = document.getElementById('mr-' + sa.dataset.mrSaut); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (e.target.closest('.mr-carte button, .mr-carte a')) return;
+    const op = e.target.closest('.mr-carte[data-open]'); if (op) { openGame(op.dataset.open); return; }
+    const cp = e.target.closest('.mr-carte[data-comp]'); if (cp) { openComp(cp.dataset.comp); return; }
+  });
+  document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.mr-carte[role=button]')) { e.preventDefault(); e.target.click(); } });
   document.addEventListener('click', e => {
     if (!e.target.closest || S.view !== 'quatuors') return;
     const mr = e.target.closest('[data-mr-rep]'); if (mr) { const [id, dt, oui] = mr.dataset.mrRep.split('|'), o = (S.offres || []).find(x => x.id === id); if (!o) return;
       const avant = S.offre; S.offre = o; mr.disabled = true; enregistrerReponse(+dt, oui === '1').finally(() => { S.offre = avant; render(); }); return; }   // Oui / Non en un geste
-    const sa = e.target.closest('[data-mr-saut]'); if (sa) { const c = document.getElementById('mr-' + sa.dataset.mrSaut); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
-    const op = e.target.closest('.mr-carte[data-open]'); if (op) { openGame(op.dataset.open); return; }
     if (e.target.closest('[data-ronde-accueil]')) { S.rondeSel = null; S.rondeTab = null; S.orgDraft = null; render(); window.scrollTo(0, 0); return; }
     const s = e.target.closest('[data-ronde-sel]'); if (s) { S.rondeSel = s.dataset.rondeSel; S.orgDraft = null; render(); return; }
     const t = e.target.closest('[data-ronde-tab]'); if (t) { S.rondeTab = t.dataset.rondeTab; render(); window.scrollTo(0, 0); return; }

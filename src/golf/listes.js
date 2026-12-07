@@ -101,13 +101,25 @@
           <button class="btn ghost small" type="button" data-li-modifier="${esc(x.id)}">Modifier</button>
           <button class="btn ghost small" type="button" data-li-effacer="${esc(x.id)}">${conf ? 'Confirmer ?' : 'Effacer'}</button></div>`}</section>`;
     };
-    const liste = vus.filter(x => tab === 'termines' ? !!x.gagnant : !x.gagnant);
-    const vide = `<section class="card"><p class="note">${tab === 'termines' ? 'Aucun enjeu terminé. Un enjeu passe ici quand son gagnant est déclaré.' : org ? 'Aucun enjeu en cours. Créez un enjeu pour la saison, un trou d’un coup, une compétition ou une partie.' : 'Aucun enjeu en cours pour vous.'}</p></section>`;
-    return `<section class="card"><h2>Enjeux</h2><p class="note">La saison, un trou d’un coup, une compétition ou une partie : chacun met le montant, le gagnant prend la cagnotte.${org ? '' : ' Seul l’organisateur crée un enjeu ; vous voyez ceux dont vous faites partie.'}</p>
-        ${f || !org ? '' : '<button class="btn" type="button" data-li-nouvelle>＋ Créer un enjeu</button>'}</section>
-      ${form}
-      <div class="seg li-onglets" role="tablist">${[['encours', 'En cours'], ['termines', 'Terminés']].map(([k, t]) => `<button type="button" role="tab" aria-pressed="${tab === k}" aria-selected="${tab === k}" data-li-tab="${k}">${t} (${n(k)})</button>`).join('')}<button type="button" role="tab" aria-pressed="false" data-go-argent>Argent</button></div>
-      ${liste.length ? `<div class="li-grille">${liste.map(carte).join('')}</div>` : vide}`;
+    // Au design « Mes rondes » (Francois, 7 décembre 2026) : en-tête, ma bande, puis En cours et Terminés en colonnes
+    $('#barTitle').textContent = 'Enjeux';
+    const enCours = vus.filter(x => !x.gagnant), finis = vus.filter(x => !!x.gagnant);
+    const moi = L.norm(monNomDans() || ls.get('pelland.me', '') || ''), miens = enCours.filter(x => (x.joueurs || []).some(n => L.norm(n) === moi));
+    const enJeu = enCours.reduce((t, x) => t + cagnotte(x), 0), gagnes = finis.filter(x => L.norm(x.gagnant.nom || '') === moi).length;
+    const carteMr = x => { const k = sorteDe(x), so = SORTES_ENJEU[k], conf = S.liConfirme === x.id, j = x.joueurs || [];
+      return `<div class="mr-carte mr-enjeu"><div class="mr-date ${x.gagnant ? 'gris' : 'orange'} mr-tuile-montant"><span class="j">${esc(fmt$(cagnotte(x)).replace(/\s?\$$/, ''))}</span><span class="m">$ en jeu</span></div><span class="mr-corps"><b>${esc(x.nom)}</b><span class="mr-h">${esc(porteeEnjeu(x))} · ${j.length} joueur${j.length > 1 ? 's' : ''} à ${fmt$(+x.montant || 0)}</span>
+        <span class="mr-rang"><span class="mr-avs">${mrAvs(j)}</span></span>
+        <span class="mr-bas">${x.gagnant ? `<span class="mr-gagnant">${k === 'trou' ? '⛳' : '🏆'} <b>${esc(x.gagnant.nom)}</b>${x.gagnant.quand ? ' · ' + esc(new Date(x.gagnant.quand).toLocaleDateString('fr-CA', { day: 'numeric', month: 'short' })) : ''}</span>` : `<span class="mr-note">${so.attente}</span>`}</span>
+        ${!org ? '' : `<span class="mr-actions">${x.gagnant ? `<button class="btn ghost small" type="button" data-li-annulerg="${esc(x.id)}">${S.liAnnG === x.id ? 'Confirmer ?' : 'Annuler le gagnant'}</button>`
+          : `<button class="btn small" type="button" data-li-declarer="${esc(x.id)}">${so.declarer}</button>`}<button class="btn ghost small" type="button" data-li-modifier="${esc(x.id)}">Modifier</button><button class="btn ghost small" type="button" data-li-effacer="${esc(x.id)}">${conf ? 'Confirmer ?' : 'Effacer'}</button></span>`}</span></div>`; };
+    return mrTete('Enjeux', 'La saison, un trou d’un coup, une compétition ou une partie : chacun met le montant, le gagnant prend la cagnotte.' + (org ? '' : ' Seul l’organisateur crée un enjeu.'),
+        `<button class="btn ghost mr-creer" type="button" data-go-argent>Argent</button>${f || !org ? '' : '<button class="btn mr-creer" type="button" data-li-nouvelle>＋ Créer un enjeu</button>'}`)
+      + form
+      + mrMoi('Mes enjeux', [[miens.length, 'en cours'], [fmt$(enJeu), 'en jeu', enJeu > 0], [gagnes, `gagné${gagnes > 1 ? 's' : ''}`]], '')
+      + mrCols([
+        { k: 'encours', titre: 'En cours', couleur: 'var(--orange)', n: enCours.length, html: enCours.map(carteMr).join(''), vide: org ? 'Aucun enjeu en cours. Touchez « Créer un enjeu ».' : 'Aucun enjeu en cours pour vous.' },
+        { k: 'termines', titre: 'Terminés', couleur: '#9aa69e', n: finis.length, html: finis.map(carteMr).join(''), vide: 'Un enjeu passe ici quand son gagnant est déclaré.' },
+      ]);
   }
   // Le formulaire « Créer un enjeu » (ou le modifier)
   function formEnjeu(f) {

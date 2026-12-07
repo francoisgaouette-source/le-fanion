@@ -1964,7 +1964,7 @@ body.ui-v2.view-players .list > .item b + span { margin-left: 8px; }
 @media (max-width: 1099px) { .mr-cols { grid-template-columns: 1fr; } .mr-col { background: none; padding: 0; } }
 @media (max-width: 760px) {
   .mr-tete { flex-direction: column; align-items: stretch; } .mr-tete h1 { font-size: 30px; } .mr-creer { width: 100%; }
-  .mr-cpts { display: none; } .mr-moi { padding: 16px; } .mr-moi-grille { grid-template-columns: 1fr; }
+  .mr-moi-tete { flex-wrap: wrap; } .mr-cpts { margin-left: 0; width: 100%; justify-content: flex-start; } .mr-moi { padding: 16px; } .mr-moi-grille { grid-template-columns: 1fr; }
   .mr-sauts { display: flex; gap: 6px; overflow-x: auto; margin: 0 0 12px; }
   .mr-sauts button { flex: none; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 7px 12px; font: 600 14px var(--display); }
 }
@@ -1981,3 +1981,17 @@ body .mr-act .btn.mr-oui, body .mr-act .btn.mr-oui:hover { background: var(--mar
 /* Réglages du Fanion (Francois, 7 décembre 2026) : la carte commune « Mon profil » est remplacée par le profil de golfeur */
 body.ui-v2 #rgCommuns [data-rg="profil"] { display: none !important; }
 .pf-reglages > .card { margin-bottom: 14px; }
+/* Design « Mes rondes » dans les autres sections (Francois, 7 décembre 2026) */
+.mr-tete-btns { display: flex; gap: 8px; flex: none; }
+.mr-cols.mr-cols-2 { grid-template-columns: repeat(2, 1fr); }
+@media (max-width: 1099px) { .mr-cols.mr-cols-2 { grid-template-columns: 1fr; } }
+div.mr-carte { display: grid; }
+.mr-carte:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+.mr-tuile-montant .j { font-size: 18px; } .mr-tuile-montant .m { font-size: 9px; }
+.mr-tuile-ico { display: grid; place-items: center; padding: 12px 0; } .mr-tuile-ico svg { width: 26px; height: 26px; }
+.mr-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.mr-grille-app { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.mr-grille-app .mr-carte { margin: 0; }
+@media (max-width: 760px) { .mr-tete-btns { flex-direction: column; } .mr-tete-btns .btn { width: 100%; } }
+.mr-moi-tete:last-child { margin-bottom: 0; }
+main:has(> .mr-tete) { align-content: start; }   /* les pages au design « Mes rondes » ne s’étirent pas en hauteur */
