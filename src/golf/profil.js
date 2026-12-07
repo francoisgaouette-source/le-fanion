@@ -89,7 +89,7 @@
     const noms = [f.nom, ...P.recs.map(x => x.name), ...P.recs.flatMap(x => x.anciensNoms || [])];
     // Réglages > Profil = le profil de golfeur seulement (Francois, 7 décembre 2026) : le nom et la photo viennent du compte,
     // la carte de membre est remplacée par le numéro de membre Golf Canada.
-    return `<section class="card pf-form">
+    return `<section class="card pf-form"><h2>Mon profil de golfeur</h2>
         <div class="pf-ligne"><label>Index<input id="pfIndex" type="text" inputmode="decimal" placeholder="ex. 12,4" value="${esc(f.index)}"></label>
         <label>N° Golf Canada<input id="pfGolfCanada" type="text" inputmode="numeric" autocomplete="off" placeholder="Numéro de membre" aria-label="Numéro de membre Golf Canada" value="${esc(f.golfCanada)}"></label></div>
         <div class="pf-ligne"><label>Terrain principal<select id="pfTerrain"><option value="">— Aucun —</option>${(S.courses || []).map(c => `<option value="${esc(c.name)}" ${f.terrain === c.name ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>

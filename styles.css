@@ -2080,3 +2080,17 @@ main:has(> .mr-tete + .mr-moi + .rg-cadre) { align-content: start; }
 .li-invites ul { max-height: 360px; overflow: auto; }
 .li-invites .li-j { flex: 1; cursor: pointer; }
 .li-invites .li-j b { font-weight: 600; }
+
+/* Réglages : les blocs du Fanion (Joueurs actifs et forfaits, Organiser mes parties, Mes groupes…) en cartes blanches,
+   le titre dans la carte, comme les blocs communs (Mon forfait, Factures…) */
+body.ui-v2.connecte .rg-cadre #rgCommuns .acct-h { background: var(--surface); border: 1px solid var(--line); border-bottom: 0; border-radius: 12px 12px 0 0;
+  margin: 0; padding: 16px 18px 4px; font-family: Fraunces, Georgia, serif; font-size: 16.8px; font-weight: 700; text-transform: none; letter-spacing: 0; color: var(--ink, #1d2a22); }
+body.ui-v2.connecte .rg-cadre #rgCommuns .acct-h + .acct-box, body.ui-v2.connecte .rg-cadre #rgCommuns .acct-h + .acct-box.acct-g { border: 1px solid var(--line); border-top: 0; border-radius: 0 0 12px 12px; margin: 0; padding: 6px 18px 16px; background: var(--surface); }
+body.ui-v2.connecte .rg-cadre #rgCommuns > div[data-sec] + div[data-sec] .acct-h:first-child, body.ui-v2.connecte .rg-cadre #rgCommuns .acct-box + .acct-h { margin-top: 10px; }
+body.ui-v2.connecte .rg-cadre #rgCommuns .acct-h-act .btn { font-family: inherit; }
+body.ui-v2.connecte .rg-cadre #rgCommuns .rg-propres { display: flex; flex-direction: column; gap: 10px; }
+body.ui-v2.connecte .rg-cadre #rgCommuns .pf-reglages > .card { margin: 0; }
+body.ui-v2.connecte .rg-cadre #rgCommuns .pf-form [data-pf-enreg] { width: fit-content; padding: 0 22px; }
+body.ui-v2.connecte .rg-cadre #rgCommuns .uid-ligne { margin: 0; padding: 0 6px; font-size: 13px; }
+body.ui-v2.connecte .rg-cadre #rgCommuns [data-sec="forfait"] + [data-sec="forfait"] { margin-top: 10px; }
+@media (max-width: 1099px) { body.ui-v2.connecte .rg-cadre #rgCommuns div[data-sec] + div[data-sec] { margin-top: 10px; } }
