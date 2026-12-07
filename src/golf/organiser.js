@@ -196,7 +196,7 @@
   const offresActives = comp => (S.offres || []).filter(o => !!o.comp === comp && o.dates.some(dt => dt > Date.now() - 864e5));
   function compInvitationsHtml() {
     const actives = offresActives(true);
-    return `${S.orgDraft && S.orgDraft.comp ? formulaireHtml(S.orgDraft) : canOrganize() ? `<section class="card banque-tete"><div><h2>Organiser une compétition</h2><p class="note">${actives.length} compétition${actives.length > 1 ? 's' : ''} en préparation. Propose un terrain et des dates : tes joueurs voient les inscriptions en direct. À la date butoir, tu formes les équipes.</p></div>
+    return `${S.orgDraft && S.orgDraft.comp ? formulaireHtml(S.orgDraft) : canOrganize() ? `<section class="card banque-tete"><div><h2>Créer une compétition</h2><p class="note">${actives.length} compétition${actives.length > 1 ? 's' : ''} en préparation. Propose un terrain et des dates : tes joueurs voient les inscriptions en direct. À la date butoir, tu formes les équipes.</p></div>
         <button class="btn" type="button" data-of="nouvelle-comp" aria-label="Ajouter une compétition">Ajouter</button></section>` : ''}
       ${actives.length ? actives.map(invitationHtml).join('') : S.orgDraft ? '' : '<section class="card"><p class="note">Aucune compétition en préparation.</p></section>'}`;
   }

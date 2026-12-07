@@ -155,7 +155,7 @@
       <label>Nom<input id="liNom" type="text" value="${esc(f.nom)}"></label>
       <div class="pf-ligne"><label>Montant par joueur ($)<input id="liMontant" type="text" inputmode="decimal" value="${esc(String(f.montant))}"></label>
       ${vise}</div>
-      ${k === 'competition' && !comps.length && S.compList != null ? '<p class="note">Aucune compétition pour l’instant : créez-la d’abord (Résultats › Organiser une compétition).</p>' : ''}
+      ${k === 'competition' && !comps.length && S.compList != null ? '<p class="note">Aucune compétition pour l’instant : créez-la d’abord (Compétition › Créer une compétition).</p>' : ''}
       ${k === 'partie' && !parties.length && S.historyList != null ? '<p class="note">Aucune partie en cours : le pari d’une partie se crée une fois la partie commencée.</p>' : ''}
       <div class="lbl">Les joueurs (${f.joueurs.length}) · <button class="linkbtn" type="button" data-li-tous>${f.joueurs.length === (S.players || []).length ? 'Tout décocher' : 'Tout cocher'}</button></div>
       <div class="li-joueurs">${(S.players || []).map(p => `<label class="li-j"><input type="checkbox" data-li-j="${esc(p.name)}" ${f.joueurs.some(n => L.norm(n) === L.norm(p.name)) ? 'checked' : ''}> ${esc(p.name)}</label>`).join('') || '<p class="note">Aucun joueur pour l’instant.</p>'}</div>

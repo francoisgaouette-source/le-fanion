@@ -15,25 +15,26 @@
     // Téléphone et iPad (sans menu de gauche) : on garde le choix Parties / Compétitions au-dessus
     return choixType
       + `<div class="seg hist-seg">${[['live', 'En cours'], ['history', 'Terminés']].map(([k, t]) => `<button type="button" data-histvue="${k}" aria-pressed="${S.view === k}"><b>${t}</b></button>`).join('')}</div>`
-      + ((S.histTab || 'parties') === 'comps' && canOrganize() ? '<div class="row res-org"><button class="btn small" type="button" data-go-comporg>＋ Organiser une compétition</button></div>' : '')
+      + ((S.histTab || 'parties') === 'comps' && canOrganize() ? '<div class="row res-org"><button class="btn small" type="button" data-go-comporg>＋ Créer une compétition</button></div>' : '')
       + ((S.histTab || 'parties') === 'comps' ? (live ? compsEnCours() : compsPlayed()) : gamesPlayed(list, live));
   }
   document.addEventListener('click', e => {
     if (!['history', 'live'].includes(S.view) || !e.target.closest) return;
     const ty = e.target.closest('[data-histtab]'); if (ty) { if (ty.dataset.histtab === 'argent') go('argent'); else { S.histTab = ty.dataset.histtab; render(); } return; }
     const t = e.target.closest('[data-histvue]'); if (t) { if (S.view !== t.dataset.histvue) go(t.dataset.histvue, { histTab: S.histTab || 'parties' }); return; }
-    if (e.target.closest('[data-go-comporg]')) { go('quatuors', { rondeSel: null, rondeTab: null, orgDraft: null }); nouvelleInvitation(true); return; }   // le même formulaire que « Créer une ronde »   // sans sous-menu, on organise depuis la page
+    if (e.target.closest('[data-go-comporg]')) { nouvelleInvitation(true); window.scrollTo(0, 0); return; }   // on reste dans Compétition : le formulaire s'ouvre ici (Francois, 8 décembre 2026)   // le même formulaire que « Créer une ronde »   // sans sous-menu, on organise depuis la page
     const c = e.target.closest('[data-comp]'); if (c) openComp(c.dataset.comp);
   });
   // Résultats, la page d'ensemble (demande de Francois, 6 décembre 2026) : en haut les parties, en bas les compétitions,
   // chacune avec son statut « En cours » ou « Terminée ». Les choix Parties / Compétitions du menu restent pour filtrer.
   function competitionsPage() {
     $('#barTitle').textContent = 'Compétition';
+    if (S.orgDraft && S.orgDraft.comp && canOrganize()) return mrTete('Compétition', 'Une nouvelle compétition : le format, le terrain, la date et qui inviter.', '') + formulaireHtml(S.orgDraft);   // le même formulaire que la ronde, sans quitter Compétition
     if (S.compList == null) return mrTete('Compétition', 'Chargement…', '');
     const l = S.compList.slice(), par = k => l.filter(c => etatComp(c) === k);
     const avenir = par('avenir').sort((a, b) => (a.date || '').localeCompare(b.date || '')), encours = par('encours'), finies = par('fini').sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     const proch = avenir[0] || encours[0], prep = mesComps().filter(r => !(r.o.cartes || {})[r.dt]);   // les compétitions en préparation (invitations), comme les rondes
-    return mrTete('Compétition', !proch && prep[0] ? `En préparation : ${esc(court(prep[0].o.course))}, ${esc(fmtDate(prep[0].dt, prep[0].o))}.` : proch ? `Prochaine : ${esc(proch.name)}, ${esc(new Date(proch.date + 'T12:00').toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' }))}.` : 'Aucune compétition à venir pour l’instant.', canOrganize() ? '<button class="btn mr-creer" type="button" data-go-comporg>＋ Organiser une compétition</button>' : '')
+    return mrTete('Compétition', !proch && prep[0] ? `En préparation : ${esc(court(prep[0].o.course))}, ${esc(fmtDate(prep[0].dt, prep[0].o))}.` : proch ? `Prochaine : ${esc(proch.name)}, ${esc(new Date(proch.date + 'T12:00').toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' }))}.` : 'Aucune compétition à venir pour l’instant.', canOrganize() ? '<button class="btn mr-creer" type="button" data-go-comporg>＋ Créer une compétition</button>' : '')
       // La bande sombre, comme Ronde, Pari et Résultats (Francois, 8 décembre 2026)
       + mrMoi('Mes compétitions', [[prep.length + avenir.length, 'à venir', prep.length + avenir.length > 0], [encours.length, 'en cours'], [finies.length, `terminée${finies.length > 1 ? 's' : ''}`]], '')
       + mrCols([

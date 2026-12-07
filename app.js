@@ -2720,25 +2720,26 @@ ${SPORT.bienvenueVous}</ul></section>
     // Téléphone et iPad (sans menu de gauche) : on garde le choix Parties / Compétitions au-dessus
     return choixType
       + `<div class="seg hist-seg">${[['live', 'En cours'], ['history', 'Terminés']].map(([k, t]) => `<button type="button" data-histvue="${k}" aria-pressed="${S.view === k}"><b>${t}</b></button>`).join('')}</div>`
-      + ((S.histTab || 'parties') === 'comps' && canOrganize() ? '<div class="row res-org"><button class="btn small" type="button" data-go-comporg>＋ Organiser une compétition</button></div>' : '')
+      + ((S.histTab || 'parties') === 'comps' && canOrganize() ? '<div class="row res-org"><button class="btn small" type="button" data-go-comporg>＋ Créer une compétition</button></div>' : '')
       + ((S.histTab || 'parties') === 'comps' ? (live ? compsEnCours() : compsPlayed()) : gamesPlayed(list, live));
   }
   document.addEventListener('click', e => {
     if (!['history', 'live'].includes(S.view) || !e.target.closest) return;
     const ty = e.target.closest('[data-histtab]'); if (ty) { if (ty.dataset.histtab === 'argent') go('argent'); else { S.histTab = ty.dataset.histtab; render(); } return; }
     const t = e.target.closest('[data-histvue]'); if (t) { if (S.view !== t.dataset.histvue) go(t.dataset.histvue, { histTab: S.histTab || 'parties' }); return; }
-    if (e.target.closest('[data-go-comporg]')) { go('quatuors', { rondeSel: null, rondeTab: null, orgDraft: null }); nouvelleInvitation(true); return; }   // le même formulaire que « Créer une ronde »   // sans sous-menu, on organise depuis la page
+    if (e.target.closest('[data-go-comporg]')) { nouvelleInvitation(true); window.scrollTo(0, 0); return; }   // on reste dans Compétition : le formulaire s'ouvre ici (Francois, 8 décembre 2026)   // le même formulaire que « Créer une ronde »   // sans sous-menu, on organise depuis la page
     const c = e.target.closest('[data-comp]'); if (c) openComp(c.dataset.comp);
   });
   // Résultats, la page d'ensemble (demande de Francois, 6 décembre 2026) : en haut les parties, en bas les compétitions,
   // chacune avec son statut « En cours » ou « Terminée ». Les choix Parties / Compétitions du menu restent pour filtrer.
   function competitionsPage() {
     $('#barTitle').textContent = 'Compétition';
+    if (S.orgDraft && S.orgDraft.comp && canOrganize()) return mrTete('Compétition', 'Une nouvelle compétition : le format, le terrain, la date et qui inviter.', '') + formulaireHtml(S.orgDraft);   // le même formulaire que la ronde, sans quitter Compétition
     if (S.compList == null) return mrTete('Compétition', 'Chargement…', '');
     const l = S.compList.slice(), par = k => l.filter(c => etatComp(c) === k);
     const avenir = par('avenir').sort((a, b) => (a.date || '').localeCompare(b.date || '')), encours = par('encours'), finies = par('fini').sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     const proch = avenir[0] || encours[0], prep = mesComps().filter(r => !(r.o.cartes || {})[r.dt]);   // les compétitions en préparation (invitations), comme les rondes
-    return mrTete('Compétition', !proch && prep[0] ? `En préparation : ${esc(court(prep[0].o.course))}, ${esc(fmtDate(prep[0].dt, prep[0].o))}.` : proch ? `Prochaine : ${esc(proch.name)}, ${esc(new Date(proch.date + 'T12:00').toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' }))}.` : 'Aucune compétition à venir pour l’instant.', canOrganize() ? '<button class="btn mr-creer" type="button" data-go-comporg>＋ Organiser une compétition</button>' : '')
+    return mrTete('Compétition', !proch && prep[0] ? `En préparation : ${esc(court(prep[0].o.course))}, ${esc(fmtDate(prep[0].dt, prep[0].o))}.` : proch ? `Prochaine : ${esc(proch.name)}, ${esc(new Date(proch.date + 'T12:00').toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' }))}.` : 'Aucune compétition à venir pour l’instant.', canOrganize() ? '<button class="btn mr-creer" type="button" data-go-comporg>＋ Créer une compétition</button>' : '')
       // La bande sombre, comme Ronde, Pari et Résultats (Francois, 8 décembre 2026)
       + mrMoi('Mes compétitions', [[prep.length + avenir.length, 'à venir', prep.length + avenir.length > 0], [encours.length, 'en cours'], [finies.length, `terminée${finies.length > 1 ? 's' : ''}`]], '')
       + mrCols([
@@ -6216,7 +6217,7 @@ ${SPORT.bienvenueVous}</ul></section>
   const offresActives = comp => (S.offres || []).filter(o => !!o.comp === comp && o.dates.some(dt => dt > Date.now() - 864e5));
   function compInvitationsHtml() {
     const actives = offresActives(true);
-    return `${S.orgDraft && S.orgDraft.comp ? formulaireHtml(S.orgDraft) : canOrganize() ? `<section class="card banque-tete"><div><h2>Organiser une compétition</h2><p class="note">${actives.length} compétition${actives.length > 1 ? 's' : ''} en préparation. Propose un terrain et des dates : tes joueurs voient les inscriptions en direct. À la date butoir, tu formes les équipes.</p></div>
+    return `${S.orgDraft && S.orgDraft.comp ? formulaireHtml(S.orgDraft) : canOrganize() ? `<section class="card banque-tete"><div><h2>Créer une compétition</h2><p class="note">${actives.length} compétition${actives.length > 1 ? 's' : ''} en préparation. Propose un terrain et des dates : tes joueurs voient les inscriptions en direct. À la date butoir, tu formes les équipes.</p></div>
         <button class="btn" type="button" data-of="nouvelle-comp" aria-label="Ajouter une compétition">Ajouter</button></section>` : ''}
       ${actives.length ? actives.map(invitationHtml).join('') : S.orgDraft ? '' : '<section class="card"><p class="note">Aucune compétition en préparation.</p></section>'}`;
   }
@@ -7267,7 +7268,7 @@ ${SPORT.bienvenueVous}</ul></section>
       <label>Nom<input id="liNom" type="text" value="${esc(f.nom)}"></label>
       <div class="pf-ligne"><label>Montant par joueur ($)<input id="liMontant" type="text" inputmode="decimal" value="${esc(String(f.montant))}"></label>
       ${vise}</div>
-      ${k === 'competition' && !comps.length && S.compList != null ? '<p class="note">Aucune compétition pour l’instant : créez-la d’abord (Résultats › Organiser une compétition).</p>' : ''}
+      ${k === 'competition' && !comps.length && S.compList != null ? '<p class="note">Aucune compétition pour l’instant : créez-la d’abord (Compétition › Créer une compétition).</p>' : ''}
       ${k === 'partie' && !parties.length && S.historyList != null ? '<p class="note">Aucune partie en cours : le pari d’une partie se crée une fois la partie commencée.</p>' : ''}
       <div class="lbl">Les joueurs (${f.joueurs.length}) · <button class="linkbtn" type="button" data-li-tous>${f.joueurs.length === (S.players || []).length ? 'Tout décocher' : 'Tout cocher'}</button></div>
       <div class="li-joueurs">${(S.players || []).map(p => `<label class="li-j"><input type="checkbox" data-li-j="${esc(p.name)}" ${f.joueurs.some(n => L.norm(n) === L.norm(p.name)) ? 'checked' : ''}> ${esc(p.name)}</label>`).join('') || '<p class="note">Aucun joueur pour l’instant.</p>'}</div>
@@ -7536,6 +7537,8 @@ ${SPORT.bienvenueVous}</ul></section>
   // Plus de rôle « propriétaire » à l'écran : l'organisateur (canOrganize) et les participants.
   const VUES_RONDE = ['quatuors', 'setup', 'game', 'join', 'offre', 'jeux', 'jeuEdit'];
   const VUES_RESULTATS = ['live', 'history', 'comps', 'compOrg', 'comp', 'compEdit'];
+  // Une compétition en préparation s'ouvre avec la page d'une ronde : le menu Compétition reste allumé (Francois, 8 décembre 2026)
+  const compOuverte = () => S.view === 'quatuors' && ((S.orgDraft && S.orgDraft.comp) || (S.rondeSel && (S.offres || []).some(o => o.comp && o.id === String(S.rondeSel).split('|')[0])));
   const VUES_APPRENDRE = ['apprendre', 'regles', 'etiquette', 'academie', 'labo'];
   // Ronde : la partie ouverte s'il y en a une ; sinon l'organisateur organise, le participant voit les parties en cours
   const allerRonde = () => S.game && S.game.id ? openGame(S.game.id) : go('quatuors', { rondeSel: null, rondeTab: null, orgDraft: null });   // l'accueil de Ronde
@@ -7590,8 +7593,8 @@ ${SPORT.bienvenueVous}</ul></section>
       ...(!org ? [] : [{ titre: 'Groupe', icone: 'joueurs', actif: v === 'players', action: () => go('players', { pMode: 'banque' }) }]),
       // Plus de sous-menus (demande de Francois, 7 décembre 2026) : chaque rubrique est un seul bouton qui ouvre sa page ;
       // les choix (onglets de la ronde, En cours / Terminés / Argent…) sont dans la page elle-même
-      { titre: 'Ronde', icone: 'parties', actif: VUES_RONDE.includes(v), action: () => go('quatuors', { rondeSel: null, rondeTab: null, orgDraft: null }) },
-      { titre: 'Compétition', icone: 'trophee', actif: (['live', 'history'].includes(v) && hist === 'comps') || ['comp', 'comps', 'compEdit', 'compOrg'].includes(v), action: () => go('live', { histTab: 'comps' }) },
+      { titre: 'Ronde', icone: 'parties', actif: VUES_RONDE.includes(v) && !compOuverte(), action: () => go('quatuors', { rondeSel: null, rondeTab: null, orgDraft: null }) },
+      { titre: 'Compétition', icone: 'trophee', actif: (['live', 'history'].includes(v) && hist === 'comps') || ['comp', 'comps', 'compEdit', 'compOrg'].includes(v) || (v === 'quatuors' && compOuverte()), action: () => go('live', { histTab: 'comps' }) },
       { titre: 'Pari', icone: 'enjeux', actif: v === 'listes' || v === 'argent', action: () => go('listes') },
       { titre: 'Résultats', icone: 'stats', actif: ['live', 'history'].includes(v) && hist === 'tout', action: () => go('live', { histTab: 'tout' }) },
       { titre: 'Apprendre', icone: 'academie', actif: VUES_APPRENDRE.includes(v), action: () => go('apprendre') },
@@ -7644,7 +7647,7 @@ ${SPORT.bienvenueVous}</ul></section>
       if (view === 'compOrg') { S.orgDraft = S.orgDraft && S.orgDraft.comp ? S.orgDraft : null; Store.listOffres().then(l => { S.offres = l; if (S.view === 'compOrg') render(); }); }
       if (view === 'quatuors' && S.historyList == null) Store.listGames().then(l => { S.historyList = l; if (S.view === 'quatuors') render(); }).catch(() => {});   // Mes rondes : les terminées
       if (view === 'quatuors') { if (S.orgDraft && S.orgDraft.comp) S.orgDraft = null; Store.listOffres().then(l => { S.offres = l; if (S.view === 'quatuors') render(); }); Store.listQuatuors().then(l => { S.quatuors = l; }); }
-      if (view === 'history' || view === 'live') { S.historyList = null; S.confirmDelGame = null; }
+      if (view === 'history' || view === 'live') { S.historyList = null; S.confirmDelGame = null; if (S.orgDraft && S.orgDraft.comp) S.orgDraft = null; }
       if ((view === 'history' || view === 'live') && opts && opts.histTab === 'comps') Store.listOffres().then(l => { S.offres = l; if (['history', 'live'].includes(S.view)) render(); }).catch(() => {});   // Compétition : les invitations en préparation
       if (view === 'players') Promise.all([Store.listGames().catch(() => S.historyList || []), Store.listOffres().catch(() => S.offres || [])]).then(([l, o]) => { S.historyList = l; S.offres = o; if (S.view === 'players') render(); });
       if (view === 'labo') S.laboList = null;
