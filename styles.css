@@ -2072,3 +2072,11 @@ main:has(> .mr-tete + .mr-moi + .rg-cadre) { align-content: start; }
 .pari-rep h3 span { background: var(--surface, #fff); border: 1px solid var(--line, #e5dccb); border-radius: 999px; padding: 0 9px; font-size: .8rem; }
 .pari-rep .note { margin: 0; }
 @media (min-width: 900px) { .pari-reps { grid-template-columns: repeat(3, 1fr); align-items: start; } }
+
+/* Nouveau pari : même allure que Nouvelle invitation (quatre choix « On parie sur ») */
+.li-form .li-sortes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+@media (max-width: 700px) { .li-form .li-sortes { grid-template-columns: 1fr 1fr; } }
+.li-form .org-2 label { margin-top: 10px; }
+.li-invites ul { max-height: 360px; overflow: auto; }
+.li-invites .li-j { flex: 1; cursor: pointer; }
+.li-invites .li-j b { font-weight: 600; }
