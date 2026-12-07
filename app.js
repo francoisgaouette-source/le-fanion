@@ -76,7 +76,7 @@
     etapeOffre: 'Vos joueurs répondent par texto ; l’app forme les quatuors.',
     etapePartie: 'Choisissez le terrain et le jeu ; l’app compte tout, en direct.',
     // Samuel
-    ecrans: { home: 'Accueil', players: 'Groupe', quatuors: 'Ronde', listes: 'Paris', live: 'Résultats', comps: 'Compétition', jeux: 'Jeux et conditions', apprendre: 'Apprendre', regles: 'Règles', compte: 'Réglages' },
+    ecrans: { home: 'Accueil', players: 'Groupe', quatuors: 'Ronde', listes: 'Pari', live: 'Résultats', comps: 'Compétition', jeux: 'Jeux et conditions', apprendre: 'Apprendre', regles: 'Règles', compte: 'Réglages' },
     questionsLeo: ['Comment créer une ronde ?', 'Comment marche la press ?', 'Combien coûtent les forfaits ?'],
     leoAccueil: 'Posez-moi vos questions sur l’app, les règles des jeux ou les forfaits.',
     visite: nom => [
@@ -84,7 +84,7 @@
       { puce: 'Coup 1', titre: 'Groupe', texte: 'Vos joueurs : le nom et le cellulaire de chacun, et l’invitation part par texto. Vous voyez leur index, leur présence et leur dernière sortie.' },
       { puce: 'Coup 2', titre: 'Ronde', texte: 'Créez une ronde : un terrain et des dates. Chacun répond Oui ou Non, je forme les foursomes, puis « Démarrer la ronde » prépare les cartes.' },
       { puce: 'Coup 3', titre: 'Le pointage en direct', texte: 'Un responsable par foursome entre les scores ; les autres suivent sur leur téléphone. À la fin, je dis qui doit quoi à qui au 19e.' },
-      { puce: 'Coup 4', titre: 'Paris et Résultats', texte: 'Des cagnottes pour la saison, un trou d’un coup, une compétition ou une partie. Dans Résultats : vos parties et vos compétitions, avec le classement en direct.' },
+      { puce: 'Coup 4', titre: 'Pari et Résultats', texte: 'Des cagnottes pour la saison, un trou d’un coup, une compétition ou une partie. Dans Résultats : vos parties et vos compétitions, avec le classement en direct.' },
       { puce: 'Coup 5', titre: 'L’ampoule 💡', texte: 'Un terrain, un jeu ou une compétition qui manque ? Demandez-le par l’ampoule, en haut : l’équipe l’ajoute. Vos questions, posez-les-moi en touchant mon visage.' },
     ],
     // La visite d'un compte joueur (pas organisateur) à sa première arrivée : le concept, ce qu'il peut faire,
@@ -7180,13 +7180,15 @@ ${SPORT.bienvenueVous}</ul></section>
   function vListes() {
     const org = canOrganize();
     // Comme la maquette : sur ordinateur, la barre du haut dit l'onglet ouvert (au téléphone, les onglets sont dans la page)
-    $('#barTitle').textContent = matchMedia('(min-width: 1100px)').matches ? 'Paris · ' + ((S.liTab || 'encours') === 'termines' ? 'Terminés' : 'En cours') : 'Paris';
+    $('#barTitle').textContent = matchMedia('(min-width: 1100px)').matches ? 'Pari · ' + ((S.liTab || 'encours') === 'termines' ? 'Terminés' : 'En cours') : 'Pari';
     if (S.listes == null) { if (!S.listesCharge) { S.listesCharge = true; chargerListes().then(l => { S.listes = l; S.listesCharge = false; if (S.view === 'listes') render(); }); } return '<p class="note">Chargement…</p>'; }
     const f = S.listeDraft, tab = S.liTab || 'encours';
     // L'organisateur voit ceux de son coin ; un participant, ceux dont il fait partie
     const vus = S.listes.filter(x => org ? (!x.groupId || x.groupId === Store.gid) : (x.joueurs || []).some(n => L.norm(n) === L.norm(monNomDans(x.groupId))));
     const n = k => vus.filter(x => k === 'termines' ? !!x.gagnant : !x.gagnant).length;
     const form = !f || !org ? '' : formEnjeu(f);
+    // Comme la ronde (Francois, 8 décembre 2026) : un pari s'ouvre sur sa propre page
+    if (!form && S.liSel) { const x = vus.find(y => y.id === S.liSel); if (x) return pariHtml(x, org); S.liSel = null; }
     const carte = x => {
       const conf = S.liConfirme === x.id, k = sorteDe(x), so = SORTES_ENJEU[k];
       const gagne = x.gagnant ? (k === 'trou'
@@ -7202,26 +7204,39 @@ ${SPORT.bienvenueVous}</ul></section>
           <button class="btn ghost small" type="button" data-li-effacer="${esc(x.id)}">${conf ? 'Confirmer ?' : 'Effacer'}</button></div>`}</section>`;
     };
     // Au design « Mes rondes » (Francois, 7 décembre 2026) : en-tête, ma bande, puis En cours et Terminés en colonnes
-    $('#barTitle').textContent = 'Paris';
+    $('#barTitle').textContent = 'Pari';
     const enCours = vus.filter(x => !x.gagnant), finis = vus.filter(x => !!x.gagnant);
     const moi = L.norm(monNomDans() || ls.get('pelland.me', '') || ''), miens = enCours.filter(x => (x.joueurs || []).some(n => L.norm(n) === moi));
     const enJeu = enCours.reduce((t, x) => t + cagnotte(x), 0), gagnes = finis.filter(x => L.norm(x.gagnant.nom || '') === moi).length;
     const carteMr = x => { const k = sorteDe(x), so = SORTES_ENJEU[k], conf = S.liConfirme === x.id, j = x.joueurs || [];
-      return `<div class="mr-carte mr-enjeu"><div class="mr-date ${x.gagnant ? 'gris' : 'orange'} mr-tuile-montant"><span class="j">${esc(fmt$(cagnotte(x)).replace(/\s?\$$/, ''))}</span><span class="m">$ en jeu</span></div><span class="mr-corps"><b>${esc(x.nom)}</b><span class="mr-h">${esc(porteeEnjeu(x))} · ${j.length} joueur${j.length > 1 ? 's' : ''} à ${fmt$(+x.montant || 0)}</span>
+      return `<div class="mr-carte mr-enjeu" role="button" tabindex="0" data-li-ouvrir="${esc(x.id)}"><div class="mr-date ${x.gagnant ? 'gris' : 'orange'} mr-tuile-montant"><span class="j">${esc(fmt$(cagnotte(x)).replace(/\s?\$$/, ''))}</span><span class="m">$ en jeu</span></div><span class="mr-corps"><b>${esc(x.nom)}</b><span class="mr-h">${esc(porteeEnjeu(x))} · ${j.length} joueur${j.length > 1 ? 's' : ''} à ${fmt$(+x.montant || 0)}</span>
         <span class="mr-rang"><span class="mr-avs">${mrAvs(j)}</span></span>
         <span class="mr-bas">${x.gagnant ? `<span class="mr-gagnant">${k === 'trou' ? '⛳' : '🏆'} <b>${esc(x.gagnant.nom)}</b>${x.gagnant.quand ? ' · ' + esc(new Date(x.gagnant.quand).toLocaleDateString('fr-CA', { day: 'numeric', month: 'short' })) : ''}</span>` : `<span class="mr-note">${so.attente}</span>`}</span>
-        ${!org ? '' : `<span class="mr-actions">${x.gagnant ? `<button class="btn ghost small" type="button" data-li-annulerg="${esc(x.id)}">${S.liAnnG === x.id ? 'Confirmer ?' : 'Annuler le gagnant'}</button>`
-          : `<button class="btn small" type="button" data-li-declarer="${esc(x.id)}">${so.declarer}</button>`}<button class="btn ghost small" type="button" data-li-modifier="${esc(x.id)}">Modifier</button><button class="btn ghost small" type="button" data-li-effacer="${esc(x.id)}">${conf ? 'Confirmer ?' : 'Effacer'}</button></span>`}</span></div>`; };
-    return mrTete('Paris', 'La saison, un trou d’un coup, une compétition ou une partie : chacun met le montant, le gagnant prend la cagnotte.' + (org ? '' : ' Seul l’organisateur crée un pari.'),
+        <span class="mr-fin"><span class="mr-poursuivre">Voir le pari ›</span></span></span></div>`; };
+    return mrTete('Pari', 'La saison, un trou d’un coup, une compétition ou une partie : chacun met le montant, le gagnant prend la cagnotte.' + (org ? '' : ' Seul l’organisateur crée un pari.'),
         `${f || !org ? '' : '<button class="btn mr-creer" type="button" data-li-nouvelle>＋ Créer un pari</button>'}`)
-      + form
-      + mrMoi('Mes paris', [[miens.length, 'en cours'], [fmt$(enJeu), 'en jeu', enJeu > 0], [gagnes, `gagné${gagnes > 1 ? 's' : ''}`]], '')
+      + (form ? form + '' : '')
+      + (form ? '' : mrMoi('Mes paris', [[miens.length, 'en cours'], [fmt$(enJeu), 'en jeu', enJeu > 0], [gagnes, `gagné${gagnes > 1 ? 's' : ''}`]], '')
       + mrCols([
         { k: 'encours', titre: 'En cours', couleur: 'var(--orange)', n: enCours.length, html: enCours.map(carteMr).join(''), vide: org ? 'Aucun pari en cours. Touchez « Créer un pari ».' : 'Aucun pari en cours pour vous.' },
         { k: 'termines', titre: 'Terminés', couleur: '#9aa69e', n: finis.length, html: finis.map(carteMr).join(''), vide: 'Un pari passe ici quand son gagnant est déclaré.' },
       ])
       // L'ancien Argent est maintenant dans Paris (Francois, 7 décembre 2026) : les gains de chacun et qui doit quoi à qui
-      + `<h2 class="li-argent-titre">Argent</h2><div class="li-argent">${argentSections()}</div>`;
+      + `<h2 class="li-argent-titre">Argent</h2><div class="li-argent">${argentSections()}</div>`);
+  }
+  // La page d'un pari : même présentation que la page d'une ronde (en-tête, puis les joueurs au style de Mes joueurs, puis les actions)
+  function pariHtml(x, org) {
+    const k = sorteDe(x), so = SORTES_ENJEU[k], j = x.joueurs || [], conf = S.liConfirme === x.id, g = x.gagnant, gn = g ? L.norm(g.nom || '') : '';
+    const quand = q => esc(new Date(q).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long', year: 'numeric' }));
+    const pastille = n => g ? (L.norm(n) === gn ? `<span class="pl-st ok">${k === 'trou' ? '⛳' : '🏆'} Gagnant</span>` : `<span class="pl-st wait">Doit ${fmt$(+x.montant || 0)}</span>`) : `<span class="pl-st none">${fmt$(+x.montant || 0)}</span>`;
+    $('#barTitle').textContent = 'Pari ' + (g ? 'terminé' : 'en cours');   // le même mot que le titre de la page : pas de titre en double
+    return `<section class="ronde-tete"><div><h2>Pari ${g ? 'terminé' : 'en cours'}</h2>
+        <p class="ronde-infos"><span>🎯 ${esc(x.nom)} · ${esc(porteeEnjeu(x))}</span><span>💰 ${fmt$(cagnotte(x))} en jeu</span><span>👥 ${j.length} joueur${j.length > 1 ? 's' : ''} à ${fmt$(+x.montant || 0)}</span><span class="org-prep ${g ? 'fini' : ''}">${g ? 'Terminé' : 'En cours'}</span></p></div></section>
+      <section class="card"><h2>Joueurs</h2>
+        <p class="note">${g ? `${k === 'trou' ? '⛳' : '🏆'} <b>${esc(g.nom)}</b> ${k === 'trou' ? 'a réussi un trou d’un coup' : 'gagne'}${g.ou ? ` (${esc(g.ou)})` : ''}${g.quand ? ', ' + quand(g.quand) : ''}. Chacun des autres lui doit ${fmt$(+x.montant || 0)} (dans « Mes comptes », plus bas dans Pari).` : so.attente}</p>
+        <div class="org-invites"><ul>${j.map(n => `<li><b>${esc(n)}</b>${pastille(n)}</li>`).join('')}</ul></div>
+        ${!org ? '' : `<div class="row">${g ? `<button class="btn ghost small" type="button" data-li-annulerg="${esc(x.id)}">${S.liAnnG === x.id ? 'Confirmer ?' : 'Annuler le gagnant'}</button>`
+          : `<button class="btn small" type="button" data-li-declarer="${esc(x.id)}">${so.declarer}</button>`}<button class="btn ghost small" type="button" data-li-modifier="${esc(x.id)}">Modifier</button><button class="btn ghost small" type="button" data-li-effacer="${esc(x.id)}">${conf ? 'Confirmer ?' : 'Effacer'}</button></div>`}</section>`;
   }
   // Le formulaire « Créer un enjeu » (ou le modifier)
   function formEnjeu(f) {
@@ -7320,6 +7335,7 @@ ${SPORT.bienvenueVous}</ul></section>
     const t = s => e.target.closest(s);
     if (t('[data-li-nouvelle]')) { const a = anneeCourante(); S.listeDraft = { sorte: 'trou', nom: `Trou d’un coup ${a}`, montant: 50, annee: a, joueurs: [] }; render(); return; }
     if (t('[data-go-argent]')) { go('argent'); return; }   // le bilan des gains, dans Paris
+    const ou = t('[data-li-ouvrir]'); if (ou && !t('button')) { S.liSel = ou.dataset.liOuvrir; S.liConfirme = null; S.liAnnG = null; render(); window.scrollTo(0, 0); return; }
     const tb = t('[data-li-tab]'); if (tb) { S.liTab = tb.dataset.liTab; render(); return; }
     const so = t('[data-li-sorte]'); if (so) { lireListe(); const f = S.listeDraft, k = so.dataset.liSorte, a = parseInt(f.annee, 10) || anneeCourante();
       const ancien = { saison: `Saison ${a}`, trou: `Trou d’un coup ${a}`, competition: '', partie: '' };
@@ -7333,7 +7349,7 @@ ${SPORT.bienvenueVous}</ul></section>
       S.liAnnG = null; const x = S.listes.find(y => y.id === id); if (!x) return;
       Store.saveOffre({ id: x.id, groupId: x.groupId, gagnant: null }, true).then(() => { x.gagnant = null; toast('Le gagnant est enlevé.'); render(); }).catch(er => toast(er.message)); return; }
     const ef = t('[data-li-effacer]'); if (ef) { const id = ef.dataset.liEffacer; if (S.liConfirme !== id) { S.liConfirme = id; render(); return; }
-      S.liConfirme = null; Store.deleteOffre(id).then(() => { S.listes = null; toast('Pari effacé.'); render(); }).catch(er => toast(er.message)); }
+      S.liConfirme = null; Store.deleteOffre(id).then(() => { S.listes = null; S.liSel = null; toast('Pari effacé.'); render(); }).catch(er => toast(er.message)); }
   });
   document.addEventListener('change', e => {
     if (S.view !== 'listes' || !e.target || !e.target.dataset || e.target.dataset.liJ == null) return;
@@ -7515,7 +7531,7 @@ ${SPORT.bienvenueVous}</ul></section>
     { texte: 'Accueil', vue: 'home', icone: 'accueil', vues: ['home', 'voyages'] },
     { texte: 'Groupe', vue: 'players', icone: 'joueurs', vues: ['players'], visible: () => canOrganize(), action: () => go('players', { pMode: 'banque' }), racine: v => v === 'players' },
     { texte: 'Ronde', vue: 'quatuors', icone: 'parties', vues: VUES_RONDE, action: allerRonde, racine: v => v === 'quatuors' },
-    { texte: 'Paris', vue: 'listes', icone: 'enjeux', vues: ['listes', 'argent'] },   // Argent est dans Paris (Francois, 6 décembre 2026)
+    { texte: 'Pari', vue: 'listes', icone: 'enjeux', vues: ['listes', 'argent'] },   // Argent est dans Paris (Francois, 6 décembre 2026)
     { texte: 'Résultats', vue: 'live', icone: 'stats', vues: VUES_RESULTATS, action: () => go('live', { histTab: 'tout' }), racine: v => ['live', 'history'].includes(v) },
     { texte: 'Apprendre', vue: 'apprendre', icone: 'academie', vues: VUES_APPRENDRE },
     // Réglages : l'écran commun de L'Établi (compte : Mon profil, forfait, factures…) ; toujours le dernier onglet
@@ -7564,7 +7580,7 @@ ${SPORT.bienvenueVous}</ul></section>
       // les choix (onglets de la ronde, En cours / Terminés / Argent…) sont dans la page elle-même
       { titre: 'Ronde', icone: 'parties', actif: VUES_RONDE.includes(v), action: () => go('quatuors', { rondeSel: null, rondeTab: null, orgDraft: null }) },
       { titre: 'Compétition', icone: 'trophee', actif: (['live', 'history'].includes(v) && hist === 'comps') || ['comp', 'comps', 'compEdit', 'compOrg'].includes(v), action: () => go('live', { histTab: 'comps' }) },
-      { titre: 'Paris', icone: 'enjeux', actif: v === 'listes' || v === 'argent', action: () => go('listes') },
+      { titre: 'Pari', icone: 'enjeux', actif: v === 'listes' || v === 'argent', action: () => go('listes') },
       { titre: 'Résultats', icone: 'stats', actif: ['live', 'history'].includes(v) && hist === 'tout', action: () => go('live', { histTab: 'tout' }) },
       { titre: 'Apprendre', icone: 'academie', actif: VUES_APPRENDRE.includes(v), action: () => go('apprendre') },
       // En bas à gauche, toujours visible
@@ -7620,7 +7636,7 @@ ${SPORT.bienvenueVous}</ul></section>
       if ((view === 'history' || view === 'live') && opts && opts.histTab === 'comps') Store.listOffres().then(l => { S.offres = l; if (['history', 'live'].includes(S.view)) render(); }).catch(() => {});   // Compétition : les invitations en préparation
       if (view === 'players') Promise.all([Store.listGames().catch(() => S.historyList || []), Store.listOffres().catch(() => S.offres || [])]).then(([l, o]) => { S.historyList = l; S.offres = o; if (S.view === 'players') render(); });
       if (view === 'labo') S.laboList = null;
-      if (view === 'listes') { S.profil = null; S.pfConfirme = null; S.listes = null; S.listeDraft = null; S.liConfirme = null; S.liAnnG = null; S.liTab = S.liTab || 'encours'; }
+      if (view === 'listes') { S.profil = null; S.pfConfirme = null; S.listes = null; S.listeDraft = null; S.liConfirme = null; S.liAnnG = null; S.liSel = null; S.liTab = S.liTab || 'encours'; }
       if (view === 'profil' || view === 'compte') { S.profil = null; S.profilForm = null; S.pfConfirme = null; }   // le profil de golfeur est aussi dans Réglages
       if (view === 'voyages') { S.voyages = null; S.historyList = null; S.voyageEdit = null; }
       if (view === 'setup') { setHeard('Touchez le micro et dites les joueurs et leurs index.'); setReply(''); }
@@ -7630,6 +7646,7 @@ ${SPORT.bienvenueVous}</ul></section>
     retour() {
       if (['regles', 'etiquette', 'academie', 'labo'].includes(S.view) && document.body.clientWidth < 1100) go('apprendre');
       else if (S.view === 'quatuors' && (S.rondeSel || S.rondeTab || (S.orgDraft && !S.orgDraft.comp))) { S.rondeSel = null; S.rondeTab = null; S.orgDraft = null; render(); }   // dossier d'une ronde → accueil de Ronde
+      else if (S.view === 'listes' && (S.liSel || S.listeDraft)) { if (S.listeDraft) S.listeDraft = null; else S.liSel = null; render(); }   // page d'un pari → la liste des paris
       else if (S.view === 'compTv') go('comp');
       else if (S.view === 'comp' && S.compMatch) { S.compMatch = null; render(); }
       else if (S.view === 'comp') go('comps');

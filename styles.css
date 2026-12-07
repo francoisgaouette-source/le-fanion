@@ -2037,3 +2037,4 @@ main:has(.pl-sec) { align-content: start; }
 .org-f li { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-weight: 700; }
 .org-f li .pl-st { margin-left: 0; flex: none; }
 @media (max-width: 600px) { .org-invites ul, .org-fs { grid-template-columns: 1fr; } }
+main:has(> .ronde-tete) { align-content: start; }   /* page d'une ronde ou d'un pari, sans onglets : ne pas étirer */
