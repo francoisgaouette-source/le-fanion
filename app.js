@@ -7274,8 +7274,7 @@ ${SPORT.bienvenueVous}</ul></section>
       // Groupe : « Gérer mes joueurs » (écran players). L'ancien tableau du Groupe est retiré (demande de Francois, 6 décembre 2026).
       ...(!org ? [] : [{ titre: 'Groupe', icone: 'joueurs', actif: v === 'players', action: () => go('players', { pMode: 'banque' }) }]),
       // Comme la maquette (6 décembre 2026) : les 5 onglets de la ronde sont sous « Ronde » ; la carte d'une partie est dans Pointage
-      // Sans « Invités » dans le sous-menu (demande de Francois, 6 décembre 2026) ; l'onglet reste dans la page de la ronde
-      { titre: 'Ronde', icone: 'parties', items: ONGLETS_RONDE.filter(([k]) => k !== 'invites').map(([k, t]) => ({ texte: t,
+      { titre: 'Ronde', icone: 'parties', items: ONGLETS_RONDE.map(([k, t]) => ({ texte: t,
         actif: (v === 'quatuors' && (ONGLETS_RONDE.some(x => x[0] === S.rondeTab) ? S.rondeTab : 'invites') === k) || (k === 'pointage' && v === 'game') || (k === 'jeu' && ['jeux', 'jeuEdit'].includes(v)) || (k === 'invites' && ['setup', 'offre'].includes(v)),
         action: () => go('quatuors', { rondeTab: k }) })) },
       // Comme la maquette : En cours et Terminés sous « Enjeux »
