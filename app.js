@@ -3012,7 +3012,8 @@ ${SPORT.bienvenueVous}</ul></section>
   function etiqJoueurSheet(id) {
     const p = (S.bank || []).concat(S.players || []).find(x => x.id === id); if (!p) return;
     const l = etiquettes();
-    if (!l.length) return etiqGererSheet();
+    // Ici, on colle seulement des étiquettes déjà créées (Francois, 7 décembre 2026) : on les crée avec « + Étiquette » en haut de la page
+    if (!l.length) return openSheet(`<h3>Étiquettes de ${esc(p.name)}</h3><p class="note">Aucune étiquette pour l’instant. Créez-en d’abord avec « + Étiquette », en haut de la page.</p><div class="row"><button class="btn ghost small" data-close type="button">Fermer</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
     openSheet(`<h3>Étiquettes de ${esc(p.name)}</h3>
       <div class="etiq-choix">${l.map(x => `<label class="org-coche"><input type="checkbox" data-etiqpj="${esc(x.id)}" ${aEtiq(p, x.id) ? 'checked' : ''}> ${esc(x.nom)}</label>`).join('')}</div>
       <div class="row"><button class="btn small" id="etpSave" type="button">Enregistrer</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
