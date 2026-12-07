@@ -6830,24 +6830,20 @@ ${SPORT.bienvenueVous}</ul></section>
     if (!S.profil) { if (!S.profilCharge) { S.profilCharge = true; chargerProfil().finally(() => { S.profilCharge = false; }); } return '<p class="note">Chargement…</p>'; }
     const P = S.profil;
     if (!P.recs.length) return `<section class="card"><h2>Profil</h2><p class="note">Votre profil apparaît quand un organisateur vous a ajouté à ses joueurs et que vous êtes connecté à votre compte avec ce cellulaire.</p></section>`;
-    const f = S.profilForm || (S.profilForm = { nom: P.recs[0].name || '', photo: premier(P.recs, 'photo'), index: String(premier(P.recs, 'index')).replace('.', ','), tertre: premier(P.recs, 'tertreDefaut'), terrain: premier(P.recs, 'terrainPrincipal') });
+    const f = S.profilForm || (S.profilForm = { nom: P.recs[0].name || '', photo: premier(P.recs, 'photo'), index: String(premier(P.recs, 'index')).replace('.', ','), tertre: premier(P.recs, 'tertreDefaut'), terrain: premier(P.recs, 'terrainPrincipal'), golfCanada: premier(P.recs, 'golfCanada') });
     // Les tertres du terrain principal (sinon de tous les terrains connus)
     const tp = (S.courses || []).find(c => c.name === f.terrain), tees = tp && (tp.tees || []).length ? tp.tees.map(t => t.name) : tertresConnus(); if (f.tertre && !tees.includes(f.tertre)) tees.unshift(f.tertre);
     const noms = [f.nom, ...P.recs.map(x => x.name), ...P.recs.flatMap(x => x.anciensNoms || [])];
-    return `<section class="card pf-tete">
-        <label class="pf-photo" aria-label="Changer ma photo">${f.photo ? `<img src="${esc(f.photo)}" alt="">` : `<span>${esc((f.nom || '?').trim().charAt(0).toUpperCase())}</span>`}<input type="file" id="pfPhoto" accept="image/*" hidden></label>
-        <div><h2>${esc(f.nom || 'Profil')}</h2><p class="note">${f.photo ? '<button class="linkbtn" type="button" data-pf-photox>Enlever la photo</button>' : 'Touchez le rond pour ajouter une photo.'}</p></div>
-      </section>
-      <section class="card pf-form">
-        <!-- Le nom et l'index côte à côte ; dessous, le terrain principal et le tertre (demande de Francois, 4 décembre 2026) -->
-        <div class="pf-ligne pf-nom"><label>Nom<input id="pfNom" type="text" value="${esc(f.nom)}" autocomplete="name"></label>
-        <label>Index<input id="pfIndex" type="text" inputmode="decimal" placeholder="ex. 12,4" value="${esc(f.index)}"></label></div>
+    // Réglages > Profil = le profil de golfeur seulement (Francois, 7 décembre 2026) : le nom et la photo viennent du compte,
+    // la carte de membre est remplacée par le numéro de membre Golf Canada.
+    return `<section class="card pf-form">
+        <div class="pf-ligne"><label>Index<input id="pfIndex" type="text" inputmode="decimal" placeholder="ex. 12,4" value="${esc(f.index)}"></label>
+        <label>N° Golf Canada<input id="pfGolfCanada" type="text" inputmode="numeric" autocomplete="off" placeholder="Numéro de membre" aria-label="Numéro de membre Golf Canada" value="${esc(f.golfCanada)}"></label></div>
         <div class="pf-ligne"><label>Terrain principal<select id="pfTerrain"><option value="">— Aucun —</option>${(S.courses || []).map(c => `<option value="${esc(c.name)}" ${f.terrain === c.name ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
         <label>Tertre<select id="pfTertre"><option value="">— Aucun —</option>${tees.map(t => `<option value="${esc(t)}" ${f.tertre === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label></div>
         <p class="note">Vos organisateurs voient ces infos. Votre tertre par défaut sert quand vous n’en choisissez pas en répondant Oui.${P.recs.length > 1 ? ` Le profil est le même chez vos ${P.recs.length} organisateurs.` : ''}</p>
         <button class="btn" type="button" data-pf-enreg>Enregistrer</button>
-      </section>
-      ${carteMembreHtml(premier(P.recs, 'carteMembre'))}`;
+      </section>`;
   }
   // Mon forfait, Factures et paiements et le mode bêta sont passés dans Réglages (6 décembre 2026, etabli-reglages) :
   // le forfait réel vient du compte commun (forfait_actif). Les prix (6 décembre 2026 : gratuit, participant 5 $ / mois,
@@ -6866,7 +6862,7 @@ ${SPORT.bienvenueVous}</ul></section>
   function lireProfil() {
     const f = S.profilForm; if (!f) return;
     const v = s => { const e = $(s); return e ? e.value : null; };
-    if (v('#pfNom') != null) f.nom = v('#pfNom'); if (v('#pfIndex') != null) f.index = v('#pfIndex'); if (v('#pfTertre') != null) f.tertre = v('#pfTertre'); if (v('#pfTerrain') != null) f.terrain = v('#pfTerrain');
+    if (v('#pfGolfCanada') != null) f.golfCanada = v('#pfGolfCanada'); if (v('#pfIndex') != null) f.index = v('#pfIndex'); if (v('#pfTertre') != null) f.tertre = v('#pfTertre'); if (v('#pfTerrain') != null) f.terrain = v('#pfTerrain');
   }
   // Photo : un carré de 200 px, en JPEG (une quinzaine de Ko)
   function photoProfil(fichier) {
@@ -6896,17 +6892,16 @@ ${SPORT.bienvenueVous}</ul></section>
   }
   async function enregistrerProfil() {
     lireProfil(); const f = S.profilForm, P = S.profil; if (!f || !P) return;
-    const nom = f.nom.trim(); if (!nom) return toast('Écrivez votre nom.');
+    const gc = String(f.golfCanada || '').trim();
+    if (gc && !/^[0-9 -]{4,15}$/.test(gc)) return toast('Le numéro de membre Golf Canada ne contient que des chiffres.');
     const idx = String(f.index || '').trim().replace(',', '.');
     if (idx && (isNaN(+idx) || +idx < -10 || +idx > 54)) return toast('L’index doit être entre -10 et 54.');
-    const patch = { index: idx, tertreDefaut: f.tertre || '', terrainPrincipal: f.terrain || '', photo: f.photo || '' };
+    const patch = { index: idx, tertreDefaut: f.tertre || '', terrainPrincipal: f.terrain || '', photo: f.photo || '', golfCanada: gc.replace(/[ -]/g, '') };
     try {
       for (const r of P.recs) {
-        const p2 = { ...patch };
-        if (r.name !== nom) { p2.name = nom; p2.anciensNoms = [...new Set([...(r.anciensNoms || []), r.name].filter(Boolean))]; }
+        const p2 = { ...patch };   // le nom vient du compte : on n'y touche plus ici
         await Store.majJoueur(r.id, p2); Object.assign(r, p2);
       }
-      if (L.norm(ls.get('pelland.me', '') || '') !== L.norm(nom)) ls.set('pelland.me', nom);
       S.myPlayers = null; try { S.players = await Store.listPlayers(); } catch (e) { }
       toast('Profil enregistré.'); render();
     } catch (e) { toast('Impossible d’enregistrer : ' + (e.message || e)); }

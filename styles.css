@@ -2004,3 +2004,5 @@ body.ui-v2 .acc-carte .mp-partie:hover { border-color: var(--marque); box-shadow
 body.ui-v2 main:has(> .mr-tete) .pl-sec { font: 700 17px var(--display); letter-spacing: .3px; text-transform: uppercase; }
 body.ui-v2 main:has(> .mr-tete) > .list { background: #f3ead8; border: 0; border-radius: 14px; padding: 10px; display: grid; gap: 8px; box-shadow: none; }
 body.ui-v2 main:has(> .mr-tete) > .list > .pl-row { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+/* Réglages : la page reste en haut même quand le contenu est court (sinon un grand vide sous le titre) */
+main:has(> .rg-cadre) { align-content: start; }
