@@ -77,6 +77,9 @@ Le tronc commun ne doit appeler aucune fonction d'un module directement : seulem
 - **L'Accueil** (`golf/accueil.js`) : en haut, une seule prochaine action (`prochaineAction`) : reprendre la partie,
   régler le 19e, répondre, préparer la prochaine ronde. Puis « Nouvelles des N derniers jours » (N gardé dans
   `fanion.joursNouvelles`). « Créer une ronde » n'est plus à l'accueil.
+  Comme la maquette (6 décembre 2026) : sur ordinateur, deux colonnes (à gauche l'action, les nouvelles en liste, les faits
+  saillants ; à droite « Réponses manquantes » de ma prochaine ronde avec « Relancer » (texto préparé), les invitations sans
+  réponse, « Autres sorties », mes enjeux). Au téléphone, une colonne (ordre fixé par `order` dans styles.css).
 - **Groupe** (`golf/groupe.js`, vue `groupe`, organisateur seulement) : le mini CRM. Tableau de tous mes joueurs (actifs
   et inactifs) : index, cellulaire, étiquettes, rondes de l'année, présence, dernière sortie ; recherche, filtre par
   étiquette ; fiche à droite (ordinateur) ou seule (téléphone). Tout est calculé à partir des joueurs, des invitations,
