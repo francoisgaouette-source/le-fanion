@@ -1880,3 +1880,9 @@ body.ui-v2 .btn:not(.ghost):hover { background: #A8441A; }
   body.ui-v2.connecte .rg-cadre [data-go-profil] { width: fit-content; padding: 0 22px; }
   body.ui-v2.connecte .rg-hors, body.ui-v2.connecte .rg-cadre .rg-propres > h2 { display: none !important; }
 }
+
+/* Le Fanion : toutes les fenêtres s'ouvrent au milieu de l'écran, à l'ordinateur comme au téléphone
+   (demande de Francois, 6 décembre 2026 : « Ajouter un joueur » en premier). L'Échange garde ses feuilles du bas. */
+body.ui-v2 .sheet-wrap { align-items: center; padding: 12px; }
+body.ui-v2 .sheet { border-radius: 16px; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); }
+body.ui-v2 .sheet:not(:has(.sheet-foot)) { padding-bottom: 18px; }
