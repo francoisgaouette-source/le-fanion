@@ -1,0 +1,49 @@
+# Claude dans les demandes GitHub du Fanion (préparé le 7 décembre 2026, pas encore actif).
+# Part quand une demande ou un commentaire mentionne @claude, écrit par quelqu'un qui a les droits d'écriture sur le dépôt
+# (Francois, ou la console d'animation qui publie en son nom).
+# Pour l'activer : installer l'app GitHub de Claude sur ce dépôt, ajouter le secret CLAUDE_CODE_OAUTH_TOKEN,
+# puis mettre ce fichier sur main (GitHub ne lit ces fichiers que sur la branche principale).
+name: Claude
+
+on:
+  issues:
+    types: [opened]
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+
+concurrency:
+  group: claude-${{ github.event.issue.number || github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  claude:
+    if: |
+      (github.event_name == 'issues' && contains(github.event.issue.body, '@claude')) ||
+      (github.event_name != 'issues' && contains(github.event.comment.body, '@claude'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write        # créer une branche de proposition (jamais main ni beta : voir les consignes plus bas)
+      pull-requests: write   # ouvrir la proposition vers beta
+      issues: write          # répondre dans la demande
+      id-token: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+
+      - name: Claude
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          additional_permissions: |
+            actions: read
+          claude_args: |
+            --allowedTools "Bash(node outils/*),Bash(git fetch:*),Bash(git show:*),Bash(git log:*),Bash(git diff:*),Bash(git checkout -b claude/*),Bash(git switch -c claude/*),Bash(git add:*),Bash(git commit:*),Bash(git push origin claude/*),Bash(gh issue view:*),Bash(gh issue list:*),Bash(gh issue comment:*),Bash(gh pr create:*),Bash(gh pr view:*),Bash(gh api repos/francoisgaouette-source/le-fanion/contents/*)"
+            --append-system-prompt "Tu réponds à Francois, en français du Québec simple, au tutoiement, sans jargon. Lis CLAUDE.md. DEMANDE [Animation] (titre « [Animation] <titre> · <catégorie> ») : 1) lance « node outils/publication-animation.js demande <numéro> » et rapporte le résultat tel quel ; si une erreur sort (marqueur absent, doublon, lien hors de la branche chatgpt-animations, fichier absent, capsule pas autonome, commande du lecteur manquante, portrait de Samuel non officiel), arrête-toi et explique ce qui manque ; 2) si tout passe, vérifie à l'œil la capsule : Samuel montre le geste dans la scène, légendes sous le visuel, Pause / Rejouer / Étape suivante en haut, ratio 400:230 ou 9:16, lisible sur ordinateur, iPad et téléphone, verges, tutoiement, règle citée avec son numéro et sa pénalité exacte ; 3) présente ta proposition d'intégration dans la section choisie (fichier src/golf/apprendre.js ou celui de la section, leçon avec aApprouver: true et une clé) et ATTENDS. Tu ne modifies du code que si Francois écrit son accord explicite dans un commentaire. Avec son accord : une branche claude/animation-<id> partie de beta, une demande de fusion vers beta seulement, jamais vers main. Interdits sans exception : pousser ou fusionner sur main ou beta, déployer (wrangler), déplacer ou modifier les fichiers de animations/ sur chatgpt-animations, toucher aux bases de données ou aux tables du compte."
