@@ -6878,8 +6878,9 @@ ${SPORT.bienvenueVous}</ul></section>
 
   // ---------- L'écran Enjeux (organisateur : créer, déclarer ; participant : ceux dont il fait partie) ----------
   function vListes() {
-    $('#barTitle').textContent = 'Enjeux';
     const org = canOrganize();
+    // Comme la maquette : sur ordinateur, la barre du haut dit l'onglet ouvert (au téléphone, les onglets sont dans la page)
+    $('#barTitle').textContent = matchMedia('(min-width: 1100px)').matches ? 'Enjeux · ' + ((S.liTab || 'encours') === 'termines' ? 'Terminés' : 'En cours') : 'Enjeux';
     if (S.listes == null) { if (!S.listesCharge) { S.listesCharge = true; chargerListes().then(l => { S.listes = l; S.listesCharge = false; if (S.view === 'listes') render(); }); } return '<p class="note">Chargement…</p>'; }
     const f = S.listeDraft, tab = S.liTab || 'encours';
     // L'organisateur voit ceux de son coin ; un participant, ceux dont il fait partie
@@ -6906,7 +6907,7 @@ ${SPORT.bienvenueVous}</ul></section>
         ${f || !org ? '' : '<button class="btn" type="button" data-li-nouvelle>＋ Créer un enjeu</button>'}</section>
       ${form}
       <div class="seg li-onglets" role="tablist">${[['encours', 'En cours'], ['termines', 'Terminés']].map(([k, t]) => `<button type="button" role="tab" aria-pressed="${tab === k}" aria-selected="${tab === k}" data-li-tab="${k}">${t} (${n(k)})</button>`).join('')}</div>
-      ${liste.map(carte).join('') || vide}`;
+      ${liste.length ? `<div class="li-grille">${liste.map(carte).join('')}</div>` : vide}`;
   }
   // Le formulaire « Créer un enjeu » (ou le modifier)
   function formEnjeu(f) {
@@ -7377,7 +7378,9 @@ ${SPORT.bienvenueVous}</ul></section>
       { titre: 'Ronde', icone: 'parties', items: ONGLETS_RONDE.map(([k, t]) => ({ texte: t,
         actif: (v === 'quatuors' && (ONGLETS_RONDE.some(x => x[0] === S.rondeTab) ? S.rondeTab : 'invites') === k) || (k === 'pointage' && v === 'game') || (k === 'jeu' && ['jeux', 'jeuEdit'].includes(v)) || (k === 'invites' && ['setup', 'offre'].includes(v)),
         action: () => go('quatuors', { rondeTab: k }) })) },
-      { titre: 'Enjeux', icone: 'enjeux', actif: v === 'listes', action: () => go('listes') },
+      // Comme la maquette : En cours et Terminés sous « Enjeux »
+      { titre: 'Enjeux', icone: 'enjeux', items: [['encours', 'En cours'], ['termines', 'Terminés']].map(([k, t]) => ({ texte: t,
+        actif: v === 'listes' && (S.liTab || 'encours') === k, action: () => go('listes', { liTab: k }) })) },
       { titre: 'Résultats', icone: 'stats', items: [
         { texte: 'Parties', actif: ['live', 'history'].includes(v) && hist === 'parties', action: () => go(v === 'history' ? 'history' : 'live', { histTab: 'parties' }) },
         { texte: 'Compétitions', actif: (['live', 'history'].includes(v) && hist === 'comps') || v === 'comp' || v === 'comps' || v === 'compOrg' || v === 'compEdit', action: () => go(v === 'history' ? 'history' : 'live', { histTab: 'comps' }) },

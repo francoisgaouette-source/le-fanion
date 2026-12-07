@@ -78,8 +78,9 @@
 
   // ---------- L'écran Enjeux (organisateur : créer, déclarer ; participant : ceux dont il fait partie) ----------
   function vListes() {
-    $('#barTitle').textContent = 'Enjeux';
     const org = canOrganize();
+    // Comme la maquette : sur ordinateur, la barre du haut dit l'onglet ouvert (au téléphone, les onglets sont dans la page)
+    $('#barTitle').textContent = matchMedia('(min-width: 1100px)').matches ? 'Enjeux · ' + ((S.liTab || 'encours') === 'termines' ? 'Terminés' : 'En cours') : 'Enjeux';
     if (S.listes == null) { if (!S.listesCharge) { S.listesCharge = true; chargerListes().then(l => { S.listes = l; S.listesCharge = false; if (S.view === 'listes') render(); }); } return '<p class="note">Chargement…</p>'; }
     const f = S.listeDraft, tab = S.liTab || 'encours';
     // L'organisateur voit ceux de son coin ; un participant, ceux dont il fait partie
@@ -106,7 +107,7 @@
         ${f || !org ? '' : '<button class="btn" type="button" data-li-nouvelle>＋ Créer un enjeu</button>'}</section>
       ${form}
       <div class="seg li-onglets" role="tablist">${[['encours', 'En cours'], ['termines', 'Terminés']].map(([k, t]) => `<button type="button" role="tab" aria-pressed="${tab === k}" aria-selected="${tab === k}" data-li-tab="${k}">${t} (${n(k)})</button>`).join('')}</div>
-      ${liste.map(carte).join('') || vide}`;
+      ${liste.length ? `<div class="li-grille">${liste.map(carte).join('')}</div>` : vide}`;
   }
   // Le formulaire « Créer un enjeu » (ou le modifier)
   function formEnjeu(f) {
