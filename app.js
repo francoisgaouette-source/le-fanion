@@ -1071,22 +1071,44 @@ ${SPORT.bienvenueVous}</ul></section>
       : quat ? `${quat} quatuor${quat > 1 ? 's' : ''} prêt${quat > 1 ? 's' : ''} à jouer.`
       : 'Aucune partie de prévue. On en monte une?';
     $('#barTitle').innerHTML = `<span class="titre-app">${esc(APP)}</span><span class="titre-salut"><b>${esc(prenom ? `Salut ${prenom}.` : 'Salut!')}</b> ${esc(suite)}</span>`;
-    return `
-      ${Store.needLogin || charge ? '' : prochaineAction({ enCours, jouees, aRepondre, aJouer })}
-      ${!Store.needLogin && Store.mode === 'cloud' && S.players && S.players.length && !meId() ? `<div class="warn">Vous êtes dans la réserve de l’organisateur : il vous ajoutera à ses joueurs quand il y aura une place.</div>` : ''}
-      ${curGroup().archived ? `<div class="warn archived-band">Ces parties sont mises de côté.${meId() && meId() === ownerId() ? ' <button class="linkbtn" data-go="compte" type="button">Les rétablir dans Mon compte</button>' : ''}</div>` : ''}
-      ${enCours.length || aJouer.length || comps.length ? `<section class="mp-bloc"><h2>Mes prochaines parties</h2><div class="mp-liste">${enCours.map(partie).join('')}${aJouer.map(aJouerHtml).join('')}${comps.map(comp).join('')}</div></section>`
-        : `<section class="mp-bloc"><h2>Mes prochaines parties</h2><p class="note mp-vide">Aucune partie de prévue.</p></section>`}
-      ${libre ? listesAccueil() : ''}
-      ${aRepondre.length ? `<section class="mp-bloc"><h2>Les parties qui attendent ta réponse</h2><div class="mp-liste">${aRepondre.map(repondre).join('')}</div></section>` : ''}
-      ${libre ? '' : verrouHtml(true)}
-      ${!libre ? '' : (() => { const fs = jouees.map(g => ({ g, l: faitsSaillants(g) })).filter(x => x.l.length); return fs.length ? `<section class="mp-bloc"><h2>Faits saillants</h2><div class="mp-faits">${fs.map(({ g, l }) => `<button class="mp-fait" type="button" data-liste-partie="${esc(g.id)}"><span class="mp-quand">${esc(jour(g.createdAt))} · ${esc(court(g.course.name))}</span><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></button>`).join('')}</div></section>` : ''; })()}
-      ${!libre ? '' : `<section class="mp-bloc"><div class="mp-nouvelles-tete"><h2>Nouvelles des ${nJours} dernier${nJours > 1 ? 's' : ''} jour${nJours > 1 ? 's' : ''}</h2>
+    // Maquette du brief UI v2 (6 décembre 2026) : à gauche la prochaine action et les nouvelles, à droite ce qui attend
+    // (réponses manquantes, invitations, autres sorties). Au téléphone, une seule colonne, dans l'ordre de « order » (styles.css).
+    const avert = `${!Store.needLogin && Store.mode === 'cloud' && S.players && S.players.length && !meId() ? `<div class="warn">Vous êtes dans la réserve de l’organisateur : il vous ajoutera à ses joueurs quand il y aura une place.</div>` : ''}
+      ${curGroup().archived ? `<div class="warn archived-band">Ces parties sont mises de côté.${meId() && meId() === ownerId() ? ' <button class="linkbtn" data-go="compte" type="button">Les rétablir dans Mon compte</button>' : ''}</div>` : ''}`;
+    const sorties = enCours.length || aJouer.length || comps.length ? `<section class="card acc-carte acc-sorties"><h2>Autres sorties</h2><div class="mp-liste">${enCours.map(partie).join('')}${aJouer.map(aJouerHtml).join('')}${comps.map(comp).join('')}</div></section>`
+      : `<section class="card acc-carte acc-sorties"><h2>Autres sorties</h2><p class="note mp-vide">Aucune partie de prévue.</p></section>`;
+    const attente = aRepondre.length ? `<section class="card acc-carte acc-repondre"><h2>Les parties qui attendent ta réponse</h2><div class="mp-liste">${aRepondre.map(repondre).join('')}</div></section>` : '';
+    const faits = !libre ? '' : (() => { const fs = jouees.map(g => ({ g, l: faitsSaillants(g) })).filter(x => x.l.length); return fs.length ? `<section class="mp-bloc acc-faits"><h2>Faits saillants</h2><div class="mp-faits">${fs.map(({ g, l }) => `<button class="mp-fait" type="button" data-liste-partie="${esc(g.id)}"><span class="mp-quand">${esc(jour(g.createdAt))} · ${esc(court(g.course.name))}</span><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></button>`).join('')}</div></section>` : ''; })();
+    const nouvelles = !libre ? '' : `<section class="card acc-carte acc-nouvelles"><div class="mp-nouvelles-tete"><h2>Nouvelles des ${nJours} dernier${nJours > 1 ? 's' : ''} jour${nJours > 1 ? 's' : ''}</h2>
         <label class="mp-jours">Nombre de jours <input id="joursNouvelles" type="number" inputmode="numeric" min="1" max="90" value="${nJours}"></label></div>
-        ${neuf.length ? `<div class="mp-neufs">${neuf.map(nouveaute).join('')}</div>` : '<p class="note mp-vide">Rien de neuf pendant cette période.</p>'}</section>`}
+        ${neuf.length ? `<div class="mp-neufs">${neuf.map(nouveaute).join('')}</div>` : '<p class="note mp-vide">Rien de neuf pendant cette période.</p>'}</section>`;
+    const enjeux = libre ? listesAccueil() : '';
+    return `${avert}<div class="acc-grille">
+      <div class="acc-col acc-gauche">${Store.needLogin || charge ? '' : prochaineAction({ enCours, jouees, aRepondre, aJouer })}${libre ? '' : verrouHtml(true)}${nouvelles}${faits}</div>
+      <div class="acc-col acc-droite">${Store.needLogin || charge ? '' : reponsesManquantes()}${attente}${sorties}${enjeux ? `<div class="acc-enjeux">${enjeux}</div>` : ''}</div>
+    </div>
       ${retourCarte()}
       ${Store.mode === 'local' && Store.error ? `<div class="warn"><b>Pourquoi le mode local :</b> ${esc(Store.error)}</div>` : ''}`;
   }
+  // Réponses manquantes (maquette du brief UI v2) : pour l'organisateur, les invités de sa prochaine ronde qui n'ont pas
+  // encore répondu, avec « Relancer » : un texto préparé avec le lien de l'invitation, que l'organisateur envoie lui-même.
+  function reponsesManquantes() {
+    if (!canOrganize()) return '';
+    const r = mesRondes().find(x => monCoin(x.o) && !(x.o.cartes || {})[x.dt] && x.dt > Date.now()); if (!r) return '';
+    const { o, dt } = r, reps = offreReps(o), base = o.invites || (S.players || []).map(p => p.name);
+    const sansRep = base.filter(n => { const x = reps.find(y => L.norm(y.name || '') === L.norm(n)); return !x || (!(x.dates || []).includes(dt) && x.non && !(x.non || []).includes(dt)); });
+    const tel = n => ((S.players || []).find(p => L.norm(p.name || '') === L.norm(n)) || {}).phone;
+    return `<section class="card acc-carte acc-manquantes"><h2>Réponses manquantes</h2><p class="note">${esc(fmtDate(dt, o))} · ${esc(String(o.course || '').replace(/^Club de golf /i, ''))}</p>
+      ${sansRep.length ? `<ul class="acc-noms">${sansRep.map(n => `<li><span class="acc-av" aria-hidden="true">${esc(initiales(n))}</span><b>${esc(n)}</b>${tel(n) ? `<button class="linkbtn" type="button" data-accueil-relancer="${esc(o.id + '|' + n)}">Relancer</button>` : '<small>Pas de cellulaire</small>'}</li>`).join('')}</ul>`
+        : '<p class="note">Tout le monde a répondu.</p>'}</section>`;
+  }
+  const initiales = n => String(n || '').split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-accueil-relancer]'); if (!b) return;
+    const i = b.dataset.accueilRelancer.indexOf('|'), o = (S.offres || []).find(x => x.id === b.dataset.accueilRelancer.slice(0, i)), n = b.dataset.accueilRelancer.slice(i + 1);
+    const p = (S.players || []).find(x => L.norm(x.name || '') === L.norm(n)); if (!o || !p || !p.phone) return;
+    openSmsApp([String(p.phone).replace(/\D/g, '')], `Salut ${n.split(' ')[0]}! Peux-tu me dire si tu joues avec nous (${String(o.course || '').replace(/^Club de golf /i, '')}) ? Réponds ici : ${lienOffre(o)}`);
+  });
   // Nouvelles des N derniers jours (brief UI v2, décision de Francois, 6 décembre 2026) : N est gardé sur l'appareil
   const joursNouvelles = () => Math.max(1, Math.min(90, Math.round(+ls.get('fanion.joursNouvelles', 7)) || 7));
   document.addEventListener('change', e => { if (e.target && e.target.id === 'joursNouvelles') { ls.set('fanion.joursNouvelles', Math.max(1, Math.min(90, Math.round(+e.target.value) || 7))); render(); } });
@@ -1096,8 +1118,8 @@ ${SPORT.bienvenueVous}</ul></section>
   // puis (organisateur) préparer la prochaine ronde, ou (joueur) voir sa prochaine ronde.
   function prochaineAction({ enCours, jouees, aRepondre, aJouer }) {
     const court = n => String(n || '').replace(/^Club de golf /i, '');
-    const carte = (petit, titre, texte, bouton, attr, etat) => `<section class="card mp-action"><div class="mp-action-h"><small>${esc(petit)}</small>${etat ? `<span class="org-prep">${esc(etat)}</span>` : ''}</div>
-      <h2>${esc(titre)}</h2>${texte ? `<p class="note">${esc(texte)}</p>` : ''}${bouton ? `<button class="btn" type="button" ${attr}>${esc(bouton)}</button>` : ''}</section>`;
+    const carte = (petit, titre, texte, bouton, attr, etat, second) => `<section class="card mp-action"><div class="mp-action-h"><small>${esc(petit)}</small>${etat ? `<span class="org-prep">${esc(etat)}</span>` : ''}</div>
+      <h2>${esc(titre)}</h2>${texte ? `<p class="note">${esc(texte)}</p>` : ''}${bouton || second ? `<div class="mp-action-btns">${bouton ? `<button class="btn" type="button" ${attr}>${esc(bouton)}</button>` : ''}${second || ''}</div>` : ''}</section>`;
     const g = enCours[0];
     if (g) { const n = Object.keys(g.scores || {}).filter(k => (g.scores[k] || []).some(v => v != null)).map(Number), h = n.length ? Math.max(...n) + 1 : (g.firstHole || 1);
       return carte('Partie en cours · ' + court(g.course.name), 'Reprendre la partie', g.players.map(p => p.name.split(' ')[0]).join(', '), h <= 18 ? `Reprendre au trou ${h}` : 'Ouvrir la carte', `data-liste-partie="${esc(g.id)}"`, 'Partie en cours'); }
@@ -1115,7 +1137,7 @@ ${SPORT.bienvenueVous}</ul></section>
         : aller('invites', 'Voir les réponses');
       const titre = (o.cartes || {})[dt] ? 'La ronde est démarrée' : fs ? (dt - Date.now() < 36 * 3600e3 ? 'Démarrer la ronde' : 'Les foursomes sont formés') : !ouvert && n >= 2 ? 'Former les foursomes' : 'Les réponses arrivent';
       const texte = `${n} inscrit${n > 1 ? 's' : ''}${placesDe(o) ? ' sur ' + placesDe(o) : ''}. ${ouvert ? 'Date butoir : ' + fmtHeure(o.deadline) + '.' : 'Les inscriptions sont fermées.'}`;
-      return carte(`${fmtDate(dt, o)} · ${court(o.course)}`, titre, texte, bouton, attr, et.t); }
+      return carte(`${fmtDate(dt, o)} · ${court(o.course)}`, titre, texte, bouton, attr, et.t, `<button class="btn ghost" type="button" data-accueil-ronde="${cle}|invites">Ouvrir la ronde</button>`); }
     const a0 = aJouer[0];
     if (a0) return carte(`${fmtDate(a0.dt, a0.o)} · ${court(a0.o.course)}`, 'Vous êtes inscrit', 'Votre foursome et votre tertre sont dans la ronde.', 'Voir ma ronde', `data-accueil-offre="${esc(a0.o.id)}"`, '');
     return carte('Aucune ronde à venir', canOrganize() ? 'Préparer la prochaine ronde' : 'Pas de ronde pour l’instant', canOrganize() ? 'Dans Ronde, touchez « Créer une ronde » : un terrain, des dates, et vos joueurs répondent.' : 'L’organisateur envoie les invitations : vous les verrez ici.', canOrganize() ? 'Aller à Ronde' : '', 'data-go="quatuors"', '');

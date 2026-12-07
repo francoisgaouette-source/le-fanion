@@ -1810,3 +1810,35 @@ body.ui-v2 .btn:not(.ghost):hover { background: #A8441A; }
   body.ui-v2.connecte .btn { font-family: var(--body); font-size: 16px; font-weight: 650; min-height: 46px; border-radius: 12px; }
   body.ui-v2.connecte .btn.small { font-size: 15px; min-height: 40px; }
 }
+
+/* L'Accueil comme la maquette (6 décembre 2026) : deux colonnes sur ordinateur (action et nouvelles | ce qui attend),
+   une seule au téléphone et à l'iPad, dans l'ordre ci-dessous. */
+.acc-grille { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.acc-col { display: contents; }
+.acc-grille .mp-action { order: 1; } .acc-grille .verrou { order: 2; } .acc-repondre { order: 3; } .acc-manquantes { order: 4; }
+.acc-sorties { order: 5; } .acc-enjeux { order: 6; } .acc-faits { order: 7; } .acc-nouvelles { order: 8; }
+.acc-carte { display: grid; gap: 10px; align-content: start; }
+.acc-carte h2 { font-size: 20px; margin: 0; }
+.acc-carte > .note { margin: -4px 0 0; }
+.mp-action-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.acc-noms { list-style: none; margin: 0; padding: 0; }
+.acc-noms li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.acc-noms li:first-child { border-top: 0; }
+.acc-noms .linkbtn, .acc-noms small { margin-left: auto; }
+.acc-noms small { color: var(--muted); }
+.acc-av { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--douce); color: var(--nuit); font-size: 12.5px; font-weight: 700; }
+/* Les nouvelles en liste : l'icône, le texte, puis « il y a… » à droite */
+.acc-nouvelles .mp-neufs { grid-template-columns: 1fr; gap: 0; }
+.acc-nouvelles .mp-neuf { border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; padding: 10px 2px; min-height: 0; align-items: center; }
+.acc-nouvelles .mp-neuf:first-child { border-top: 0; }
+.acc-nouvelles .mp-neuf:hover { background: color-mix(in srgb, var(--douce) 35%, transparent); }
+.acc-nouvelles .mp-neuf-ic { width: 34px; height: 34px; }
+.acc-nouvelles .mp-neuf > span:last-child { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; }
+.acc-nouvelles .mp-neuf small, .acc-nouvelles .mp-neuf b { grid-column: 1; }
+.acc-nouvelles .mp-neuf .mp-neuf-quand { grid-column: 2; grid-row: 1 / span 2; align-self: center; margin: 0; white-space: nowrap; }
+@media (min-width: 1100px) {
+  body.ui-v2.connecte .acc-grille { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; gap: 16px; }
+  body.ui-v2.connecte .acc-col { display: grid; gap: 16px; min-width: 0; }
+  body.ui-v2.connecte .acc-col > * { order: 0; }
+  body.ui-v2.connecte .acc-droite .mp-partie b { font-size: 16px; }
+}
