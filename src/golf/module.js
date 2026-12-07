@@ -1,6 +1,17 @@
   // =====================================================================
   // Le module golf, vu du tronc commun : écrans, navigation, données au démarrage, liens d'ouverture
   // =====================================================================
+  // Mes joueurs : « Dernière partie : … · Prochaine : … » sous le nom (parties de l'historique et invitations où il a dit Oui)
+  function joueurDates(p) {
+    if (S.historyList == null && S.offres == null) return '';
+    const nom = L.norm(p.name || ''), lui = x => x && (x.id && x.id === p.id || L.norm(x.name || '') === nom);
+    const jour = ms => new Date(ms).toLocaleDateString('fr-CA', { day: 'numeric', month: 'short', year: new Date(ms).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
+    const jouees = (S.historyList || []).filter(g => (g.players || []).some(lui) && Object.keys(g.scores || {}).some(k => (g.scores[k] || []).some(v => v != null))).map(g => +new Date(g.createdAt)).filter(Boolean);
+    const derniere = jouees.length ? Math.max(...jouees) : null;
+    const avenir = (S.offres || []).flatMap(o => { const r = offreReps(o).find(lui); return r ? (r.dates || []).filter(dt => dt > Date.now() - 6 * 3600e3) : []; });
+    const prochaine = avenir.length ? Math.min(...avenir) : null;
+    return `<small class="pl-dates">Dernière partie : ${derniere ? esc(jour(derniere)) : 'aucune'} · Prochaine : ${prochaine ? esc(jour(prochaine)) : 'aucune'}</small>`;
+  }
   const MODULE = {
     offreSansCompte: true,
     // Réglages du Fanion : le profil de golfeur (index, tertre, terrain principal, photo, carte de membre), qui
@@ -28,6 +39,7 @@
       if (view === 'compOrg') { S.orgDraft = S.orgDraft && S.orgDraft.comp ? S.orgDraft : null; Store.listOffres().then(l => { S.offres = l; if (S.view === 'compOrg') render(); }); }
       if (view === 'quatuors') { if (S.orgDraft && S.orgDraft.comp) S.orgDraft = null; Store.listOffres().then(l => { S.offres = l; if (S.view === 'quatuors') render(); }); Store.listQuatuors().then(l => { S.quatuors = l; }); }
       if (view === 'history' || view === 'live') { S.historyList = null; S.confirmDelGame = null; }
+      if (view === 'players') Promise.all([Store.listGames().catch(() => S.historyList || []), Store.listOffres().catch(() => S.offres || [])]).then(([l, o]) => { S.historyList = l; S.offres = o; if (S.view === 'players') render(); });
       if (view === 'labo') S.laboList = null;
       if (view === 'listes') { S.listes = null; S.listeDraft = null; S.liConfirme = null; S.liAnnG = null; S.liTab = S.liTab || 'encours'; }
       if (view === 'profil') { S.profil = null; S.profilForm = null; S.pfConfirme = null; }
@@ -53,6 +65,8 @@
     // encore jouée (une de mes invitations avec une date à venir) ou s'il est dans une partie pas finie. Rend la raison, ou ''.
     // Mes joueurs : le handicap de chaque joueur (actifs et inactifs)
     joueurInfo: p => hcpBouton(p) + tertreBouton(p),
+    // Mes joueurs : la date de sa dernière partie jouée et de sa prochaine partie (demande de Francois, 6 décembre 2026)
+    joueurDates: p => joueurDates(p),
     // Une invitation qui vise une étiquette ne se voit que par ses invités (et par son organisateur)
     offreVisible: o => offreVisible(o),
     // Démarrage : copie gardée sur l'appareil, puis chargement à jour
