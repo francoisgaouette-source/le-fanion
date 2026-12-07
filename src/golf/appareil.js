@@ -15,7 +15,7 @@
     { texte: 'Groupe', vue: 'players', icone: 'joueurs', vues: ['players'], visible: () => canOrganize(), action: () => go('players', { pMode: 'banque' }), racine: v => v === 'players' },
     { texte: 'Ronde', vue: 'quatuors', icone: 'parties', vues: VUES_RONDE, action: allerRonde, racine: v => v === 'quatuors' },
     { texte: 'Enjeux', vue: 'listes', icone: 'enjeux', vues: ['listes'] },
-    { texte: 'Résultats', vue: 'live', icone: 'stats', vues: VUES_RESULTATS, action: () => go('live', { histTab: 'parties' }), racine: v => ['live', 'history'].includes(v) },
+    { texte: 'Résultats', vue: 'live', icone: 'stats', vues: VUES_RESULTATS, action: () => go('live', { histTab: 'tout' }), racine: v => ['live', 'history'].includes(v) },
     { texte: 'Apprendre', vue: 'apprendre', icone: 'academie', vues: VUES_APPRENDRE },
     // Réglages : l'écran commun de L'Établi (compte : Mon profil, forfait, factures…) ; toujours le dernier onglet
     { texte: 'Réglages', vue: 'compte', icone: 'reglages', vues: ['compte', 'profil'] },
@@ -67,6 +67,7 @@
       { titre: 'Enjeux', icone: 'enjeux', items: [['encours', 'En cours'], ['termines', 'Terminés']].map(([k, t]) => ({ texte: t,
         actif: v === 'listes' && (S.liTab || 'encours') === k, action: () => go('listes', { liTab: k }) })) },
       { titre: 'Résultats', icone: 'stats', items: [
+        { texte: 'Tout voir', actif: ['live', 'history'].includes(v) && hist === 'tout', action: () => go('live', { histTab: 'tout' }) },
         { texte: 'Parties', actif: ['live', 'history'].includes(v) && hist === 'parties', action: () => go(v === 'history' ? 'history' : 'live', { histTab: 'parties' }) },
         { texte: 'Compétitions', actif: (['live', 'history'].includes(v) && hist === 'comps') || v === 'comp' || v === 'comps' || v === 'compOrg' || v === 'compEdit', action: () => go(v === 'history' ? 'history' : 'live', { histTab: 'comps' }) },
         ...(org ? [{ texte: 'Organiser une compétition', actif: v === 'compOrg', action: () => go('compOrg') }] : []),

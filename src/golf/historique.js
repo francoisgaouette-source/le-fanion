@@ -3,14 +3,16 @@
   function vHistory() {
     const live = S.view === 'live';
     // Comme la maquette : sur ordinateur, la barre du haut dit « Résultats · Parties » (au téléphone, seulement l'onglet)
-    const nomTab = (S.histTab || 'parties') === 'comps' ? 'Compétitions' : 'Parties';
-    $('#barTitle').textContent = matchMedia('(min-width: 1100px)').matches ? 'Résultats · ' + nomTab : nomTab;
+    const nomTab = S.histTab === 'tout' ? '' : (S.histTab || 'parties') === 'comps' ? 'Compétitions' : 'Parties';
+    $('#barTitle').textContent = !nomTab ? 'Résultats' : matchMedia('(min-width: 1100px)').matches ? 'Résultats · ' + nomTab : nomTab;
     if (S.compList == null && !S.compLoading) { S.compLoading = true; Store.listComps().then(l => { S.compList = l; S.compLoading = false; if (['history', 'live'].includes(S.view)) render(); }).catch(() => { S.compList = []; S.compLoading = false; }); }
     if (S.historyList == null) { Store.listGames().then(l => { S.historyList = l; Store.listPresence(l.map(g => g.id)).then(m => { S.presAll = m; if (S.view === 'live') render(); }); if (S.view === 'history' || S.view === 'live') render(); }).catch(e => toast(e.message)); return '<p class="note">Chargement…</p>'; }
+    const choixType = `<div class="seg hist-seg hist-type">${[['tout', 'Tout'], ['parties', 'Parties'], ['comps', 'Compétitions'], ['argent', 'Argent']].map(([k, t]) => `<button type="button" data-histtab="${k}" aria-pressed="${(S.histTab || 'parties') === k}"><b>${t}</b></button>`).join('')}</div>`;
+    if (S.histTab === 'tout') return choixType + resultatsTout();
     const list = S.historyList.filter(g => live ? g.status !== 'terminée' : g.status === 'terminée');
     // Parties et Compétitions sont dans le menu ; ici, les onglets En cours / Terminés (demande de Francois, 4 décembre 2026)
     // Téléphone et iPad (sans menu de gauche) : on garde le choix Parties / Compétitions au-dessus
-    return `<div class="seg hist-seg hist-type">${[['parties', 'Parties'], ['comps', 'Compétitions'], ['argent', 'Argent']].map(([k, t]) => `<button type="button" data-histtab="${k}" aria-pressed="${(S.histTab || 'parties') === k}"><b>${t}</b></button>`).join('')}</div>`
+    return choixType
       + `<div class="seg hist-seg">${[['live', 'En cours'], ['history', 'Terminés']].map(([k, t]) => `<button type="button" data-histvue="${k}" aria-pressed="${S.view === k}"><b>${t}</b></button>`).join('')}</div>`
       + ((S.histTab || 'parties') === 'comps' ? (live ? compsEnCours() : compsPlayed()) : gamesPlayed(list, live));
   }
@@ -20,6 +22,23 @@
     const t = e.target.closest('[data-histvue]'); if (t) { if (S.view !== t.dataset.histvue) go(t.dataset.histvue, { histTab: S.histTab || 'parties' }); return; }
     const c = e.target.closest('[data-comp]'); if (c) openComp(c.dataset.comp);
   });
+  // Résultats, la page d'ensemble (demande de Francois, 6 décembre 2026) : en haut les parties, en bas les compétitions,
+  // chacune avec son statut « En cours » ou « Terminée ». Les choix Parties / Compétitions du menu restent pour filtrer.
+  function resultatsTout() {
+    const parties = S.historyList.slice().sort((a, b) => (a.status === 'terminée') - (b.status === 'terminée') || (b.createdAt || 0) - (a.createdAt || 0));
+    const from = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+    const fin = c => [c.date, ...(c.rounds || []).map(r => r.date)].filter(Boolean).sort().pop() || '';
+    const enCours = c => fin(c) >= from || (c.format === 'tableau' && !(tbBrackets(c).main.champion));
+    const fmtName = f => (COMP_INFO.find(x => x.f === (f || 'match')) || {}).name || '';
+    const jourC = d => d ? new Date(d + 'T12:00').toLocaleDateString('fr-CA', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }) : '';
+    const comps = S.compList == null ? null : S.compList.slice().sort((a, b) => enCours(b) - enCours(a) || (b.date || '').localeCompare(a.date || ''));
+    return `<h2 class="res-titre">Parties <small>${parties.length}</small></h2>
+      ${parties.length ? gamesPlayed(parties, true) : '<p class="note">Aucune partie pour l’instant. Une partie apparaît ici dès sa création.</p>'}
+      <h2 class="res-titre">Compétitions <small>${comps ? comps.length : ''}</small></h2>
+      ${comps == null ? '<p class="note">Chargement…</p>' : !comps.length ? '<p class="note">Aucune compétition pour l’instant.</p>'
+        : `<div class="list">${comps.map(c => `<div class="item hist ${enCours(c) ? '' : 'done'}"><button class="hist-open" data-comp="${esc(c.id)}" type="button"><b>${esc(jourC(c.date))} · ${esc(((c.course || {}).name || '').replace(/^Club de golf /i, ''))}</b>
+        <span><span class="hist-st">${enCours(c) ? 'En cours' : 'Terminée'}</span> ${esc(c.name)} · ${esc(fmtName(c.format))}</span></button></div>`).join('')}</div>`}`;
+  }
   // Compétitions jouées : celles dont la date est passée (avant hier ; hier et aujourd'hui restent « en cours »)
   function compsPlayed() {
     if (S.compList == null) return '<p class="note">Chargement…</p>';

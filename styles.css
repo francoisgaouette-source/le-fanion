@@ -850,7 +850,7 @@ textarea { font-family: inherit; line-height: 1.4; resize: vertical; }
 .av-pick button.on { color: var(--orange); }
 .av-ok { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; line-height: 1.4; margin: 6px 0 4px; }
 .av-ok input { width: 20px; height: 20px; flex: none; margin-top: 1px; accent-color: var(--green); }
-.hist-seg { margin: 0 0 12px; } .hist-seg button { text-align: center; min-height: 44px; } .hist-type { grid-template-columns: repeat(3, 1fr); }
+.hist-seg { margin: 0 0 12px; } .hist-seg button { text-align: center; min-height: 44px; } .hist-type { grid-template-columns: repeat(4, 1fr); }
 /* Léo, le caddie */
 .cad-ico svg, .cad-av svg { width: 100%; height: 100%; display: block; }
 .cad-ico img, .cad-av img { width: 100%; height: 100%; display: block; object-fit: cover; border-radius: 50%; }
@@ -1925,3 +1925,8 @@ body.ui-v2.view-players .list > .item b + span { margin-left: 8px; }
 @media (min-width: 900px) { .mes-rondes .mi-grille.mi-deux { grid-template-columns: repeat(2, 1fr); } }
 .mes-rondes .mi-grille { display: grid; gap: 16px; } .mes-rondes .mi-bloc { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .mes-rondes .mi-bloc h3 { margin: 0; font-size: 15px; } .mes-rondes .mi-bloc h3 small { color: var(--muted); font-weight: 400; } .mes-rondes .mp-partie b { font-size: 16px; }
+/* Résultats, page d'ensemble : Parties en haut, Compétitions en bas (Francois, 6 décembre 2026) */
+.res-titre { font: 800 22px/1.2 var(--titre); margin: 18px 0 10px; }
+.res-titre:first-of-type { margin-top: 4px; }
+.res-titre small { font-size: 14px; font-weight: 400; color: var(--muted); }
+.hist-type button { padding: 8px 4px; min-width: 0; } .hist-type button b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
