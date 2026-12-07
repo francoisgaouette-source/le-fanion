@@ -9,7 +9,7 @@
   const VUES_RESULTATS = ['live', 'history', 'argent', 'comps', 'compOrg', 'comp', 'compEdit'];
   const VUES_APPRENDRE = ['apprendre', 'regles', 'etiquette', 'academie', 'labo'];
   // Ronde : la partie ouverte s'il y en a une ; sinon l'organisateur organise, le participant voit les parties en cours
-  const allerRonde = () => S.game && S.game.id ? openGame(S.game.id) : go('quatuors');
+  const allerRonde = () => S.game && S.game.id ? openGame(S.game.id) : go('quatuors', { rondeSel: null, rondeTab: null, orgDraft: null });   // l'accueil de Ronde
   const ONGLETS_GOLF = [
     { texte: 'Accueil', vue: 'home', icone: 'accueil', vues: ['home', 'voyages'] },
     { texte: 'Groupe', vue: 'players', icone: 'joueurs', vues: ['players'], visible: () => canOrganize(), action: () => go('players', { pMode: 'banque' }), racine: v => v === 'players' },
@@ -61,7 +61,7 @@
       ...(!org ? [] : [{ titre: 'Groupe', icone: 'joueurs', actif: v === 'players', action: () => go('players', { pMode: 'banque' }) }]),
       // Comme la maquette (6 décembre 2026) : les 5 onglets de la ronde sont sous « Ronde » ; la carte d'une partie est dans Pointage
       { titre: 'Ronde', icone: 'parties', items: ONGLETS_RONDE.map(([k, t]) => ({ texte: t,
-        actif: (v === 'quatuors' && (ONGLETS_RONDE.some(x => x[0] === S.rondeTab) ? S.rondeTab : 'invites') === k) || (k === 'pointage' && v === 'game') || (k === 'jeu' && ['jeux', 'jeuEdit'].includes(v)) || (k === 'invites' && ['setup', 'offre'].includes(v)),
+        actif: (v === 'quatuors' && !!(S.rondeSel || S.rondeTab) && (ONGLETS_RONDE.some(x => x[0] === S.rondeTab) ? S.rondeTab : 'invites') === k) || (k === 'pointage' && v === 'game') || (k === 'jeu' && ['jeux', 'jeuEdit'].includes(v)) || (k === 'invites' && ['setup', 'offre'].includes(v)),
         action: () => go('quatuors', { rondeTab: k }) })) },
       // Comme la maquette : En cours et Terminés sous « Enjeux »
       { titre: 'Enjeux', icone: 'enjeux', items: [['encours', 'En cours'], ['termines', 'Terminés']].map(([k, t]) => ({ texte: t,

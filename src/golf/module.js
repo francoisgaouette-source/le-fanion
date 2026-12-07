@@ -50,6 +50,7 @@
     // Bouton retour : vrai si le module s'en occupe (sinon : accueil)
     retour() {
       if (['regles', 'etiquette', 'academie', 'labo'].includes(S.view) && document.body.clientWidth < 1100) go('apprendre');
+      else if (S.view === 'quatuors' && (S.rondeSel || S.rondeTab || (S.orgDraft && !S.orgDraft.comp))) { S.rondeSel = null; S.rondeTab = null; S.orgDraft = null; render(); }   // dossier d'une ronde → accueil de Ronde
       else if (S.view === 'compTv') go('comp');
       else if (S.view === 'comp' && S.compMatch) { S.compMatch = null; render(); }
       else if (S.view === 'comp') go('comps');

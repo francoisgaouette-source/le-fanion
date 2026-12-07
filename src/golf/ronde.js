@@ -19,7 +19,7 @@
   const astuceIdee = texte => `<p class="astuce-idee"><span>${esc(texte)}</span><button class="linkbtn" type="button" data-idee>Demandez-le par l’ampoule 💡</button></p>`;
 
   function barreRondes(l, sel) {
-    return `<div class="rondes-barre"><span class="rb-titre">Mes rondes</span>
+    return `<div class="rondes-barre"><button class="linkbtn rb-titre" type="button" data-ronde-accueil>‹ Mes rondes</button>
       <div class="rb-liste">${l.map(r => `<button class="rb-ronde" type="button" data-ronde-sel="${esc(r.cle)}" aria-current="${!!sel && sel.cle === r.cle && !S.orgDraft}"><b>${esc(jourCourt(r.dt))}</b><small>${esc(court(r.o.course))}</small></button>`).join('') || '<span class="note">Aucune ronde à venir</span>'}</div>
       ${canOrganize() ? `<button class="btn small rb-creer" type="button" data-of="nouvelle">＋ Créer une ronde</button>` : ''}</div>`;
   }
@@ -87,9 +87,42 @@
   }
 
   // L'écran Ronde : la barre « Mes rondes », puis la ronde choisie (ou le formulaire de création)
+  // Mes invitations (demande de Francois, 6 décembre 2026) : en premier dans Ronde, les dates à venir où j'ai dit Oui,
+  // celles où j'ai dit Non, et celles où je n'ai pas encore répondu. Un geste ouvre ma réponse.
+  function mesInvitationsHtml() {
+    const moi = L.norm(ls.get('pelland.me', '') || '');
+    if (!moi && !S.sansCompte) return '';
+    const l = (S.offres || []).filter(o => o.type !== 'liste' && offreVisible(o)).flatMap(o => {
+      const me = L.norm(monNomDans(o.groupId)), r = offreReps(o).find(x => L.norm(x.name || '') === me) || {};
+      return (o.dates || []).filter(dt => dt > Date.now() - 6 * 3600e3).map(dt => ({ o, dt, rep: (r.dates || []).includes(dt) ? 'oui' : (r.non || []).includes(dt) ? 'non' : '' }));
+    }).sort((a, b) => a.dt - b.dt);
+    const sans = l.filter(x => !x.rep && etatOffre(x.o).phase !== 'ferme');
+    if (!l.some(x => x.rep) && !sans.length) return `<section class="card mes-invitations"><h2>Mes invitations</h2><p class="note">Aucune invitation à venir. Quand un organisateur vous invite, elle apparaît ici.</p></section>`;
+    const ligne = x => `<button class="mp-partie${x.rep ? '' : ' mp-urgent'}" type="button" data-accueil-offre="${esc(x.o.id)}"><span class="mp-quand">${esc(fmtDate(x.dt, x.o))}</span><b>${esc((x.o.comp ? 'Compétition · ' : '') + court(x.o.course))}</b><small>${x.rep ? 'Toucher pour changer ma réponse' : 'Répondre avant le ' + esc(new Date(x.o.deadline).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' }))}</small><span class="mp-aller" aria-hidden="true">›</span></button>`;
+    const bloc = (titre, xs, vide) => `<div class="mi-bloc"><h3>${titre} <small>${xs.length}</small></h3>${xs.length ? xs.map(ligne).join('') : `<p class="note">${vide}</p>`}</div>`;
+    return `<section class="card mes-invitations"><h2>Mes invitations</h2><div class="mi-grille">
+      ${bloc('J’ai dit Oui', l.filter(x => x.rep === 'oui'), 'Aucune pour l’instant.')}
+      ${bloc('J’ai dit Non', l.filter(x => x.rep === 'non'), 'Aucune.')}
+      ${bloc('Pas encore répondu', sans, 'Vous avez répondu à tout.')}</div></section>`;
+  }
+
+  // L'accueil de Ronde (demande de Francois, 6 décembre 2026) : en haut mes invitations, en dessous mes rondes
+  // (en préparation, puis prêtes à jouer) et le bouton « Créer une ronde ». Toucher une ronde ouvre son dossier.
+  function accueilRonde(l) {
+    $('#barTitle').textContent = 'Ronde';
+    const prete = r => !!((r.o.cartes || {})[r.dt] || (r.o.foursomes || {})[r.dt]) || !etatOffre(r.o).ouvert;
+    const item = r => { const n = inscrits(r.o, r.dt).length, et = etatRonde(r.o, r.dt);
+      return `<button class="mp-partie" type="button" data-ronde-sel="${esc(r.cle)}"><span class="mp-quand">${esc(fmtDate(r.dt, r.o))}</span><b>${esc((r.o.comp ? 'Compétition · ' : '') + court(r.o.course))}</b><small>${n} confirmé${n > 1 ? 's' : ''} · ${esc(prete(r) && et.k !== 'fini' ? 'Prête à jouer' : et.t)}</small><span class="mp-aller" aria-hidden="true">›</span></button>`; };
+    const bloc = (titre, xs, vide) => `<div class="mi-bloc"><h3>${titre} <small>${xs.length}</small></h3>${xs.length ? xs.map(item).join('') : `<p class="note">${vide}</p>`}</div>`;
+    return `${mesInvitationsHtml()}
+      <section class="card mes-rondes"><div class="row mr-tete"><h2>Mes rondes</h2>${canOrganize() ? `<button class="btn small" type="button" data-of="nouvelle">＋ Créer une ronde</button>` : ''}</div>
+        <div class="mi-grille mi-deux">${bloc('En cours d’organisation', l.filter(r => !prete(r)), 'Aucune ronde en préparation.')}${bloc('Prêtes à jouer', l.filter(prete), 'Aucune ronde prête pour l’instant.')}</div></section>`;
+  }
+
   function rondeHtml() {
     const l = mesRondes(), r = rondeChoisie(l);
     if (S.orgDraft && !S.orgDraft.comp) return barreRondes(l, null) + formulaireHtml(S.orgDraft);
+    if (!S.rondeSel && !S.rondeTab) return accueilRonde(l);
     if (!r) return barreRondes(l, null) + `<section class="card"><h2>Aucune ronde à venir</h2><p class="note">${canOrganize() ? 'Touchez « Créer une ronde » : un terrain, une ou plusieurs dates, et vos joueurs répondent Oui ou Non.' : 'L’organisateur envoie les invitations : elles apparaîtront ici.'}</p></section>`;
     const { o, dt } = r, orga = canOrganize() && monCoin(o), et = etatRonde(o, dt), tab = ONGLETS_RONDE.some(x => x[0] === S.rondeTab) ? S.rondeTab : 'invites';
     const nOui = inscrits(o, dt).length;
@@ -104,6 +137,7 @@
 
   document.addEventListener('click', e => {
     if (!e.target.closest || S.view !== 'quatuors') return;
+    if (e.target.closest('[data-ronde-accueil]')) { S.rondeSel = null; S.rondeTab = null; S.orgDraft = null; render(); window.scrollTo(0, 0); return; }
     const s = e.target.closest('[data-ronde-sel]'); if (s) { S.rondeSel = s.dataset.rondeSel; S.orgDraft = null; render(); return; }
     const t = e.target.closest('[data-ronde-tab]'); if (t) { S.rondeTab = t.dataset.rondeTab; render(); window.scrollTo(0, 0); return; }
     const rl = e.target.closest('[data-ronde-relancer]'); if (rl) { relancer(S.offres.find(x => x.id === rl.dataset.rondeRelancer)); return; }
