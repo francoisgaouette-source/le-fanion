@@ -336,6 +336,7 @@
       <p class="note">${e.ouvert ? 'Tu viens ? Réponds Oui ou Non pour chaque date. Tout le monde voit la liste en direct.' : 'Les inscriptions sont fermées. S’il reste de la place, tu peux encore répondre Oui.'}</p>
       <div class="dispo">${o.dates.map(ligne).join('')}</div>
       ${S.sansCompte ? '' : '<div class="row dispo-btns"><button class="btn ghost" type="button" data-org-retour>Retour</button></div>'}</section>
+      ${incitationPayant()}
       ${S.sansCompte ? `<section class="card org-continuer"><h2>Ton compte</h2><p class="note">${mine.length || non.length ? 'Ta réponse est enregistrée. ' : ''}Avec ton compte, tu vois tes résultats et tes gains, et tu réponds aux prochaines invitations en un geste.</p>
         <button class="btn" type="button" data-ocontinuer>Continuer</button><p class="note" style="font-size:13px">Un seul compte pour toutes les apps de L’Établi.</p></section>` : ''}`;
   }
