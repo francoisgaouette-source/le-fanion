@@ -18,7 +18,7 @@
     offre: {
       lignes: [
         { nom: 'Gratuit', quoi: 'Répondre aux invitations et jouer.', prix: '0 $' },
-        { nom: 'Participant', quoi: 'Tout le reste pour un joueur : profil, résultats et argent, enjeux, Samuel, Apprendre.', prix: '5 $ par mois' },
+        { nom: 'Participant', quoi: 'Tout le reste pour un joueur : profil, résultats et argent, paris, Samuel, Apprendre.', prix: '5 $ par mois' },
         { nom: 'Organisateur', quoi: 'Organiser les rondes et les compétitions. Vos joueurs actifs ont le Participant sans payer.', prix: '10 $ par mois + 1 $ par joueur actif' },
       ],
       court: 'Jouer est gratuit. Organiser : 10 $ par mois + 1 $ par joueur actif.',
@@ -60,7 +60,7 @@
     etapeOffre: 'Vos joueurs répondent par texto ; l’app forme les quatuors.',
     etapePartie: 'Choisissez le terrain et le jeu ; l’app compte tout, en direct.',
     // Samuel
-    ecrans: { home: 'Accueil', players: 'Groupe', quatuors: 'Ronde', listes: 'Enjeux', live: 'Résultats', comps: 'Compétitions', jeux: 'Jeux et conditions', apprendre: 'Apprendre', regles: 'Règles', compte: 'Réglages' },
+    ecrans: { home: 'Accueil', players: 'Groupe', quatuors: 'Ronde', listes: 'Paris', live: 'Résultats', comps: 'Compétitions', jeux: 'Jeux et conditions', apprendre: 'Apprendre', regles: 'Règles', compte: 'Réglages' },
     questionsLeo: ['Comment créer une ronde ?', 'Comment marche la press ?', 'Combien coûtent les forfaits ?'],
     leoAccueil: 'Posez-moi vos questions sur l’app, les règles des jeux ou les forfaits.',
     visite: nom => [
@@ -68,7 +68,7 @@
       { puce: 'Coup 1', titre: 'Groupe', texte: 'Vos joueurs : le nom et le cellulaire de chacun, et l’invitation part par texto. Vous voyez leur index, leur présence et leur dernière sortie.' },
       { puce: 'Coup 2', titre: 'Ronde', texte: 'Créez une ronde : un terrain et des dates. Chacun répond Oui ou Non, je forme les foursomes, puis « Démarrer la ronde » prépare les cartes.' },
       { puce: 'Coup 3', titre: 'Le pointage en direct', texte: 'Un responsable par foursome entre les scores ; les autres suivent sur leur téléphone. À la fin, je dis qui doit quoi à qui au 19e.' },
-      { puce: 'Coup 4', titre: 'Enjeux et Résultats', texte: 'Des cagnottes pour la saison, un trou d’un coup, une compétition ou une partie. Dans Résultats : vos parties et vos compétitions, avec le classement en direct.' },
+      { puce: 'Coup 4', titre: 'Paris et Résultats', texte: 'Des cagnottes pour la saison, un trou d’un coup, une compétition ou une partie. Dans Résultats : vos parties et vos compétitions, avec le classement en direct.' },
       { puce: 'Coup 5', titre: 'L’ampoule 💡', texte: 'Un terrain, un jeu ou une compétition qui manque ? Demandez-le par l’ampoule, en haut : l’équipe l’ajoute. Vos questions, posez-les-moi en touchant mon visage.' },
     ],
     // La visite d'un compte joueur (pas organisateur) à sa première arrivée : le concept, ce qu'il peut faire,

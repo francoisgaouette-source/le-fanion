@@ -43,8 +43,8 @@
     const o = SPORT.offre, org = ownsAGroup(), ligne = k => o.lignes.find(x => x.nom === k) || {};
     const mail = `<a class="btn${court ? ' ghost small' : ''}" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent(org ? 'Forfait Organisateur' : 'Forfait Participant')}">Nous écrire</a>`;
     const texte = org
-      ? `Votre forfait Organisateur n’est pas encore actif. Il donne les rondes, les invitations, les quatuors, les enjeux et votre Groupe, et vos joueurs actifs ont tout le reste sans payer : ${ligne('Organisateur').prix}, plus taxes.`
-      : `Votre compte gratuit sert à répondre aux invitations et à jouer vos parties. Le profil, les résultats et l’argent, les enjeux, Samuel et Apprendre viennent avec le forfait Participant, ${ligne('Participant').prix}, plus taxes. Si votre organisateur a le forfait Organisateur, vous l’avez sans payer.`;
+      ? `Votre forfait Organisateur n’est pas encore actif. Il donne les rondes, les invitations, les quatuors, les paris et votre Groupe, et vos joueurs actifs ont tout le reste sans payer : ${ligne('Organisateur').prix}, plus taxes.`
+      : `Votre compte gratuit sert à répondre aux invitations et à jouer vos parties. Le profil, les résultats et l’argent, les paris, Samuel et Apprendre viennent avec le forfait Participant, ${ligne('Participant').prix}, plus taxes. Si votre organisateur a le forfait Organisateur, vous l’avez sans payer.`;
     return `<section class="card verrou"><h2>${org ? 'Organiser avec ' + esc(MARQUE.nom) : 'Avec le forfait Participant'}</h2><p class="note">${esc(texte)}</p>
       <p class="note">${esc(o.note.replace(/^Plus taxes\. /, ''))}</p><div class="row">${mail}${court ? '' : '<button class="btn ghost" type="button" data-go="home">Retour à l’accueil</button>'}</div></section>`;
   }

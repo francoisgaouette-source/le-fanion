@@ -80,7 +80,7 @@
   function vListes() {
     const org = canOrganize();
     // Comme la maquette : sur ordinateur, la barre du haut dit l'onglet ouvert (au téléphone, les onglets sont dans la page)
-    $('#barTitle').textContent = matchMedia('(min-width: 1100px)').matches ? 'Enjeux · ' + ((S.liTab || 'encours') === 'termines' ? 'Terminés' : 'En cours') : 'Enjeux';
+    $('#barTitle').textContent = matchMedia('(min-width: 1100px)').matches ? 'Paris · ' + ((S.liTab || 'encours') === 'termines' ? 'Terminés' : 'En cours') : 'Paris';
     if (S.listes == null) { if (!S.listesCharge) { S.listesCharge = true; chargerListes().then(l => { S.listes = l; S.listesCharge = false; if (S.view === 'listes') render(); }); } return '<p class="note">Chargement…</p>'; }
     const f = S.listeDraft, tab = S.liTab || 'encours';
     // L'organisateur voit ceux de son coin ; un participant, ceux dont il fait partie
@@ -102,7 +102,7 @@
           <button class="btn ghost small" type="button" data-li-effacer="${esc(x.id)}">${conf ? 'Confirmer ?' : 'Effacer'}</button></div>`}</section>`;
     };
     // Au design « Mes rondes » (Francois, 7 décembre 2026) : en-tête, ma bande, puis En cours et Terminés en colonnes
-    $('#barTitle').textContent = 'Enjeux';
+    $('#barTitle').textContent = 'Paris';
     const enCours = vus.filter(x => !x.gagnant), finis = vus.filter(x => !!x.gagnant);
     const moi = L.norm(monNomDans() || ls.get('pelland.me', '') || ''), miens = enCours.filter(x => (x.joueurs || []).some(n => L.norm(n) === moi));
     const enJeu = enCours.reduce((t, x) => t + cagnotte(x), 0), gagnes = finis.filter(x => L.norm(x.gagnant.nom || '') === moi).length;
@@ -112,13 +112,13 @@
         <span class="mr-bas">${x.gagnant ? `<span class="mr-gagnant">${k === 'trou' ? '⛳' : '🏆'} <b>${esc(x.gagnant.nom)}</b>${x.gagnant.quand ? ' · ' + esc(new Date(x.gagnant.quand).toLocaleDateString('fr-CA', { day: 'numeric', month: 'short' })) : ''}</span>` : `<span class="mr-note">${so.attente}</span>`}</span>
         ${!org ? '' : `<span class="mr-actions">${x.gagnant ? `<button class="btn ghost small" type="button" data-li-annulerg="${esc(x.id)}">${S.liAnnG === x.id ? 'Confirmer ?' : 'Annuler le gagnant'}</button>`
           : `<button class="btn small" type="button" data-li-declarer="${esc(x.id)}">${so.declarer}</button>`}<button class="btn ghost small" type="button" data-li-modifier="${esc(x.id)}">Modifier</button><button class="btn ghost small" type="button" data-li-effacer="${esc(x.id)}">${conf ? 'Confirmer ?' : 'Effacer'}</button></span>`}</span></div>`; };
-    return mrTete('Enjeux', 'La saison, un trou d’un coup, une compétition ou une partie : chacun met le montant, le gagnant prend la cagnotte.' + (org ? '' : ' Seul l’organisateur crée un enjeu.'),
-        `<button class="btn ghost mr-creer" type="button" data-go-argent>Argent</button>${f || !org ? '' : '<button class="btn mr-creer" type="button" data-li-nouvelle>＋ Créer un enjeu</button>'}`)
+    return mrTete('Paris', 'La saison, un trou d’un coup, une compétition ou une partie : chacun met le montant, le gagnant prend la cagnotte.' + (org ? '' : ' Seul l’organisateur crée un pari.'),
+        `<button class="btn ghost mr-creer" type="button" data-go-argent>Argent</button>${f || !org ? '' : '<button class="btn mr-creer" type="button" data-li-nouvelle>＋ Créer un pari</button>'}`)
       + form
-      + mrMoi('Mes enjeux', [[miens.length, 'en cours'], [fmt$(enJeu), 'en jeu', enJeu > 0], [gagnes, `gagné${gagnes > 1 ? 's' : ''}`]], '')
+      + mrMoi('Mes paris', [[miens.length, 'en cours'], [fmt$(enJeu), 'en jeu', enJeu > 0], [gagnes, `gagné${gagnes > 1 ? 's' : ''}`]], '')
       + mrCols([
-        { k: 'encours', titre: 'En cours', couleur: 'var(--orange)', n: enCours.length, html: enCours.map(carteMr).join(''), vide: org ? 'Aucun enjeu en cours. Touchez « Créer un enjeu ».' : 'Aucun enjeu en cours pour vous.' },
-        { k: 'termines', titre: 'Terminés', couleur: '#9aa69e', n: finis.length, html: finis.map(carteMr).join(''), vide: 'Un enjeu passe ici quand son gagnant est déclaré.' },
+        { k: 'encours', titre: 'En cours', couleur: 'var(--orange)', n: enCours.length, html: enCours.map(carteMr).join(''), vide: org ? 'Aucun pari en cours. Touchez « Créer un pari ».' : 'Aucun pari en cours pour vous.' },
+        { k: 'termines', titre: 'Terminés', couleur: '#9aa69e', n: finis.length, html: finis.map(carteMr).join(''), vide: 'Un pari passe ici quand son gagnant est déclaré.' },
       ]);
   }
   // Le formulaire « Créer un enjeu » (ou le modifier)
@@ -132,14 +132,14 @@
       : k === 'partie'
         ? `<label>La partie<select id="liPartie">${parties.length ? parties.map(g => `<option value="${esc(g.id)}" ${(f.partie || {}).id === g.id ? 'selected' : ''}>${esc(libellePartie(g))}</option>`).join('') : '<option value="">— Aucune partie en cours —</option>'}</select></label>`
         : `<label>Année<input id="liAnnee" type="text" inputmode="numeric" value="${esc(String(f.annee))}"></label>`;
-    return `<section class="card"><h2>${f.id ? 'Modifier l’enjeu' : 'Créer un enjeu'}</h2>
+    return `<section class="card"><h2>${f.id ? 'Modifier le pari' : 'Créer un pari'}</h2>
       <div class="lbl">Pour quoi?</div><div class="seg li-sortes">${Object.entries(SORTES_ENJEU).map(([c, x]) => `<button type="button" aria-pressed="${k === c}" data-li-sorte="${c}">${x.nom}</button>`).join('')}</div>
       <p class="note">${so.regle}</p>
       <label>Nom<input id="liNom" type="text" value="${esc(f.nom)}"></label>
       <div class="pf-ligne"><label>Montant par joueur ($)<input id="liMontant" type="text" inputmode="decimal" value="${esc(String(f.montant))}"></label>
       ${vise}</div>
       ${k === 'competition' && !comps.length && S.compList != null ? '<p class="note">Aucune compétition pour l’instant : créez-la d’abord (Résultats › Organiser une compétition).</p>' : ''}
-      ${k === 'partie' && !parties.length && S.historyList != null ? '<p class="note">Aucune partie en cours : l’enjeu d’une partie se crée une fois la partie commencée.</p>' : ''}
+      ${k === 'partie' && !parties.length && S.historyList != null ? '<p class="note">Aucune partie en cours : le pari d’une partie se crée une fois la partie commencée.</p>' : ''}
       <div class="lbl">Les joueurs (${f.joueurs.length}) · <button class="linkbtn" type="button" data-li-tous>${f.joueurs.length === (S.players || []).length ? 'Tout décocher' : 'Tout cocher'}</button></div>
       <div class="li-joueurs">${(S.players || []).map(p => `<label class="li-j"><input type="checkbox" data-li-j="${esc(p.name)}" ${f.joueurs.some(n => L.norm(n) === L.norm(p.name)) ? 'checked' : ''}> ${esc(p.name)}</label>`).join('') || '<p class="note">Aucun joueur pour l’instant.</p>'}</div>
       <p class="note">Cagnotte : <b>${fmt$(f.joueurs.length * (+String(f.montant).replace(',', '.') || 0))}</b>.</p>
@@ -162,7 +162,7 @@
     if (f.joueurs.length < 2) return toast('Coche au moins 2 joueurs.');
     const x = { id: f.id || 'li' + Date.now().toString(36), groupId: Store.gid, type: 'liste', sorte: k, ...(k === 'trou' ? { defi: 'trou-d-un-coup' } : {}), nom: f.nom.trim(), montant, annee,
       competition: k === 'competition' ? f.competition : null, partie: k === 'partie' ? f.partie : null, joueurs: f.joueurs, by: Store.nom || '', createdAt: f.createdAt || Date.now() };
-    try { await Store.saveOffre(x, true); S.listeDraft = null; S.listes = null; S.liTab = 'encours'; toast('Enjeu enregistré.'); render(); }
+    try { await Store.saveOffre(x, true); S.listeDraft = null; S.listes = null; S.liTab = 'encours'; toast('Pari enregistré.'); render(); }
     catch (e) { toast('Impossible d’enregistrer : ' + (e.message || e)); }
   }
   function declarerGagnant(x) {
@@ -174,7 +174,7 @@
       sh.querySelector('#ltGo').onclick = async () => {
         const nom = sh.querySelector('#ltQui').value, g = { nom, quand: Date.now(), declare: true }; closeSheet();
         try { await Store.saveOffre({ id: x.id, groupId: x.groupId, gagnant: g }, true); x.gagnant = g; S.liTab = 'termines'; toast(`Bravo ${nom} !`);
-          Push.notify({ title: `${nom} gagne l’enjeu « ${x.nom} »`, body: `Cagnotte de ${fmt$(cagnotte(x))} : chacun des autres lui doit ${fmt$(+x.montant || 0)}.`, url: './', tag: 'enjeu-' + x.id,
+          Push.notify({ title: `${nom} gagne le pari « ${x.nom} »`, body: `Cagnotte de ${fmt$(cagnotte(x))} : chacun des autres lui doit ${fmt$(+x.montant || 0)}.`, url: './', tag: 'enjeu-' + x.id,
             playerIds: (S.players || []).filter(p => (x.joueurs || []).some(n => L.norm(n) === L.norm(p.name))).map(p => p.id) });
           render(); }
         catch (e) { toast('Impossible d’enregistrer : ' + (e.message || e)); }
@@ -208,7 +208,7 @@
     const moi = x => (x.joueurs || []).some(n => L.norm(n) === L.norm(monNomDans(x.groupId)));
     const l = S.listesAccueil.filter(x => (moi(x) || monCoin(x)) && (+x.annee >= anneeCourante() - 1));
     if (!l.length) return '';
-    return `<section class="mp-bloc"><h2>Mes enjeux</h2><div class="mp-liste">${l.map(x => `<div class="li-accueil"><b>${esc(x.nom)}</b>
+    return `<section class="mp-bloc"><h2>Mes paris</h2><div class="mp-liste">${l.map(x => `<div class="li-accueil"><b>${esc(x.nom)}</b>
       <span>${x.gagnant ? (sorteDe(x) === 'trou' ? `⛳ ${esc(x.gagnant.nom)} a réussi un trou d’un coup et remporte la cagnotte de ${fmt$(cagnotte(x))}.` : `🏆 ${esc(x.gagnant.nom)} remporte la cagnotte de ${fmt$(cagnotte(x))}.`)
         : `Cagnotte : ${fmt$(cagnotte(x))} · ${(x.joueurs || []).length} joueurs. ${SORTES_ENJEU[sorteDe(x)].attente.replace(/^Personne encore\. /, '')}`}</span></div>`).join('')}</div></section>`;
   }
@@ -217,7 +217,7 @@
     if (S.view !== 'listes' || !e.target.closest) return;
     const t = s => e.target.closest(s);
     if (t('[data-li-nouvelle]')) { const a = anneeCourante(); S.listeDraft = { sorte: 'trou', nom: `Trou d’un coup ${a}`, montant: 50, annee: a, joueurs: [] }; render(); return; }
-    if (t('[data-go-argent]')) { go('argent'); return; }   // le bilan des gains, dans Enjeux
+    if (t('[data-go-argent]')) { go('argent'); return; }   // le bilan des gains, dans Paris
     const tb = t('[data-li-tab]'); if (tb) { S.liTab = tb.dataset.liTab; render(); return; }
     const so = t('[data-li-sorte]'); if (so) { lireListe(); const f = S.listeDraft, k = so.dataset.liSorte, a = parseInt(f.annee, 10) || anneeCourante();
       const ancien = { saison: `Saison ${a}`, trou: `Trou d’un coup ${a}`, competition: '', partie: '' };
@@ -231,7 +231,7 @@
       S.liAnnG = null; const x = S.listes.find(y => y.id === id); if (!x) return;
       Store.saveOffre({ id: x.id, groupId: x.groupId, gagnant: null }, true).then(() => { x.gagnant = null; toast('Le gagnant est enlevé.'); render(); }).catch(er => toast(er.message)); return; }
     const ef = t('[data-li-effacer]'); if (ef) { const id = ef.dataset.liEffacer; if (S.liConfirme !== id) { S.liConfirme = id; render(); return; }
-      S.liConfirme = null; Store.deleteOffre(id).then(() => { S.listes = null; toast('Enjeu effacé.'); render(); }).catch(er => toast(er.message)); }
+      S.liConfirme = null; Store.deleteOffre(id).then(() => { S.listes = null; toast('Pari effacé.'); render(); }).catch(er => toast(er.message)); }
   });
   document.addEventListener('change', e => {
     if (S.view !== 'listes' || !e.target || !e.target.dataset || e.target.dataset.liJ == null) return;

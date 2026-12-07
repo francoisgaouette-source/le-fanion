@@ -34,7 +34,7 @@
     offre: {
       lignes: [
         { nom: 'Gratuit', quoi: 'Répondre aux invitations et jouer.', prix: '0 $' },
-        { nom: 'Participant', quoi: 'Tout le reste pour un joueur : profil, résultats et argent, enjeux, Samuel, Apprendre.', prix: '5 $ par mois' },
+        { nom: 'Participant', quoi: 'Tout le reste pour un joueur : profil, résultats et argent, paris, Samuel, Apprendre.', prix: '5 $ par mois' },
         { nom: 'Organisateur', quoi: 'Organiser les rondes et les compétitions. Vos joueurs actifs ont le Participant sans payer.', prix: '10 $ par mois + 1 $ par joueur actif' },
       ],
       court: 'Jouer est gratuit. Organiser : 10 $ par mois + 1 $ par joueur actif.',
@@ -76,7 +76,7 @@
     etapeOffre: 'Vos joueurs répondent par texto ; l’app forme les quatuors.',
     etapePartie: 'Choisissez le terrain et le jeu ; l’app compte tout, en direct.',
     // Samuel
-    ecrans: { home: 'Accueil', players: 'Groupe', quatuors: 'Ronde', listes: 'Enjeux', live: 'Résultats', comps: 'Compétitions', jeux: 'Jeux et conditions', apprendre: 'Apprendre', regles: 'Règles', compte: 'Réglages' },
+    ecrans: { home: 'Accueil', players: 'Groupe', quatuors: 'Ronde', listes: 'Paris', live: 'Résultats', comps: 'Compétitions', jeux: 'Jeux et conditions', apprendre: 'Apprendre', regles: 'Règles', compte: 'Réglages' },
     questionsLeo: ['Comment créer une ronde ?', 'Comment marche la press ?', 'Combien coûtent les forfaits ?'],
     leoAccueil: 'Posez-moi vos questions sur l’app, les règles des jeux ou les forfaits.',
     visite: nom => [
@@ -84,7 +84,7 @@
       { puce: 'Coup 1', titre: 'Groupe', texte: 'Vos joueurs : le nom et le cellulaire de chacun, et l’invitation part par texto. Vous voyez leur index, leur présence et leur dernière sortie.' },
       { puce: 'Coup 2', titre: 'Ronde', texte: 'Créez une ronde : un terrain et des dates. Chacun répond Oui ou Non, je forme les foursomes, puis « Démarrer la ronde » prépare les cartes.' },
       { puce: 'Coup 3', titre: 'Le pointage en direct', texte: 'Un responsable par foursome entre les scores ; les autres suivent sur leur téléphone. À la fin, je dis qui doit quoi à qui au 19e.' },
-      { puce: 'Coup 4', titre: 'Enjeux et Résultats', texte: 'Des cagnottes pour la saison, un trou d’un coup, une compétition ou une partie. Dans Résultats : vos parties et vos compétitions, avec le classement en direct.' },
+      { puce: 'Coup 4', titre: 'Paris et Résultats', texte: 'Des cagnottes pour la saison, un trou d’un coup, une compétition ou une partie. Dans Résultats : vos parties et vos compétitions, avec le classement en direct.' },
       { puce: 'Coup 5', titre: 'L’ampoule 💡', texte: 'Un terrain, un jeu ou une compétition qui manque ? Demandez-le par l’ampoule, en haut : l’équipe l’ajoute. Vos questions, posez-les-moi en touchant mon visage.' },
     ],
     // La visite d'un compte joueur (pas organisateur) à sa première arrivée : le concept, ce qu'il peut faire,
@@ -1220,8 +1220,8 @@ ${SPORT.bienvenueVous}</ul></section>
     const o = SPORT.offre, org = ownsAGroup(), ligne = k => o.lignes.find(x => x.nom === k) || {};
     const mail = `<a class="btn${court ? ' ghost small' : ''}" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent(org ? 'Forfait Organisateur' : 'Forfait Participant')}">Nous écrire</a>`;
     const texte = org
-      ? `Votre forfait Organisateur n’est pas encore actif. Il donne les rondes, les invitations, les quatuors, les enjeux et votre Groupe, et vos joueurs actifs ont tout le reste sans payer : ${ligne('Organisateur').prix}, plus taxes.`
-      : `Votre compte gratuit sert à répondre aux invitations et à jouer vos parties. Le profil, les résultats et l’argent, les enjeux, Samuel et Apprendre viennent avec le forfait Participant, ${ligne('Participant').prix}, plus taxes. Si votre organisateur a le forfait Organisateur, vous l’avez sans payer.`;
+      ? `Votre forfait Organisateur n’est pas encore actif. Il donne les rondes, les invitations, les quatuors, les paris et votre Groupe, et vos joueurs actifs ont tout le reste sans payer : ${ligne('Organisateur').prix}, plus taxes.`
+      : `Votre compte gratuit sert à répondre aux invitations et à jouer vos parties. Le profil, les résultats et l’argent, les paris, Samuel et Apprendre viennent avec le forfait Participant, ${ligne('Participant').prix}, plus taxes. Si votre organisateur a le forfait Organisateur, vous l’avez sans payer.`;
     return `<section class="card verrou"><h2>${org ? 'Organiser avec ' + esc(MARQUE.nom) : 'Avec le forfait Participant'}</h2><p class="note">${esc(texte)}</p>
       <p class="note">${esc(o.note.replace(/^Plus taxes\. /, ''))}</p><div class="row">${mail}${court ? '' : '<button class="btn ghost" type="button" data-go="home">Retour à l’accueil</button>'}</div></section>`;
   }
@@ -1853,7 +1853,7 @@ ${SPORT.bienvenueVous}</ul></section>
     { f: 'bestball', who: '4 joueurs, en équipes de deux', rules: ['Le meilleur net de chaque équipe compte.', 'L’équipe la plus basse gagne le trou ; égalité : trou partagé.'],
       money: ['Écart de trous gagnés × le montant par trou, par joueur.'] },
     { f: 'match', who: '2 joueurs, un contre un', rules: ['Au net, avec les coups de handicap de chacun.', 'Le plus bas score du trou le gagne ; égalité : trou partagé.', 'On compte l’avance en trous (« 2 d’avance »). Dès que l’avance dépasse le nombre de trous qui restent, le match est fini : « gagne 3 et 2 » veut dire 3 trous d’avance avec 2 trous à jouer.', 'Égalité après le dernier trou : match nul.'],
-      money: ['Un seul enjeu, pour la partie : le gagnant du match empoche le montant ; match nul, personne ne paie.'] },
+      money: ['Un seul pari, pour la partie : le gagnant du match empoche le montant ; match nul, personne ne paie.'] },
     { f: 'vegas', who: '4 joueurs, en équipes de deux', rules: ['Sur chaque trou, les deux scores nets de l’équipe forment un nombre, le plus bas d’abord : 4 et 5 donnent 45.', 'Un oiselet (au brut) renverse le nombre de l’autre équipe : son 45 devient 54. Oiselet des deux côtés : rien ne change.', 'Maximum par joueur : double boguey net, pour garder des nombres à deux chiffres.', 'L’écart entre les deux nombres donne les points du trou à l’équipe la plus basse.'],
       money: ['Écart de points × le montant par point, par joueur. Les points montent vite : on joue souvent à 0,10 $ ou 0,25 $ le point.'] },
     { f: 'nassau', who: '4 joueurs, en équipes de deux', rules: ['Trois paris en Best Ball : l’aller (trous 1 à 9), le retour (10 à 18) et le total des 18 trous.', 'Le meilleur net de chaque équipe gagne le trou ; l’équipe qui gagne le plus de trous gagne le pari.', 'Égalité dans un pari : personne ne gagne.', 'Sur 9 trous : un seul pari.'],
@@ -3983,7 +3983,7 @@ ${SPORT.bienvenueVous}</ul></section>
     if (L.formatOf(g) === 'perso') return persoLines(g.custom).join(' ');
     return ({ neuf: 'Le 9 points : 5 points au meilleur net, 3 au 2e, 1 au 3e ; égalités partagées.',
       bestball: 'Best Ball : le meilleur net de chaque équipe ; le trou gagné vaut 1 point.',
-      match: 'Match play : un contre un, au net ; le plus bas score gagne le trou. Le match finit dès que l’avance dépasse les trous qui restent (« gagne 3 et 2 »). Un seul enjeu, pour la partie.',
+      match: 'Match play : un contre un, au net ; le plus bas score gagne le trou. Le match finit dès que l’avance dépasse les trous qui restent (« gagne 3 et 2 »). Un seul pari, pour la partie.',
       vegas: 'Vegas : les deux nets de l’équipe forment un nombre, le plus bas d’abord (4 et 5 = 45) ; un oiselet renverse le nombre de l’autre équipe ; l’écart donne les points.',
       nassau: 'Nassau : trois paris en Best Ball, l’aller, le retour et le total ; l’équipe qui gagne le plus de trous gagne le pari.',
       sixes: 'Sixes : les équipes changent à chaque tiers de la partie (6 trous sur 18, 3 sur 9) ; meilleur net de l’équipe, 1 point par trou ; l’équipe qui gagne le plus de trous gagne la tranche.',
@@ -4067,7 +4067,7 @@ ${SPORT.bienvenueVous}</ul></section>
     const leader = sansJeu ? `<div class="leader-box neuf"><span>Classement au net · Pas de jeu</span>${rangNet.length ? rangNet.map((i, r) => `<div class="nf-r"><b>${r + 1}. ${esc(g.players[i].name)}</b><small>Brut ${tots[i].gross} · Net ${tots[i].net}</small><em></em></div>`).join('') : '<div class="lb-detail"><span>Aucun trou joué.</span></div>'}</div>`
       : mst ? `<div class="leader-box neuf match-box"><span>Match play ${info('jeu-' + f)}</span>
         <div class="mp-status ${mst.decidedAt || mst.done ? 'fini' : ''}"><b>${mst.winner >= 0 && (mst.decidedAt || mst.done) ? esc(g.players[mst.winner].name) + ' ' : mst.winner >= 0 ? esc(g.players[mst.winner].name.split(' ')[0]) + ' : ' : ''}${esc(mst.text)}</b>
-        ${(mst.decidedAt || mst.done) && mst.winner >= 0 ? `<small>Empoche ${fmt$(money(g.perPoint))}</small>` : (mst.decidedAt || mst.done) ? '<small>Personne ne paie.</small>' : `<small>Enjeu de la partie : ${fmt$(money(g.perPoint))}</small>`}</div>
+        ${(mst.decidedAt || mst.done) && mst.winner >= 0 ? `<small>Empoche ${fmt$(money(g.perPoint))}</small>` : (mst.decidedAt || mst.done) ? '<small>Personne ne paie.</small>' : `<small>Pari de la partie : ${fmt$(money(g.perPoint))}</small>`}</div>
         ${mst.decidedAt && mst.decidedAt < (g.lastHole || 18) && g.status !== 'terminée' && owner ? '<button class="btn small" data-finish type="button">Le match est fini : terminer la partie</button>' : ''}</div>`
       : `<div class="leader-box neuf"><span>Classement · ${esc(fname)} ${info('jeu-' + f)}</span>${rank.map((i, r) => `<div class="nf-r"><b>${r + 1}. ${esc(g.players[i].name)}</b><small>${(pts[i] > 0 && f !== 'neuf' ? '+' : '') + fmtPts(pts[i])} ${ptsLabel(g)}</small><em class="${gn[i] > 0 ? 'pos' : gn[i] < 0 ? 'neg' : ''}">${gn[i] > 0 ? '+' : gn[i] < 0 ? '−' : ''}${fmt$(Math.abs(gn[i]))}</em></div>`).join('')}<div class="lb-detail"><span>${esc(gainRule(g))}</span></div></div>`;
     const row = hole => { const ih = L.holeInfo(g, hole, 0), r = AH[hole] ? { ...AH[hole], hole } : null;
@@ -6957,7 +6957,7 @@ ${SPORT.bienvenueVous}</ul></section>
   function vArgent() {
     $('#barTitle').textContent = 'Argent';
     // Argent est dans Enjeux (Francois, 6 décembre 2026) : les mêmes choix que la page Enjeux
-    const haut = mrTete('Argent', 'Les gains de chacun et qui doit quoi à qui.', '<button class="btn ghost mr-creer" type="button" data-ar-li="encours">‹ Enjeux</button>');   // design « Mes rondes »
+    const haut = mrTete('Argent', 'Les gains de chacun et qui doit quoi à qui.', '<button class="btn ghost mr-creer" type="button" data-ar-li="encours">‹ Paris</button>');   // design « Mes rondes »
     if (!S.profil) { if (!S.profilCharge) { S.profilCharge = true; chargerProfil().finally(() => { S.profilCharge = false; }); } return haut + '<p class="note">Chargement…</p>'; }
     const P = S.profil, gj = gainsJoueurs(P.jeux);
     const signe = m => (m > 0 ? '+' : m < 0 ? '−' : '') + fmt$(Math.abs(m));
@@ -7098,7 +7098,7 @@ ${SPORT.bienvenueVous}</ul></section>
   function vListes() {
     const org = canOrganize();
     // Comme la maquette : sur ordinateur, la barre du haut dit l'onglet ouvert (au téléphone, les onglets sont dans la page)
-    $('#barTitle').textContent = matchMedia('(min-width: 1100px)').matches ? 'Enjeux · ' + ((S.liTab || 'encours') === 'termines' ? 'Terminés' : 'En cours') : 'Enjeux';
+    $('#barTitle').textContent = matchMedia('(min-width: 1100px)').matches ? 'Paris · ' + ((S.liTab || 'encours') === 'termines' ? 'Terminés' : 'En cours') : 'Paris';
     if (S.listes == null) { if (!S.listesCharge) { S.listesCharge = true; chargerListes().then(l => { S.listes = l; S.listesCharge = false; if (S.view === 'listes') render(); }); } return '<p class="note">Chargement…</p>'; }
     const f = S.listeDraft, tab = S.liTab || 'encours';
     // L'organisateur voit ceux de son coin ; un participant, ceux dont il fait partie
@@ -7120,7 +7120,7 @@ ${SPORT.bienvenueVous}</ul></section>
           <button class="btn ghost small" type="button" data-li-effacer="${esc(x.id)}">${conf ? 'Confirmer ?' : 'Effacer'}</button></div>`}</section>`;
     };
     // Au design « Mes rondes » (Francois, 7 décembre 2026) : en-tête, ma bande, puis En cours et Terminés en colonnes
-    $('#barTitle').textContent = 'Enjeux';
+    $('#barTitle').textContent = 'Paris';
     const enCours = vus.filter(x => !x.gagnant), finis = vus.filter(x => !!x.gagnant);
     const moi = L.norm(monNomDans() || ls.get('pelland.me', '') || ''), miens = enCours.filter(x => (x.joueurs || []).some(n => L.norm(n) === moi));
     const enJeu = enCours.reduce((t, x) => t + cagnotte(x), 0), gagnes = finis.filter(x => L.norm(x.gagnant.nom || '') === moi).length;
@@ -7130,13 +7130,13 @@ ${SPORT.bienvenueVous}</ul></section>
         <span class="mr-bas">${x.gagnant ? `<span class="mr-gagnant">${k === 'trou' ? '⛳' : '🏆'} <b>${esc(x.gagnant.nom)}</b>${x.gagnant.quand ? ' · ' + esc(new Date(x.gagnant.quand).toLocaleDateString('fr-CA', { day: 'numeric', month: 'short' })) : ''}</span>` : `<span class="mr-note">${so.attente}</span>`}</span>
         ${!org ? '' : `<span class="mr-actions">${x.gagnant ? `<button class="btn ghost small" type="button" data-li-annulerg="${esc(x.id)}">${S.liAnnG === x.id ? 'Confirmer ?' : 'Annuler le gagnant'}</button>`
           : `<button class="btn small" type="button" data-li-declarer="${esc(x.id)}">${so.declarer}</button>`}<button class="btn ghost small" type="button" data-li-modifier="${esc(x.id)}">Modifier</button><button class="btn ghost small" type="button" data-li-effacer="${esc(x.id)}">${conf ? 'Confirmer ?' : 'Effacer'}</button></span>`}</span></div>`; };
-    return mrTete('Enjeux', 'La saison, un trou d’un coup, une compétition ou une partie : chacun met le montant, le gagnant prend la cagnotte.' + (org ? '' : ' Seul l’organisateur crée un enjeu.'),
-        `<button class="btn ghost mr-creer" type="button" data-go-argent>Argent</button>${f || !org ? '' : '<button class="btn mr-creer" type="button" data-li-nouvelle>＋ Créer un enjeu</button>'}`)
+    return mrTete('Paris', 'La saison, un trou d’un coup, une compétition ou une partie : chacun met le montant, le gagnant prend la cagnotte.' + (org ? '' : ' Seul l’organisateur crée un pari.'),
+        `<button class="btn ghost mr-creer" type="button" data-go-argent>Argent</button>${f || !org ? '' : '<button class="btn mr-creer" type="button" data-li-nouvelle>＋ Créer un pari</button>'}`)
       + form
-      + mrMoi('Mes enjeux', [[miens.length, 'en cours'], [fmt$(enJeu), 'en jeu', enJeu > 0], [gagnes, `gagné${gagnes > 1 ? 's' : ''}`]], '')
+      + mrMoi('Mes paris', [[miens.length, 'en cours'], [fmt$(enJeu), 'en jeu', enJeu > 0], [gagnes, `gagné${gagnes > 1 ? 's' : ''}`]], '')
       + mrCols([
-        { k: 'encours', titre: 'En cours', couleur: 'var(--orange)', n: enCours.length, html: enCours.map(carteMr).join(''), vide: org ? 'Aucun enjeu en cours. Touchez « Créer un enjeu ».' : 'Aucun enjeu en cours pour vous.' },
-        { k: 'termines', titre: 'Terminés', couleur: '#9aa69e', n: finis.length, html: finis.map(carteMr).join(''), vide: 'Un enjeu passe ici quand son gagnant est déclaré.' },
+        { k: 'encours', titre: 'En cours', couleur: 'var(--orange)', n: enCours.length, html: enCours.map(carteMr).join(''), vide: org ? 'Aucun pari en cours. Touchez « Créer un pari ».' : 'Aucun pari en cours pour vous.' },
+        { k: 'termines', titre: 'Terminés', couleur: '#9aa69e', n: finis.length, html: finis.map(carteMr).join(''), vide: 'Un pari passe ici quand son gagnant est déclaré.' },
       ]);
   }
   // Le formulaire « Créer un enjeu » (ou le modifier)
@@ -7150,14 +7150,14 @@ ${SPORT.bienvenueVous}</ul></section>
       : k === 'partie'
         ? `<label>La partie<select id="liPartie">${parties.length ? parties.map(g => `<option value="${esc(g.id)}" ${(f.partie || {}).id === g.id ? 'selected' : ''}>${esc(libellePartie(g))}</option>`).join('') : '<option value="">— Aucune partie en cours —</option>'}</select></label>`
         : `<label>Année<input id="liAnnee" type="text" inputmode="numeric" value="${esc(String(f.annee))}"></label>`;
-    return `<section class="card"><h2>${f.id ? 'Modifier l’enjeu' : 'Créer un enjeu'}</h2>
+    return `<section class="card"><h2>${f.id ? 'Modifier le pari' : 'Créer un pari'}</h2>
       <div class="lbl">Pour quoi?</div><div class="seg li-sortes">${Object.entries(SORTES_ENJEU).map(([c, x]) => `<button type="button" aria-pressed="${k === c}" data-li-sorte="${c}">${x.nom}</button>`).join('')}</div>
       <p class="note">${so.regle}</p>
       <label>Nom<input id="liNom" type="text" value="${esc(f.nom)}"></label>
       <div class="pf-ligne"><label>Montant par joueur ($)<input id="liMontant" type="text" inputmode="decimal" value="${esc(String(f.montant))}"></label>
       ${vise}</div>
       ${k === 'competition' && !comps.length && S.compList != null ? '<p class="note">Aucune compétition pour l’instant : créez-la d’abord (Résultats › Organiser une compétition).</p>' : ''}
-      ${k === 'partie' && !parties.length && S.historyList != null ? '<p class="note">Aucune partie en cours : l’enjeu d’une partie se crée une fois la partie commencée.</p>' : ''}
+      ${k === 'partie' && !parties.length && S.historyList != null ? '<p class="note">Aucune partie en cours : le pari d’une partie se crée une fois la partie commencée.</p>' : ''}
       <div class="lbl">Les joueurs (${f.joueurs.length}) · <button class="linkbtn" type="button" data-li-tous>${f.joueurs.length === (S.players || []).length ? 'Tout décocher' : 'Tout cocher'}</button></div>
       <div class="li-joueurs">${(S.players || []).map(p => `<label class="li-j"><input type="checkbox" data-li-j="${esc(p.name)}" ${f.joueurs.some(n => L.norm(n) === L.norm(p.name)) ? 'checked' : ''}> ${esc(p.name)}</label>`).join('') || '<p class="note">Aucun joueur pour l’instant.</p>'}</div>
       <p class="note">Cagnotte : <b>${fmt$(f.joueurs.length * (+String(f.montant).replace(',', '.') || 0))}</b>.</p>
@@ -7180,7 +7180,7 @@ ${SPORT.bienvenueVous}</ul></section>
     if (f.joueurs.length < 2) return toast('Coche au moins 2 joueurs.');
     const x = { id: f.id || 'li' + Date.now().toString(36), groupId: Store.gid, type: 'liste', sorte: k, ...(k === 'trou' ? { defi: 'trou-d-un-coup' } : {}), nom: f.nom.trim(), montant, annee,
       competition: k === 'competition' ? f.competition : null, partie: k === 'partie' ? f.partie : null, joueurs: f.joueurs, by: Store.nom || '', createdAt: f.createdAt || Date.now() };
-    try { await Store.saveOffre(x, true); S.listeDraft = null; S.listes = null; S.liTab = 'encours'; toast('Enjeu enregistré.'); render(); }
+    try { await Store.saveOffre(x, true); S.listeDraft = null; S.listes = null; S.liTab = 'encours'; toast('Pari enregistré.'); render(); }
     catch (e) { toast('Impossible d’enregistrer : ' + (e.message || e)); }
   }
   function declarerGagnant(x) {
@@ -7192,7 +7192,7 @@ ${SPORT.bienvenueVous}</ul></section>
       sh.querySelector('#ltGo').onclick = async () => {
         const nom = sh.querySelector('#ltQui').value, g = { nom, quand: Date.now(), declare: true }; closeSheet();
         try { await Store.saveOffre({ id: x.id, groupId: x.groupId, gagnant: g }, true); x.gagnant = g; S.liTab = 'termines'; toast(`Bravo ${nom} !`);
-          Push.notify({ title: `${nom} gagne l’enjeu « ${x.nom} »`, body: `Cagnotte de ${fmt$(cagnotte(x))} : chacun des autres lui doit ${fmt$(+x.montant || 0)}.`, url: './', tag: 'enjeu-' + x.id,
+          Push.notify({ title: `${nom} gagne le pari « ${x.nom} »`, body: `Cagnotte de ${fmt$(cagnotte(x))} : chacun des autres lui doit ${fmt$(+x.montant || 0)}.`, url: './', tag: 'enjeu-' + x.id,
             playerIds: (S.players || []).filter(p => (x.joueurs || []).some(n => L.norm(n) === L.norm(p.name))).map(p => p.id) });
           render(); }
         catch (e) { toast('Impossible d’enregistrer : ' + (e.message || e)); }
@@ -7226,7 +7226,7 @@ ${SPORT.bienvenueVous}</ul></section>
     const moi = x => (x.joueurs || []).some(n => L.norm(n) === L.norm(monNomDans(x.groupId)));
     const l = S.listesAccueil.filter(x => (moi(x) || monCoin(x)) && (+x.annee >= anneeCourante() - 1));
     if (!l.length) return '';
-    return `<section class="mp-bloc"><h2>Mes enjeux</h2><div class="mp-liste">${l.map(x => `<div class="li-accueil"><b>${esc(x.nom)}</b>
+    return `<section class="mp-bloc"><h2>Mes paris</h2><div class="mp-liste">${l.map(x => `<div class="li-accueil"><b>${esc(x.nom)}</b>
       <span>${x.gagnant ? (sorteDe(x) === 'trou' ? `⛳ ${esc(x.gagnant.nom)} a réussi un trou d’un coup et remporte la cagnotte de ${fmt$(cagnotte(x))}.` : `🏆 ${esc(x.gagnant.nom)} remporte la cagnotte de ${fmt$(cagnotte(x))}.`)
         : `Cagnotte : ${fmt$(cagnotte(x))} · ${(x.joueurs || []).length} joueurs. ${SORTES_ENJEU[sorteDe(x)].attente.replace(/^Personne encore\. /, '')}`}</span></div>`).join('')}</div></section>`;
   }
@@ -7235,7 +7235,7 @@ ${SPORT.bienvenueVous}</ul></section>
     if (S.view !== 'listes' || !e.target.closest) return;
     const t = s => e.target.closest(s);
     if (t('[data-li-nouvelle]')) { const a = anneeCourante(); S.listeDraft = { sorte: 'trou', nom: `Trou d’un coup ${a}`, montant: 50, annee: a, joueurs: [] }; render(); return; }
-    if (t('[data-go-argent]')) { go('argent'); return; }   // le bilan des gains, dans Enjeux
+    if (t('[data-go-argent]')) { go('argent'); return; }   // le bilan des gains, dans Paris
     const tb = t('[data-li-tab]'); if (tb) { S.liTab = tb.dataset.liTab; render(); return; }
     const so = t('[data-li-sorte]'); if (so) { lireListe(); const f = S.listeDraft, k = so.dataset.liSorte, a = parseInt(f.annee, 10) || anneeCourante();
       const ancien = { saison: `Saison ${a}`, trou: `Trou d’un coup ${a}`, competition: '', partie: '' };
@@ -7249,7 +7249,7 @@ ${SPORT.bienvenueVous}</ul></section>
       S.liAnnG = null; const x = S.listes.find(y => y.id === id); if (!x) return;
       Store.saveOffre({ id: x.id, groupId: x.groupId, gagnant: null }, true).then(() => { x.gagnant = null; toast('Le gagnant est enlevé.'); render(); }).catch(er => toast(er.message)); return; }
     const ef = t('[data-li-effacer]'); if (ef) { const id = ef.dataset.liEffacer; if (S.liConfirme !== id) { S.liConfirme = id; render(); return; }
-      S.liConfirme = null; Store.deleteOffre(id).then(() => { S.listes = null; toast('Enjeu effacé.'); render(); }).catch(er => toast(er.message)); }
+      S.liConfirme = null; Store.deleteOffre(id).then(() => { S.listes = null; toast('Pari effacé.'); render(); }).catch(er => toast(er.message)); }
   });
   document.addEventListener('change', e => {
     if (S.view !== 'listes' || !e.target || !e.target.dataset || e.target.dataset.liJ == null) return;
@@ -7431,7 +7431,7 @@ ${SPORT.bienvenueVous}</ul></section>
     { texte: 'Accueil', vue: 'home', icone: 'accueil', vues: ['home', 'voyages'] },
     { texte: 'Groupe', vue: 'players', icone: 'joueurs', vues: ['players'], visible: () => canOrganize(), action: () => go('players', { pMode: 'banque' }), racine: v => v === 'players' },
     { texte: 'Ronde', vue: 'quatuors', icone: 'parties', vues: VUES_RONDE, action: allerRonde, racine: v => v === 'quatuors' },
-    { texte: 'Enjeux', vue: 'listes', icone: 'enjeux', vues: ['listes', 'argent'] },   // Argent est dans Enjeux (Francois, 6 décembre 2026)
+    { texte: 'Paris', vue: 'listes', icone: 'enjeux', vues: ['listes', 'argent'] },   // Argent est dans Paris (Francois, 6 décembre 2026)
     { texte: 'Résultats', vue: 'live', icone: 'stats', vues: VUES_RESULTATS, action: () => go('live', { histTab: 'tout' }), racine: v => ['live', 'history'].includes(v) },
     { texte: 'Apprendre', vue: 'apprendre', icone: 'academie', vues: VUES_APPRENDRE },
     // Réglages : l'écran commun de L'Établi (compte : Mon profil, forfait, factures…) ; toujours le dernier onglet
@@ -7480,7 +7480,7 @@ ${SPORT.bienvenueVous}</ul></section>
       // les choix (onglets de la ronde, En cours / Terminés / Argent…) sont dans la page elle-même
       { titre: 'Ronde', icone: 'parties', actif: VUES_RONDE.includes(v), action: () => go('quatuors', { rondeSel: null, rondeTab: null, orgDraft: null }) },
       { titre: 'Compétitions', icone: 'trophee', actif: (['live', 'history'].includes(v) && hist === 'comps') || ['comp', 'comps', 'compEdit', 'compOrg'].includes(v), action: () => go('live', { histTab: 'comps' }) },
-      { titre: 'Enjeux', icone: 'enjeux', actif: v === 'listes' || v === 'argent', action: () => go('listes') },
+      { titre: 'Paris', icone: 'enjeux', actif: v === 'listes' || v === 'argent', action: () => go('listes') },
       { titre: 'Résultats', icone: 'stats', actif: ['live', 'history'].includes(v) && hist === 'tout', action: () => go('live', { histTab: 'tout' }) },
       { titre: 'Apprendre', icone: 'academie', actif: VUES_APPRENDRE.includes(v), action: () => go('apprendre') },
       // En bas à gauche, toujours visible
