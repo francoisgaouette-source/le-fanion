@@ -112,7 +112,7 @@
   }
   document.addEventListener('click', e => {
     if (!e.target.closest) return;
-    const t = e.target.closest('[data-idee]'); if (t) { e.preventDefault(); ideeSheet(); return; }
+    const t = e.target.closest('[data-idee]'); if (t) { e.preventDefault(); if (window.Aide) Aide.ouvrir('idee'); else ideeSheet(); return; }   // la fenêtre commune aide.js (connexion requise, 7 décembre 2026)
     const nb = e.target.closest('.retour-carte [data-note]'); if (nb) { R.sondage = { note: Number(nb.dataset.note) }; render(); setTimeout(() => { const x = document.getElementById('sondageRaison'); if (x) x.focus(); }, 60); return; }
     const b = e.target.closest('[data-retour]'); if (!b) return;
     const g = b.dataset.retour;
