@@ -17,6 +17,24 @@ Lis `src/LISEZMOI.md` avant tout changement important.
 - Après une modification de `app.js`, changer sa version `?v=` dans `index.html` (sinon les téléphones gardent l'ancienne).
 - L'Échange se publie à part : `npx wrangler deploy -c wrangler.lechange.jsonc`, après `node outils/assembler.js raquette`.
 
+## Le bêta : les changements passent d'abord par les testeurs (décision de Francois, 7 décembre 2026)
+
+- Deux versions de l'app, même code, mêmes données :
+  - **app.lefanion.ai** : la vraie app des joueurs, servie par GitHub Pages depuis la branche **`main`**.
+  - **beta.lefanion.ai** : le bêta, servi par le Worker `fanion-beta` (`wrangler.beta.jsonc`, `worker-beta.js`) depuis la branche **`beta`**.
+    Réservé aux testeurs (code de testeur actif, créé dans la console de L'Établi, onglet Comptes) : `beta.js` montre la porte aux autres
+    et la pastille « BÊTA · Mon avis » aux testeurs. Les idées 💡 envoyées du bêta sont notées « beta » dans la console (filtre « 🧪 Du bêta »).
+- **Tout changement demandé va d'abord sur `beta`**, jamais directement sur `main` :
+  `git checkout beta && git pull`, faire le changement (mêmes règles : assembler, tests, `?v=`), envoyer sur `beta`, puis mettre en ligne :
+  `npx wrangler deploy -c wrangler.beta.jsonc`. Dis à Francois : « C'est sur le bêta (beta.lefanion.ai). Dis « publie » quand c'est bon. »
+- **« publie »** (ou « mets-le en ligne pour tout le monde ») : fusionner `beta` dans `main` (`git checkout main && git pull && git merge --ff-only beta`
+  ou, si `main` a bougé, `git merge beta`), envoyer `main`. GitHub Pages met la vraie app à jour en une minute ou deux.
+- **Urgence sur la vraie app** (bogue qui bloque les joueurs) : corriger sur `main`, puis ramener la correction dans `beta` (`git checkout beta && git merge main`).
+  Après chaque publication, `beta` et `main` doivent être pareils.
+- **Base de données** : le bêta et la vraie app partagent la même base. Une migration ne fait qu'**ajouter** (table, colonne avec valeur par défaut,
+  fonction) tant que le changement n'est pas publié : jamais retirer ni renommer ce que la vraie app utilise encore.
+- Le site (lefanion.ai, Worker `pelland`, `wrangler.jsonc`) et L'Échange ne passent pas par le bêta.
+
 ## Avec qui tu travailles
 
 - Francois, le propriétaire. Il n'est pas développeur : réponds-lui en français, en mots simples, avec le résultat d'abord et sans jargon inutile.

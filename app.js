@@ -1642,7 +1642,8 @@ ${SPORT.bienvenueVous}</ul></section>
   }
   async function envoyerIdee({ type, texte, contact, source }) {
     const me = (S.players || []).find(p => p.id === meId());
-    const d = await retourApi({ action: 'idee', type, texte, contact: !!contact, source, prenom: firstName((me && me.name) || ls.get('pelland.me', '')), groupe: groupName(), ecran: S.view, appareil: navigator.userAgent.slice(0, 160) });
+    // Envoyée depuis le bêta (beta.lefanion.ai) : notée « beta » dans la console
+    const d = await retourApi({ action: 'idee', type, texte, contact: !!contact, source: source || (location.hostname.startsWith('beta.') ? 'beta' : undefined), prenom: firstName((me && me.name) || ls.get('pelland.me', '')), groupe: groupName(), ecran: S.view, appareil: navigator.userAgent.slice(0, 160) });
     if (d.idee) R.idees.unshift(d.idee);
     return d;
   }
