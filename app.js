@@ -2666,11 +2666,11 @@ ${SPORT.bienvenueVous}</ul></section>
     const live = S.view === 'live';
     // Comme la maquette : sur ordinateur, la barre du haut dit « Résultats · Parties » (au téléphone, seulement l'onglet)
     const nomTab = S.histTab === 'tout' ? '' : (S.histTab || 'parties') === 'comps' ? 'Compétitions' : 'Parties';
-    $('#barTitle').textContent = !nomTab ? 'Résultats' : matchMedia('(min-width: 1100px)').matches ? 'Résultats · ' + nomTab : nomTab;
+    $('#barTitle').textContent = !nomTab ? 'Résultats' : nomTab === 'Compétitions' ? nomTab : matchMedia('(min-width: 1100px)').matches ? 'Résultats · ' + nomTab : nomTab;
     if (S.compList == null && !S.compLoading) { S.compLoading = true; Store.listComps().then(l => { S.compList = l; S.compLoading = false; if (['history', 'live'].includes(S.view)) render(); }).catch(() => { S.compList = []; S.compLoading = false; }); }
     if (S.historyList == null) { Store.listGames().then(l => { S.historyList = l; Store.listPresence(l.map(g => g.id)).then(m => { S.presAll = m; if (S.view === 'live') render(); }); if (S.view === 'history' || S.view === 'live') render(); }).catch(e => toast(e.message)); return '<p class="note">Chargement…</p>'; }
     const choixType = `<div class="seg hist-seg hist-type">${[['tout', 'Tout'], ['parties', 'Parties'], ['comps', 'Compétitions'], ['argent', 'Argent']].map(([k, t]) => `<button type="button" data-histtab="${k}" aria-pressed="${(S.histTab || 'parties') === k}"><b>${t}</b></button>`).join('')}</div>`;
-    if (S.histTab === 'tout') return choixType + resultatsTout();
+    if (S.histTab === 'tout') return resultatsTout();   // Résultats : tout sur la page, sans choix au-dessus (Francois)
     const list = S.historyList.filter(g => live ? g.status !== 'terminée' : g.status === 'terminée');
     // Parties et Compétitions sont dans le menu ; ici, les onglets En cours / Terminés (demande de Francois, 4 décembre 2026)
     // Téléphone et iPad (sans menu de gauche) : on garde le choix Parties / Compétitions au-dessus
@@ -7324,15 +7324,16 @@ ${SPORT.bienvenueVous}</ul></section>
       { titre: 'Ronde', icone: 'parties', items: ONGLETS_RONDE.map(([k, t]) => ({ texte: t,
         actif: (v === 'quatuors' && !!(S.rondeSel || S.rondeTab) && (ONGLETS_RONDE.some(x => x[0] === S.rondeTab) ? S.rondeTab : 'invites') === k) || (k === 'pointage' && v === 'game') || (k === 'jeu' && ['jeux', 'jeuEdit'].includes(v)) || (k === 'invites' && ['setup', 'offre'].includes(v)),
         action: () => go('quatuors', { rondeTab: k }) })) },
+      // Compétitions, juste sous Ronde (demande de Francois, 6 décembre 2026) : sorties de Résultats
+      { titre: 'Compétitions', icone: 'trophee', items: [
+        { texte: 'Mes compétitions', actif: (['live', 'history'].includes(v) && hist === 'comps') || v === 'comp' || v === 'comps' || v === 'compEdit', action: () => go(v === 'history' ? 'history' : 'live', { histTab: 'comps' }) },
+        ...(org ? [{ texte: 'Organiser une compétition', actif: v === 'compOrg', action: () => go('compOrg') }] : []),
+      ] },
       // Comme la maquette : En cours et Terminés sous « Enjeux »
       { titre: 'Enjeux', icone: 'enjeux', items: [['encours', 'En cours'], ['termines', 'Terminés']].map(([k, t]) => ({ texte: t,
         actif: v === 'listes' && (S.liTab || 'encours') === k, action: () => go('listes', { liTab: k }) })) },
-      { titre: 'Résultats', icone: 'stats', items: [
-        { texte: 'Tout voir', actif: ['live', 'history'].includes(v) && hist === 'tout', action: () => go('live', { histTab: 'tout' }) },
-        { texte: 'Parties', actif: ['live', 'history'].includes(v) && hist === 'parties', action: () => go(v === 'history' ? 'history' : 'live', { histTab: 'parties' }) },
-        { texte: 'Compétitions', actif: (['live', 'history'].includes(v) && hist === 'comps') || v === 'comp' || v === 'comps' || v === 'compOrg' || v === 'compEdit', action: () => go(v === 'history' ? 'history' : 'live', { histTab: 'comps' }) },
-        ...(org ? [{ texte: 'Organiser une compétition', actif: v === 'compOrg', action: () => go('compOrg') }] : []),
-      ] },
+      // Résultats : un seul clic, tout sur la même page (demande de Francois, 6 décembre 2026) : plus de sous-menu
+      { titre: 'Résultats', icone: 'stats', actif: ['live', 'history'].includes(v) && hist === 'tout', action: () => go('live', { histTab: 'tout' }) },
       { titre: 'Apprendre', icone: 'academie', items: [
         { texte: 'Académie', actif: v === 'academie', action: () => go('academie') },
         { texte: 'Laboratoire', actif: v === 'labo', action: () => go('labo') },
