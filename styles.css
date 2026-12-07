@@ -1995,3 +1995,12 @@ div.mr-carte { display: grid; }
 @media (max-width: 760px) { .mr-tete-btns { flex-direction: column; } .mr-tete-btns .btn { width: 100%; } }
 .mr-moi-tete:last-child { margin-bottom: 0; }
 main:has(> .mr-tete) { align-content: start; }   /* les pages au design « Mes rondes » ne s’étirent pas en hauteur */
+/* Accueil au design « Mes rondes » : les cartes deviennent des colonnes beiges avec un titre en capitales */
+body.ui-v2 .acc-carte, body.ui-v2 .acc-faits { background: #f3ead8; border: 0; border-radius: 14px; box-shadow: none; padding: 12px; }
+body.ui-v2 .acc-carte > h2, body.ui-v2 .acc-faits > h2, body.ui-v2 .acc-carte .mp-nouvelles-tete h2 { font: 700 17px var(--display); letter-spacing: .3px; text-transform: uppercase; margin: 2px 4px 10px; color: var(--ink); }
+body.ui-v2 .acc-carte .mp-partie, body.ui-v2 .acc-carte .mp-neuf { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+body.ui-v2 .acc-carte .mp-partie:hover { border-color: var(--marque); box-shadow: 0 6px 18px rgba(12,36,22,.08); }
+/* Mes joueurs au design « Mes rondes » : titres en capitales, listes dans un panneau beige, joueurs en cartes blanches */
+body.ui-v2 main:has(> .mr-tete) .pl-sec { font: 700 17px var(--display); letter-spacing: .3px; text-transform: uppercase; }
+body.ui-v2 main:has(> .mr-tete) > .list { background: #f3ead8; border: 0; border-radius: 14px; padding: 10px; display: grid; gap: 8px; box-shadow: none; }
+body.ui-v2 main:has(> .mr-tete) > .list > .pl-row { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }

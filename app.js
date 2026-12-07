@@ -1079,7 +1079,10 @@ ${SPORT.bienvenueVous}</ul></section>
         <label class="mp-jours">Nombre de jours <input id="joursNouvelles" type="number" inputmode="numeric" min="1" max="90" value="${nJours}"></label></div>
         ${neuf.length ? `<div class="mp-neufs">${neuf.map(nouveaute).join('')}</div>` : '<p class="note mp-vide">Rien de neuf pendant cette période.</p>'}</section>`;
     const enjeux = libre ? listesAccueil() : '';
-    return `${avert}<div class="acc-grille">
+    // Au design « Mes rondes » (Francois, 7 décembre 2026) : en-tête et bande à mon nom, puis les colonnes de l'accueil
+    const p0 = aJouer[0], tete = Store.needLogin ? '' : mrTete(prenom ? `Bonjour ${prenom}` : 'Accueil', p0 ? `Prochaine partie : ${esc(fmtDate(p0.dt, p0.o))}, ${esc(court(p0.o.course))}. ${esc(dansJours(p0.dt))}.` : 'Aucune partie de prévue pour l’instant.', canOrganize() ? '<button class="btn mr-creer" type="button" data-go="quatuors">＋ Créer une ronde</button>' : '')
+      + mrMoi('Mon golf', [[aRepondre.reduce((t, x) => t + x.dts.length, 0), 'à répondre', aRepondre.length > 0], [aJouer.length, `partie${aJouer.length > 1 ? 's' : ''} à venir`], [enCours.length, 'en cours']], '');
+    return `${tete}${avert}<div class="acc-grille">
       <div class="acc-col acc-gauche">${Store.needLogin || charge ? '' : prochaineAction({ enCours, jouees, aRepondre, aJouer })}${libre ? '' : verrouHtml(true)}${nouvelles}${faits}</div>
       <div class="acc-col acc-droite">${Store.needLogin || charge ? '' : reponsesManquantes()}${attente}${sorties}${enjeux ? `<div class="acc-enjeux">${enjeux}</div>` : ''}</div>
     </div>
@@ -3051,7 +3054,7 @@ ${SPORT.bienvenueVous}</ul></section>
     $('#barTitle').textContent = inviter ? 'Inviter des joueurs' : SG() ? 'Mes joueurs' : 'Banque de joueurs';
     // Seul le propriétaire du groupe ajoute des joueurs (nom, cellulaire, import Excel, remettre un retiré)
     const proprio = isProprio(), banque = (S.bank || S.players).length;
-    return `${inviter ? `<p class="note"><b>${SG() ? 'Choisissez vos joueurs parmi les joueurs confirmés de la réserve.' : 'Choisissez les membres du groupe parmi les joueurs confirmés de la banque.'}</b> Un joueur est confirmé quand il a créé son compte avec le texto d’invitation.</p>` + banqueHtml() : ''}${!proprio ? `<p class="note">${SG() ? 'Seul l’organisateur' : 'Seul le propriétaire du groupe'}${(S.players.find(p => p.id === ownerId()) || {}).name ? ' (' + esc(S.players.find(p => p.id === ownerId()).name) + ')' : ''} peut ajouter des joueurs${SG() ? '' : ' à la banque'}.</p>` : SG() ? `<section class="card banque-tete"><div><h2>Mes joueurs</h2><p class="note">${banque} joueur${banque > 1 ? 's' : ''} : ${S.players.length} actif${S.players.length > 1 ? 's' : ''} sur ${planOf().max} et ${Math.max(0, banque - S.players.length)} inactif${banque - S.players.length > 1 ? 's' : ''}. Seuls les actifs reçoivent vos invitations. <span class="sans-compte">En rouge</span> : le joueur n’a pas encore créé son compte.</p></div><button class="btn" data-ajoutj type="button" aria-label="Ajouter un joueur">Ajouter</button></section>${etiqBarre()}${inviter ? '' : relancesHtml()}` : `<section class="card"><h2>Ajouter un joueur à la banque</h2>
+    return `${inviter ? `<p class="note"><b>${SG() ? 'Choisissez vos joueurs parmi les joueurs confirmés de la réserve.' : 'Choisissez les membres du groupe parmi les joueurs confirmés de la banque.'}</b> Un joueur est confirmé quand il a créé son compte avec le texto d’invitation.</p>` + banqueHtml() : ''}${!proprio ? `<p class="note">${SG() ? 'Seul l’organisateur' : 'Seul le propriétaire du groupe'}${(S.players.find(p => p.id === ownerId()) || {}).name ? ' (' + esc(S.players.find(p => p.id === ownerId()).name) + ')' : ''} peut ajouter des joueurs${SG() ? '' : ' à la banque'}.</p>` : SG() ? `${MODULE.joueursTete ? MODULE.joueursTete(banque) : `<section class="card banque-tete"><div><h2>Mes joueurs</h2><p class="note">${banque} joueur${banque > 1 ? 's' : ''} : ${S.players.length} actif${S.players.length > 1 ? 's' : ''} sur ${planOf().max} et ${Math.max(0, banque - S.players.length)} inactif${banque - S.players.length > 1 ? 's' : ''}. Seuls les actifs reçoivent vos invitations. <span class="sans-compte">En rouge</span> : le joueur n’a pas encore créé son compte.</p></div><button class="btn" data-ajoutj type="button" aria-label="Ajouter un joueur">Ajouter</button></section>`}${etiqBarre()}${inviter ? '' : relancesHtml()}` : `<section class="card"><h2>Ajouter un joueur à la banque</h2>
         ${banque >= BANQUE_MAX ? `<div class="full-box"><b>${SG() ? 'Votre liste est pleine' : 'La banque de joueurs est pleine'} : ${banque} / ${BANQUE_MAX}.</b><p>Enlevez un joueur ${SG() ? 'de la réserve' : 'de la banque'} pour en ajouter un autre.</p></div>`
         : `<p class="note">Entrez le nom et le cellulaire : un texto d’invitation est prêt à envoyer. Une fois son compte créé, le joueur est confirmé et peut être ajouté ${SG() ? 'à vos joueurs' : 'au groupe'}.</p>        <input id="newPlayer" type="text" placeholder="Prénom et nom" autocapitalize="words">
         <div class="row" style="flex-wrap:nowrap"><input id="newPhone" type="tel" inputmode="tel" placeholder="Cellulaire" style="flex:1;min-width:0"><button class="btn small" id="addPlayer" type="button">Ajouter</button></div>
@@ -6506,6 +6509,8 @@ ${SPORT.bienvenueVous}</ul></section>
 
   // Briques du design « Mes rondes », réutilisées par Résultats, Compétitions, Enjeux et Apprendre (Francois, 7 décembre 2026)
   const mrTete = (titre, sous, boutons) => `<div class="mr-tete"><div><h1>${esc(titre)}</h1>${sous ? `<p>${sous}</p>` : ''}</div>${boutons ? `<div class="mr-tete-btns">${boutons}</div>` : ''}</div>`;
+  const mrBande = (nom, sous, cpts, corps) => `<section class="mr-moi"><div class="mr-moi-tete"><span class="mr-av" style="background:var(--orange)">${esc(mrInitiales(nom))}</span><div><h2>${esc(nom)}</h2><small>${esc(sous)}</small></div>
+      <div class="mr-cpts">${cpts.map(([n, t, chaud]) => `<span class="mr-cpt ${chaud ? 'chaud' : ''}"><b>${n}</b> ${esc(t)}</span>`).join('')}</div></div>${corps || ''}</section>`;
   const mrMoi = (sous, cpts, corps) => { const nom = monNomDans() || ls.get('pelland.me', '') || 'Moi';
     return `<section class="mr-moi"><div class="mr-moi-tete"><span class="mr-av" style="background:var(--orange)">${esc(mrInitiales(nom))}</span><div><h2>${esc(nom)}</h2><small>${esc(sous)}</small></div>
       <div class="mr-cpts">${cpts.map(([n, t, chaud]) => `<span class="mr-cpt ${chaud ? 'chaud' : ''}"><b>${n}</b> ${esc(t)}</span>`).join('')}</div></div>${corps || ''}</section>`; };
@@ -7525,6 +7530,10 @@ ${SPORT.bienvenueVous}</ul></section>
     joueurInfo: p => hcpBouton(p) + tertreBouton(p),
     // Mes joueurs : la date de sa dernière partie jouée et de sa prochaine partie (demande de Francois, 6 décembre 2026)
     joueurDates: p => joueurDates(p),
+    // Mes joueurs, au design « Mes rondes » (Francois, 7 décembre 2026) : en-tête, puis la bande du groupe avec ses chiffres
+    joueursTete: banque => { const n = S.players.length, sans = S.players.filter(p => !hasAccepted(p)).length, nom = (curGroup() || {}).name || 'Mon groupe';
+      return mrTete('Mes joueurs', 'Seuls les actifs reçoivent vos invitations. <span class="sans-compte">En rouge</span> : le joueur n’a pas encore créé son compte.', '<button class="btn mr-creer" data-ajoutj type="button" aria-label="Ajouter un joueur">＋ Ajouter un joueur</button>')
+        + mrBande(nom, 'Mon groupe', [[`${n} / ${planOf().max}`, `actif${n > 1 ? 's' : ''}`], [Math.max(0, banque - n), `inactif${banque - n > 1 ? 's' : ''}`], [sans, 'sans compte', sans > 0]]); },
     // Une invitation qui vise une étiquette ne se voit que par ses invités (et par son organisateur)
     offreVisible: o => offreVisible(o),
     // Démarrage : copie gardée sur l'appareil, puis chargement à jour
