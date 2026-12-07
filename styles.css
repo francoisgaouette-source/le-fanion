@@ -1978,3 +1978,6 @@ body.ui-v2.view-players .list > .item b + span { margin-left: 8px; }
 body .mr-act .btn.mr-oui, body .mr-act .btn.mr-oui:hover { background: var(--marque); color: #fff; border-color: var(--marque); }
 @media (min-width: 1100px) { .mr-inv.urgent { grid-column: span 2; } }
 @media (max-width: 760px) { .mr-tete .btn.mr-creer { width: 100%; } }
+/* Réglages du Fanion (Francois, 7 décembre 2026) : la carte commune « Mon profil » est remplacée par le profil de golfeur */
+body.ui-v2 #rgCommuns [data-rg="profil"] { display: none !important; }
+.pf-reglages > .card { margin-bottom: 14px; }

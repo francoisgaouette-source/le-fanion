@@ -27,7 +27,7 @@
     // Compte gratuit : répondre aux invitations et jouer ses parties, rien d'autre (forfait.js, vueFermee)
     titreEcran: true,
     // Réglages en sections, comme la maquette (6 décembre 2026) : sur ordinateur, un menu à gauche et une section à la fois
-    reglagesMenu: [['profil', 'Profil'], ['forfait', 'Mon forfait'], ['factures', 'Factures et paiements'], ['donnees', 'Mes données'], ['beta', 'Testeur bêta']],
+    reglagesMenu: [['profil', 'Profil'], ['forfait', 'Mon forfait'], ['factures', 'Factures et paiements'], ['donnees', 'Mes données'], ['beta', 'Testeur bêta'], ['deconnexion', 'Se déconnecter']],   // « Se déconnecter » au menu (Francois, 7 décembre 2026)
     vuesGratuites: ['home', 'game', 'offre', 'join', 'compte', 'login'],
     // Les prix du 6 décembre 2026 (décision de Francois) : ce que l'app affiche. Ils remplacent les forfaits à la saison
     // ci-dessus, qui servent encore au nombre de joueurs actifs jusqu'au paiement au mois (Stripe, compte commun).
@@ -1483,7 +1483,8 @@ ${SPORT.bienvenueVous}</ul></section>
   }
   // Réglages en sections (SPORT.reglagesMenu) : chaque bloc commun (data-rg) va dans une section ; sur ordinateur, seule la
   // section choisie se voit (classe rg-hors, styles.css) ; au téléphone, tout reste l'un sous l'autre, comme avant.
-  const SECTION_BLOC = { profil: 'profil', deconnexion: 'profil', forfait: 'forfait', annuler: 'forfait', factures: 'factures', donnees: 'donnees' };
+  // « Se déconnecter » a sa propre section si le module la met dans son menu (Le Fanion), sinon il reste sous Profil
+  const SECTION_BLOC = { profil: 'profil', get deconnexion() { return (SPORT.reglagesMenu || []).some(x => x[0] === 'deconnexion') ? 'deconnexion' : 'profil'; }, forfait: 'forfait', annuler: 'forfait', factures: 'factures', donnees: 'donnees' };
   function sectionsReglages(v) {
     v.querySelectorAll('[data-rg]').forEach(b => { b.dataset.sec = SECTION_BLOC[b.dataset.rg] || 'profil'; });
     const presentes = SPORT.reglagesMenu.map(x => x[0]).filter(k => v.querySelector(`#rgCommuns [data-sec="${k}"]`));
@@ -6724,7 +6725,7 @@ ${SPORT.bienvenueVous}</ul></section>
     } catch (e) { }
     try { P.jeux = await Store.listGames(); } catch (e) { }
     try { P.listes = await chargerListes(P.jeux); } catch (e) { P.listes = []; }
-    S.profil = P; S.profilForm = null; if (['profil', 'argent'].includes(S.view)) render();
+    S.profil = P; S.profilForm = null; if (['profil', 'argent', 'compte'].includes(S.view)) render();
   }
   const premier = (recs, k) => (recs.map(x => x[k]).find(v => v != null && String(v).trim() !== '') || '');
   const reglesProfil = recs => { const r = {}; recs.forEach(x => Object.entries(x.regles || {}).forEach(([k, t]) => { r[k] = Math.max(r[k] || 0, t); })); return r; };
@@ -6901,13 +6902,13 @@ ${SPORT.bienvenueVous}</ul></section>
   });
   document.addEventListener('change', async e => {
     // Un autre terrain principal : la liste des tertres suit
-    if (S.view === 'profil' && e.target && e.target.id === 'pfTerrain') { lireProfil(); render(); return; }
-    if (S.view === 'profil' && e.target && e.target.id === 'pfCarte') {
+    if (['profil', 'compte'].includes(S.view) && e.target && e.target.id === 'pfTerrain') { lireProfil(); render(); return; }
+    if (['profil', 'compte'].includes(S.view) && e.target && e.target.id === 'pfCarte') {
       const fc = e.target.files && e.target.files[0]; if (!fc) return;
       lireProfil(); const c = await imageCarte(fc); if (!c) return toast('Cette image ne s’ouvre pas.');
       S.pfCarteX = false; enregistrerCarte(c); return;
     }
-    if (S.view !== 'profil' || !e.target || e.target.id !== 'pfPhoto') return;
+    if (!['profil', 'compte'].includes(S.view) || !e.target || e.target.id !== 'pfPhoto') return;
     const fi = e.target.files && e.target.files[0]; if (!fi) return;
     lireProfil(); const ph = await photoProfil(fi); if (!ph) return toast('Cette image ne s’ouvre pas.');
     S.profilForm.photo = ph; render();
@@ -7393,7 +7394,8 @@ ${SPORT.bienvenueVous}</ul></section>
     offreSansCompte: true,
     // Réglages du Fanion : le profil de golfeur (index, tertre, terrain principal, photo, carte de membre), qui
     // s'ouvrait par le bouton « Profil » de l'en-tête avant le menu commun (brief UI v2, 6 décembre 2026)
-    reglagesPropres: () => `<section class="card"><h2>Mon profil de golfeur</h2><p class="note">Index, tertre par défaut, terrain principal, photo et carte de membre. Vos organisateurs voient ces infos.</p><button class="btn" type="button" data-go-profil>Ouvrir mon profil</button></section>`,
+    // Profil = mon profil de golfeur, directement dans Réglages (Francois, 7 décembre 2026) ; la carte commune « Mon profil » est cachée (styles.css)
+    reglagesPropres: () => { const b = $('#barTitle'), t = b && b.textContent, h = vProfil(); if (b) b.textContent = t; return `<div class="pf-reglages">${h}</div>`; },
     vues: { home: vHome, jeux: vJeux, jeuEdit: vJeuEdit, quatuors: vQuatuors, setup: vSetup, game: () => vGame() + souvenirsHtml(S.game) + faireConnaitreAuBesoin(S.game), join: vJoin, history: vHistory, live: vHistory, comps: vComps, compOrg: vCompOrg, compEdit: vCompEdit, comp: vComp, compTv: vCompTv, regles: vRegles, etiquette: vEtiquette, academie: vAcademie, labo: vLabo, apprendre: vApprendre, offre: vOffreGolf, voyages: vVoyages, profil: vProfil, argent: vArgent, listes: vListes },
     // Première visite sans compte : une phrase devient une partie, des invitations et une carte de pointage (essai.js)
     essai: essaiGolf,
@@ -7420,7 +7422,7 @@ ${SPORT.bienvenueVous}</ul></section>
       if (view === 'players') Promise.all([Store.listGames().catch(() => S.historyList || []), Store.listOffres().catch(() => S.offres || [])]).then(([l, o]) => { S.historyList = l; S.offres = o; if (S.view === 'players') render(); });
       if (view === 'labo') S.laboList = null;
       if (view === 'listes') { S.listes = null; S.listeDraft = null; S.liConfirme = null; S.liAnnG = null; S.liTab = S.liTab || 'encours'; }
-      if (view === 'profil') { S.profil = null; S.profilForm = null; S.pfConfirme = null; }
+      if (view === 'profil' || view === 'compte') { S.profil = null; S.profilForm = null; S.pfConfirme = null; }   // le profil de golfeur est aussi dans Réglages
       if (view === 'voyages') { S.voyages = null; S.historyList = null; S.voyageEdit = null; }
       if (view === 'setup') { setHeard('Touchez le micro et dites les joueurs et leurs index.'); setReply(''); }
       if (view === 'game') { setHeard('Appuyez sur le micro et parlez.'); setReply(''); }

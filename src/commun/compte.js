@@ -125,7 +125,8 @@
   }
   // Réglages en sections (SPORT.reglagesMenu) : chaque bloc commun (data-rg) va dans une section ; sur ordinateur, seule la
   // section choisie se voit (classe rg-hors, styles.css) ; au téléphone, tout reste l'un sous l'autre, comme avant.
-  const SECTION_BLOC = { profil: 'profil', deconnexion: 'profil', forfait: 'forfait', annuler: 'forfait', factures: 'factures', donnees: 'donnees' };
+  // « Se déconnecter » a sa propre section si le module la met dans son menu (Le Fanion), sinon il reste sous Profil
+  const SECTION_BLOC = { profil: 'profil', get deconnexion() { return (SPORT.reglagesMenu || []).some(x => x[0] === 'deconnexion') ? 'deconnexion' : 'profil'; }, forfait: 'forfait', annuler: 'forfait', factures: 'factures', donnees: 'donnees' };
   function sectionsReglages(v) {
     v.querySelectorAll('[data-rg]').forEach(b => { b.dataset.sec = SECTION_BLOC[b.dataset.rg] || 'profil'; });
     const presentes = SPORT.reglagesMenu.map(x => x[0]).filter(k => v.querySelector(`#rgCommuns [data-sec="${k}"]`));

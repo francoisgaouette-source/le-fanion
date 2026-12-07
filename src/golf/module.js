@@ -16,7 +16,8 @@
     offreSansCompte: true,
     // Réglages du Fanion : le profil de golfeur (index, tertre, terrain principal, photo, carte de membre), qui
     // s'ouvrait par le bouton « Profil » de l'en-tête avant le menu commun (brief UI v2, 6 décembre 2026)
-    reglagesPropres: () => `<section class="card"><h2>Mon profil de golfeur</h2><p class="note">Index, tertre par défaut, terrain principal, photo et carte de membre. Vos organisateurs voient ces infos.</p><button class="btn" type="button" data-go-profil>Ouvrir mon profil</button></section>`,
+    // Profil = mon profil de golfeur, directement dans Réglages (Francois, 7 décembre 2026) ; la carte commune « Mon profil » est cachée (styles.css)
+    reglagesPropres: () => { const b = $('#barTitle'), t = b && b.textContent, h = vProfil(); if (b) b.textContent = t; return `<div class="pf-reglages">${h}</div>`; },
     vues: { home: vHome, jeux: vJeux, jeuEdit: vJeuEdit, quatuors: vQuatuors, setup: vSetup, game: () => vGame() + souvenirsHtml(S.game) + faireConnaitreAuBesoin(S.game), join: vJoin, history: vHistory, live: vHistory, comps: vComps, compOrg: vCompOrg, compEdit: vCompEdit, comp: vComp, compTv: vCompTv, regles: vRegles, etiquette: vEtiquette, academie: vAcademie, labo: vLabo, apprendre: vApprendre, offre: vOffreGolf, voyages: vVoyages, profil: vProfil, argent: vArgent, listes: vListes },
     // Première visite sans compte : une phrase devient une partie, des invitations et une carte de pointage (essai.js)
     essai: essaiGolf,
@@ -43,7 +44,7 @@
       if (view === 'players') Promise.all([Store.listGames().catch(() => S.historyList || []), Store.listOffres().catch(() => S.offres || [])]).then(([l, o]) => { S.historyList = l; S.offres = o; if (S.view === 'players') render(); });
       if (view === 'labo') S.laboList = null;
       if (view === 'listes') { S.listes = null; S.listeDraft = null; S.liConfirme = null; S.liAnnG = null; S.liTab = S.liTab || 'encours'; }
-      if (view === 'profil') { S.profil = null; S.profilForm = null; S.pfConfirme = null; }
+      if (view === 'profil' || view === 'compte') { S.profil = null; S.profilForm = null; S.pfConfirme = null; }   // le profil de golfeur est aussi dans Réglages
       if (view === 'voyages') { S.voyages = null; S.historyList = null; S.voyageEdit = null; }
       if (view === 'setup') { setHeard('Touchez le micro et dites les joueurs et leurs index.'); setReply(''); }
       if (view === 'game') { setHeard('Appuyez sur le micro et parlez.'); setReply(''); }

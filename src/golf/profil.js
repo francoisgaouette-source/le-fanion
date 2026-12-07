@@ -48,7 +48,7 @@
     } catch (e) { }
     try { P.jeux = await Store.listGames(); } catch (e) { }
     try { P.listes = await chargerListes(P.jeux); } catch (e) { P.listes = []; }
-    S.profil = P; S.profilForm = null; if (['profil', 'argent'].includes(S.view)) render();
+    S.profil = P; S.profilForm = null; if (['profil', 'argent', 'compte'].includes(S.view)) render();
   }
   const premier = (recs, k) => (recs.map(x => x[k]).find(v => v != null && String(v).trim() !== '') || '');
   const reglesProfil = recs => { const r = {}; recs.forEach(x => Object.entries(x.regles || {}).forEach(([k, t]) => { r[k] = Math.max(r[k] || 0, t); })); return r; };
@@ -225,13 +225,13 @@
   });
   document.addEventListener('change', async e => {
     // Un autre terrain principal : la liste des tertres suit
-    if (S.view === 'profil' && e.target && e.target.id === 'pfTerrain') { lireProfil(); render(); return; }
-    if (S.view === 'profil' && e.target && e.target.id === 'pfCarte') {
+    if (['profil', 'compte'].includes(S.view) && e.target && e.target.id === 'pfTerrain') { lireProfil(); render(); return; }
+    if (['profil', 'compte'].includes(S.view) && e.target && e.target.id === 'pfCarte') {
       const fc = e.target.files && e.target.files[0]; if (!fc) return;
       lireProfil(); const c = await imageCarte(fc); if (!c) return toast('Cette image ne s’ouvre pas.');
       S.pfCarteX = false; enregistrerCarte(c); return;
     }
-    if (S.view !== 'profil' || !e.target || e.target.id !== 'pfPhoto') return;
+    if (!['profil', 'compte'].includes(S.view) || !e.target || e.target.id !== 'pfPhoto') return;
     const fi = e.target.files && e.target.files[0]; if (!fi) return;
     lireProfil(); const ph = await photoProfil(fi); if (!ph) return toast('Cette image ne s’ouvre pas.');
     S.profilForm.photo = ph; render();
