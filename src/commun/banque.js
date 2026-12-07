@@ -162,14 +162,14 @@
     };
     openSheet('', sh => { draw(sh); setTimeout(() => { const i = sh.querySelector('#etNouv'); if (i) i.focus(); }, 50); });
   }
-  // Coller ou décoller des étiquettes sur un joueur
+  // Coller ou décoller des étiquettes sur un joueur (sans lien « Gérer les étiquettes » : demande de Francois, 6 décembre 2026)
   function etiqJoueurSheet(id) {
     const p = (S.bank || []).concat(S.players || []).find(x => x.id === id); if (!p) return;
     const l = etiquettes();
     if (!l.length) return etiqGererSheet();
     openSheet(`<h3>Étiquettes de ${esc(p.name)}</h3>
       <div class="etiq-choix">${l.map(x => `<label class="org-coche"><input type="checkbox" data-etiqpj="${esc(x.id)}" ${aEtiq(p, x.id) ? 'checked' : ''}> ${esc(x.nom)}</label>`).join('')}</div>
-      <div class="row"><button class="btn small" id="etpSave" type="button">Enregistrer</button><button class="btn ghost small" data-close type="button">Annuler</button><button class="linkbtn" data-etiqgerer type="button">Gérer les étiquettes</button></div>`, sh => {
+      <div class="row"><button class="btn small" id="etpSave" type="button">Enregistrer</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
       sh.querySelector('[data-close]').onclick = closeSheet;
       sh.querySelector('#etpSave').onclick = async () => {
         const ids = [...sh.querySelectorAll('[data-etiqpj]')].filter(c => c.checked).map(c => c.dataset.etiqpj);
