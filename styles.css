@@ -1861,3 +1861,7 @@ body.ui-v2 .btn:not(.ghost):hover { background: #A8441A; }
   body.ui-v2.connecte .li-pot b { font-size: 28px; }
   body.ui-v2.connecte [data-li-nouvelle] { width: fit-content; padding: 0 22px; }
 }
+
+/* Résultats comme la maquette (6 décembre 2026) : ce que j'ai gagné ou perdu, à côté de chaque partie. */
+.hist-gain { flex: none; font-family: var(--display); font-size: 20px; color: var(--muted); white-space: nowrap; margin-left: 4px; }
+.hist-gain.plus { color: var(--marque); } .hist-gain.moins { color: var(--red); }

@@ -78,6 +78,8 @@ Le tronc commun ne doit appeler aucune fonction d'un module directement : seulem
   sur ordinateur, les 5 onglets sont dans le menu de gauche sous « Ronde » (`menuGolf`), et la barre du haut dit l'onglet ouvert.
 - **Les Enjeux** comme la maquette (6 décembre 2026) : sur ordinateur, « En cours » et « Terminés » sont dans le menu de gauche
   sous « Enjeux » (`menuGolf`), la barre du haut dit l'onglet ouvert et les enjeux sont sur deux colonnes, la cagnotte en gros.
+- **Les Résultats** comme la maquette (6 décembre 2026, `golf/historique.js`) : à côté de chaque partie, ce que j'y ai gagné ou
+  perdu (`gainsPartie`, le jeu et les extras) ; sur ordinateur, la barre du haut dit « Résultats · Parties » ou « · Compétitions ».
 - **L'Accueil** (`golf/accueil.js`) : en haut, une seule prochaine action (`prochaineAction`) : reprendre la partie,
   régler le 19e, répondre, préparer la prochaine ronde. Puis « Nouvelles des N derniers jours » (N gardé dans
   `fanion.joursNouvelles`). « Créer une ronde » n'est plus à l'accueil.

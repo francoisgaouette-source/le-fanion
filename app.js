@@ -2648,7 +2648,9 @@ ${SPORT.bienvenueVous}</ul></section>
   let historyCache = null;
   function vHistory() {
     const live = S.view === 'live';
-    $('#barTitle').textContent = (S.histTab || 'parties') === 'comps' ? 'Compétitions' : 'Parties';
+    // Comme la maquette : sur ordinateur, la barre du haut dit « Résultats · Parties » (au téléphone, seulement l'onglet)
+    const nomTab = (S.histTab || 'parties') === 'comps' ? 'Compétitions' : 'Parties';
+    $('#barTitle').textContent = matchMedia('(min-width: 1100px)').matches ? 'Résultats · ' + nomTab : nomTab;
     if (S.compList == null && !S.compLoading) { S.compLoading = true; Store.listComps().then(l => { S.compList = l; S.compLoading = false; if (['history', 'live'].includes(S.view)) render(); }).catch(() => { S.compList = []; S.compLoading = false; }); }
     if (S.historyList == null) { Store.listGames().then(l => { S.historyList = l; Store.listPresence(l.map(g => g.id)).then(m => { S.presAll = m; if (S.view === 'live') render(); }); if (S.view === 'history' || S.view === 'live') render(); }).catch(e => toast(e.message)); return '<p class="note">Chargement…</p>'; }
     const list = S.historyList.filter(g => live ? g.status !== 'terminée' : g.status === 'terminée');
@@ -2685,8 +2687,12 @@ ${SPORT.bienvenueVous}</ul></section>
       else { const t = L.teamPoints(g).tot; res = t[0] === t[1] ? 'égalité' : `${L.TEAMS[t[0] > t[1] ? 0 : 1]} +${Math.abs(t[0] - t[1])}`; }
       const mine = Store.mode !== 'cloud' || !!Store.email;
       const done = g.status === 'terminée';
+      // Comme la maquette : ce que j'ai gagné ou perdu dans la partie, à côté (le jeu et les extras)
+      const moi = [monNomDans(g.groupId), ls.get('pelland.me', '')].filter(Boolean).map(L.norm), k = (g.players || []).findIndex(p => moi.includes(L.norm(p.name || '')));
+      const m = k < 0 || !played ? null : Math.round((gainsPartie(g)[k] || 0) * 100) / 100;
+      const gain = m == null ? '' : `<b class="hist-gain ${m > 0 ? 'plus' : m < 0 ? 'moins' : ''}" title="${done ? 'Ce que vous avez gagné ou perdu' : 'Pour l’instant'}">${m > 0 ? '+' : m < 0 ? '−' : ''}${fmt$(Math.abs(m))}</b>`;
       return `<div class="item hist ${done ? 'done' : ''}"><button class="hist-open" data-open="${esc(g.id)}" type="button"><b>${d.toLocaleDateString('fr-CA', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })} · ${esc(g.course.name.replace(/^Club de golf /i, ''))}</b>
-        <span><span class="hist-st">${done ? 'Terminée' : 'En cours'}</span>${!done && S.presAll && S.presAll[g.id] ? ` ✓ ${Object.values(S.presAll[g.id]).filter(x => x && x.ok).length}/4 ·` : ''} ${g.players.map(p => esc(p.name)).join(', ')} · ${played}/18 trous · ${res}</span></button>
+        <span><span class="hist-st">${done ? 'Terminée' : 'En cours'}</span>${!done && S.presAll && S.presAll[g.id] ? ` ✓ ${Object.values(S.presAll[g.id]).filter(x => x && x.ok).length}/4 ·` : ''} ${g.players.map(p => esc(p.name)).join(', ')} · ${played}/18 trous · ${res}</span></button>${gain}
         ${mine ? (S.confirmDelGame === g.id
           ? `<span class="row"><button class="btn small" data-delgame="${esc(g.id)}" type="button" style="background:var(--red)">Effacer</button><button class="btn ghost small" data-canceldelgame type="button">Annuler</button></span>`
           : `<button class="btn ghost small" data-askdelgame="${esc(g.id)}" type="button">Effacer</button>`) : ''}</div>`;
