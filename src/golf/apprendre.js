@@ -254,7 +254,12 @@
   document.addEventListener('submit', e => { if (e.target && e.target.id === 'acadQ') { e.preventDefault(); const i = $('#acadQIn'), v = i.value.trim(); if (v) openCaddie('Académie : ' + v); i.value = ''; } });
 
   // ---------- Apprendre : l'onglet du téléphone et de l'iPad, qui mène aux quatre écrans ----------
+  // Apprendre repart de zéro (Francois, 8 décembre 2026) : pour l'instant, seulement l'histoire du golf.
+  // Les anciens écrans (Règles, Étiquette, Académie, Laboratoire) restent dans le code, mais ne sont plus affichés ici.
   const APPRENDRE = [
+    { vue: 'histoire', icone: 'regles', titre: 'Histoire du golf', texte: 'Des links d’Écosse au système de handicap mondial : les grandes dates, et la place du Canada.' },
+  ];
+  const APPRENDRE_AVANT = [
     { vue: 'regles', icone: 'regles', titre: 'Règles', texte: 'Les 20 règles les plus utilisées, avec une animation chacune.' },
     { vue: 'etiquette', icone: 'etiquette', titre: 'Étiquette', texte: 'La bienséance au golf, pour que la partie soit agréable pour tous.' },
     { vue: 'academie', icone: 'academie', titre: 'Académie', texte: 'Des leçons courtes, un exercice chacune, et tes questions à ' + MARQUE.personnage + '.' },
@@ -263,7 +268,29 @@
   function vApprendre() {
     $('#barTitle').textContent = 'Apprendre';
     // Au design « Mes rondes » (Francois, 7 décembre 2026) : en-tête, puis une carte par écran, la tuile porte l'icône
-    return mrTete('Apprendre', 'Les règles, l’étiquette, des leçons courtes et l’analyse de vos parties.', '')
+    return mrTete('Apprendre', 'Pour mieux connaître le golf.', '')
       + `<div class="mr-grille-app">${APPRENDRE.map(x => `<button type="button" class="mr-carte" data-apprendre="${x.vue}"><span class="mr-date mr-tuile-ico">${icone(x.icone)}</span><span class="mr-corps"><b>${esc(x.titre)}</b><span class="mr-h">${esc(x.texte)}</span></span></button>`).join('')}</div>`;
   }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-apprendre]'); if (b) go(b.dataset.apprendre); });
+  // L'histoire du golf : les grandes dates, une carte blanche chacune sur fond beige (comme les listes de joueurs)
+  const HISTOIRE_GOLF = [
+    ['XVe siècle', 'Les links d’Écosse', 'On joue sur les links, ces terres sablonneuses au bord de la mer, avec des bâtons de bois et des balles de bois.'],
+    ['1457', 'Le golf interdit', 'Le roi Jacques II d’Écosse interdit le golf : il détourne les hommes du tir à l’arc, utile pour la défense du royaume.'],
+    ['1744', 'Les premières règles écrites', 'À Édimbourg, les Gentlemen Golfers of Leith écrivent 13 règles pour leur concours. Ce sont les plus anciennes règles connues.'],
+    ['1754', 'St Andrews', 'Fondation de la Society of St Andrews Golfers, qui deviendra le Royal and Ancient Golf Club. Le R&A écrit encore aujourd’hui les règles du golf (avec l’USGA).'],
+    ['1764', 'Le parcours de 18 trous', 'St Andrews passe de 22 à 18 trous. Le 18 trous devient peu à peu la norme partout.'],
+    ['1848', 'La balle en gutta-percha', 'Une balle en gomme d’arbre remplace la « featherie », du cuir bourré de plumes. Moins chère et plus solide, elle ouvre le golf à beaucoup plus de joueurs.'],
+    ['1860', 'Le premier Omnium britannique', 'À Prestwick, en Écosse, le premier British Open est gagné par Willie Park père. C’est le plus vieux des tournois majeurs.'],
+    ['1873', 'Le golf arrive au Canada', 'Fondation du Royal Montreal Golf Club, le plus vieux club de golf d’Amérique du Nord.'],
+    ['1895', 'Golf Canada', 'Naissance de l’Association royale canadienne de golf, aujourd’hui Golf Canada. Elle gère le handicap et les règles au pays.'],
+    ['Vers 1900', 'La balle à noyau de caoutchouc', 'La balle Haskell, avec un noyau de fils de caoutchouc, va plus loin. Les balles d’aujourd’hui en descendent.'],
+    ['1904', 'Un Canadien champion olympique', 'Aux Jeux de Saint-Louis, George Lyon, de Toronto, gagne la médaille d’or. La même année a lieu le premier Omnium canadien.'],
+    ['1934', 'Le Masters', 'Premier Masters à Augusta, en Géorgie, sur le parcours dessiné avec Bobby Jones.'],
+    ['2016', 'Retour aux Jeux olympiques', 'À Rio, le golf revient aux Jeux, 112 ans après Saint-Louis.'],
+    ['2020', 'Le système de handicap mondial', 'Un seul système pour toute la planète : votre index se calcule de la même façon partout. C’est lui que Le Fanion utilise.'],
+  ];
+  function vHistoire() {
+    $('#barTitle').textContent = 'Histoire du golf';
+    return mrTete('Histoire du golf', 'Les grandes dates, des links d’Écosse jusqu’à aujourd’hui.', '')
+      + `<div class="list histoire">${HISTOIRE_GOLF.map(([an, titre, texte]) => `<div class="item"><span class="histoire-an">${esc(an)}</span><div><b>${esc(titre)}</b><span>${esc(texte)}</span></div></div>`).join('')}</div>`;
+  }
