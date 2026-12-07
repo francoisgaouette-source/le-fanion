@@ -292,12 +292,15 @@ async function claudeWeb(env, { model, system, prompt, search = 6, fetchMax = 0,
 const TERRAINS_SYS = 'Tu es un recherchiste golf pour une app québécoise. Tu cherches sur le web et tu réponds UNIQUEMENT par un objet JSON valide, sans texte autour. Tu n’inventes jamais une donnée : ce que tu ne trouves pas reste null et tu le dis dans "notes".';
 // Accès d'un club : public, semi-privé ou privé ('' si on ne sait pas)
 const accesValide = (a, prive) => ['public', 'semi_prive', 'prive'].includes(a) ? a : (a === 'semi-prive' || a === 'semi-privé') ? 'semi_prive' : prive === true ? 'prive' : '';
+// Sites où Samuel cherche en premier l'information sur les terrains (liste donnée par Francois, 7 décembre 2026)
+const SOURCES_GOLF_QC = 'Golf Québec (golfquebec.org), GolfPass (golfpass.com), Chronogolf (chronogolf.ca), 18Birdies (18birdies.com) et SCOREGolf (scoregolf.com)';
+const SOURCES_GOLF_MONDE = 'GolfPass (golfpass.com), Chronogolf (chronogolf.com), 18Birdies (18birdies.com) et la fédération de golf du pays';
 const siteValide = u => (typeof u === 'string' && /^https?:\/\/[^\s<>"]+$/i.test(u.trim()) && u.length < 200 ? u.trim() : '');
 async function clubsRegion(env, region) {
   const auQc = REGIONS_QC.includes(region);
   const { data, urls } = await claudeWeb(env, {
     model: env.TERRAINS_MODEL_LISTE || 'claude-haiku-5-5', system: TERRAINS_SYS, search: 8, maxTokens: 9000, auQc,
-    prompt: `Dresse la liste la plus complète possible des clubs et terrains de golf (publics, semi-privés et privés) ${auQc ? `dans la région « ${region} » au Québec (Golf Québec et les sites des clubs sont de bonnes sources)` : `dans la région « ${region} » (n’importe quel pays : cherche aussi dans la langue locale)`}. Pour chaque club, donne ses parcours (un club peut en avoir plusieurs : « Le Champêtre », « Parcours bleu »…). Ignore les terrains d’exercice et de mini-golf.
+    prompt: `Dresse la liste la plus complète possible des clubs et terrains de golf (publics, semi-privés et privés) ${auQc ? `dans la région « ${region} » au Québec (bonnes sources : les sites des clubs, ${SOURCES_GOLF_QC})` : `dans la région « ${region} » (n’importe quel pays : cherche aussi dans la langue locale; bonnes sources : les sites des clubs, ${SOURCES_GOLF_MONDE})`}. Pour chaque club, donne ses parcours (un club peut en avoir plusieurs : « Le Champêtre », « Parcours bleu »…). Ignore les terrains d’exercice et de mini-golf.
 "acces" : "public" (tout le monde peut réserver), "semi_prive" (des membres, mais aussi des parties ouvertes au public) ou "prive" (membres et leurs invités seulement); null si tu ne sais pas. "adresse" : l’adresse civique complète si tu l’as vue, sinon null. "site" : l’adresse du site officiel du club si tu l’as vue, sinon null.
 Réponds par : {"clubs":[{"nom":"Club de golf …","ville":"…","adresse":"…","site":"https://…","acces":"public","parcours":[{"nom":"…","trous":18}]}]}`
   });
@@ -341,7 +344,7 @@ async function carteClub(env, { nom, ville, parcours, region, site }) {
   const qui = `${nom}${parcours ? ' – parcours « ' + parcours + ' »' : ''}${ville ? ' (' + ville + ', ' + lieu + ')' : ' (' + lieu + ')'}`;
   const { data, urls } = await claudeWeb(env, {
     model: env.TERRAINS_MODEL_CARTE || 'claude-sonnet-5-5', system: TERRAINS_SYS, search: 6, fetchMax: 5, maxTokens: 3000, auQc,
-    prompt: `Trouve la carte de pointage officielle de : ${qui}.${site ? ` Site web du club : ${site} (ouvre-le d’abord).` : ''} Cherche le site du club et les sites de cartes de pointage (golfingrecord.com, bluegolf, golfpass, 18birdies, golflink, ${auQc ? 'Golf Québec' : 'la fédération de golf du pays'}…) et ouvre les pages pour lire les chiffres.
+    prompt: `Trouve la carte de pointage officielle de : ${qui}.${site ? ` Site web du club : ${site} (ouvre-le d’abord).` : ''} Cherche le site du club et les sites de cartes de pointage (${auQc ? SOURCES_GOLF_QC : SOURCES_GOLF_MONDE}, puis golfingrecord.com, bluegolf, golflink…) et ouvre les pages pour lire les chiffres.
 Il faut : la normale (par) et le handicap (stroke index, 1 = trou le plus difficile) de chaque trou, et pour chaque tertre son nom (couleur), son évaluation (course rating) et son slope, pour les hommes de préférence.
 Très important pour la vérification : donne l’adresse exacte du fichier de la carte de pointage elle-même (image .jpg/.png/.webp ou PDF) telle que vue dans les pages ouvertes — souvent sur le site du club (« carte de pointage », « scorecard ») — dans "carte_fichier", et l’adresse de la page web qui montre la carte dans "carte_page". N’invente jamais une adresse : null si tu ne l’as pas vue.
 Réponds par : {"name":"…","city":"…","holes":[{"par":4,"si":7}, … 18 trous dans l’ordre],"tees":[{"name":"Bleu","rating":71.2,"slope":128}],"carte_fichier":"https://…","carte_page":"https://…","confiance":"haute|moyenne|basse","notes":"ce qui manque ou semble douteux"}`
@@ -372,7 +375,7 @@ async function ficheClub(env, { nom, ville, site }) {
   const qui = `${nom}${ville ? ' (' + ville + ')' : ''}${site ? ', site : ' + site : ''}`;
   const { data, urls } = await claudeWeb(env, {
     model: env.TERRAINS_MODEL_CARTE || 'claude-sonnet-5-5', system: TERRAINS_SYS, search: 4, fetchMax: 4, maxTokens: 2000,
-    prompt: `Prépare la fiche du terrain de golf : ${qui}. Ouvre le site officiel du club, puis au besoin une autre source fiable.
+    prompt: `Prépare la fiche du terrain de golf : ${qui}. Ouvre le site officiel du club, puis au besoin une autre source fiable (${SOURCES_GOLF_QC}).
 1. "descriptif" : deux phrases au plus, 300 caractères au plus, en français du Québec, ton chaleureux et factuel. Seulement ce que tu as lu : type de parcours (boisé, links, vallonné, au bord de l'eau…), paysage, nombre de trous, ce qui le distingue. Pas de prix, pas de superlatif inventé.
 2. "photo_fichier" : l'adresse exacte d'une image (.jpg, .png, .webp) qui montre le parcours lui-même (allée, vert, paysage), vue dans les pages ouvertes, de préférence sur le site officiel du club. Pas de logo, pas de carte de pointage, pas de personne en gros plan. "photo_page" : la page où elle paraît. "photo_credit" : le photographe ou le titulaire s'il est indiqué. N'invente jamais une adresse : null si tu ne l'as pas vue.
 3. "acces" : "public" (tout le monde peut réserver), "semi_prive" (club de membres qui ouvre aussi des parties au public) ou "prive" (membres et invités seulement), d'après le site du club; null si ce n'est pas clair. "adresse" : l'adresse civique complète du club (numéro, rue, ville, code postal). "site" : l'adresse du site officiel.
