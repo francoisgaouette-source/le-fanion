@@ -227,6 +227,14 @@
     openSms(nums, txt);
   }
 
+  // Les liens vers l'explication des jeux, dans le choix du jeu (demande de Francois, 8 décembre 2026).
+  // L'explication s'ouvre par-dessus ; en la fermant, on revient à la fenêtre du jeu telle qu'on l'avait laissée.
+  const liensJeux = formats => `<p class="note jeu-liens">Comment ça se joue : ${formats.map(k => `<button type="button" class="linkbtn" data-fjinfo="jeu-${esc(k)}">${esc(fmtLabel(k))}</button>`).join(' · ')}</p>`;
+  function lierInfosJeux(sh, lire, draw) {
+    sh.querySelectorAll('[data-fjinfo]').forEach(b => b.onclick = e => { e.preventDefault(); lire(); showInfo(b.dataset.fjinfo);
+      if (!$('#sheet .info-i')) return;   // pas d'explication pour ce jeu : on reste ici
+      const t = setInterval(() => { if ($('#sheetWrap').hidden) { clearInterval(t); draw(); } }, 200); });
+  }
   // ---------- Décider du jeu seulement (Francois, 7 décembre 2026) : le jeu, les montants et les extras, sans former
   // les foursomes. Rangé dans o.jeux[dt], comme le fait la feuille des foursomes, qui le reprend ensuite tel quel.
   function deciderJeu(o, dt) {
@@ -235,12 +243,13 @@
     const formats = gamesFor(4);
     const draw = () => openSheet(`<h3>Décider du jeu</h3><p class="note">${esc(court(o.course))} · ${esc(fmtDate(dt, o))}</p>
       <label>Le jeu<select id="fJeu">${formats.map(k => `<option value="${esc(k)}" ${k === jeu.format ? 'selected' : ''}>${esc(fmtLabel(k))}</option>`).join('')}</select></label>
+      ${liensJeux(formats)}
       <div class="org-2"><label>La game (mise)<span class="money-in"><input id="fStake" type="text" inputmode="decimal" value="${esc(jeu.stake)}" placeholder="0"><i>$</i></span></label>
         <label>Par point<span class="money-in"><input id="fPoint" type="text" inputmode="decimal" value="${esc(jeu.perPoint)}" placeholder="1"><i>$</i></span></label></div>
       ${jeu.format === 'pelland' ? `<div class="org-2"><label>Par revirement<span class="money-in"><input id="fLead" type="text" inputmode="decimal" value="${esc(jeu.leadChangeValue)}" placeholder="0"><i>$</i></span></label>
         <label>Normales 3<span class="money-in"><input id="fPar3" type="text" inputmode="decimal" value="${esc(jeu.par3Value)}" placeholder="5"><i>$</i></span></label></div>` : ''}
       <div class="lbl">Un jeu de plus (facultatif)</div>
-      ${[['snake', 'Snake'], ['junk', 'Junk'], ['bbb', 'Bingo Bango Bongo']].map(([k, nom]) => `<label class="extra-ligne"><input type="checkbox" data-fx="${k}" ${jeu.extras[k] ? 'checked' : ''}><span><b>${nom}</b></span><span class="money-in"><input type="text" inputmode="decimal" data-fxv="${k}" value="${esc(jeu.extras[k] ? String(jeu.extras[k]) : '')}" placeholder="1"><i>$</i></span></label>`).join('')}
+      ${[['snake', 'Snake'], ['junk', 'Junk'], ['bbb', 'Bingo Bango Bongo']].map(([k, nom]) => `<label class="extra-ligne"><input type="checkbox" data-fx="${k}" ${jeu.extras[k] ? 'checked' : ''}><span><b>${nom}</b> <button type="button" class="linkbtn" data-fjinfo="jeu-${k}">Comment ça se joue</button></span><span class="money-in"><input type="text" inputmode="decimal" data-fxv="${k}" value="${esc(jeu.extras[k] ? String(jeu.extras[k]) : '')}" placeholder="1"><i>$</i></span></label>`).join('')}
       <p class="note">Vous pourrez encore le changer en formant les quatuors.</p>
       <div class="row"><button class="btn" type="button" data-jsave>Enregistrer le jeu</button><button class="btn ghost small" type="button" data-close>Annuler</button></div>`, sh => {
       const q = sel => sh.querySelector(sel);
@@ -251,6 +260,7 @@
       };
       q('[data-close]').onclick = closeSheet;
       q('#fJeu').onchange = () => { lire(); draw(); };
+      lierInfosJeux(sh, lire, draw);
       q('[data-jsave]').onclick = async () => {
         lire(); const jeux = { ...(o.jeux || {}), [dt]: { ...jeu } };
         try { await Store.saveOffre({ id: o.id, groupId: o.groupId, jeux }, true); o.jeux = jeux; closeSheet(); render(); toast('Le jeu est choisi.'); }
@@ -297,12 +307,13 @@
       ${mode !== 'manuel' ? '<div class="row"><button class="btn small" type="button" data-fredo>Refaire</button></div>' : ''}
       ${o.comp ? '' : `      <div class="samuel-prop"><img src="samuel.webp" alt="" width="40" height="40"><p><b>Samuel propose les jeux qui se jouent à ${tailleTexte() || '4 joueurs'}</b>${tailles().length > 1 ? ' : les départs n’ont pas tous le même nombre de joueurs, alors seulement les jeux qui marchent pour chacun.' : '.'}${jeuChange ? ` ${esc(fmtLabel(jeuChange))} ne se joue pas ainsi : il passe à ${esc(fmtLabel(jeu.format))}.` : ''}</p></div>
       <label>Le jeu<select id="fJeu">${formats.map(k => `<option value="${esc(k)}" ${k === jeu.format ? 'selected' : ''}>${esc(fmtLabel(k))}</option>`).join('')}</select></label>
+      ${liensJeux(formats)}
       <div class="org-2"><label>La game (mise)<span class="money-in"><input id="fStake" type="text" inputmode="decimal" value="${esc(jeu.stake)}" placeholder="0"><i>$</i></span></label>
         <label>Par point<span class="money-in"><input id="fPoint" type="text" inputmode="decimal" value="${esc(jeu.perPoint)}" placeholder="1"><i>$</i></span></label></div>
       ${jeu.format === 'pelland' ? `<div class="org-2"><label>Par revirement<span class="money-in"><input id="fLead" type="text" inputmode="decimal" value="${esc(jeu.leadChangeValue)}" placeholder="0"><i>$</i></span></label>
         <label>Normales 3<span class="money-in"><input id="fPar3" type="text" inputmode="decimal" value="${esc(jeu.par3Value)}" placeholder="5"><i>$</i></span></label></div>` : ''}
       <div class="lbl">Un jeu de plus (facultatif)</div>
-      ${[['snake', 'Snake'], ['junk', 'Junk'], ['bbb', 'Bingo Bango Bongo']].map(([k, nom]) => `<label class="extra-ligne"><input type="checkbox" data-fx="${k}" ${jeu.extras[k] ? 'checked' : ''}><span><b>${nom}</b></span><span class="money-in"><input type="text" inputmode="decimal" data-fxv="${k}" value="${esc(jeu.extras[k] ? String(jeu.extras[k]) : '')}" placeholder="1"><i>$</i></span></label>`).join('')}`}
+      ${[['snake', 'Snake'], ['junk', 'Junk'], ['bbb', 'Bingo Bango Bongo']].map(([k, nom]) => `<label class="extra-ligne"><input type="checkbox" data-fx="${k}" ${jeu.extras[k] ? 'checked' : ''}><span><b>${nom}</b> <button type="button" class="linkbtn" data-fjinfo="jeu-${k}">Comment ça se joue</button></span><span class="money-in"><input type="text" inputmode="decimal" data-fxv="${k}" value="${esc(jeu.extras[k] ? String(jeu.extras[k]) : '')}" placeholder="1"><i>$</i></span></label>`).join('')}`}
       <p class="note">Chaque responsable verra « Commencer la partie » : la carte de pointage sera déjà remplie avec son foursome, le jeu et les montants.</p>
       <div class="row"><button class="btn" type="button" data-fsave>Enregistrer et prévenir les joueurs</button><button class="btn ghost small" type="button" data-close>Annuler</button></div>`, sh => {
       const q = s => sh.querySelector(s);
@@ -314,6 +325,7 @@
       };
       q('[data-close]').onclick = closeSheet;
       if (q('#fJeu')) q('#fJeu').onchange = () => { lire(); draw(); };
+      lierInfosJeux(sh, lire, draw);
       if (q('[data-fredo]')) q('[data-fredo]').onclick = () => { lire(); former(); draw(); };
       if (q('[data-fprop]')) q('[data-fprop]').onclick = () => { lire(); departs = departsProposes();
         if (mode === 'manuel') { while (groupes.length > departs) attente = attente.concat(groupes.pop().joueurs); while (groupes.length < departs) groupes.push({ joueurs: [], responsable: '' }); } else former(); draw(); };

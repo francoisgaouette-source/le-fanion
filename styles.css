@@ -2048,3 +2048,4 @@ body.ui-v2 main:has(> .ronde-tete) > .list { background: #f3ead8; border: 0; bor
 body.ui-v2 main:has(> .ronde-tete) > .list > .item { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
 .ry-sides .ry-side > div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; margin-top: 6px; }
 .ry-sides .ry-side { background: #f3ead8; }
+.jeu-liens { margin: 4px 0 10px; line-height: 1.8; } .jeu-liens .linkbtn, .extra-ligne .linkbtn { font-size: 14px; }
