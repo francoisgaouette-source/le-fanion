@@ -2050,3 +2050,4 @@ body.ui-v2 main:has(> .ronde-tete) > .list > .item { background: var(--surface);
 .ry-sides .ry-side { background: #f3ead8; }
 .jeu-liens { margin: 4px 0 10px; line-height: 1.8; } .jeu-liens .linkbtn, .extra-ligne .linkbtn { font-size: 14px; }
 .pari-invit { background: #fdf1d6; border: 1px solid #f0d9a4; border-radius: 12px; padding: 10px 12px; margin: 8px 0; } .pari-invit p { margin: 0 0 8px; } .pari-rep { gap: 6px; flex-wrap: wrap; }
+.res-etiq { font-size: 11px; padding: 2px 8px; margin-left: 4px; vertical-align: middle; }

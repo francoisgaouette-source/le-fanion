@@ -2748,11 +2748,14 @@ ${SPORT.bienvenueVous}</ul></section>
         { k: 'finies', titre: 'Terminées', couleur: '#9aa69e', n: finies.length, html: finies.map(c => carteComp(c, 'fini')).join(''), vide: 'Aucune compétition terminée.' },
       ]);
   }
+  // L'étiquette En cours / Terminée, collée au nom de la carte
+  const etiqRes = (html, fini) => html.replace('</b>', `</b> <span class="org-prep res-etiq ${fini ? 'fini' : ''}">${fini ? 'Terminée' : 'En cours'}</span>`);
   function resultatsTout() {
     $('#barTitle').textContent = 'Résultats';
     const enCours = S.historyList.filter(g => g.status !== 'terminée').sort((a, b) => b.createdAt - a.createdAt);
     const finies = S.historyList.filter(g => g.status === 'terminée').sort((a, b) => b.createdAt - a.createdAt);
     const comps = S.compList == null ? null : S.compList.slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    const compsRes = (comps || []).filter(c => etatComp(c) !== 'avenir').sort((a, b) => (etatComp(a) === 'fini') - (etatComp(b) === 'fini'));
     // Mes chiffres : parties jouées, victoires (meilleur net), gains (jeu et extras)
     const moi = [monNomDans(), ls.get('pelland.me', '')].filter(Boolean).map(L.norm);
     let jouees = 0, victoires = 0, gains = 0;
@@ -2763,9 +2766,10 @@ ${SPORT.bienvenueVous}</ul></section>
     return mrTete('Résultats', `${S.historyList.length} partie${S.historyList.length > 1 ? 's' : ''} · ${comps ? comps.length : '…'} compétition${comps && comps.length > 1 ? 's' : ''}`, '')
       + mrMoi('Mes résultats', [[jouees, `partie${jouees > 1 ? 's' : ''} jouée${jouees > 1 ? 's' : ''}`], [victoires, `victoire${victoires > 1 ? 's' : ''}`], [(gains > 0 ? '+' : gains < 0 ? '−' : '') + fmt$(Math.abs(gains)), 'au total', gains > 0]], '')
       + mrCols([
-        { k: 'encours', titre: 'Parties en cours', couleur: 'var(--orange)', n: enCours.length, html: enCours.map(carteEnCours).join(''), vide: 'Aucune partie en cours.' },
-        { k: 'finies', titre: 'Parties terminées', couleur: '#9aa69e', n: finies.length, html: finies.slice(0, 12).map(carteTerminee).join(''), vide: 'Aucune partie terminée.' },
-        { k: 'comps', titre: 'Compétitions', couleur: 'var(--marque)', n: comps ? comps.length : 0, html: comps ? comps.slice(0, 12).map(c => carteComp(c, etatComp(c))).join('') : '', vide: comps == null ? 'Chargement…' : 'Aucune compétition.' },
+        // Deux colonnes seulement, Parties et Compétitions ; chaque carte porte l'étiquette En cours ou Terminée (Francois, 8 décembre 2026).
+        // Les compétitions à venir restent dans le menu Compétition.
+        { k: 'parties', titre: 'Parties', couleur: 'var(--orange)', n: enCours.length + finies.length, html: enCours.map(g => etiqRes(carteEnCours(g), false)).join('') + finies.slice(0, 12).map(g => etiqRes(carteTerminee(g), true)).join(''), vide: 'Aucune partie.' },
+        { k: 'comps', titre: 'Compétitions', couleur: 'var(--marque)', n: compsRes.length, html: compsRes.slice(0, 12).map(c => etiqRes(carteComp(c, etatComp(c)), etatComp(c) === 'fini')).join(''), vide: comps == null ? 'Chargement…' : 'Aucune compétition.' },
       ]);
   }
 
