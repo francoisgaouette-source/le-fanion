@@ -87,34 +87,69 @@
   }
 
   // L'écran Ronde : la barre « Mes rondes », puis la ronde choisie (ou le formulaire de création)
-  // Mes invitations (demande de Francois, 6 décembre 2026) : en premier dans Ronde, les dates à venir où j'ai dit Oui,
-  // celles où j'ai dit Non, et celles où je n'ai pas encore répondu. Un geste ouvre ma réponse.
-  function mesInvitationsHtml() {
-    const l = (S.offres || []).filter(o => o.type !== 'liste' && offreVisible(o)).flatMap(o => {
+  // ===== Mes rondes (maquette acceptée par Francois, 7 décembre 2026) =====
+  // En haut, ma prochaine ronde et « Créer une ronde » ; puis une section à mon nom (mes invitations comme joueur, Oui / Non
+  // en un geste) ; puis trois colonnes : En préparation, En attente de la partie, Terminées.
+  const MR_COULEURS = ['#2D562B', '#1f5fbf', '#8a5a12', '#c62828', '#5b6b62', '#6a4c93', '#0f766e'];
+  const mrInitiales = n => String(n || '').trim().split(/\s+/).map(x => x[0] || '').slice(0, 2).join('').toUpperCase() || '?';
+  const couleurDe = n => MR_COULEURS[[...String(n || '')].reduce((a, c) => a + c.charCodeAt(0), 0) % MR_COULEURS.length];
+  const dansJours = dt => { const j = Math.round((new Date(dt).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5); return j <= 0 ? 'Aujourd’hui' : j === 1 ? 'Demain' : `Dans ${j} jours`; };
+  const tuileDate = (ms, ton) => { const d = new Date(ms); return `<div class="mr-date ${ton}"><span class="j">${d.getDate()}</span><span class="m">${esc(d.toLocaleDateString('fr-CA', { month: 'short' }))}</span></div>`; };
+  const heure = (dt, o) => { const t = fmtDate(dt, o); const m = t.match(/à (.+)$/); return m ? m[1] : ''; };
+  const jourSemaine = ms => { const t = new Date(ms).toLocaleDateString('fr-CA', { weekday: 'long' }); return t.charAt(0).toUpperCase() + t.slice(1); };
+
+  function mesInvitations() {
+    return (S.offres || []).filter(o => o.type !== 'liste' && offreVisible(o)).flatMap(o => {
       const me = L.norm(monNomDans(o.groupId)), r = offreReps(o).find(x => L.norm(x.name || '') === me) || {};
       return (o.dates || []).filter(dt => dt > Date.now() - 6 * 3600e3).map(dt => ({ o, dt, rep: (r.dates || []).includes(dt) ? 'oui' : (r.non || []).includes(dt) ? 'non' : '' }));
-    }).sort((a, b) => a.dt - b.dt);
-    const sans = l.filter(x => !x.rep && etatOffre(x.o).phase !== 'ferme');
-    if (!l.some(x => x.rep) && !sans.length) return `<section class="card mes-invitations"><h2>Mes invitations</h2><p class="note">Aucune invitation à venir. Quand un organisateur vous invite, elle apparaît ici.</p></section>`;
-    const ligne = x => `<button class="mp-partie${x.rep ? '' : ' mp-urgent'}" type="button" data-accueil-offre="${esc(x.o.id)}"><span class="mp-quand">${esc(fmtDate(x.dt, x.o))}</span><b>${esc((x.o.comp ? 'Compétition · ' : '') + court(x.o.course))}</b><small>${x.rep ? 'Toucher pour changer ma réponse' : 'Répondre avant le ' + esc(new Date(x.o.deadline).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' }))}</small><span class="mp-aller" aria-hidden="true">›</span></button>`;
-    const bloc = (titre, xs, vide) => `<div class="mi-bloc"><h3>${titre} <small>${xs.length}</small></h3>${xs.length ? xs.map(ligne).join('') : `<p class="note">${vide}</p>`}</div>`;
-    return `<section class="card mes-invitations"><h2>Mes invitations</h2><div class="mi-grille">
-      ${bloc('J’ai dit Oui', l.filter(x => x.rep === 'oui'), 'Aucune pour l’instant.')}
-      ${bloc('J’ai dit Non', l.filter(x => x.rep === 'non'), 'Aucune.')}
-      ${bloc('Pas encore répondu', sans, 'Vous avez répondu à tout.')}</div></section>`;
+    }).filter(x => x.rep || etatOffre(x.o).phase !== 'ferme').sort((a, b) => (!!a.rep - !!b.rep) || a.dt - b.dt);
   }
-
-  // L'accueil de Ronde (demande de Francois, 6 décembre 2026) : en haut mes invitations, en dessous mes rondes
-  // (en préparation, puis prêtes à jouer) et le bouton « Créer une ronde ». Toucher une ronde ouvre son dossier.
+  function sectionMoi(inv) {
+    const nom = monNomDans() || ls.get('pelland.me', '') || 'Moi', n = k => inv.filter(x => x.rep === k).length;
+    const carte = x => { const me = L.norm(monNomDans(x.o.groupId)), oui = inscrits(x.o, x.dt).filter(m => L.norm(m) !== me);
+      const quand = `${jourSemaine(x.dt).slice(0, 3)}. ${new Date(x.dt).getDate()} ${new Date(x.dt).toLocaleDateString('fr-CA', { month: 'short' })} ${heure(x.dt, x.o)}`;
+      if (!x.rep) return `<div class="mr-inv urgent"><button type="button" class="mr-inv-txt" data-accueil-offre="${esc(x.o.id)}"><span class="q">Réponds avant le ${esc(new Date(x.o.deadline).toLocaleDateString('fr-CA', { day: 'numeric', month: 'short' }))} · ${esc(quand)}</span><b>${esc((x.o.comp ? 'Compétition · ' : '') + court(x.o.course))}</b><small>${oui.length ? `${oui.length} ${oui.length > 1 ? 'ont' : 'a'} dit Oui` : 'Personne n’a encore répondu'}</small></button>
+        <span class="mr-act"><button class="btn small mr-oui" type="button" data-mr-rep="${esc(x.o.id)}|${x.dt}|1">Oui</button><button class="btn ghost small" type="button" data-mr-rep="${esc(x.o.id)}|${x.dt}|0">Non</button></span></div>`;
+      return `<button type="button" class="mr-inv" data-accueil-offre="${esc(x.o.id)}"><span class="mr-inv-txt"><span class="q">${esc(quand)}</span><b>${esc((x.o.comp ? 'Compétition · ' : '') + court(x.o.course))}</b><small>${x.rep === 'oui' ? (oui.length ? 'Avec ' + esc(oui.slice(0, 3).map(m => m.split(' ')[0]).join(', ')) + (oui.length > 3 ? '…' : '') : 'Vous êtes le premier') : 'Vous avez dit Non'}</small></span><span class="mr-etiq ${x.rep}">${x.rep === 'oui' ? 'J’y vais' : 'Je passe'}</span></button>`; };
+    return `<section class="mr-moi"><div class="mr-moi-tete"><span class="mr-av" style="background:var(--orange)">${esc(mrInitiales(nom))}</span><div><h2>${esc(nom)}</h2><small>Mes invitations comme joueur</small></div>
+      <div class="mr-cpts"><span class="mr-cpt ${n('') ? 'chaud' : ''}"><b>${n('')}</b> à répondre</span><span class="mr-cpt"><b>${n('oui')}</b> j’y vais</span><span class="mr-cpt"><b>${n('non')}</b> je passe</span></div></div>
+      ${inv.length ? `<div class="mr-moi-grille">${inv.slice(0, 6).map(carte).join('')}</div>` : '<p class="mr-vide">Aucune invitation à venir. Quand un organisateur vous invite, elle apparaît ici.</p>'}</section>`;
+  }
+  function carteRonde(r, ton) {
+    const { o, dt } = r, noms = inscrits(o, dt), places = placesDe(o), base = o.invites || (S.players || []).map(p => p.name);
+    const sansRep = base.filter(n => !offreReps(o).some(x => L.norm(x.name || '') === L.norm(n) && ((x.dates || []).includes(dt) || (x.non || []).includes(dt)))).length;
+    const avs = noms.slice(0, 4).map(n => `<i style="background:${couleurDe(n)}" title="${esc(n)}">${esc(mrInitiales(n))}</i>`).join('') + (noms.length > 4 ? `<i style="background:#5b6b62">+${noms.length - 4}</i>` : '');
+    const pct = places ? Math.min(100, Math.round(noms.length / places * 100)) : Math.min(100, noms.length * 25);
+    const fs = (o.foursomes || {})[dt], jeu = (S.jeux || []).find(j => j.id === o.jeu);
+    const bas = ton === 'orange'
+      ? `<span class="mr-compte">⏱ ${etatOffre(o).ouvert ? 'Réponses jusqu’au ' + esc(new Date(o.deadline).toLocaleDateString('fr-CA', { day: 'numeric', month: 'short' })) : 'Réponses fermées'}</span>${sansRep ? `<span class="mr-note">${sansRep} sans réponse</span>` : ''}`
+      : `<span class="mr-note">${fs ? '✓ Quatuors formés' : 'Quatuors à former'}${jeu ? ' · ' + esc(jeu.name || jeu.nom || '') : ''}</span><span class="mr-compte">${esc(dansJours(dt))}</span>`;
+    return `<button type="button" class="mr-carte" data-ronde-sel="${esc(r.cle)}">${tuileDate(dt, ton)}<span class="mr-corps"><b>${esc((o.comp ? 'Compétition · ' : '') + court(o.course))}</b><span class="mr-h">${esc(jourSemaine(dt))} · ${esc(heure(dt, o))}${+o.departs ? ` · ${+o.departs} départ${+o.departs > 1 ? 's' : ''}` : ''}</span>
+      <span class="mr-rang">${noms.length ? `<span class="mr-avs">${avs}</span>` : ''}<span class="mr-jauge"><span style="width:${pct}%"></span></span><small>${places ? (noms.length >= places ? 'Complet' : `${noms.length} / ${places}`) : `${noms.length} oui`}</small></span>
+      <span class="mr-bas">${bas}</span></span></button>`;
+  }
+  function carteTerminee(g) {
+    const tt = (g.players || []).map((p, i) => ({ p, ...L.totals(g, i) })).filter(t => t.played);
+    const b = tt.slice().sort((a, c) => a.net - c.net)[0];
+    const moi = [monNomDans(g.groupId), ls.get('pelland.me', '')].filter(Boolean).map(L.norm), k = (g.players || []).findIndex(p => moi.includes(L.norm(p.name || '')));
+    const m = k < 0 ? null : Math.round((gainsPartie(g)[k] || 0) * 100) / 100;
+    return `<button type="button" class="mr-carte" data-open="${esc(g.id)}">${tuileDate(g.createdAt, 'gris')}<span class="mr-corps"><b>${esc(court(g.course.name))}</b><span class="mr-h">${esc(jourSemaine(g.createdAt))} · ${(g.players || []).length} joueurs</span>
+      <span class="mr-bas">${b ? `<span class="mr-gagnant">🏆 <b>${moi.includes(L.norm(b.p.name || '')) ? 'Vous' : esc(b.p.name)}</b> · net ${b.net}</span>` : '<span class="mr-note">Aucun score</span>'}${m ? `<span class="mr-compte ${m > 0 ? 'plus' : 'moins'}">${m > 0 ? '+' : '−'}${fmt$(Math.abs(m))}</span>` : ''}</span></span></button>`;
+  }
   function accueilRonde(l) {
-    $('#barTitle').textContent = 'Ronde';
+    $('#barTitle').textContent = 'Mes rondes';
     const prete = r => !!((r.o.cartes || {})[r.dt] || (r.o.foursomes || {})[r.dt]) || !etatOffre(r.o).ouvert;
-    const item = r => { const n = inscrits(r.o, r.dt).length, et = etatRonde(r.o, r.dt);
-      return `<button class="mp-partie" type="button" data-ronde-sel="${esc(r.cle)}"><span class="mp-quand">${esc(fmtDate(r.dt, r.o))}</span><b>${esc((r.o.comp ? 'Compétition · ' : '') + court(r.o.course))}</b><small>${n} confirmé${n > 1 ? 's' : ''} · ${esc(prete(r) && et.k !== 'fini' ? 'Prête à jouer' : et.t)}</small><span class="mp-aller" aria-hidden="true">›</span></button>`; };
-    const bloc = (titre, xs, vide) => `<div class="mi-bloc"><h3>${titre} <small>${xs.length}</small></h3>${xs.length ? xs.map(item).join('') : `<p class="note">${vide}</p>`}</div>`;
-    return `${mesInvitationsHtml()}
-      <section class="card mes-rondes"><div class="row mr-tete"><h2>Mes rondes</h2>${canOrganize() ? `<button class="btn small" type="button" data-of="nouvelle">＋ Créer une ronde</button>` : ''}</div>
-        <div class="mi-grille mi-deux">${bloc('En cours d’organisation', l.filter(r => !prete(r)), 'Aucune ronde en préparation.')}${bloc('Prêtes à jouer', l.filter(prete), 'Aucune ronde prête pour l’instant.')}</div></section>`;
+    const prep = l.filter(r => !prete(r)), attente = l.filter(prete);
+    const finies = (S.historyList || []).filter(g => g.status === 'terminée').sort((a, b) => b.createdAt - a.createdAt).slice(0, 6);
+    const inv = mesInvitations(), miens = inv.filter(x => x.rep === 'oui').map(x => ({ o: x.o, dt: x.dt }));
+    const proch = miens.concat(l).sort((a, b) => a.dt - b.dt).find(x => x.dt > Date.now() - 6 * 3600e3);
+    const col = (titre, couleur, xs, html, vide, k) => `<div class="mr-col" id="mr-${k}"><h3><span class="mr-point" style="background:${couleur}"></span>${titre} <span class="mr-pastille">${xs.length}</span></h3>${xs.length ? xs.map(html).join('') : `<p class="mr-note mr-col-vide">${vide}</p>`}</div>`;
+    return `<div class="mr-tete"><div><h1>Mes rondes</h1><p>${proch ? `Prochaine : ${esc(fmtDate(proch.dt, proch.o))}, ${esc(court(proch.o.course))}. ${esc(dansJours(proch.dt))}.` : 'Aucune ronde à venir pour l’instant.'}</p></div>${canOrganize() ? '<button class="btn mr-creer" type="button" data-of="nouvelle">＋ Créer une ronde</button>' : ''}</div>
+      ${sectionMoi(inv)}
+      <nav class="mr-sauts">${[['prep', 'En préparation', prep.length], ['attente', 'En attente de la partie', attente.length], ['finies', 'Terminées', finies.length]].map(([k, t, n]) => `<button type="button" data-mr-saut="${k}">${t} <b>${n}</b></button>`).join('')}</nav>
+      <div class="mr-cols">${col('En préparation', 'var(--orange)', prep, r => carteRonde(r, 'orange'), canOrganize() ? 'Aucune ronde en préparation. Touchez « Créer une ronde ».' : 'Aucune ronde en préparation.', 'prep')}
+        ${col('En attente de la partie', 'var(--marque)', attente, r => carteRonde(r, ''), 'Aucune ronde prête pour l’instant.', 'attente')}
+        ${col('Terminées', '#9aa69e', finies, carteTerminee, S.historyList == null ? 'Chargement…' : 'Aucune partie terminée.', 'finies')}</div>`;
   }
 
   function rondeHtml() {
@@ -135,6 +170,10 @@
 
   document.addEventListener('click', e => {
     if (!e.target.closest || S.view !== 'quatuors') return;
+    const mr = e.target.closest('[data-mr-rep]'); if (mr) { const [id, dt, oui] = mr.dataset.mrRep.split('|'), o = (S.offres || []).find(x => x.id === id); if (!o) return;
+      const avant = S.offre; S.offre = o; mr.disabled = true; enregistrerReponse(+dt, oui === '1').finally(() => { S.offre = avant; render(); }); return; }   // Oui / Non en un geste
+    const sa = e.target.closest('[data-mr-saut]'); if (sa) { const c = document.getElementById('mr-' + sa.dataset.mrSaut); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    const op = e.target.closest('.mr-carte[data-open]'); if (op) { openGame(op.dataset.open); return; }
     if (e.target.closest('[data-ronde-accueil]')) { S.rondeSel = null; S.rondeTab = null; S.orgDraft = null; render(); window.scrollTo(0, 0); return; }
     const s = e.target.closest('[data-ronde-sel]'); if (s) { S.rondeSel = s.dataset.rondeSel; S.orgDraft = null; render(); return; }
     const t = e.target.closest('[data-ronde-tab]'); if (t) { S.rondeTab = t.dataset.rondeTab; render(); window.scrollTo(0, 0); return; }

@@ -1911,21 +1911,70 @@ body.ui-v2.view-players .pl-row .row .btn.small { min-height: 34px; font-size: 1
 body.ui-v2.view-players .list > .item b + span { margin-left: 8px; }
 /* Mes joueurs : dernière et prochaine partie sous le nom (Francois, 6 décembre 2026) */
 .pl-row b .pl-dates { display: block; font-size: 12px; font-weight: 400; line-height: 1.3; color: var(--muted); margin-top: 2px; white-space: normal; }
-/* Ronde : « Mes invitations » en premier, Oui / Non / Pas encore répondu (Francois, 6 décembre 2026) */
-.mes-invitations .mi-grille { display: grid; gap: 16px; }
-.mes-invitations .mi-bloc { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.mes-invitations .mi-bloc h3 { margin: 0; font-size: 15px; }
-.mes-invitations .mi-bloc h3 small { color: var(--muted); font-weight: 400; }
-.mes-invitations .mi-bloc .mp-partie b { font-size: 16px; }
-@media (min-width: 900px) { .mes-invitations .mi-grille { grid-template-columns: repeat(3, 1fr); } }
-.mes-rondes .mr-tete { justify-content: space-between; align-items: center; margin-bottom: 8px; }
-.mes-rondes .mr-tete h2 { margin: 0; }
-@media (min-width: 900px) { .mes-rondes .mi-grille.mi-deux { grid-template-columns: repeat(2, 1fr); } }
-.mes-rondes .mi-grille { display: grid; gap: 16px; } .mes-rondes .mi-bloc { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.mes-rondes .mi-bloc h3 { margin: 0; font-size: 15px; } .mes-rondes .mi-bloc h3 small { color: var(--muted); font-weight: 400; } .mes-rondes .mp-partie b { font-size: 16px; }
+/* Ronde : « Mes rondes » (maquette acceptée par Francois, 7 décembre 2026) */
+.mr-tete { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 0 0 18px; }
+.mr-tete h1 { font: 800 34px/1.05 var(--titre); margin: 0; color: var(--ink); }
+.mr-tete p { margin: 6px 0 0; color: var(--muted); }
+.mr-creer { white-space: nowrap; }
+.mr-moi { background: var(--nuit); color: #f1f5f2; border-radius: 16px; padding: 20px 22px; margin: 0 0 22px; position: relative; overflow: hidden; }
+.mr-moi::after { content: ""; position: absolute; right: -60px; top: -60px; width: 220px; height: 220px; border-radius: 50%; background: radial-gradient(circle, rgba(217,102,47,.35), transparent 70%); pointer-events: none; }
+.mr-moi-tete { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; position: relative; z-index: 1; }
+.mr-moi-tete h2 { font: 800 22px var(--titre); margin: 0; color: #fff; }
+.mr-moi-tete small { display: block; color: #b9c7bd; font-size: 13px; }
+.mr-av { width: 42px; height: 42px; border-radius: 50%; color: #fff; display: grid; place-items: center; font: 700 17px var(--display); flex: none; }
+.mr-cpts { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.mr-cpt { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); border-radius: 999px; padding: 5px 12px; font: 600 14px var(--display); letter-spacing: .3px; white-space: nowrap; }
+.mr-cpt b { font-size: 16px; } .mr-cpt.chaud { background: var(--orange); border-color: var(--orange); }
+.mr-moi-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; position: relative; z-index: 1; }
+.mr-inv { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); border-radius: 12px; padding: 12px 14px; display: flex; gap: 12px; align-items: center; color: inherit; text-align: left; font: inherit; cursor: pointer; }
+.mr-inv:hover { border-color: rgba(255,255,255,.4); }
+.mr-inv.urgent { background: #fff; color: var(--ink); border: 2px solid var(--orange); cursor: default; }
+.mr-inv-txt { flex: 1; min-width: 0; background: none; border: 0; padding: 0; color: inherit; text-align: left; font: inherit; cursor: pointer; display: block; }
+.mr-inv .q { display: block; font: 700 12px var(--display); letter-spacing: .6px; text-transform: uppercase; color: var(--orange); }
+.mr-inv b { display: block; font: 600 16px var(--body); }
+.mr-inv small { display: block; color: #b9c7bd; font-size: 13px; } .mr-inv.urgent small { color: var(--muted); }
+.mr-act { display: flex; gap: 6px; flex: none; } .mr-oui { background: var(--marque); }
+.mr-etiq { font: 700 12px var(--display); letter-spacing: .5px; text-transform: uppercase; padding: 3px 9px; border-radius: 999px; white-space: nowrap; flex: none; }
+.mr-etiq.oui { background: #d9ecd6; color: var(--marque); } .mr-etiq.non { background: rgba(255,255,255,.12); color: #cfd8d2; }
+.mr-vide { color: #b9c7bd; margin: 0; position: relative; z-index: 1; }
+.mr-sauts { display: none; }
+.mr-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; align-items: start; }
+.mr-col { background: #f3ead8; border-radius: 14px; padding: 12px; min-width: 0; scroll-margin-top: 80px; }
+.mr-col h3 { display: flex; align-items: center; gap: 8px; font: 700 17px var(--display); letter-spacing: .3px; margin: 2px 4px 10px; text-transform: uppercase; color: var(--ink); }
+.mr-point { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.mr-pastille { min-width: 24px; height: 24px; border-radius: 999px; background: var(--nuit); color: #fff; display: inline-grid; place-items: center; font: 700 13px var(--display); padding: 0 7px; }
+.mr-col-vide { margin: 4px 6px 8px; }
+.mr-carte { width: 100%; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; grid-template-columns: 54px 1fr; gap: 12px; margin: 0 0 10px; cursor: pointer; text-align: left; font: inherit; transition: transform .15s, box-shadow .15s, border-color .15s; }
+.mr-carte:hover { border-color: var(--marque); transform: translateY(-1px); box-shadow: 0 6px 18px rgba(12,36,22,.08); }
+.mr-date { background: var(--marque); color: #fff; border-radius: 10px; text-align: center; padding: 7px 0; line-height: 1; align-self: start; }
+.mr-date .j { font: 800 24px var(--titre); display: block; } .mr-date .m { font: 700 11px var(--display); letter-spacing: .8px; text-transform: uppercase; opacity: .85; }
+.mr-date.orange { background: var(--orange-fonce); } .mr-date.gris { background: #9aa69e; }
+.mr-corps { min-width: 0; display: block; }
+.mr-corps b { font: 600 16px var(--body); display: block; }
+.mr-h { display: block; color: var(--muted); font-size: 13px; }
+.mr-rang { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.mr-avs { display: flex; } .mr-avs i { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #fff; margin-left: -6px; display: grid; place-items: center; font: 700 10px var(--display); color: #fff; font-style: normal; }
+.mr-avs i:first-child { margin-left: 0; }
+.mr-jauge { flex: 1; height: 6px; background: #eee6d6; border-radius: 9px; overflow: hidden; min-width: 30px; } .mr-jauge span { display: block; height: 100%; background: var(--marque); border-radius: 9px; }
+.mr-rang small { color: var(--muted); font: 600 13px var(--display); white-space: nowrap; }
+.mr-bas { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; gap: 8px; flex-wrap: wrap; }
+.mr-compte { font: 700 13px var(--display); color: var(--orange-fonce); letter-spacing: .3px; } .mr-compte.plus { color: var(--marque); } .mr-compte.moins { color: var(--red); }
+.mr-note { font-size: 13px; color: var(--muted); }
+.mr-gagnant { font-size: 13px; color: var(--muted); } .mr-gagnant b { display: inline; font-size: 13px; color: var(--ink); }
+@media (max-width: 1099px) { .mr-cols { grid-template-columns: 1fr; } .mr-col { background: none; padding: 0; } }
+@media (max-width: 760px) {
+  .mr-tete { flex-direction: column; align-items: stretch; } .mr-tete h1 { font-size: 30px; } .mr-creer { width: 100%; }
+  .mr-cpts { display: none; } .mr-moi { padding: 16px; } .mr-moi-grille { grid-template-columns: 1fr; }
+  .mr-sauts { display: flex; gap: 6px; overflow-x: auto; margin: 0 0 12px; }
+  .mr-sauts button { flex: none; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 7px 12px; font: 600 14px var(--display); }
+}
 /* Résultats, page d'ensemble : Parties en haut, Compétitions en bas (Francois, 6 décembre 2026) */
 .res-titre { font: 800 22px/1.2 var(--titre); margin: 18px 0 10px; }
 .res-titre:first-of-type { margin-top: 4px; }
 .res-titre small { font-size: 14px; font-weight: 400; color: var(--muted); }
 .hist-type button { padding: 8px 4px; min-width: 0; } .hist-type button b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .res-org { justify-content: flex-end; margin: 0 0 12px; }
+.mr-tete .btn.mr-creer { width: auto; flex: none; }
+body .mr-act .btn.mr-oui, body .mr-act .btn.mr-oui:hover { background: var(--marque); color: #fff; border-color: var(--marque); }
+@media (min-width: 1100px) { .mr-inv.urgent { grid-column: span 2; } }
+@media (max-width: 760px) { .mr-tete .btn.mr-creer { width: 100%; } }
