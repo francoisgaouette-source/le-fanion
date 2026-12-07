@@ -1,0 +1,12 @@
+// Le bêta du Fanion : beta.lefanion.ai, réservé aux testeurs (décision de Francois, 7 décembre 2026).
+// Même app que app.lefanion.ai (fichiers à la racine du dépôt), servie depuis la branche « beta ».
+// Mise en ligne : Cloudflare Workers Builds sur la branche beta (commande : npx wrangler deploy -c wrangler.beta.jsonc),
+// ou à la main avec la même commande. La vraie app reste sur GitHub Pages (branche main) : « publie » = fusionner beta dans main.
+{
+  "name": "fanion-beta",
+  "main": "worker-beta.js",
+  "compatibility_date": "2026-10-23",
+  "assets": { "directory": ".", "binding": "ASSETS", "run_worker_first": true },
+  "routes": [{ "pattern": "beta.lefanion.ai", "custom_domain": true }],
+  "previews": {}
+}

@@ -7,6 +7,7 @@ window.FANION_CONFIG = window.APP_CONFIG = {
   HOLDINGAI: {
     clientId: "e075c09b-a84c-453b-9ca1-19c3800af8ae",
     app: "fanion",
-    retour: "https://app.lefanion.ai/"
+    // Le bêta (beta.lefanion.ai, testeurs seulement) revient sur sa propre adresse après la connexion
+    retour: location.hostname === "beta.lefanion.ai" ? "https://beta.lefanion.ai/" : "https://app.lefanion.ai/"
   }
 };

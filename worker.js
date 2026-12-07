@@ -7,6 +7,8 @@
 // Connexion : compte HoldingAI (jeton de compte.letabli.ai), lu dans Supabase « Le Fanion » avec le jeton du membre (règles RLS).
 
 const ORIGINS = ['https://francoisgaouette-source.github.io', 'https://lefanion.ai', 'https://www.lefanion.ai', 'https://app.lefanion.ai',
+  // Le bêta du Fanion (testeurs seulement, 7 décembre 2026)
+  'https://beta.lefanion.ai',
   // Anciennes adresses : encore acceptées pendant la transition vers lefanion.ai
   'https://fanion.ai', 'https://www.fanion.ai', 'https://app.fanion.ai',
   // L'Échange (sports de raquette) : servie par ce même serveur, avec sa propre base

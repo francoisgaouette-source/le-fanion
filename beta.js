@@ -1,0 +1,82 @@
+// beta.js — la version bêta du Fanion (beta.lefanion.ai), réservée aux testeurs (décision de Francois, 7 décembre 2026).
+// Le serveur du bêta (worker-beta.js) ajoute ce fichier à la page ; sur app.lefanion.ai, il n'est jamais chargé.
+// - Seuls les testeurs bêta (code de testeur actif, créé dans la console de L'Établi) passent la porte.
+//   Les autres voient « réservé aux testeurs », avec : me connecter, entrer mon code, ou aller à la vraie app.
+// - Une pastille « BÊTA » reste en bas à gauche : elle ouvre l'avis de vive voix (menu de Philippe, porte.js).
+// - Les données sont les vraies (même base que l'app) : les parties jouées ici comptent.
+(function () {
+  "use strict";
+  if (!/^beta\.|\.workers\.dev$|^localhost$/.test(location.hostname)) return;
+  const VRAIE = "https://app.lefanion.ai/";
+  const VERT = "#2D562B";
+  const css = `#beta-porte{position:fixed;inset:0;z-index:2147483100;background:#f2eadb;color:#1d1b18;overflow:auto;
+font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:calc(32px + env(safe-area-inset-top)) 20px 32px}
+#beta-porte .in{max-width:440px;margin:0 auto}#beta-porte h1{font:800 28px/1.15 Fraunces,Georgia,serif;color:${VERT};margin:8px 0 12px}
+#beta-porte .etiq{display:inline-block;background:${VERT};color:#fff;font-weight:700;font-size:13px;letter-spacing:.08em;border-radius:99px;padding:3px 12px}
+#beta-porte .carte{background:#fff;border-radius:14px;padding:16px 18px;margin:16px 0}
+#beta-porte button,#beta-porte a.b{display:block;box-sizing:border-box;width:100%;min-height:50px;margin:10px 0 0;border:0;border-radius:12px;background:${VERT};color:#fff;
+font:600 17px/50px inherit;font-family:inherit;text-align:center;text-decoration:none;cursor:pointer}
+#beta-porte .sec{background:#fff;color:${VERT};border:1.5px solid ${VERT}}
+#beta-porte input{box-sizing:border-box;width:100%;min-height:48px;border:1.5px solid #cfc6b5;border-radius:10px;padding:0 12px;font:600 18px inherit;font-family:inherit;text-transform:uppercase;letter-spacing:.06em}
+#beta-porte .err{color:#a1281e;margin:8px 0 0}#beta-porte p{margin:8px 0}
+#beta-pastille{position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:2147483000;background:${VERT};color:#fff;border:2px solid #fff;
+border-radius:99px;padding:5px 12px;font:700 12px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:.08em;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer}`;
+  const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  function porte(html) {
+    let d = document.getElementById("beta-porte");
+    if (!d) {
+      d = document.createElement("div"); d.id = "beta-porte"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true");
+      (document.body || document.documentElement).appendChild(d);
+    }
+    d.innerHTML = `<div class="in"><span class="etiq">BÊTA</span><h1>Le Fanion, version bêta</h1>${html}</div>`;
+    document.documentElement.style.overflow = "hidden";
+    return d;
+  }
+  function ouvrir() {
+    const d = document.getElementById("beta-porte"); if (d) d.remove();
+    document.documentElement.style.overflow = "";
+    if (document.getElementById("beta-pastille")) return;
+    const b = document.createElement("button");
+    b.id = "beta-pastille"; b.type = "button"; b.textContent = "BÊTA · Mon avis";
+    b.title = "Vous êtes sur la version bêta. Touchez pour donner votre avis.";
+    b.addEventListener("click", () => {
+      if (window.HoldingAIPorte && HoldingAIPorte.avisVocal) HoldingAIPorte.avisVocal({ app: "fanion", nomApp: "Le Fanion (bêta)" });
+      else alert("Pour donner votre avis : l'ampoule 💡 en haut de l'app.");
+    });
+    document.body.appendChild(b);
+  }
+  const lienVraie = `<a class="b sec" href="${VRAIE}">Aller à l'app du Fanion</a>`;
+
+  function demanderConnexion() {
+    const d = porte(`<div class="carte"><p>Cette version sert à essayer les nouveautés avant tout le monde. Elle est réservée aux testeurs invités par l'équipe.</p>
+<p>Vous êtes testeur ? Connectez-vous avec votre compte habituel.</p></div><button type="button" id="beta-connexion">Me connecter</button>${lienVraie}`);
+    d.querySelector("#beta-connexion").addEventListener("click", () => { HoldingAI.connecter().catch(() => { location.href = VRAIE; }); });
+  }
+  function demanderCode(erreur) {
+    const d = porte(`<div class="carte"><p>Cette version est réservée aux testeurs. Si l'équipe vous a donné un code de testeur, entrez-le ici (une seule fois).</p>
+<input id="beta-code" type="text" autocapitalize="characters" autocomplete="off" placeholder="ex. BETA-7K2Q" aria-label="Code de testeur">
+${erreur ? `<p class="err">${esc(erreur)}</p>` : ""}<button type="button" id="beta-activer">Activer mon code</button></div>${lienVraie}`);
+    const champ = d.querySelector("#beta-code");
+    const activer = async () => {
+      try { const t = await HoldingAI.activerTesteur(champ.value); if (t && t.testeur) ouvrir(); else demanderCode("Ce code n'est pas actif."); }
+      catch (e) { demanderCode(e && e.message ? e.message : "Code refusé."); }
+    };
+    d.querySelector("#beta-activer").addEventListener("click", activer);
+    champ.addEventListener("keydown", (e) => { if (e.key === "Enter") activer(); });
+  }
+
+  async function verifier() {
+    porte(`<div class="carte"><p>Un instant…</p></div>`);
+    // holdingai.js se charge avant ce fichier ; on attend la fin d'un retour de connexion éventuel
+    for (let i = 0; i < 50 && !window.HoldingAI; i++) await new Promise((r) => setTimeout(r, 100));
+    if (!window.HoldingAI) { porte(`<div class="carte"><p>Le compte ne répond pas. Réessayez dans un moment.</p></div>${lienVraie}`); return; }
+    if (HoldingAI.estRetour()) for (let i = 0; i < 80 && HoldingAI.estRetour(); i++) await new Promise((r) => setTimeout(r, 100));
+    let session = null; try { session = await HoldingAI.session(); } catch (e) { /* rien */ }
+    if (!session) return demanderConnexion();
+    const t = await HoldingAI.testeur();
+    if (t && t.testeur) ouvrir(); else demanderCode();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", verifier); else verifier();
+})();
