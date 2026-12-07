@@ -1,5 +1,5 @@
 /* L’Échange — garde l'app sur le téléphone pour qu'elle s'ouvre sans réseau. */
-const V = 'lechange-v14';
+const V = 'lechange-v15';
 self.addEventListener('install', e => {
   self.skipWaiting();
   e.waitUntil(caches.open(V).then(c => c.addAll(['./', './manifest.webmanifest', './installer.js', './aide.js', './samuel.webp', './etabli.svg', './etabli-symbole.svg', './favicon.svg', './icon-180.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png']).catch(() => {})));
