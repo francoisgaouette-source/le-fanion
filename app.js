@@ -2572,6 +2572,13 @@ ${SPORT.bienvenueVous}</ul></section>
   });
   // ==== src/golf/partie.js ====
   // ---------------- Partie ----------------
+  // L'en-tête d'une partie, comme la page d'une ronde : le lieu et la date bien visibles (Francois, 8 décembre 2026)
+  function partieTete(g) {
+    if (!g || !g.course) return '';
+    const fini = g.status === 'terminée', n = (g.players || []).length, d = g.createdAt ? new Date(g.createdAt).toLocaleDateString('fr-CA', { weekday: 'short', day: 'numeric', month: 'long' }) : '';
+    return `<section class="ronde-tete partie-tete"><div><h2>Partie ${fini ? 'terminée' : 'en cours'}</h2>
+      <p class="ronde-infos"><span>📍 ${esc(g.course.name)}</span>${d ? `<span>📅 ${esc(d)}</span>` : ''}<span>👥 ${n} joueur${n > 1 ? 's' : ''}</span><span class="org-prep ${fini ? 'fini' : ''}">${fini ? 'Terminée' : 'En cours'}</span></p></div></section>`;
+  }
   function vGame() {
     const g = S.game;
     if (!g) { $('#barTitle').textContent = 'Chargement…'; return '<p class="note">Chargement de la partie…</p>'; }
@@ -2732,6 +2739,8 @@ ${SPORT.bienvenueVous}</ul></section>
     const avenir = par('avenir').sort((a, b) => (a.date || '').localeCompare(b.date || '')), encours = par('encours'), finies = par('fini').sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     const proch = avenir[0] || encours[0], prep = mesComps().filter(r => !(r.o.cartes || {})[r.dt]);   // les compétitions en préparation (invitations), comme les rondes
     return mrTete('Compétition', !proch && prep[0] ? `En préparation : ${esc(court(prep[0].o.course))}, ${esc(fmtDate(prep[0].dt, prep[0].o))}.` : proch ? `Prochaine : ${esc(proch.name)}, ${esc(new Date(proch.date + 'T12:00').toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' }))}.` : 'Aucune compétition à venir pour l’instant.', canOrganize() ? '<button class="btn mr-creer" type="button" data-go-comporg>＋ Organiser une compétition</button>' : '')
+      // La bande sombre, comme Ronde, Pari et Résultats (Francois, 8 décembre 2026)
+      + mrMoi('Mes compétitions', [[prep.length + avenir.length, 'à venir', prep.length + avenir.length > 0], [encours.length, 'en cours'], [finies.length, `terminée${finies.length > 1 ? 's' : ''}`]], '')
       + mrCols([
         { k: 'avenir', titre: 'À venir', couleur: 'var(--orange)', n: prep.length + avenir.length, html: prep.map(r => carteRonde(r, 'orange')).join('') + avenir.map(c => carteComp(c, 'avenir')).join(''), vide: 'Aucune compétition à venir.' },
         { k: 'encours', titre: 'En cours', couleur: 'var(--marque)', n: encours.length, html: encours.map(c => carteComp(c, 'encours')).join(''), vide: 'Aucune compétition en cours.' },
@@ -4585,7 +4594,10 @@ ${SPORT.bienvenueVous}</ul></section>
   function compHead(c) {
     const info = c.format === 'ryder' ? 'Coupe Ryder · match play net' : c.format === 'tableau' ? `Tableau à élimination · match play net, 100 % de l’écart` : eff(c) === 'texas' ? `${c.format === 'scramble' ? 'Scramble à 4' : 'Texas scramble'} · équipes de ${c.teamSize || 4}${c.minDrives ? ` · ${c.minDrives} départ(s) minimum par joueur` : ''}` : `${c.format === 'invite' ? 'Membre-invité · ' : ''}${eff(c) === 'coups' ? 'Meilleure balle nette en coups' : eff(c) === 'stableford' ? 'Stableford, meilleure balle nette' : 'Match play, meilleure balle nette'} · ${c.allowance} % du handicap`;
     const rounds = nRounds(c) > 1 ? ` · ${nRounds(c)} rondes` : '';
-    return `<div class="cm-head"><span>${esc(dateLong(c.date))}</span><span>${esc(c.course.name)} · tertre ${esc(c.tee)}</span><span>${esc(info + rounds)}</span></div>`;
+    // Comme la page d'une ronde (Francois, 8 décembre 2026) : le nom, puis le lieu et la date bien visibles
+    const et = etatComp(c), mot = { avenir: 'À venir', encours: 'En cours', fini: 'Terminée' }[et] || '';
+    return `<section class="ronde-tete"><div><h2>${esc(c.name)}</h2>
+      <p class="ronde-infos"><span>📍 ${esc(c.course.name)}</span><span>📅 ${esc(dateLong(c.date))}</span><span>🏆 ${esc(info + rounds)} · tertre ${esc(c.tee)}</span>${mot ? `<span class="org-prep ${et === 'fini' ? 'fini' : ''}">${mot}</span>` : ''}</p></div></section>`;
   }
   const tabsHtml = (tab, list) => `<div class="seg cm-tabs">${list.map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-ctab="${k}" type="button">${l}</button>`).join('')}</div>`;
   const outilsHtml = () => `<div class="row cm-outils"><button class="btn ghost small" data-tv type="button">📺 Écran télé</button><button class="btn ghost small" data-print="cartes" type="button">🖨 Cartes de pointage</button><button class="btn ghost small" data-print="affiches" type="button">🖨 Affiches de voiturette</button></div>`;
@@ -7610,7 +7622,7 @@ ${SPORT.bienvenueVous}</ul></section>
     // s'ouvrait par le bouton « Profil » de l'en-tête avant le menu commun (brief UI v2, 6 décembre 2026)
     // Profil = mon profil de golfeur, directement dans Réglages (Francois, 7 décembre 2026) ; la carte commune « Mon profil » est cachée (styles.css)
     reglagesPropres: () => { const b = $('#barTitle'), t = b && b.textContent, h = vProfil(); if (b) b.textContent = t; return `<div class="pf-reglages">${h}</div>`; },
-    vues: { home: vHome, jeux: vJeux, jeuEdit: vJeuEdit, quatuors: vQuatuors, setup: vSetup, game: () => vGame() + souvenirsHtml(S.game) + faireConnaitreAuBesoin(S.game), join: vJoin, history: vHistory, live: vHistory, comps: vComps, compOrg: vCompOrg, compEdit: vCompEdit, comp: vComp, compTv: vCompTv, regles: vRegles, etiquette: vEtiquette, academie: vAcademie, labo: vLabo, apprendre: vApprendre, offre: vOffreGolf, voyages: vVoyages, profil: vProfil, argent: vArgent, listes: vListes },
+    vues: { home: vHome, jeux: vJeux, jeuEdit: vJeuEdit, quatuors: vQuatuors, setup: vSetup, game: () => (S.game && S.game.status === 'terminée' ? partieTete(S.game) : '') + vGame() + souvenirsHtml(S.game) + faireConnaitreAuBesoin(S.game), join: vJoin, history: vHistory, live: vHistory, comps: vComps, compOrg: vCompOrg, compEdit: vCompEdit, comp: vComp, compTv: vCompTv, regles: vRegles, etiquette: vEtiquette, academie: vAcademie, labo: vLabo, apprendre: vApprendre, offre: vOffreGolf, voyages: vVoyages, profil: vProfil, argent: vArgent, listes: vListes },
     // Première visite sans compte : une phrase devient une partie, des invitations et une carte de pointage (essai.js)
     essai: essaiGolf,
     // L'app selon l'appareil (appareil.js) : onglets, liste des parties (iPad paysage), détails de la partie (ordinateur)

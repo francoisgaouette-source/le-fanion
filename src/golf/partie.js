@@ -1,4 +1,11 @@
   // ---------------- Partie ----------------
+  // L'en-tête d'une partie, comme la page d'une ronde : le lieu et la date bien visibles (Francois, 8 décembre 2026)
+  function partieTete(g) {
+    if (!g || !g.course) return '';
+    const fini = g.status === 'terminée', n = (g.players || []).length, d = g.createdAt ? new Date(g.createdAt).toLocaleDateString('fr-CA', { weekday: 'short', day: 'numeric', month: 'long' }) : '';
+    return `<section class="ronde-tete partie-tete"><div><h2>Partie ${fini ? 'terminée' : 'en cours'}</h2>
+      <p class="ronde-infos"><span>📍 ${esc(g.course.name)}</span>${d ? `<span>📅 ${esc(d)}</span>` : ''}<span>👥 ${n} joueur${n > 1 ? 's' : ''}</span><span class="org-prep ${fini ? 'fini' : ''}">${fini ? 'Terminée' : 'En cours'}</span></p></div></section>`;
+  }
   function vGame() {
     const g = S.game;
     if (!g) { $('#barTitle').textContent = 'Chargement…'; return '<p class="note">Chargement de la partie…</p>'; }

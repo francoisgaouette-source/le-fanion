@@ -2,7 +2,10 @@
   function compHead(c) {
     const info = c.format === 'ryder' ? 'Coupe Ryder · match play net' : c.format === 'tableau' ? `Tableau à élimination · match play net, 100 % de l’écart` : eff(c) === 'texas' ? `${c.format === 'scramble' ? 'Scramble à 4' : 'Texas scramble'} · équipes de ${c.teamSize || 4}${c.minDrives ? ` · ${c.minDrives} départ(s) minimum par joueur` : ''}` : `${c.format === 'invite' ? 'Membre-invité · ' : ''}${eff(c) === 'coups' ? 'Meilleure balle nette en coups' : eff(c) === 'stableford' ? 'Stableford, meilleure balle nette' : 'Match play, meilleure balle nette'} · ${c.allowance} % du handicap`;
     const rounds = nRounds(c) > 1 ? ` · ${nRounds(c)} rondes` : '';
-    return `<div class="cm-head"><span>${esc(dateLong(c.date))}</span><span>${esc(c.course.name)} · tertre ${esc(c.tee)}</span><span>${esc(info + rounds)}</span></div>`;
+    // Comme la page d'une ronde (Francois, 8 décembre 2026) : le nom, puis le lieu et la date bien visibles
+    const et = etatComp(c), mot = { avenir: 'À venir', encours: 'En cours', fini: 'Terminée' }[et] || '';
+    return `<section class="ronde-tete"><div><h2>${esc(c.name)}</h2>
+      <p class="ronde-infos"><span>📍 ${esc(c.course.name)}</span><span>📅 ${esc(dateLong(c.date))}</span><span>🏆 ${esc(info + rounds)} · tertre ${esc(c.tee)}</span>${mot ? `<span class="org-prep ${et === 'fini' ? 'fini' : ''}">${mot}</span>` : ''}</p></div></section>`;
   }
   const tabsHtml = (tab, list) => `<div class="seg cm-tabs">${list.map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-ctab="${k}" type="button">${l}</button>`).join('')}</div>`;
   const outilsHtml = () => `<div class="row cm-outils"><button class="btn ghost small" data-tv type="button">📺 Écran télé</button><button class="btn ghost small" data-print="cartes" type="button">🖨 Cartes de pointage</button><button class="btn ghost small" data-print="affiches" type="button">🖨 Affiches de voiturette</button></div>`;

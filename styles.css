@@ -2043,3 +2043,8 @@ main:has(> .ronde-tete) { align-content: start; }   /* page d'une ronde ou d'un 
 .ronde-infos > span:not(.org-prep) { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 14px; font-weight: 700; }
 .ronde-infos > span:first-child, .ronde-infos > span:nth-child(2) { font-size: 19px; }
 @media (max-width: 600px) { .ronde-infos > span:first-child, .ronde-infos > span:nth-child(2) { flex: 1 1 100%; font-size: 17px; } }
+/* Page d'une compétition ou d'une partie : les listes de joueurs ou d'équipes au style de Mes joueurs (panneau beige, cartes blanches) */
+body.ui-v2 main:has(> .ronde-tete) > .list { background: #f3ead8; border: 0; border-radius: 14px; padding: 10px; display: grid; gap: 8px; box-shadow: none; }
+body.ui-v2 main:has(> .ronde-tete) > .list > .item { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.ry-sides .ry-side > div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; margin-top: 6px; }
+.ry-sides .ry-side { background: #f3ead8; }
