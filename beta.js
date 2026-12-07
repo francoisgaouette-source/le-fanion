@@ -5,7 +5,8 @@
 // - Une pastille « BÊTA » reste en haut, dans la bande verte (demande de Francois, 7 décembre 2026) : elle ouvre un menu pour
 //   voir l'app comme participant gratuit, participant payant ou organisateur (mode de testeur), et pour donner son avis.
 // - Rien ne part pour vrai : textos, notifications, partages et envois du compte sont simulés (filet ici, et textos-push.js). : elle ouvre l'avis de vive voix (menu de Philippe, porte.js).
-// - Les données sont les vraies (même base que l'app) : les parties jouées ici comptent.
+// - Tout est bidon : le bêta a sa propre base (« Le Fanion bêta », config.js), où chaque testeur a son monde d'essai
+//   (son groupe, 12 faux golfeurs, 2 invitations), créé à sa première visite et remis à neuf par « Recommencer ».
 (function () {
   "use strict";
   if (!/^beta\.|\.workers\.dev$|^localhost$/.test(location.hostname)) return;
@@ -46,6 +47,19 @@ border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:10px;font:15px/
     document.documentElement.style.overflow = "hidden";
     return d;
   }
+  // La base d'essai « Le Fanion bêta » (config.js) : chaque testeur y a son monde d'essai, créé à sa première visite.
+  // Renvoie true si la page se recharge (monde tout juste créé ou effacé).
+  async function monde(fonction, args) {
+    try {
+      const C = window.APP_CONFIG || {}, tok = await HoldingAI.jeton();
+      if (!tok || !/xeftjlqxiztslnpxgocz/.test(C.supabaseUrl || "")) return false;
+      const r = await fetchVrai(C.supabaseUrl + "/rest/v1/rpc/" + fonction, { method: "POST",
+        headers: { "Content-Type": "application/json", apikey: C.supabaseKey, Authorization: "Bearer " + tok }, body: JSON.stringify(args || {}) });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && (d.nouveau || fonction === "beta_recommencer")) { location.reload(); return true; }
+    } catch (e) { /* rien : l'app reste utilisable */ }
+    return false;
+  }
   // Les comptes à essayer (les mêmes que la carte « Mode bêta » du profil) : l'app lit le mode au démarrage
   const MODES = [["gratuit", "Participant gratuit", "Ce que voit un joueur qui ne paie pas"], ["payant", "Participant payant", "Le forfait Participant"],
     ["organisateur", "Organisateur", "Celui qui organise le groupe"]];
@@ -62,12 +76,14 @@ border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:10px;font:15px/
     const menu = document.createElement("div");
     menu.id = "beta-menu"; menu.hidden = true;
     menu.innerHTML = `<p class="t">Voir l'app comme</p>${MODES.map(([k, mot, sous]) => `<button type="button" data-mode="${k}" aria-pressed="${k === mode}"><b>${k === mode ? "✓ " : ""}${esc(mot)}</b><small>${esc(sous)}</small></button>`).join("")}
-<hr><button type="button" data-avis><b>🎙️ Donner mon avis</b><small>Dites ce qui accroche, l'équipe le lit</small></button>
-<p class="n">Bêta : les textos, notifications et partages sont simulés, rien ne part. Les réponses et pointages sont les vrais.</p>`;
+<hr><button type="button" data-recommencer><b>↺ Recommencer le monde d'essai</b><small>Efface tout et remet le groupe fictif à neuf</small></button>
+<button type="button" data-avis><b>🎙️ Donner mon avis</b><small>Dites ce qui accroche, l'équipe le lit</small></button>
+<p class="n">Bêta : tout est bidon. Groupe, joueurs et invitations sont fictifs, et textos, notifications et partages sont simulés. Rien ne touche aux vrais joueurs.</p>`;
     b.addEventListener("click", (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; b.setAttribute("aria-expanded", String(!menu.hidden)); });
     document.addEventListener("click", (e) => { if (!menu.hidden && !menu.contains(e.target)) { menu.hidden = true; b.setAttribute("aria-expanded", "false"); } });
     menu.addEventListener("click", async (e) => {
-      const m = e.target.closest("[data-mode]"), a = e.target.closest("[data-avis]");
+      const m = e.target.closest("[data-mode]"), a = e.target.closest("[data-avis]"), r = e.target.closest("[data-recommencer]");
+      if (r && confirm("Effacer votre monde d'essai et repartir à neuf ? (Seulement sur le bêta.)")) { r.querySelector("b").textContent = "Un instant…"; await monde("beta_recommencer"); return; }
       if (a) {
         menu.hidden = true;
         if (window.HoldingAIPorte && HoldingAIPorte.avisVocal) HoldingAIPorte.avisVocal({ app: "fanion", nomApp: "Le Fanion (bêta)" });
@@ -117,7 +133,7 @@ border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:10px;font:15px/
 ${erreur ? `<p class="err">${esc(erreur)}</p>` : ""}<button type="button" id="beta-activer">Activer mon code</button></div>${lienVraie}`);
     const champ = d.querySelector("#beta-code");
     const activer = async () => {
-      try { const t = await HoldingAI.activerTesteur(champ.value); if (t && t.testeur) ouvrir(t); else demanderCode("Ce code n'est pas actif."); }
+      try { const t = await HoldingAI.activerTesteur(champ.value); if (t && t.testeur) { location.reload(); } else demanderCode("Ce code n'est pas actif."); }
       catch (e) { demanderCode(e && e.message ? e.message : "Code refusé."); }
     };
     d.querySelector("#beta-activer").addEventListener("click", activer);
@@ -137,7 +153,7 @@ ${erreur ? `<p class="err">${esc(erreur)}</p>` : ""}<button type="button" id="be
     }
     if (!session) return demanderConnexion();
     const t = await HoldingAI.testeur();
-    if (t && t.testeur) ouvrir(t); else demanderCode();
+    if (t && t.testeur) { if (await monde("beta_accueillir", { p_prenom: session.nom || "" })) return; ouvrir(t); } else demanderCode();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", verifier); else verifier();
 })();
