@@ -2020,3 +2020,9 @@ main:has(.ronde-onglets) { align-content: start; }
 .li-argent { display: grid; gap: 14px; background: #f3ead8; border-radius: 14px; padding: 12px; }
 .li-argent > .card { margin: 0; }
 @media (min-width: 900px) { .li-argent { grid-template-columns: 1fr 1fr; align-items: start; } }
+/* Organisateur d'un autre groupe : ici, c'est un joueur (bordure, pas le vert plein de l'organisateur du groupe) */
+.pl-st.fp-autre { background: var(--surface); color: var(--green); border: 1px dashed var(--green); }
+/* Mes joueurs (vue d'un joueur) : rien ne s'étire quand la liste est courte */
+main:has(.pl-sec) { align-content: start; }
+/* L'organisateur du groupe : la même pastille que les autres joueurs (demande de Francois, 7 décembre 2026) */
+.pl-st.fp-organisateur { background: color-mix(in srgb, var(--green) 14%, var(--surface)); color: var(--green); }

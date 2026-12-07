@@ -51,6 +51,9 @@
   function forfaitPastille(p) {
     const f = forfaitJoueur(p); if (!f) return '';
     const inclus = f === 'payant' && p.forfait !== 'participant' && p.id !== meId();
+    // Un seul organisateur par groupe (Francois, 7 décembre 2026) : un joueur qui a son propre forfait Organisateur
+    // l'a pour son groupe à lui. Ici, c'est un joueur : on le dit clairement, avec une autre pastille.
+    if (f === 'organisateur' && p.id !== ownerId() && !(p.id === meId() && modeBeta())) return ` <span class="pl-st fp-autre" title="${esc('Il a son propre forfait Organisateur, pour son groupe à lui. Ici, dans votre groupe, c’est un joueur.')}">Organisateur d’un autre groupe</span>`;
     const t = { organisateur: ['Organisateur', 'Forfait Organisateur'], payant: ['Payant', inclus ? 'Forfait Participant, inclus par votre forfait Organisateur' : 'Forfait Participant'], gratuit: ['Gratuit', 'Compte gratuit : il répond aux invitations et joue ses parties'] }[f];
     return ` <span class="pl-st fp-${f}" title="${esc(t[1])}">${t[0]}${inclus ? ' · inclus' : ''}</span>`;
   }
