@@ -12,7 +12,7 @@
   const allerRonde = () => S.game && S.game.id ? openGame(S.game.id) : go('quatuors');
   const ONGLETS_GOLF = [
     { texte: 'Accueil', vue: 'home', icone: 'accueil', vues: ['home', 'voyages'] },
-    { texte: 'Groupe', vue: 'groupe', icone: 'joueurs', vues: ['groupe', 'players'], visible: () => canOrganize(), racine: v => v === 'groupe' },
+    { texte: 'Groupe', vue: 'players', icone: 'joueurs', vues: ['players'], visible: () => canOrganize(), action: () => go('players', { pMode: 'banque' }), racine: v => v === 'players' },
     { texte: 'Ronde', vue: 'quatuors', icone: 'parties', vues: VUES_RONDE, action: allerRonde, racine: v => v === 'quatuors' },
     { texte: 'Enjeux', vue: 'listes', icone: 'enjeux', vues: ['listes'] },
     { texte: 'Résultats', vue: 'live', icone: 'stats', vues: VUES_RESULTATS, action: () => go('live', { histTab: 'parties' }), racine: v => ['live', 'history'].includes(v) },
@@ -57,10 +57,11 @@
     const v = S.view, hist = S.histTab || 'parties', org = canOrganize();
     return [
       { titre: 'Accueil', icone: 'accueil', actif: v === 'home', action: () => go('home') },
-      // Groupe : mes joueurs (le mini CRM de l'organisateur)
-      ...(!org ? [] : [{ titre: 'Groupe', icone: 'joueurs', actif: v === 'groupe' || v === 'players', action: () => go('groupe') }]),
+      // Groupe : « Gérer mes joueurs » (écran players). L'ancien tableau du Groupe est retiré (demande de Francois, 6 décembre 2026).
+      ...(!org ? [] : [{ titre: 'Groupe', icone: 'joueurs', actif: v === 'players', action: () => go('players', { pMode: 'banque' }) }]),
       // Comme la maquette (6 décembre 2026) : les 5 onglets de la ronde sont sous « Ronde » ; la carte d'une partie est dans Pointage
-      { titre: 'Ronde', icone: 'parties', items: ONGLETS_RONDE.map(([k, t]) => ({ texte: t,
+      // Sans « Invités » dans le sous-menu (demande de Francois, 6 décembre 2026) ; l'onglet reste dans la page de la ronde
+      { titre: 'Ronde', icone: 'parties', items: ONGLETS_RONDE.filter(([k]) => k !== 'invites').map(([k, t]) => ({ texte: t,
         actif: (v === 'quatuors' && (ONGLETS_RONDE.some(x => x[0] === S.rondeTab) ? S.rondeTab : 'invites') === k) || (k === 'pointage' && v === 'game') || (k === 'jeu' && ['jeux', 'jeuEdit'].includes(v)) || (k === 'invites' && ['setup', 'offre'].includes(v)),
         action: () => go('quatuors', { rondeTab: k }) })) },
       // Comme la maquette : En cours et Terminés sous « Enjeux »

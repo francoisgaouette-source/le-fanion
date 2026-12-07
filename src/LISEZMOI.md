@@ -89,12 +89,9 @@ Le tronc commun ne doit appeler aucune fonction d'un module directement : seulem
   Comme la maquette (6 décembre 2026) : sur ordinateur, deux colonnes (à gauche l'action, les nouvelles en liste, les faits
   saillants ; à droite « Réponses manquantes » de ma prochaine ronde avec « Relancer » (texto préparé), les invitations sans
   réponse, « Autres sorties », mes enjeux). Au téléphone, une colonne (ordre fixé par `order` dans styles.css).
-- **Groupe** (`golf/groupe.js`, vue `groupe`, organisateur seulement) : le mini CRM. Tableau de tous mes joueurs (actifs
-  et inactifs) : index, cellulaire, étiquettes, rondes de l'année, présence, dernière sortie ; recherche, filtre par
-  étiquette ; fiche à droite (ordinateur) ou seule (téléphone). Tout est calculé à partir des joueurs, des invitations,
-  des parties et des enjeux : rien de nouveau n'est enregistré. « Gérer mes joueurs » ouvre l'ancien écran `players`.
-  Étiquettes plutôt que notes privées (décision de Francois, 6 décembre 2026) : on les crée (suggestions Habitué,
-  Remplaçant, Nouveau, À relancer) et on les colle d'un toucher dans la fiche ; elles restent celles de `commun/banque.js`.
+- **Groupe** : depuis le 6 décembre 2026 (demande de Francois), le menu Groupe ouvre directement « Gérer mes joueurs »
+  (écran `players`, `commun/banque.js`, dans le style du Fanion : `body.ui-v2.view-players`). L'ancien tableau
+  (`golf/groupe.js`, vue `groupe`) est retiré.
 - **Faire connaître** (`golf/faire-connaitre.js`) : à la fin d'une partie où je joue, une fenêtre (une fois par partie,
   au plus une fois par semaine) prépare un texto avec le lien https://lefanion.ai ; la personne l'envoie elle-même.
 
