@@ -223,6 +223,39 @@
     openSms(nums, txt);
   }
 
+  // ---------- Décider du jeu seulement (Francois, 7 décembre 2026) : le jeu, les montants et les extras, sans former
+  // les foursomes. Rangé dans o.jeux[dt], comme le fait la feuille des foursomes, qui le reprend ensuite tel quel.
+  function deciderJeu(o, dt) {
+    const j0 = (o.jeux || {})[dt] || {};
+    const jeu = { format: j0.format || 'pelland', stake: j0.stake || '', perPoint: j0.perPoint || '1', leadChangeValue: j0.leadChangeValue || '', par3Value: j0.par3Value || '5', extras: { ...(j0.extras || {}) } };
+    const formats = gamesFor(4);
+    const draw = () => openSheet(`<h3>Décider du jeu</h3><p class="note">${esc(court(o.course))} · ${esc(fmtDate(dt, o))}</p>
+      <label>Le jeu<select id="fJeu">${formats.map(k => `<option value="${esc(k)}" ${k === jeu.format ? 'selected' : ''}>${esc(fmtLabel(k))}</option>`).join('')}</select></label>
+      <div class="org-2"><label>La game (mise)<span class="money-in"><input id="fStake" type="text" inputmode="decimal" value="${esc(jeu.stake)}" placeholder="0"><i>$</i></span></label>
+        <label>Par point<span class="money-in"><input id="fPoint" type="text" inputmode="decimal" value="${esc(jeu.perPoint)}" placeholder="1"><i>$</i></span></label></div>
+      ${jeu.format === 'pelland' ? `<div class="org-2"><label>Par revirement<span class="money-in"><input id="fLead" type="text" inputmode="decimal" value="${esc(jeu.leadChangeValue)}" placeholder="0"><i>$</i></span></label>
+        <label>Normales 3<span class="money-in"><input id="fPar3" type="text" inputmode="decimal" value="${esc(jeu.par3Value)}" placeholder="5"><i>$</i></span></label></div>` : ''}
+      <div class="lbl">Un jeu de plus (facultatif)</div>
+      ${[['snake', 'Snake'], ['junk', 'Junk'], ['bbb', 'Bingo Bango Bongo']].map(([k, nom]) => `<label class="extra-ligne"><input type="checkbox" data-fx="${k}" ${jeu.extras[k] ? 'checked' : ''}><span><b>${nom}</b></span><span class="money-in"><input type="text" inputmode="decimal" data-fxv="${k}" value="${esc(jeu.extras[k] ? String(jeu.extras[k]) : '')}" placeholder="1"><i>$</i></span></label>`).join('')}
+      <p class="note">Vous pourrez encore le changer en formant les quatuors.</p>
+      <div class="row"><button class="btn" type="button" data-jsave>Enregistrer le jeu</button><button class="btn ghost small" type="button" data-close>Annuler</button></div>`, sh => {
+      const q = sel => sh.querySelector(sel);
+      const lire = () => {
+        jeu.format = q('#fJeu').value; jeu.stake = q('#fStake').value; jeu.perPoint = q('#fPoint').value;
+        if (q('#fLead')) { jeu.leadChangeValue = q('#fLead').value; jeu.par3Value = q('#fPar3').value; }
+        sh.querySelectorAll('[data-fx]').forEach(c => { const k = c.dataset.fx, v = money(sh.querySelector(`[data-fxv="${k}"]`).value); jeu.extras[k] = c.checked ? (v || 1) : 0; });
+      };
+      q('[data-close]').onclick = closeSheet;
+      q('#fJeu').onchange = () => { lire(); draw(); };
+      q('[data-jsave]').onclick = async () => {
+        lire(); const jeux = { ...(o.jeux || {}), [dt]: { ...jeu } };
+        try { await Store.saveOffre({ id: o.id, groupId: o.groupId, jeux }, true); o.jeux = jeux; closeSheet(); render(); toast('Le jeu est choisi.'); }
+        catch (e) { toast('Enregistrement impossible : ' + e.message); }
+      };
+    });
+    draw();
+  }
+
   // ---------- Former les foursomes, le responsable, le jeu et les montants ----------
   async function formerFoursomes(o, dt) {
     const noms = inscrits(o, dt), p = placesDe(o), dans = p ? noms.slice(0, p) : noms, ins = noms;

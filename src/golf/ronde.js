@@ -53,8 +53,8 @@
     const texte = j ? jeuTexte(j) : prep ? (prep.sansJeu ? 'Pas de jeu : on compte les coups, au brut et au net.' : jeuTexte(prep)) : '';
     return `<section class="card"><h2>Jeu et conditions</h2>
       <p>${texte ? esc(texte) : 'Le jeu n’est pas encore choisi.'}</p>
-      <p class="note">${orga ? 'Le jeu, les montants, les extras et le handicap se choisissent en formant les foursomes, puis se vérifient en préparant les cartes.' : 'L’organisateur choisit le jeu et les montants.'}</p>
-      ${orga ? `<div class="row"><button class="btn small" type="button" data-ronde-tab="quatuors">Aller aux foursomes</button><button class="btn ghost small" type="button" data-ronde-jeux>Mes jeux maison</button></div>` : ''}
+      <p class="note">${orga ? 'Décidez du jeu, des montants et des extras tout de suite, ou en formant les quatuors. Tout se vérifie en préparant les cartes.' : 'L’organisateur choisit le jeu et les montants.'}</p>
+      ${orga ? `<div class="row"><button class="btn small" type="button" data-ronde-decider="${esc(o.id)}|${dt}">Décider du jeu</button><button class="btn small" type="button" data-ronde-tab="quatuors">Faire les quatuors</button><button class="btn ghost small" type="button" data-ronde-jeux>Mes jeux maison</button></div>` : ''}
       ${astuceIdee('Un jeu n’est pas dans la liste?')}</section>
       <section class="card"><h2>Les enjeux</h2><p class="note">Les enjeux (la saison, le trou d’un coup, une compétition, une partie) ont leur propre page.</p>
         <div class="row"><button class="btn ghost small" type="button" data-ronde-enjeux>Voir les enjeux</button></div></section>`;
@@ -217,6 +217,7 @@
     const rl = e.target.closest('[data-ronde-relancer]'); if (rl) { relancer(S.offres.find(x => x.id === rl.dataset.rondeRelancer)); return; }
     const ca = e.target.closest('[data-ronde-carte]'); if (ca) { openGame(ca.dataset.rondeCarte); return; }
     const co = e.target.closest('[data-ronde-commencer]'); if (co) { const [id, dt] = co.dataset.rondeCommencer.split('|'); commencerPartie(S.offres.find(x => x.id === id), +dt); return; }
+    const dj = e.target.closest('[data-ronde-decider]'); if (dj) { const [id, dt] = dj.dataset.rondeDecider.split('|'); const o = (S.offres || []).find(x => x.id === id); if (o) deciderJeu(o, +dt); return; }
     if (e.target.closest('[data-ronde-jeux]')) { go('jeux'); return; }
     if (e.target.closest('[data-ronde-enjeux]')) { go('listes'); return; }
   });
