@@ -277,8 +277,14 @@
     if (!deja) former(); else attente = dans.filter(n => !deja.some(g => g.joueurs.includes(n)));
     const j0 = (o.jeux || {})[dt] || {};
     const jeu = { format: j0.format || 'pelland', stake: j0.stake || '', perPoint: j0.perPoint || '1', leadChangeValue: j0.leadChangeValue || '', par3Value: j0.par3Value || '5', extras: { ...(j0.extras || {}) } };
-    const formats = gamesFor(4);
-    const draw = () => openSheet(`<h3>Les foursomes</h3><p class="note">${esc(court(o.course))} · ${esc(fmtDate(dt, o))} · ${dans.length} joueurs</p>
+    // Samuel ne propose que les jeux qui se jouent avec le nombre de joueurs de chaque départ (demande de Francois, 8 décembre 2026) :
+    // à 4, à 3 ou à 2, et seulement ceux qui marchent pour tous les départs quand ils n'ont pas tous le même nombre.
+    const tailles = () => [...new Set(groupes.map(g => g.joueurs.length).filter(n => n >= 2))].sort((a, b) => b - a);
+    const jeuxPossibles = () => { const t = tailles(); if (!t.length) return gamesFor(4); return gamesFor(t[0]).filter(k => t.every(n => gamesFor(n).includes(k))); };
+    let jeuChange = '';
+    const ajusterJeu = () => { const f = jeuxPossibles(); jeuChange = ''; if (!f.includes(jeu.format)) { jeuChange = jeu.format; jeu.format = f[0]; } };
+    const tailleTexte = () => { const t = tailles(); return t.length ? t.map(String).join(' et ') + ' joueurs' : ''; };
+    const draw = () => { ajusterJeu(); const formats = jeuxPossibles(); return openSheet(`<h3>Les foursomes</h3><p class="note">${esc(court(o.course))} · ${esc(fmtDate(dt, o))} · ${dans.length} joueurs</p>
       ${(() => { const prop = departsProposes(); return `<div class="samuel-prop"><img src="samuel.webp" alt="" width="40" height="40"><p><b>Samuel propose ${prop} départ${prop > 1 ? 's' : ''}</b> : ${dans.length} joueur${dans.length > 1 ? 's ont' : ' a'} dit oui${placesDe(o) && ins.length > dans.length ? ` (${ins.length - dans.length} de plus que les places réservées)` : ''}, ${dans.length ? groupesDeparts(dans, prop, null).groups.map(g => g.length).join(' + ') + ' joueurs' : 'personne pour l’instant'}.${prop !== departs ? ` <button class="linkbtn" type="button" data-fprop>Prendre ${prop}</button>` : ''}</p></div>`; })()}
       <label>Nombre de départs<input id="fDeparts" type="number" inputmode="numeric" min="1" max="${Math.max(1, Math.floor(dans.length / 2))}" value="${departs}"></label>
       <p class="note">${dans.length} inscrits sur ${departs} départ${departs > 1 ? 's' : ''} : 4 joueurs au plus par départ${attente.length ? `, ${attente.length} en attente` : ''}.</p>
@@ -289,6 +295,7 @@
         ${g.joueurs.length ? `<label>Responsable<select data-fresp="${i}">${g.joueurs.map(n => `<option ${n === g.responsable ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` : '<span class="note">Personne pour l’instant</span>'}</div>`).join('')}
         ${attente.length ? `<div class="auto-g wait"><b>En attente</b>${mode === 'manuel' ? `<div class="fs-manuel">${attente.map(n => `<label class="fs-j"><span>${esc(n)}</span><select data-fplace="${esc(n)}">${groupes.map((_, k) => `<option value="${k}">Départ ${k + 1}</option>`).join('')}<option value="-1" selected>En attente</option></select></label>`).join('')}</div>` : `<span>${attente.map(esc).join(', ')}</span>`}</div>` : ''}</div>
       ${mode !== 'manuel' ? '<div class="row"><button class="btn ghost small" type="button" data-fredo>Refaire</button></div>' : ''}
+      <div class="samuel-prop"><img src="samuel.webp" alt="" width="40" height="40"><p><b>Samuel propose les jeux qui se jouent à ${tailleTexte() || '4 joueurs'}</b>${tailles().length > 1 ? ' : les départs n’ont pas tous le même nombre de joueurs, alors seulement les jeux qui marchent pour chacun.' : '.'}${jeuChange ? ` ${esc(fmtLabel(jeuChange))} ne se joue pas ainsi : il passe à ${esc(fmtLabel(jeu.format))}.` : ''}</p></div>
       <label>Le jeu<select id="fJeu">${formats.map(k => `<option value="${esc(k)}" ${k === jeu.format ? 'selected' : ''}>${esc(fmtLabel(k))}</option>`).join('')}</select></label>
       <div class="org-2"><label>La game (mise)<span class="money-in"><input id="fStake" type="text" inputmode="decimal" value="${esc(jeu.stake)}" placeholder="0"><i>$</i></span></label>
         <label>Par point<span class="money-in"><input id="fPoint" type="text" inputmode="decimal" value="${esc(jeu.perPoint)}" placeholder="1"><i>$</i></span></label></div>
@@ -330,7 +337,7 @@
         Push.notify({ title: 'Les foursomes sont prêts – ' + court(o.course), body: `${fmtDate(dt, o)}. Regarde ton foursome et ton responsable.`, url: './?offre=' + o.id, tag: 'foursomes-' + o.id, playerIds: idsInvites(o) });
         toast('Foursomes enregistrés. Les joueurs sont prévenus.');
       };
-    });
+    }); };
     draw();
   }
 
