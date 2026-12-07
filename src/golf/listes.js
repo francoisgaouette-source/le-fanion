@@ -143,6 +143,13 @@
     if (x) { b.disabled = true; repondrePari(x, oui === '1'); }
   }, true);
   // La page d'un pari : même présentation que la page d'une ronde (en-tête, puis les joueurs au style de Mes joueurs, puis les actions)
+  // Pari en cours : qui a dit oui, qui a dit non, qui n'a pas répondu (trois listes, avec le compte)
+  function reponsesPari(x) {
+    const j = x.joueurs || [], par = e => j.filter(n => etatPari(x, n) === e);
+    const bloc = (e, titre, pas) => { const l = par(e); return `<div class="pari-rep pari-rep-${e}"><h3>${titre} <span>${l.length}</span></h3>${l.length
+      ? `<ul>${l.map(n => `<li><b>${esc(n)}</b>${pas}</li>`).join('')}</ul>` : '<p class="note">Personne.</p>'}</div>`; };
+    return `<div class="org-invites pari-reps">${bloc('oui', '✅ Ont dit oui', '<span class="pl-st ok">Oui</span>')}${bloc('non', '❌ Ont dit non', '<span class="pl-st notif-bad">Non</span>')}${bloc('attente', '⏳ Pas encore répondu', '<span class="pl-st wait">En attente</span>')}</div>`;
+  }
   function pariHtml(x, org) {
     const k = sorteDe(x), so = SORTES_ENJEU[k], j = x.joueurs || [], conf = S.liConfirme === x.id, g = x.gagnant, gn = g ? L.norm(g.nom || '') : '', nP = joueursPari(x).length, monEtat = etatPari(x, monNomDans(x.groupId) || '');
     const quand = q => esc(new Date(q).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long', year: 'numeric' }));
@@ -154,7 +161,7 @@
         <p class="note">${g ? `${k === 'trou' ? '⛳' : '🏆'} <b>${esc(g.nom)}</b> ${k === 'trou' ? 'a réussi un trou d’un coup' : 'gagne'}${g.ou ? ` (${esc(g.ou)})` : ''}${g.quand ? ', ' + quand(g.quand) : ''}. Chacun des autres lui doit ${fmt$(+x.montant || 0)} (dans « Mes comptes », plus bas dans Pari).` : so.attente}</p>
         ${!g && monEtat === 'attente' ? `<div class="pari-invit"><p><b>Vous êtes invité à ce pari</b> : ${fmt$(+x.montant || 0)} chacun, le gagnant prend la cagnotte. Acceptez-vous?</p>${boutonsPari(x)}</div>` : ''}
         ${x.invitation ? `<p class="note">Chaque joueur reçoit une invitation et accepte le pari : seuls ceux qui acceptent sont dans la cagnotte.</p>` : ''}
-        <div class="org-invites"><ul>${j.map(n => `<li><b>${esc(n)}</b>${pastille(n)}</li>`).join('')}</ul></div>
+        ${!g && x.invitation ? reponsesPari(x) : `<div class="org-invites"><ul>${j.map(n => `<li><b>${esc(n)}</b>${pastille(n)}</li>`).join('')}</ul></div>`}
         ${!org ? '' : `<div class="row">${g ? `<button class="btn ghost small" type="button" data-li-annulerg="${esc(x.id)}">${S.liAnnG === x.id ? 'Confirmer ?' : 'Annuler le gagnant'}</button>`
           : `<button class="btn small" type="button" data-li-declarer="${esc(x.id)}">${so.declarer}</button>`}<button class="btn ghost small" type="button" data-li-modifier="${esc(x.id)}">Modifier</button><button class="btn ghost small" type="button" data-li-effacer="${esc(x.id)}">${conf ? 'Confirmer ?' : 'Effacer'}</button></div>`}</section>`;
   }

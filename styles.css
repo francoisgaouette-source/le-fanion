@@ -2065,3 +2065,10 @@ body.ui-v2.connecte .rg-cadre #rgCommuns { background: #f3ead8; border-radius: 1
 body.ui-v2.connecte .rg-cadre #rgCommuns > *:not(.rg-hors) { margin: 0; }
 body.ui-v2.connecte .rg-cadre #rgCommuns .card, body.ui-v2.connecte .rg-cadre #rgCommuns section { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: none; }
 main:has(> .mr-tete + .mr-moi + .rg-cadre) { align-content: start; }
+
+/* Pari en cours : trois listes (oui, non, pas répondu) */
+.pari-reps { display: grid; gap: 10px; }
+.pari-rep h3 { margin: 0 0 6px; font-size: .95rem; display: flex; align-items: center; gap: 8px; }
+.pari-rep h3 span { background: var(--surface, #fff); border: 1px solid var(--line, #e5dccb); border-radius: 999px; padding: 0 9px; font-size: .8rem; }
+.pari-rep .note { margin: 0; }
+@media (min-width: 900px) { .pari-reps { grid-template-columns: repeat(3, 1fr); align-items: start; } }
