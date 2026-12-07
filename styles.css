@@ -2038,3 +2038,8 @@ main:has(.pl-sec) { align-content: start; }
 .org-f li .pl-st { margin-left: 0; flex: none; }
 @media (max-width: 600px) { .org-invites ul, .org-fs { grid-template-columns: 1fr; } }
 main:has(> .ronde-tete) { align-content: start; }   /* page d'une ronde ou d'un pari, sans onglets : ne pas étirer */
+/* Le lieu et la date bien visibles en haut d'une ronde, d'une compétition ou d'un pari (demande de Francois, 8 décembre 2026) */
+.ronde-infos { gap: 8px; margin-top: 10px; color: var(--ink); font-size: 17px; }
+.ronde-infos > span:not(.org-prep) { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 14px; font-weight: 700; }
+.ronde-infos > span:first-child, .ronde-infos > span:nth-child(2) { font-size: 19px; }
+@media (max-width: 600px) { .ronde-infos > span:first-child, .ronde-infos > span:nth-child(2) { flex: 1 1 100%; font-size: 17px; } }
