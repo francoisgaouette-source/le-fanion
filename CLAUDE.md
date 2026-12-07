@@ -19,7 +19,7 @@ Lis `src/LISEZMOI.md` avant tout changement important.
 
 ## Le bêta : les changements passent d'abord par les testeurs (décision de Francois, 7 décembre 2026)
 
-- Deux versions de l'app, même code, mêmes données :
+- Deux versions de l'app, même code, deux bases de données (la vraie, et une base d'essai pour le bêta) :
   - **app.lefanion.ai** : la vraie app des joueurs, servie par GitHub Pages depuis la branche **`main`**.
   - **beta.lefanion.ai** : le bêta, servi par le Worker `fanion-beta` (`wrangler.beta.jsonc`, `worker-beta.js`) depuis la branche **`beta`**.
     Réservé aux testeurs (code de testeur actif, créé dans la console de L'Établi, onglet Comptes) : `beta.js` montre la porte aux autres
@@ -34,8 +34,13 @@ Lis `src/LISEZMOI.md` avant tout changement important.
 - **Rien ne part pour vrai depuis le bêta** : textos, notifications, partages et envois du compte sont simulés (`BETA` dans
   `src/commun/textos-push.js`, et un filet dans `beta.js`). Tout nouvel envoi (texto, courriel, notification, invitation) doit faire de même sur le bêta.
   La pastille « BÊTA » laisse le testeur voir l'app comme participant gratuit, participant payant ou organisateur (`modeBeta()`).
-- **Base de données** : le bêta et la vraie app partagent la même base. Une migration ne fait qu'**ajouter** (table, colonne avec valeur par défaut,
-  fonction) tant que le changement n'est pas publié : jamais retirer ni renommer ce que la vraie app utilise encore.
+- **Base de données : le bêta a sa propre base d'essai** (décision de Francois, 7 décembre 2026, 10 $ par mois) : projet Supabase
+  « Le Fanion bêta » (`xeftjlqxiztslnpxgocz`), à côté de la vraie base « Le Fanion » (`iuoaiambosdpsvsymupz`). `config.js` choisit selon l'adresse.
+  Tout y est bidon : chaque testeur a son monde d'essai (son groupe « Les joueurs de <prénom> », 12 faux golfeurs aux numéros 514-555-01xx,
+  2 invitations), créé à sa première visite par `beta_accueillir()` et remis à neuf par `beta_recommencer()` (menu de la pastille).
+  Ces deux fonctions n'existent QUE dans la base d'essai.
+  **Toute migration se fait dans les deux bases, la même** : d'abord la base d'essai (avec le changement sur `beta`), puis la vraie base
+  au moment de « publie ». Connexion de la base d'essai : Third-Party Auth, Custom OIDC, émetteur du compte (comme la vraie).
 - Le site (lefanion.ai, Worker `pelland`, `wrangler.jsonc`) et L'Échange ne passent pas par le bêta.
 
 ## Avec qui tu travailles
