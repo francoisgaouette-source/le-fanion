@@ -1865,3 +1865,18 @@ body.ui-v2 .btn:not(.ghost):hover { background: #A8441A; }
 /* Résultats comme la maquette (6 décembre 2026) : ce que j'ai gagné ou perdu, à côté de chaque partie. */
 .hist-gain { flex: none; font-family: var(--display); font-size: 20px; color: var(--muted); white-space: nowrap; margin-left: 4px; }
 .hist-gain.plus { color: var(--marque); } .hist-gain.moins { color: var(--red); }
+
+/* Réglages comme la maquette (6 décembre 2026, SPORT.reglagesMenu) : sur ordinateur, les sections dans un menu à gauche
+   et une section à la fois ; au téléphone, tout l'un sous l'autre. */
+.rg-menu { display: none; }
+@media (min-width: 1100px) {
+  body.ui-v2.connecte .rg-cadre { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 20px; align-items: start; }
+  body.ui-v2.connecte .rg-menu { display: grid; gap: 2px; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; position: sticky; top: 76px; }
+  body.ui-v2.connecte .rg-menu button { text-align: left; min-height: 44px; padding: 8px 14px; border: 0; border-radius: 10px; background: none; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+  body.ui-v2.connecte .rg-menu button:hover { background: var(--douce); }
+  body.ui-v2.connecte .rg-menu button[aria-pressed="true"] { background: var(--douce); color: var(--marque); }
+  body.ui-v2.connecte .rg-cadre #rgCommuns { margin: 0; display: flex; flex-direction: column; }
+  body.ui-v2.connecte .rg-cadre .rg-propres { order: 1; } body.ui-v2.connecte .rg-cadre [data-rg="deconnexion"] { order: 2; }
+  body.ui-v2.connecte .rg-cadre [data-go-profil] { width: fit-content; padding: 0 22px; }
+  body.ui-v2.connecte .rg-hors, body.ui-v2.connecte .rg-cadre .rg-propres > h2 { display: none !important; }
+}

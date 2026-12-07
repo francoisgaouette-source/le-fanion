@@ -80,6 +80,9 @@ Le tronc commun ne doit appeler aucune fonction d'un module directement : seulem
   sous « Enjeux » (`menuGolf`), la barre du haut dit l'onglet ouvert et les enjeux sont sur deux colonnes, la cagnotte en gros.
 - **Les Résultats** comme la maquette (6 décembre 2026, `golf/historique.js`) : à côté de chaque partie, ce que j'y ai gagné ou
   perdu (`gainsPartie`, le jeu et les extras) ; sur ordinateur, la barre du haut dit « Résultats · Parties » ou « · Compétitions ».
+- **Les Réglages** comme la maquette (6 décembre 2026) : `SPORT.reglagesMenu` (Le Fanion seulement) range l'écran en sections
+  (Profil, Mon forfait, Factures et paiements, Mes données, Testeur bêta) ; sur ordinateur, un menu à gauche et une section à la
+  fois (`sectionsReglages`, `commun/compte.js`). `reglages.js` n'est pas touché : ses blocs (`data-rg`) reçoivent leur section.
 - **L'Accueil** (`golf/accueil.js`) : en haut, une seule prochaine action (`prochaineAction`) : reprendre la partie,
   régler le 19e, répondre, préparer la prochaine ronde. Puis « Nouvelles des N derniers jours » (N gardé dans
   `fanion.joursNouvelles`). « Créer une ronde » n'est plus à l'accueil.

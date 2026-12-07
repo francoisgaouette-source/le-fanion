@@ -26,6 +26,8 @@
     forfaits: [{ plan: 'groupe', nom: 'Groupe', max: 32, prix: 49 }, { plan: 'club', nom: 'Club', max: 64, prix: 89 }, { plan: 'ligue', nom: 'Ligue', max: 128, prix: 149 }, { plan: 'organisateur', nom: 'Organisateur', max: 500, prix: 10 }],
     // Compte gratuit : répondre aux invitations et jouer ses parties, rien d'autre (forfait.js, vueFermee)
     titreEcran: true,
+    // Réglages en sections, comme la maquette (6 décembre 2026) : sur ordinateur, un menu à gauche et une section à la fois
+    reglagesMenu: [['profil', 'Profil'], ['forfait', 'Mon forfait'], ['factures', 'Factures et paiements'], ['donnees', 'Mes données'], ['beta', 'Testeur bêta']],
     vuesGratuites: ['home', 'game', 'offre', 'join', 'compte', 'login'],
     // Les prix du 6 décembre 2026 (décision de Francois) : ce que l'app affiche. Ils remplacent les forfaits à la saison
     // ci-dessus, qui servent encore au nombre de joueurs actifs jusqu'au paiement au mois (Stripe, compte commun).
@@ -1372,7 +1374,10 @@ ${SPORT.bienvenueVous}</ul></section>
   // l'écran sert seulement à choisir son groupe.
   function vCompte() {
     $('#barTitle').textContent = S.fromLogin ? 'Mon compte' : 'Réglages';
-    if (!S.fromLogin) return '<div id="rgCommuns"></div>';
+    // Le sport peut ranger les Réglages en sections (Le Fanion, comme la maquette : sur ordinateur, un menu à gauche et une section à la fois)
+    if (!S.fromLogin) return SPORT.reglagesMenu
+      ? `<div class="rg-cadre"><nav class="rg-menu" aria-label="Sections des réglages">${SPORT.reglagesMenu.map(([k, t]) => `<button type="button" data-rg-sec="${k}">${esc(t)}</button>`).join('')}</nav><div id="rgCommuns"></div></div>`
+      : '<div id="rgCommuns"></div>';
     if (S.acctGroups == null) { Store.myGroupList().then(l => { S.acctGroups = l; S.myPlayers = l; if (S.view === 'compte') render(); }).catch(() => { S.acctGroups = []; render(); }); return '<p class="note">Chargement…</p>'; }
     const u = { uid: Store.uid }, cell = (Store.e164 || '').replace(/^\+1/, '');
     const mine = S.acctGroups.find(g => g.gid === Store.gid) || S.acctGroups[0];
@@ -1395,15 +1400,17 @@ ${SPORT.bienvenueVous}</ul></section>
   function reglagesPropresHtml() {
     const l = S.acctGroups || [], u = Store.uid;
     // Le module peut ajouter ses propres réglages en tête (ex. Le Fanion : le profil de golfeur)
-    return `${MODULE.reglagesPropres ? MODULE.reglagesPropres() : ''}${forfaitHtml()}
-      ${SG() ? organiserMoiHtml() : `<h3 class="acct-h acct-h-act"><span>Mes groupes (${l.filter(x => !x.archived).length})</span><button class="btn ghost small" data-viral type="button">+ Créer un groupe</button></h3>
+    // Avec des sections (SPORT.reglagesMenu), chaque morceau dit la sienne (data-sec)
+    const sec = (k, h) => !SPORT.reglagesMenu || !h ? h : `<div data-sec="${k}">${h}</div>`;
+    return `${sec('profil', MODULE.reglagesPropres ? MODULE.reglagesPropres() : '')}${sec('forfait', forfaitHtml())}
+      ${SG() ? sec('forfait', organiserMoiHtml()) : `<h3 class="acct-h acct-h-act"><span>Mes groupes (${l.filter(x => !x.archived).length})</span><button class="btn ghost small" data-viral type="button">+ Créer un groupe</button></h3>
       ${groupRows(l.filter(x => !x.archived), Store.gid, l)}
       ${l.some(x => x.archived) ? `<h3 class="acct-h">Groupes archivés (${l.filter(x => x.archived).length})</h3>
         ${groupRows(l.filter(x => x.archived), Store.gid, l)}<p class="note">Un groupe archivé garde ses joueurs, ses parties et ses résultats. Son propriétaire peut le rétablir.</p>` : ''}
       <p class="note">Ce sont les groupes où votre cellulaire est inscrit. Pour en rejoindre un autre, demandez à son organisateur de vous ajouter dans Joueurs.</p>`}
-      ${typeof carteTesteur === 'function' ? carteTesteur() : ''}
+      ${sec('beta', typeof carteTesteur === 'function' ? carteTesteur() : '')}
       ${typeof forfaitsAppHtml === 'function' ? forfaitsAppHtml() : ''}
-      ${u ? `<p class="note uid-ligne">Identifiant du compte, pour l’aide : <code>${esc(u)}</code> <button class="linkbtn" data-copyuid="${esc(u)}" type="button">Copier</button>${P.admin ? ' · <b>approbateur des terrains ✓</b>' : ''}</p>` : ''}`;
+      ${u ? `<p class="note uid-ligne" data-sec="profil">Identifiant du compte, pour l’aide : <code>${esc(u)}</code> <button class="linkbtn" data-copyuid="${esc(u)}" type="button">Copier</button>${P.admin ? ' · <b>approbateur des terrains ✓</b>' : ''}</p>` : ''}`;
   }
   // Forfait du groupe actif (le propriétaire peut passer au forfait Groupe ou le renouveler)
   function forfaitHtml() {
@@ -1480,6 +1487,20 @@ ${SPORT.bienvenueVous}</ul></section>
   async function openGroup(x) {
     try { await Store.switchGroup(x); ls.set('pelland.lastGame', null); location.href = location.pathname; } catch (e) { toast(e.message); }
   }
+  // Réglages en sections (SPORT.reglagesMenu) : chaque bloc commun (data-rg) va dans une section ; sur ordinateur, seule la
+  // section choisie se voit (classe rg-hors, styles.css) ; au téléphone, tout reste l'un sous l'autre, comme avant.
+  const SECTION_BLOC = { profil: 'profil', deconnexion: 'profil', forfait: 'forfait', annuler: 'forfait', factures: 'factures', donnees: 'donnees' };
+  function sectionsReglages(v) {
+    v.querySelectorAll('[data-rg]').forEach(b => { b.dataset.sec = SECTION_BLOC[b.dataset.rg] || 'profil'; });
+    const presentes = SPORT.reglagesMenu.map(x => x[0]).filter(k => v.querySelector(`#rgCommuns [data-sec="${k}"]`));
+    if (!presentes.includes(S.rgSec)) S.rgSec = presentes[0];
+    const montrer = () => {
+      v.querySelectorAll('#rgCommuns [data-sec]').forEach(b => b.classList.toggle('rg-hors', b.dataset.sec !== S.rgSec));
+      v.querySelectorAll('[data-rg-sec]').forEach(b => { b.hidden = !presentes.includes(b.dataset.rgSec); b.setAttribute('aria-pressed', b.dataset.rgSec === S.rgSec); });
+    };
+    v.querySelectorAll('[data-rg-sec]').forEach(b => b.onclick = () => { S.rgSec = b.dataset.rgSec; montrer(); });
+    montrer();
+  }
   function bindCompte(v) {
       const rg = v.querySelector('#rgCommuns');
       if (rg && window.Reglages) {
@@ -1488,6 +1509,7 @@ ${SPORT.bienvenueVous}</ul></section>
           base: { url: window.APP_CONFIG.supabaseUrl, cle: window.APP_CONFIG.supabaseKey },
           surDeconnexion: () => Store.logout(),
           propres: el => { el.innerHTML = S.acctGroups == null ? '<p class="note">Chargement…</p>' : reglagesPropresHtml(); } });
+        if (SPORT.reglagesMenu) sectionsReglages(v);
       }
       commonNav(v);
       v.querySelectorAll('[data-gopen]').forEach(b => b.onclick = () => { b.disabled = true; b.textContent = '…'; openGroup(S.acctGroups[+b.dataset.gopen]); });
