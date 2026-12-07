@@ -19,6 +19,7 @@
     "nomMaj": "L’Échange",
     "duNom": "de L’Échange",
     "nomApp": "L’Échange",
+    "exemplesAide": {"idee": "Chaque semaine, on texte tout le monde pour savoir qui joue en double jeudi soir.", "question": "Je ne trouve pas comment inscrire le pointage de mon match."},
     "domaine": "lechange.ai",
     "site": "https://lechange.ai",
     "api": "https://lefanion.ai",

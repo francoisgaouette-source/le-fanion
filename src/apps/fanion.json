@@ -6,6 +6,7 @@
     "nomMaj": "Le Fanion",
     "duNom": "du Fanion",
     "nomApp": "Le Fanion",
+    "exemplesAide": {"idee": "Après la ronde, on passe 20 minutes à calculer qui doit combien à qui.", "question": "Je ne trouve pas comment changer le responsable de mon foursome."},
     "domaine": "fanion.ai",
     "site": "https://lefanion.ai",
     "api": "https://lefanion.ai",
