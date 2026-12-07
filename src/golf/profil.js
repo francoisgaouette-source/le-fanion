@@ -177,7 +177,8 @@
   }
   function vArgent() {
     $('#barTitle').textContent = 'Argent';
-    const haut = `<div class="seg hist-seg hist-type">${[['parties', 'Parties'], ['comps', 'Compétitions'], ['argent', 'Argent']].map(([k, t]) => `<button type="button" data-histtab="${k}" aria-pressed="${k === 'argent'}"><b>${t}</b></button>`).join('')}</div>`;
+    // Argent est dans Enjeux (Francois, 6 décembre 2026) : les mêmes choix que la page Enjeux
+    const haut = `<div class="seg li-onglets">${[['encours', 'En cours'], ['termines', 'Terminés'], ['argent', 'Argent']].map(([k, t]) => `<button type="button" data-ar-li="${k}" aria-pressed="${k === 'argent'}">${t}</button>`).join('')}</div>`;
     if (!S.profil) { if (!S.profilCharge) { S.profilCharge = true; chargerProfil().finally(() => { S.profilCharge = false; }); } return haut + '<p class="note">Chargement…</p>'; }
     const P = S.profil, gj = gainsJoueurs(P.jeux);
     const signe = m => (m > 0 ? '+' : m < 0 ? '−' : '') + fmt$(Math.abs(m));
@@ -209,7 +210,7 @@
   document.addEventListener('click', e => {
     if (S.view === 'argent' && e.target.closest) {
       const r = e.target.closest('[data-pf-regle]'); if (r) { reglerProfil(r.dataset.pfRegle); return; }
-      const ty = e.target.closest('[data-histtab]'); if (ty && ty.dataset.histtab !== 'argent') go('live', { histTab: ty.dataset.histtab });
+      const li = e.target.closest('[data-ar-li]'); if (li && li.dataset.arLi !== 'argent') go('listes', { liTab: li.dataset.arLi });
       return;
     }
     if (!['profil', 'compte'].includes(S.view) || !e.target.closest) return;

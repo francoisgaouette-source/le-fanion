@@ -6814,7 +6814,8 @@ ${SPORT.bienvenueVous}</ul></section>
   }
   function vArgent() {
     $('#barTitle').textContent = 'Argent';
-    const haut = `<div class="seg hist-seg hist-type">${[['parties', 'Parties'], ['comps', 'Compétitions'], ['argent', 'Argent']].map(([k, t]) => `<button type="button" data-histtab="${k}" aria-pressed="${k === 'argent'}"><b>${t}</b></button>`).join('')}</div>`;
+    // Argent est dans Enjeux (Francois, 6 décembre 2026) : les mêmes choix que la page Enjeux
+    const haut = `<div class="seg li-onglets">${[['encours', 'En cours'], ['termines', 'Terminés'], ['argent', 'Argent']].map(([k, t]) => `<button type="button" data-ar-li="${k}" aria-pressed="${k === 'argent'}">${t}</button>`).join('')}</div>`;
     if (!S.profil) { if (!S.profilCharge) { S.profilCharge = true; chargerProfil().finally(() => { S.profilCharge = false; }); } return haut + '<p class="note">Chargement…</p>'; }
     const P = S.profil, gj = gainsJoueurs(P.jeux);
     const signe = m => (m > 0 ? '+' : m < 0 ? '−' : '') + fmt$(Math.abs(m));
@@ -6846,7 +6847,7 @@ ${SPORT.bienvenueVous}</ul></section>
   document.addEventListener('click', e => {
     if (S.view === 'argent' && e.target.closest) {
       const r = e.target.closest('[data-pf-regle]'); if (r) { reglerProfil(r.dataset.pfRegle); return; }
-      const ty = e.target.closest('[data-histtab]'); if (ty && ty.dataset.histtab !== 'argent') go('live', { histTab: ty.dataset.histtab });
+      const li = e.target.closest('[data-ar-li]'); if (li && li.dataset.arLi !== 'argent') go('listes', { liTab: li.dataset.arLi });
       return;
     }
     if (!['profil', 'compte'].includes(S.view) || !e.target.closest) return;
@@ -6981,7 +6982,7 @@ ${SPORT.bienvenueVous}</ul></section>
     return `<section class="card"><h2>Enjeux</h2><p class="note">La saison, un trou d’un coup, une compétition ou une partie : chacun met le montant, le gagnant prend la cagnotte.${org ? '' : ' Seul l’organisateur crée un enjeu ; vous voyez ceux dont vous faites partie.'}</p>
         ${f || !org ? '' : '<button class="btn" type="button" data-li-nouvelle>＋ Créer un enjeu</button>'}</section>
       ${form}
-      <div class="seg li-onglets" role="tablist">${[['encours', 'En cours'], ['termines', 'Terminés']].map(([k, t]) => `<button type="button" role="tab" aria-pressed="${tab === k}" aria-selected="${tab === k}" data-li-tab="${k}">${t} (${n(k)})</button>`).join('')}</div>
+      <div class="seg li-onglets" role="tablist">${[['encours', 'En cours'], ['termines', 'Terminés']].map(([k, t]) => `<button type="button" role="tab" aria-pressed="${tab === k}" aria-selected="${tab === k}" data-li-tab="${k}">${t} (${n(k)})</button>`).join('')}<button type="button" role="tab" aria-pressed="false" data-go-argent>Argent</button></div>
       ${liste.length ? `<div class="li-grille">${liste.map(carte).join('')}</div>` : vide}`;
   }
   // Le formulaire « Créer un enjeu » (ou le modifier)
@@ -7080,6 +7081,7 @@ ${SPORT.bienvenueVous}</ul></section>
     if (S.view !== 'listes' || !e.target.closest) return;
     const t = s => e.target.closest(s);
     if (t('[data-li-nouvelle]')) { const a = anneeCourante(); S.listeDraft = { sorte: 'trou', nom: `Trou d’un coup ${a}`, montant: 50, annee: a, joueurs: [] }; render(); return; }
+    if (t('[data-go-argent]')) { go('argent'); return; }   // le bilan des gains, dans Enjeux
     const tb = t('[data-li-tab]'); if (tb) { S.liTab = tb.dataset.liTab; render(); return; }
     const so = t('[data-li-sorte]'); if (so) { lireListe(); const f = S.listeDraft, k = so.dataset.liSorte, a = parseInt(f.annee, 10) || anneeCourante();
       const ancien = { saison: `Saison ${a}`, trou: `Trou d’un coup ${a}`, competition: '', partie: '' };
@@ -7267,7 +7269,7 @@ ${SPORT.bienvenueVous}</ul></section>
   // Accueil, Groupe (mes joueurs, organisateur), Ronde, Enjeux, Résultats, Apprendre, Réglages.
   // Plus de rôle « propriétaire » à l'écran : l'organisateur (canOrganize) et les participants.
   const VUES_RONDE = ['quatuors', 'setup', 'game', 'join', 'offre', 'jeux', 'jeuEdit'];
-  const VUES_RESULTATS = ['live', 'history', 'argent', 'comps', 'compOrg', 'comp', 'compEdit'];
+  const VUES_RESULTATS = ['live', 'history', 'comps', 'compOrg', 'comp', 'compEdit'];
   const VUES_APPRENDRE = ['apprendre', 'regles', 'etiquette', 'academie', 'labo'];
   // Ronde : la partie ouverte s'il y en a une ; sinon l'organisateur organise, le participant voit les parties en cours
   const allerRonde = () => S.game && S.game.id ? openGame(S.game.id) : go('quatuors', { rondeSel: null, rondeTab: null, orgDraft: null });   // l'accueil de Ronde
@@ -7275,7 +7277,7 @@ ${SPORT.bienvenueVous}</ul></section>
     { texte: 'Accueil', vue: 'home', icone: 'accueil', vues: ['home', 'voyages'] },
     { texte: 'Groupe', vue: 'players', icone: 'joueurs', vues: ['players'], visible: () => canOrganize(), action: () => go('players', { pMode: 'banque' }), racine: v => v === 'players' },
     { texte: 'Ronde', vue: 'quatuors', icone: 'parties', vues: VUES_RONDE, action: allerRonde, racine: v => v === 'quatuors' },
-    { texte: 'Enjeux', vue: 'listes', icone: 'enjeux', vues: ['listes'] },
+    { texte: 'Enjeux', vue: 'listes', icone: 'enjeux', vues: ['listes', 'argent'] },   // Argent est dans Enjeux (Francois, 6 décembre 2026)
     { texte: 'Résultats', vue: 'live', icone: 'stats', vues: VUES_RESULTATS, action: () => go('live', { histTab: 'tout' }), racine: v => ['live', 'history'].includes(v) },
     { texte: 'Apprendre', vue: 'apprendre', icone: 'academie', vues: VUES_APPRENDRE },
     // Réglages : l'écran commun de L'Établi (compte : Mon profil, forfait, factures…) ; toujours le dernier onglet
@@ -7331,7 +7333,7 @@ ${SPORT.bienvenueVous}</ul></section>
       ] },
       // Comme la maquette : En cours et Terminés sous « Enjeux »
       { titre: 'Enjeux', icone: 'enjeux', items: [['encours', 'En cours'], ['termines', 'Terminés']].map(([k, t]) => ({ texte: t,
-        actif: v === 'listes' && (S.liTab || 'encours') === k, action: () => go('listes', { liTab: k }) })) },
+        actif: v === 'listes' && (S.liTab || 'encours') === k, action: () => go('listes', { liTab: k }) })).concat([{ texte: 'Argent', actif: v === 'argent', action: () => go('argent') }]) },
       // Résultats : un seul clic, tout sur la même page (demande de Francois, 6 décembre 2026) : plus de sous-menu
       { titre: 'Résultats', icone: 'stats', actif: ['live', 'history'].includes(v) && hist === 'tout', action: () => go('live', { histTab: 'tout' }) },
       { titre: 'Apprendre', icone: 'academie', items: [

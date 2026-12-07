@@ -1688,7 +1688,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--green); }
 .pf-code { flex-wrap: nowrap; } .pf-code input { flex: 1; min-width: 0; text-transform: uppercase; }
 /* Enjeux (6 décembre 2026) : les quatre sortes et les onglets En cours / Terminés */
 .li-sortes { flex-wrap: wrap; margin: 4px 0 6px; }
-.li-onglets { margin: 4px 0 12px; }
+.li-onglets { margin: 4px 0 12px; grid-template-columns: repeat(3, 1fr); }   /* En cours, Terminés, Argent */
 
 /* ---------- La Ronde (brief UI v2, 6 décembre 2026) : barre « Mes rondes », en-tête et 5 onglets ---------- */
 .rondes-barre { display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin: 0 0 4px; background: var(--douce); border-radius: 14px; }

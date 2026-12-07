@@ -106,7 +106,7 @@
     return `<section class="card"><h2>Enjeux</h2><p class="note">La saison, un trou d’un coup, une compétition ou une partie : chacun met le montant, le gagnant prend la cagnotte.${org ? '' : ' Seul l’organisateur crée un enjeu ; vous voyez ceux dont vous faites partie.'}</p>
         ${f || !org ? '' : '<button class="btn" type="button" data-li-nouvelle>＋ Créer un enjeu</button>'}</section>
       ${form}
-      <div class="seg li-onglets" role="tablist">${[['encours', 'En cours'], ['termines', 'Terminés']].map(([k, t]) => `<button type="button" role="tab" aria-pressed="${tab === k}" aria-selected="${tab === k}" data-li-tab="${k}">${t} (${n(k)})</button>`).join('')}</div>
+      <div class="seg li-onglets" role="tablist">${[['encours', 'En cours'], ['termines', 'Terminés']].map(([k, t]) => `<button type="button" role="tab" aria-pressed="${tab === k}" aria-selected="${tab === k}" data-li-tab="${k}">${t} (${n(k)})</button>`).join('')}<button type="button" role="tab" aria-pressed="false" data-go-argent>Argent</button></div>
       ${liste.length ? `<div class="li-grille">${liste.map(carte).join('')}</div>` : vide}`;
   }
   // Le formulaire « Créer un enjeu » (ou le modifier)
@@ -205,6 +205,7 @@
     if (S.view !== 'listes' || !e.target.closest) return;
     const t = s => e.target.closest(s);
     if (t('[data-li-nouvelle]')) { const a = anneeCourante(); S.listeDraft = { sorte: 'trou', nom: `Trou d’un coup ${a}`, montant: 50, annee: a, joueurs: [] }; render(); return; }
+    if (t('[data-go-argent]')) { go('argent'); return; }   // le bilan des gains, dans Enjeux
     const tb = t('[data-li-tab]'); if (tb) { S.liTab = tb.dataset.liTab; render(); return; }
     const so = t('[data-li-sorte]'); if (so) { lireListe(); const f = S.listeDraft, k = so.dataset.liSorte, a = parseInt(f.annee, 10) || anneeCourante();
       const ancien = { saison: `Saison ${a}`, trou: `Trou d’un coup ${a}`, competition: '', partie: '' };
