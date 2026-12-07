@@ -59,26 +59,13 @@
       { titre: 'Accueil', icone: 'accueil', actif: v === 'home', action: () => go('home') },
       // Groupe : « Gérer mes joueurs » (écran players). L'ancien tableau du Groupe est retiré (demande de Francois, 6 décembre 2026).
       ...(!org ? [] : [{ titre: 'Groupe', icone: 'joueurs', actif: v === 'players', action: () => go('players', { pMode: 'banque' }) }]),
-      // Comme la maquette (6 décembre 2026) : les 5 onglets de la ronde sont sous « Ronde » ; la carte d'une partie est dans Pointage
-      { titre: 'Ronde', icone: 'parties', items: ONGLETS_RONDE.map(([k, t]) => ({ texte: t,
-        actif: (v === 'quatuors' && !!(S.rondeSel || S.rondeTab) && (ONGLETS_RONDE.some(x => x[0] === S.rondeTab) ? S.rondeTab : 'invites') === k) || (k === 'pointage' && v === 'game') || (k === 'jeu' && ['jeux', 'jeuEdit'].includes(v)) || (k === 'invites' && ['setup', 'offre'].includes(v)),
-        action: () => go('quatuors', { rondeTab: k }) })) },
-      // Compétitions, juste sous Ronde (demande de Francois, 6 décembre 2026) : sorties de Résultats
-      { titre: 'Compétitions', icone: 'trophee', items: [
-        { texte: 'Mes compétitions', actif: (['live', 'history'].includes(v) && hist === 'comps') || v === 'comp' || v === 'comps' || v === 'compEdit', action: () => go(v === 'history' ? 'history' : 'live', { histTab: 'comps' }) },
-        ...(org ? [{ texte: 'Organiser une compétition', actif: v === 'compOrg', action: () => go('compOrg') }] : []),
-      ] },
-      // Comme la maquette : En cours et Terminés sous « Enjeux »
-      { titre: 'Enjeux', icone: 'enjeux', items: [['encours', 'En cours'], ['termines', 'Terminés']].map(([k, t]) => ({ texte: t,
-        actif: v === 'listes' && (S.liTab || 'encours') === k, action: () => go('listes', { liTab: k }) })).concat([{ texte: 'Argent', actif: v === 'argent', action: () => go('argent') }]) },
-      // Résultats : un seul clic, tout sur la même page (demande de Francois, 6 décembre 2026) : plus de sous-menu
+      // Plus de sous-menus (demande de Francois, 7 décembre 2026) : chaque rubrique est un seul bouton qui ouvre sa page ;
+      // les choix (onglets de la ronde, En cours / Terminés / Argent…) sont dans la page elle-même
+      { titre: 'Ronde', icone: 'parties', actif: VUES_RONDE.includes(v), action: () => go('quatuors', { rondeSel: null, rondeTab: null, orgDraft: null }) },
+      { titre: 'Compétitions', icone: 'trophee', actif: (['live', 'history'].includes(v) && hist === 'comps') || ['comp', 'comps', 'compEdit', 'compOrg'].includes(v), action: () => go('live', { histTab: 'comps' }) },
+      { titre: 'Enjeux', icone: 'enjeux', actif: v === 'listes' || v === 'argent', action: () => go('listes') },
       { titre: 'Résultats', icone: 'stats', actif: ['live', 'history'].includes(v) && hist === 'tout', action: () => go('live', { histTab: 'tout' }) },
-      { titre: 'Apprendre', icone: 'academie', items: [
-        { texte: 'Académie', actif: v === 'academie', action: () => go('academie') },
-        { texte: 'Laboratoire', actif: v === 'labo', action: () => go('labo') },
-        { texte: 'Règles', actif: v === 'regles', action: () => go('regles') },
-        { texte: 'Étiquette', actif: v === 'etiquette', action: () => go('etiquette') },
-      ] },
+      { titre: 'Apprendre', icone: 'academie', actif: VUES_APPRENDRE.includes(v), action: () => go('apprendre') },
       // En bas à gauche, toujours visible
       { titre: 'Réglages', icone: 'reglages', bas: true, actif: v === 'compte' || v === 'profil', action: () => go('compte') },
     ];

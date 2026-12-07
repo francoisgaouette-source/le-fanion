@@ -90,8 +90,6 @@
   // Mes invitations (demande de Francois, 6 décembre 2026) : en premier dans Ronde, les dates à venir où j'ai dit Oui,
   // celles où j'ai dit Non, et celles où je n'ai pas encore répondu. Un geste ouvre ma réponse.
   function mesInvitationsHtml() {
-    const moi = L.norm(ls.get('pelland.me', '') || '');
-    if (!moi && !S.sansCompte) return '';
     const l = (S.offres || []).filter(o => o.type !== 'liste' && offreVisible(o)).flatMap(o => {
       const me = L.norm(monNomDans(o.groupId)), r = offreReps(o).find(x => L.norm(x.name || '') === me) || {};
       return (o.dates || []).filter(dt => dt > Date.now() - 6 * 3600e3).map(dt => ({ o, dt, rep: (r.dates || []).includes(dt) ? 'oui' : (r.non || []).includes(dt) ? 'non' : '' }));

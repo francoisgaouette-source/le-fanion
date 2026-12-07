@@ -1852,14 +1852,12 @@ body.ui-v2 .btn:not(.ghost):hover { background: #A8441A; }
 .ronde-infos { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: 6px 0 0; color: var(--muted); font-size: 15px; }
 .ronde-tete h2::first-letter { text-transform: uppercase; }
 @media (min-width: 1100px) {
-  body.ui-v2.connecte .ronde-onglets { display: none; }
   body.ui-v2.connecte .ronde-tete h2 { font-size: 28px; }
 }
 
 /* Enjeux comme la maquette (6 décembre 2026) : sur ordinateur, En cours et Terminés sont dans le menu de gauche,
    sous « Enjeux », et les enjeux s'affichent sur deux colonnes, la cagnotte en gros. */
 @media (min-width: 1100px) {
-  body.ui-v2.connecte .li-onglets { display: none; }
   body.ui-v2.connecte .li-grille { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
   body.ui-v2.connecte .li-grille > .card { margin: 0; }
   body.ui-v2.connecte .li-pot b { font-size: 28px; }
@@ -1930,3 +1928,4 @@ body.ui-v2.view-players .list > .item b + span { margin-left: 8px; }
 .res-titre:first-of-type { margin-top: 4px; }
 .res-titre small { font-size: 14px; font-weight: 400; color: var(--muted); }
 .hist-type button { padding: 8px 4px; min-width: 0; } .hist-type button b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.res-org { justify-content: flex-end; margin: 0 0 12px; }

@@ -2676,12 +2676,14 @@ ${SPORT.bienvenueVous}</ul></section>
     // Téléphone et iPad (sans menu de gauche) : on garde le choix Parties / Compétitions au-dessus
     return choixType
       + `<div class="seg hist-seg">${[['live', 'En cours'], ['history', 'Terminés']].map(([k, t]) => `<button type="button" data-histvue="${k}" aria-pressed="${S.view === k}"><b>${t}</b></button>`).join('')}</div>`
+      + ((S.histTab || 'parties') === 'comps' && canOrganize() ? '<div class="row res-org"><button class="btn small" type="button" data-go-comporg>＋ Organiser une compétition</button></div>' : '')
       + ((S.histTab || 'parties') === 'comps' ? (live ? compsEnCours() : compsPlayed()) : gamesPlayed(list, live));
   }
   document.addEventListener('click', e => {
     if (!['history', 'live'].includes(S.view) || !e.target.closest) return;
     const ty = e.target.closest('[data-histtab]'); if (ty) { if (ty.dataset.histtab === 'argent') go('argent'); else { S.histTab = ty.dataset.histtab; render(); } return; }
     const t = e.target.closest('[data-histvue]'); if (t) { if (S.view !== t.dataset.histvue) go(t.dataset.histvue, { histTab: S.histTab || 'parties' }); return; }
+    if (e.target.closest('[data-go-comporg]')) { go('compOrg'); return; }   // sans sous-menu, on organise depuis la page
     const c = e.target.closest('[data-comp]'); if (c) openComp(c.dataset.comp);
   });
   // Résultats, la page d'ensemble (demande de Francois, 6 décembre 2026) : en haut les parties, en bas les compétitions,
@@ -6463,8 +6465,6 @@ ${SPORT.bienvenueVous}</ul></section>
   // Mes invitations (demande de Francois, 6 décembre 2026) : en premier dans Ronde, les dates à venir où j'ai dit Oui,
   // celles où j'ai dit Non, et celles où je n'ai pas encore répondu. Un geste ouvre ma réponse.
   function mesInvitationsHtml() {
-    const moi = L.norm(ls.get('pelland.me', '') || '');
-    if (!moi && !S.sansCompte) return '';
     const l = (S.offres || []).filter(o => o.type !== 'liste' && offreVisible(o)).flatMap(o => {
       const me = L.norm(monNomDans(o.groupId)), r = offreReps(o).find(x => L.norm(x.name || '') === me) || {};
       return (o.dates || []).filter(dt => dt > Date.now() - 6 * 3600e3).map(dt => ({ o, dt, rep: (r.dates || []).includes(dt) ? 'oui' : (r.non || []).includes(dt) ? 'non' : '' }));
@@ -7322,26 +7322,13 @@ ${SPORT.bienvenueVous}</ul></section>
       { titre: 'Accueil', icone: 'accueil', actif: v === 'home', action: () => go('home') },
       // Groupe : « Gérer mes joueurs » (écran players). L'ancien tableau du Groupe est retiré (demande de Francois, 6 décembre 2026).
       ...(!org ? [] : [{ titre: 'Groupe', icone: 'joueurs', actif: v === 'players', action: () => go('players', { pMode: 'banque' }) }]),
-      // Comme la maquette (6 décembre 2026) : les 5 onglets de la ronde sont sous « Ronde » ; la carte d'une partie est dans Pointage
-      { titre: 'Ronde', icone: 'parties', items: ONGLETS_RONDE.map(([k, t]) => ({ texte: t,
-        actif: (v === 'quatuors' && !!(S.rondeSel || S.rondeTab) && (ONGLETS_RONDE.some(x => x[0] === S.rondeTab) ? S.rondeTab : 'invites') === k) || (k === 'pointage' && v === 'game') || (k === 'jeu' && ['jeux', 'jeuEdit'].includes(v)) || (k === 'invites' && ['setup', 'offre'].includes(v)),
-        action: () => go('quatuors', { rondeTab: k }) })) },
-      // Compétitions, juste sous Ronde (demande de Francois, 6 décembre 2026) : sorties de Résultats
-      { titre: 'Compétitions', icone: 'trophee', items: [
-        { texte: 'Mes compétitions', actif: (['live', 'history'].includes(v) && hist === 'comps') || v === 'comp' || v === 'comps' || v === 'compEdit', action: () => go(v === 'history' ? 'history' : 'live', { histTab: 'comps' }) },
-        ...(org ? [{ texte: 'Organiser une compétition', actif: v === 'compOrg', action: () => go('compOrg') }] : []),
-      ] },
-      // Comme la maquette : En cours et Terminés sous « Enjeux »
-      { titre: 'Enjeux', icone: 'enjeux', items: [['encours', 'En cours'], ['termines', 'Terminés']].map(([k, t]) => ({ texte: t,
-        actif: v === 'listes' && (S.liTab || 'encours') === k, action: () => go('listes', { liTab: k }) })).concat([{ texte: 'Argent', actif: v === 'argent', action: () => go('argent') }]) },
-      // Résultats : un seul clic, tout sur la même page (demande de Francois, 6 décembre 2026) : plus de sous-menu
+      // Plus de sous-menus (demande de Francois, 7 décembre 2026) : chaque rubrique est un seul bouton qui ouvre sa page ;
+      // les choix (onglets de la ronde, En cours / Terminés / Argent…) sont dans la page elle-même
+      { titre: 'Ronde', icone: 'parties', actif: VUES_RONDE.includes(v), action: () => go('quatuors', { rondeSel: null, rondeTab: null, orgDraft: null }) },
+      { titre: 'Compétitions', icone: 'trophee', actif: (['live', 'history'].includes(v) && hist === 'comps') || ['comp', 'comps', 'compEdit', 'compOrg'].includes(v), action: () => go('live', { histTab: 'comps' }) },
+      { titre: 'Enjeux', icone: 'enjeux', actif: v === 'listes' || v === 'argent', action: () => go('listes') },
       { titre: 'Résultats', icone: 'stats', actif: ['live', 'history'].includes(v) && hist === 'tout', action: () => go('live', { histTab: 'tout' }) },
-      { titre: 'Apprendre', icone: 'academie', items: [
-        { texte: 'Académie', actif: v === 'academie', action: () => go('academie') },
-        { texte: 'Laboratoire', actif: v === 'labo', action: () => go('labo') },
-        { texte: 'Règles', actif: v === 'regles', action: () => go('regles') },
-        { texte: 'Étiquette', actif: v === 'etiquette', action: () => go('etiquette') },
-      ] },
+      { titre: 'Apprendre', icone: 'academie', actif: VUES_APPRENDRE.includes(v), action: () => go('apprendre') },
       // En bas à gauche, toujours visible
       { titre: 'Réglages', icone: 'reglages', bas: true, actif: v === 'compte' || v === 'profil', action: () => go('compte') },
     ];
