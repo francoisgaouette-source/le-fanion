@@ -150,9 +150,11 @@ async function pushGroup(env, tok, uid, data, app = APPS.fanion) {
   const g = await haiGroup(tok, uid, app);
   if (g !== data.groupId) throw new Error('groupe non autorisé');
   const only = Array.isArray(data.playerIds) && data.playerIds.length ? new Set(data.playerIds) : null;
+  // sauf : ces joueurs reçoivent une autre version du message (comptes gratuits : la ligne du forfait Participant)
+  const sauf = new Set(Array.isArray(data.sauf) ? data.sauf.map(String) : []);
   const membres = new Set((await sbGet(tok, 'joueurs?select=id&group_id=eq.' + encodeURIComponent(g), app)).map(x => x.id));
   const subs = (await sbGet(tok, 'abonnements_push?select=uid,player_id,sub&group_id=eq.' + encodeURIComponent(g), app))
-    .map(x => ({ uid: x.uid, playerId: x.player_id, sub: x.sub })).filter(x => x.sub && x.sub.endpoint && x.uid !== uid && (!only || only.has(x.playerId)) && membres.has(x.playerId));
+    .map(x => ({ uid: x.uid, playerId: x.player_id, sub: x.sub })).filter(x => x.sub && x.sub.endpoint && x.uid !== uid && (!only || only.has(x.playerId)) && !sauf.has(x.playerId) && membres.has(x.playerId));
   const msg = { title: String(data.title || app.nom).slice(0, 80), body: String(data.body || '').slice(0, 240), url: String(data.url || './').slice(0, 300), tag: data.tag ? String(data.tag).slice(0, 60) : undefined };
   const res = await Promise.all(subs.map(x => sendPush(env, x.sub, msg, app).catch(() => 0)));
   return { sent: res.filter(s => s >= 200 && s < 300).length, total: subs.length, gone: res.filter(s => s === 404 || s === 410).length };

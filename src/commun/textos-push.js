@@ -3,6 +3,15 @@
   // partages sont simulés ; l'app dit ce qui serait parti. Les données (réponses, pointages…) restent les vraies.
   const BETA = /^beta\./.test(location.hostname);
   const simule = (quoi) => toast('Bêta : ' + quoi + ' simulé, rien n’est parti.');
+  // Comptes gratuits (demande de Francois, 7 décembre 2026) : chaque texto ou notification qu'un joueur au compte gratuit reçoit
+  // l'invite à prendre le forfait Participant. On envoie deux versions : la normale, et celle avec la ligne du forfait.
+  function lignePayant() { const l = SPORT.offre && SPORT.offre.lignes.find(x => x.nom === 'Participant'); return l ? `Ton compte est gratuit. Profil, résultats, gains et enjeux : forfait Participant, ${l.prix}.` : ''; }
+  function joueursGratuits() {
+    if (typeof forfaitJoueur !== 'function') return [];
+    const vus = new Set(), tous = [...(S.bank || []), ...(S.players || [])].filter(p => p && !vus.has(p.id) && vus.add(p.id));
+    return tous.filter(p => p.id !== meId() && forfaitJoueur(p) === 'gratuit');
+  }
+  const dix = n => String(n || '').replace(/\D/g, '').slice(-10);
   // =====================================================================
   // Notifications de l'app (Web Push) : gratuites, envoyées par le serveur Fanion aux membres abonnés du groupe
   // =====================================================================
@@ -73,7 +82,13 @@
     // Avertit les membres du groupe (sauf soi) ; playerIds = seulement ces joueurs
     async notify(data) {
       if (Store.mode !== 'cloud' || !Store.uid) return;
-      if (BETA) return simule('avis aux membres');
+      const ligne = lignePayant(), gr = ligne && !data.sauf ? joueursGratuits().map(p => p.id).filter(id => !data.playerIds || data.playerIds.includes(id)) : [];
+      if (gr.length) {
+        const autres = data.playerIds ? data.playerIds.filter(id => !gr.includes(id)) : null;
+        if (!autres || autres.length) await this.notify({ ...data, sauf: gr });
+        return this.notify({ ...data, playerIds: gr, sauf: [], body: ((data.body || '') + ' ' + ligne).trim() });
+      }
+      if (BETA) return simule(data.sauf && !data.sauf.length ? 'avis avec le forfait Participant aux comptes gratuits' : 'avis aux membres');
       try { const tok = await Store.token(); await fetch(PUSH_API, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ groupId: Store.gid, ...data }) }); } catch (e) { console.warn('notification', e.message); }
     }
   };
@@ -102,8 +117,17 @@
     try { const r = await fetch(SMS_API + '/status'); S.smsReady = r.ok && !!(await r.json()).ready; } catch (e) { S.smsReady = false; }
     return S.smsReady;
   }
-  async function openSms(nums, text) {
+  async function openSms(nums, text, version) {
     nums = (nums || []).filter(Boolean);
+    // Comptes gratuits : leur texto porte la ligne du forfait Participant (envoi automatique seulement : Messages n'ouvre qu'un texto)
+    const ligne = !version && lignePayant(), gr = ligne ? new Set(joueursGratuits().map(p => dix(p.phone)).filter(Boolean)) : new Set();
+    const aGr = nums.filter(n => gr.has(dix(n)));
+    if (aGr.length && (BETA || (Store.mode === 'cloud' && await smsService()))) {
+      const autres = nums.filter(n => !gr.has(dix(n)));
+      if (autres.length) await openSms(autres, text, 'normal');
+      return openSms(aGr, text + '\n\n' + ligne, 'gratuit');
+    }
+    if (BETA && version === 'gratuit') return simule(`texto avec le forfait Participant à ${nums.length} compte${nums.length > 1 ? 's' : ''} gratuit${nums.length > 1 ? 's' : ''}`);
     if (BETA) return simule(`texto à ${nums.length || 'aucun'} joueur${nums.length > 1 ? 's' : ''}`);
     if (Store.mode === 'cloud' && nums.length && await smsService()) {
       try {

@@ -38,6 +38,32 @@
     const libres = SPORT.vuesGratuites; if (!libres || libres.includes(view) || aParticipant()) return '';
     return 'participant';
   }
+  // Le forfait de chaque joueur dans Mes joueurs (demande de Francois, 7 décembre 2026) : organisateur, payant ou gratuit.
+  // Organisateur : le propriétaire du coin, ou un joueur qui a son propre forfait Organisateur (p.forfait). Payant : son propre
+  // forfait Participant, ou joueur actif chez un organisateur qui a son forfait (inclus). Gratuit : le reste. Sans compte : rien (nom en rouge).
+  function forfaitJoueur(p) {
+    if (!SPORT.offre || !p || !hasAccepted(p)) return '';
+    if (p.id === meId() && modeBeta()) return modeBeta();
+    if (p.id === ownerId() || p.forfait === 'organisateur') return 'organisateur';
+    if (p.forfait === 'participant' || (p.membre !== false && planOf().paid)) return 'payant';
+    return 'gratuit';
+  }
+  function forfaitPastille(p) {
+    const f = forfaitJoueur(p); if (!f) return '';
+    const inclus = f === 'payant' && p.forfait !== 'participant' && p.id !== meId();
+    const t = { organisateur: ['Organisateur', 'Forfait Organisateur'], payant: ['Payant', inclus ? 'Forfait Participant, inclus par votre forfait Organisateur' : 'Forfait Participant'], gratuit: ['Gratuit', 'Compte gratuit : il répond aux invitations et joue ses parties'] }[f];
+    return ` <span class="pl-st fp-${f}" title="${esc(t[1])}">${t[0]}${inclus ? ' · inclus' : ''}</span>`;
+  }
+  // Compte gratuit qui reçoit une communication (invitation, rappel, relance) : on l'invite à prendre le forfait Participant
+  // (demande de Francois, 7 décembre 2026). Montré sur l'écran où mène chaque texto et notification (l'invitation).
+  function incitationPayant() {
+    if (!SPORT.offre || S.sansCompte || aParticipant()) return '';
+    const o = SPORT.offre, prix = (o.lignes.find(x => x.nom === 'Participant') || {}).prix || '';
+    return `<section class="card incite-payant"><h2>Passe au forfait Participant</h2>
+      <p class="note">Ton compte est gratuit : tu réponds aux invitations et tu joues. Avec le forfait Participant${prix ? ' (' + esc(prix) + ', plus taxes)' : ''}, tu as aussi ton profil, tes résultats et tes gains, les enjeux, Samuel et Apprendre.</p>
+      <div class="row"><a class="btn" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait Participant')}">Prendre le forfait Participant</a></div>
+      <p class="note" style="font-size:13px">Si ton organisateur a le forfait Organisateur, tu l’as sans payer. Annulable en tout temps.</p></section>`;
+  }
   // Ce qu'on montre à la place d'un écran fermé (et sur l'accueil d'un compte gratuit)
   function verrouHtml(court) {
     const o = SPORT.offre, org = ownsAGroup(), ligne = k => o.lignes.find(x => x.nom === k) || {};
