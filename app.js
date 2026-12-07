@@ -6585,7 +6585,8 @@ ${SPORT.bienvenueVous}</ul></section>
       ${l ? `${departsHtml(l, 'Départ')}<p class="note">★ Responsable : il tient la carte de son foursome.</p>`
         : `<p class="note">${noms.length >= 2 ? 'Les foursomes ne sont pas encore formés.' : 'Il faut au moins deux inscrits pour former un foursome.'}</p>`}
       ${attente.length ? `<p class="note">En attente : ${esc(attente.join(', '))}</p>` : ''}
-      ${orga && noms.length >= 2 && !ca ? `<div class="row"><button class="btn small" type="button" data-org-former="${esc(o.id)}|${dt}">${fs ? 'Modifier les foursomes' : 'Former les foursomes'}</button></div>` : ''}</section>
+      ${(o.jeux || {})[dt] ? `<p class="note">${esc(jeuTexte((o.jeux || {})[dt]))}</p>` : ''}
+      ${orga && noms.length >= 2 && !ca ? `<div class="row"><button class="btn small" type="button" data-org-former="${esc(o.id)}|${dt}">${fs ? 'Modifier les quatuors' : 'Former les quatuors'}</button></div>` : ''}</section>
       ${l || ca ? ongletPointage(o, dt, orga) : ''}`;   // l'onglet Pointage n'est plus affiché : démarrer la ronde et ouvrir les cartes se font ici
   }
   function ongletPointage(o, dt, orga) {
@@ -6705,15 +6706,16 @@ ${SPORT.bienvenueVous}</ul></section>
     if (S.orgDraft) return barreRondes(l, null) + formulaireHtml(S.orgDraft);   // une ronde ou une compétition : le même formulaire
     if (!S.rondeSel && !S.rondeTab) return accueilRonde(l);
     if (!r) return barreRondes(l, null) + `<section class="card"><h2>Aucune ronde à venir</h2><p class="note">${canOrganize() ? 'Touchez « Créer une ronde » : un terrain, une ou plusieurs dates, et vos joueurs répondent Oui ou Non.' : 'L’organisateur envoie les invitations : elles apparaîtront ici.'}</p></section>`;
-    const { o, dt } = r, orga = canOrganize() && monCoin(o), et = etatRonde(o, dt), onglets = r.o.comp ? [['invites', 'Invités'], ['jeu', 'La compétition']] : ONGLETS_RONDE, tab = onglets.some(x => x[0] === S.rondeTab) ? S.rondeTab : 'invites';
+    const { o, dt } = r, orga = canOrganize() && monCoin(o), et = etatRonde(o, dt);
     const nOui = inscrits(o, dt).length;
-    $('#barTitle').textContent = (onglets.find(x => x[0] === tab) || [, 'Ronde'])[1];   // la barre du haut dit l'onglet ouvert (maquette)
-    const corps = tab === 'invites' ? ongletInvites(o, dt, orga) : tab === 'lieu' ? ongletLieu(o, dt) : tab === 'jeu' ? ongletJeu(o, dt, orga) : tab === 'quatuors' ? ongletQuatuors(o, dt, orga) : ongletPointage(o, dt, orga);
+    $('#barTitle').textContent = o.comp ? 'Compétition' : 'Ronde';
+    // Plus d'onglets : une seule page, les invités puis les quatuors (avec le bouton « Former les quatuors », dont la fenêtre choisit aussi le jeu) ;
+    // pour une compétition, les invités puis la compétition (Francois, 8 décembre 2026)
+    const corps = ongletInvites(o, dt, orga) + (o.comp ? ongletJeu(o, dt, orga) : ongletQuatuors(o, dt, orga));
     // La barre des rondes (Mes rondes, les dates, Créer une ronde) est retirée ; le titre dit où en est la ronde (Francois, 7 décembre 2026)
     const titre = (o.comp ? 'Compétition ' : 'Ronde ') + (et.k === 'fini' ? 'démarrée' : 'en préparation');
     return `<section class="ronde-tete"><div><h2>${titre}</h2>
         <p class="ronde-infos"><span>📍 ${esc(court(o.course))}</span><span>📅 ${esc(fmtDate(dt, o))}</span><span>👥 ${nOui} confirmé${nOui > 1 ? 's' : ''}</span><span class="org-prep ${et.k === 'fini' ? 'fini' : ''}">${esc(et.t)}</span></p></div></section>
-      <nav class="ronde-onglets" aria-label="Onglets de la ronde">${onglets.filter(([k]) => !ONGLETS_CACHES.includes(k) || k === tab).map(([k, t]) => `<button type="button" data-ronde-tab="${k}" aria-pressed="${tab === k}">${t}${k === 'invites' ? ` <small>${nOui}</small>` : ''}</button>`).join('')}</nav>
       ${corps}`;
   }
 
