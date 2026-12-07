@@ -47,6 +47,8 @@ border-radius:99px;padding:5px 12px;font:700 12px/1.2 -apple-system,BlinkMacSyst
     });
     document.body.appendChild(b);
   }
+  // Au retour de la page de connexion, l'adresse porte ?code=…&state=… : l'app échange le code contre les jetons un peu plus tard
+  const revient = /[?&]state=/.test(location.search) && /[?&](code|error)=/.test(location.search);
   const lienVraie = `<a class="b sec" href="${VRAIE}">Aller à l'app du Fanion</a>`;
 
   function demanderConnexion() {
@@ -72,8 +74,12 @@ ${erreur ? `<p class="err">${esc(erreur)}</p>` : ""}<button type="button" id="be
     // holdingai.js se charge avant ce fichier ; on attend la fin d'un retour de connexion éventuel
     for (let i = 0; i < 50 && !window.HoldingAI; i++) await new Promise((r) => setTimeout(r, 100));
     if (!window.HoldingAI) { porte(`<div class="carte"><p>Le compte ne répond pas. Réessayez dans un moment.</p></div>${lienVraie}`); return; }
-    if (HoldingAI.estRetour()) for (let i = 0; i < 80 && HoldingAI.estRetour(); i++) await new Promise((r) => setTimeout(r, 100));
-    let session = null; try { session = await HoldingAI.session(); } catch (e) { /* rien */ }
+    let session = null;
+    for (let i = 0; i < (revient ? 60 : 1); i++) {
+      try { session = await HoldingAI.session(); } catch (e) { /* rien */ }
+      if (session) break;
+      await new Promise((r) => setTimeout(r, 200));
+    }
     if (!session) return demanderConnexion();
     const t = await HoldingAI.testeur();
     if (t && t.testeur) ouvrir(); else demanderCode();
