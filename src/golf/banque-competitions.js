@@ -48,12 +48,12 @@
   // Organiser > Compétitions (demande de Francois, 4 décembre 2026) : comme Organiser des parties. On invite ses joueurs
   // à une compétition (organiser.js, compInvitationsHtml) ; à la date butoir, on prépare la compétition avec les inscrits.
   function vCompOrg() {
-    $('#barTitle').textContent = 'Compétitions';
+    $('#barTitle').textContent = 'Compétition';
     if (S.offres == null) return '<p class="note">Chargement…</p>';
     return compInvitationsHtml();
   }
   function vComps() {
-    $('#barTitle').textContent = S.compLive ? 'Compétitions en cours' : 'Compétitions';
+    $('#barTitle').textContent = S.compLive ? 'Compétitions en cours' : 'Compétition';
     if (S.compList == null) { Store.listComps().then(l => { S.compList = l; if (S.view === 'comps') render(); }); return '<p class="note">Chargement…</p>'; }
     if (S.compLive) return compsEnCours();
     return `<section class="card banque-tete"><div><h2>Les compétitions</h2><p class="note">${COMP_INFO.length} formats. Les formats de compétition, leurs règles et leur système de points. Tout se compte au brut ou au net, selon le handicap de chacun.</p></div>

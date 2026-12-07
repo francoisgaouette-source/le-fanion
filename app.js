@@ -76,7 +76,7 @@
     etapeOffre: 'Vos joueurs répondent par texto ; l’app forme les quatuors.',
     etapePartie: 'Choisissez le terrain et le jeu ; l’app compte tout, en direct.',
     // Samuel
-    ecrans: { home: 'Accueil', players: 'Groupe', quatuors: 'Ronde', listes: 'Paris', live: 'Résultats', comps: 'Compétitions', jeux: 'Jeux et conditions', apprendre: 'Apprendre', regles: 'Règles', compte: 'Réglages' },
+    ecrans: { home: 'Accueil', players: 'Groupe', quatuors: 'Ronde', listes: 'Paris', live: 'Résultats', comps: 'Compétition', jeux: 'Jeux et conditions', apprendre: 'Apprendre', regles: 'Règles', compte: 'Réglages' },
     questionsLeo: ['Comment créer une ronde ?', 'Comment marche la press ?', 'Combien coûtent les forfaits ?'],
     leoAccueil: 'Posez-moi vos questions sur l’app, les règles des jeux ou les forfaits.',
     visite: nom => [
@@ -2670,11 +2670,11 @@ ${SPORT.bienvenueVous}</ul></section>
   function vHistory() {
     const live = S.view === 'live';
     // Comme la maquette : sur ordinateur, la barre du haut dit « Résultats · Parties » (au téléphone, seulement l'onglet)
-    const nomTab = S.histTab === 'tout' ? '' : (S.histTab || 'parties') === 'comps' ? 'Compétitions' : 'Parties';
-    $('#barTitle').textContent = !nomTab ? 'Résultats' : nomTab === 'Compétitions' ? nomTab : matchMedia('(min-width: 1100px)').matches ? 'Résultats · ' + nomTab : nomTab;
+    const nomTab = S.histTab === 'tout' ? '' : (S.histTab || 'parties') === 'comps' ? 'Compétition' : 'Parties';
+    $('#barTitle').textContent = !nomTab ? 'Résultats' : nomTab === 'Compétition' ? nomTab : matchMedia('(min-width: 1100px)').matches ? 'Résultats · ' + nomTab : nomTab;
     if (S.compList == null && !S.compLoading) { S.compLoading = true; Store.listComps().then(l => { S.compList = l; S.compLoading = false; if (['history', 'live'].includes(S.view)) render(); }).catch(() => { S.compList = []; S.compLoading = false; }); }
     if (S.historyList == null) { Store.listGames().then(l => { S.historyList = l; Store.listPresence(l.map(g => g.id)).then(m => { S.presAll = m; if (S.view === 'live') render(); }); if (S.view === 'history' || S.view === 'live') render(); }).catch(e => toast(e.message)); return '<p class="note">Chargement…</p>'; }
-    const choixType = `<div class="seg hist-seg hist-type">${[['tout', 'Tout'], ['parties', 'Parties'], ['comps', 'Compétitions'], ['argent', 'Argent']].map(([k, t]) => `<button type="button" data-histtab="${k}" aria-pressed="${(S.histTab || 'parties') === k}"><b>${t}</b></button>`).join('')}</div>`;
+    const choixType = `<div class="seg hist-seg hist-type">${[['tout', 'Tout'], ['parties', 'Parties'], ['comps', 'Compétition'], ['argent', 'Argent']].map(([k, t]) => `<button type="button" data-histtab="${k}" aria-pressed="${(S.histTab || 'parties') === k}"><b>${t}</b></button>`).join('')}</div>`;
     if (S.histTab === 'tout') return resultatsTout();
     if (S.histTab === 'comps') return competitionsPage();   // Compétitions, au design « Mes rondes » (7 décembre 2026)   // Résultats : tout sur la page, sans choix au-dessus (Francois)
     const list = S.historyList.filter(g => live ? g.status !== 'terminée' : g.status === 'terminée');
@@ -2695,12 +2695,12 @@ ${SPORT.bienvenueVous}</ul></section>
   // Résultats, la page d'ensemble (demande de Francois, 6 décembre 2026) : en haut les parties, en bas les compétitions,
   // chacune avec son statut « En cours » ou « Terminée ». Les choix Parties / Compétitions du menu restent pour filtrer.
   function competitionsPage() {
-    $('#barTitle').textContent = 'Compétitions';
-    if (S.compList == null) return mrTete('Compétitions', 'Chargement…', '');
+    $('#barTitle').textContent = 'Compétition';
+    if (S.compList == null) return mrTete('Compétition', 'Chargement…', '');
     const l = S.compList.slice(), par = k => l.filter(c => etatComp(c) === k);
     const avenir = par('avenir').sort((a, b) => (a.date || '').localeCompare(b.date || '')), encours = par('encours'), finies = par('fini').sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     const proch = avenir[0] || encours[0];
-    return mrTete('Compétitions', proch ? `Prochaine : ${esc(proch.name)}, ${esc(new Date(proch.date + 'T12:00').toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' }))}.` : 'Aucune compétition à venir pour l’instant.', canOrganize() ? '<button class="btn mr-creer" type="button" data-go-comporg>＋ Organiser une compétition</button>' : '')
+    return mrTete('Compétition', proch ? `Prochaine : ${esc(proch.name)}, ${esc(new Date(proch.date + 'T12:00').toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' }))}.` : 'Aucune compétition à venir pour l’instant.', canOrganize() ? '<button class="btn mr-creer" type="button" data-go-comporg>＋ Organiser une compétition</button>' : '')
       + mrCols([
         { k: 'avenir', titre: 'À venir', couleur: 'var(--orange)', n: avenir.length, html: avenir.map(c => carteComp(c, 'avenir')).join(''), vide: 'Aucune compétition à venir.' },
         { k: 'encours', titre: 'En cours', couleur: 'var(--marque)', n: encours.length, html: encours.map(c => carteComp(c, 'encours')).join(''), vide: 'Aucune compétition en cours.' },
@@ -4402,12 +4402,12 @@ ${SPORT.bienvenueVous}</ul></section>
   // Organiser > Compétitions (demande de Francois, 4 décembre 2026) : comme Organiser des parties. On invite ses joueurs
   // à une compétition (organiser.js, compInvitationsHtml) ; à la date butoir, on prépare la compétition avec les inscrits.
   function vCompOrg() {
-    $('#barTitle').textContent = 'Compétitions';
+    $('#barTitle').textContent = 'Compétition';
     if (S.offres == null) return '<p class="note">Chargement…</p>';
     return compInvitationsHtml();
   }
   function vComps() {
-    $('#barTitle').textContent = S.compLive ? 'Compétitions en cours' : 'Compétitions';
+    $('#barTitle').textContent = S.compLive ? 'Compétitions en cours' : 'Compétition';
     if (S.compList == null) { Store.listComps().then(l => { S.compList = l; if (S.view === 'comps') render(); }); return '<p class="note">Chargement…</p>'; }
     if (S.compLive) return compsEnCours();
     return `<section class="card banque-tete"><div><h2>Les compétitions</h2><p class="note">${COMP_INFO.length} formats. Les formats de compétition, leurs règles et leur système de points. Tout se compte au brut ou au net, selon le handicap de chacun.</p></div>
@@ -6144,7 +6144,7 @@ ${SPORT.bienvenueVous}</ul></section>
   const offresActives = comp => (S.offres || []).filter(o => !!o.comp === comp && o.dates.some(dt => dt > Date.now() - 864e5));
   function compInvitationsHtml() {
     const actives = offresActives(true);
-    return `${S.orgDraft && S.orgDraft.comp ? formulaireHtml(S.orgDraft) : canOrganize() ? `<section class="card banque-tete"><div><h2>Organiser des compétitions</h2><p class="note">${actives.length} compétition${actives.length > 1 ? 's' : ''} en préparation. Propose un terrain et des dates : tes joueurs voient les inscriptions en direct. À la date butoir, tu formes les équipes.</p></div>
+    return `${S.orgDraft && S.orgDraft.comp ? formulaireHtml(S.orgDraft) : canOrganize() ? `<section class="card banque-tete"><div><h2>Organiser une compétition</h2><p class="note">${actives.length} compétition${actives.length > 1 ? 's' : ''} en préparation. Propose un terrain et des dates : tes joueurs voient les inscriptions en direct. À la date butoir, tu formes les équipes.</p></div>
         <button class="btn" type="button" data-of="nouvelle-comp" aria-label="Ajouter une compétition">Ajouter</button></section>` : ''}
       ${actives.length ? actives.map(invitationHtml).join('') : S.orgDraft ? '' : '<section class="card"><p class="note">Aucune compétition en préparation.</p></section>'}`;
   }
@@ -7479,7 +7479,7 @@ ${SPORT.bienvenueVous}</ul></section>
       // Plus de sous-menus (demande de Francois, 7 décembre 2026) : chaque rubrique est un seul bouton qui ouvre sa page ;
       // les choix (onglets de la ronde, En cours / Terminés / Argent…) sont dans la page elle-même
       { titre: 'Ronde', icone: 'parties', actif: VUES_RONDE.includes(v), action: () => go('quatuors', { rondeSel: null, rondeTab: null, orgDraft: null }) },
-      { titre: 'Compétitions', icone: 'trophee', actif: (['live', 'history'].includes(v) && hist === 'comps') || ['comp', 'comps', 'compEdit', 'compOrg'].includes(v), action: () => go('live', { histTab: 'comps' }) },
+      { titre: 'Compétition', icone: 'trophee', actif: (['live', 'history'].includes(v) && hist === 'comps') || ['comp', 'comps', 'compEdit', 'compOrg'].includes(v), action: () => go('live', { histTab: 'comps' }) },
       { titre: 'Paris', icone: 'enjeux', actif: v === 'listes' || v === 'argent', action: () => go('listes') },
       { titre: 'Résultats', icone: 'stats', actif: ['live', 'history'].includes(v) && hist === 'tout', action: () => go('live', { histTab: 'tout' }) },
       { titre: 'Apprendre', icone: 'academie', actif: VUES_APPRENDRE.includes(v), action: () => go('apprendre') },
