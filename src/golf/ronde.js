@@ -93,10 +93,11 @@
     if (!r) return barreRondes(l, null) + `<section class="card"><h2>Aucune ronde à venir</h2><p class="note">${canOrganize() ? 'Touchez « Créer une ronde » : un terrain, une ou plusieurs dates, et vos joueurs répondent Oui ou Non.' : 'L’organisateur envoie les invitations : elles apparaîtront ici.'}</p></section>`;
     const { o, dt } = r, orga = canOrganize() && monCoin(o), et = etatRonde(o, dt), tab = ONGLETS_RONDE.some(x => x[0] === S.rondeTab) ? S.rondeTab : 'invites';
     const nOui = inscrits(o, dt).length;
+    $('#barTitle').textContent = (ONGLETS_RONDE.find(x => x[0] === tab) || [, 'Ronde'])[1];   // la barre du haut dit l'onglet ouvert (maquette)
     const corps = tab === 'invites' ? ongletInvites(o, dt, orga) : tab === 'lieu' ? ongletLieu(o, dt) : tab === 'jeu' ? ongletJeu(o, dt, orga) : tab === 'quatuors' ? ongletQuatuors(o, dt, orga) : ongletPointage(o, dt, orga);
     return `${barreRondes(l, r)}
-      <section class="ronde-tete"><div><h2>${esc(fmtDate(dt, o))}</h2><p class="note">${esc(court(o.course))} · ${nOui} inscrit${nOui > 1 ? 's' : ''}</p></div>
-        <span class="org-prep ${et.k === 'fini' ? 'fini' : ''}">${esc(et.t)}</span></section>
+      <section class="ronde-tete"><div><h2>Sortie du ${esc(new Date(dt).toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' }))}</h2>
+        <p class="ronde-infos"><span>📍 ${esc(court(o.course))}</span><span>📅 ${esc(fmtDate(dt, o))}</span><span>👥 ${nOui} confirmé${nOui > 1 ? 's' : ''}</span><span class="org-prep ${et.k === 'fini' ? 'fini' : ''}">${esc(et.t)}</span></p></div></section>
       <nav class="ronde-onglets" aria-label="Onglets de la ronde">${ONGLETS_RONDE.map(([k, t]) => `<button type="button" data-ronde-tab="${k}" aria-pressed="${tab === k}">${t}${k === 'invites' ? ` <small>${nOui}</small>` : ''}</button>`).join('')}</nav>
       ${corps}`;
   }

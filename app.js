@@ -6425,10 +6425,11 @@ ${SPORT.bienvenueVous}</ul></section>
     if (!r) return barreRondes(l, null) + `<section class="card"><h2>Aucune ronde à venir</h2><p class="note">${canOrganize() ? 'Touchez « Créer une ronde » : un terrain, une ou plusieurs dates, et vos joueurs répondent Oui ou Non.' : 'L’organisateur envoie les invitations : elles apparaîtront ici.'}</p></section>`;
     const { o, dt } = r, orga = canOrganize() && monCoin(o), et = etatRonde(o, dt), tab = ONGLETS_RONDE.some(x => x[0] === S.rondeTab) ? S.rondeTab : 'invites';
     const nOui = inscrits(o, dt).length;
+    $('#barTitle').textContent = (ONGLETS_RONDE.find(x => x[0] === tab) || [, 'Ronde'])[1];   // la barre du haut dit l'onglet ouvert (maquette)
     const corps = tab === 'invites' ? ongletInvites(o, dt, orga) : tab === 'lieu' ? ongletLieu(o, dt) : tab === 'jeu' ? ongletJeu(o, dt, orga) : tab === 'quatuors' ? ongletQuatuors(o, dt, orga) : ongletPointage(o, dt, orga);
     return `${barreRondes(l, r)}
-      <section class="ronde-tete"><div><h2>${esc(fmtDate(dt, o))}</h2><p class="note">${esc(court(o.course))} · ${nOui} inscrit${nOui > 1 ? 's' : ''}</p></div>
-        <span class="org-prep ${et.k === 'fini' ? 'fini' : ''}">${esc(et.t)}</span></section>
+      <section class="ronde-tete"><div><h2>Sortie du ${esc(new Date(dt).toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' }))}</h2>
+        <p class="ronde-infos"><span>📍 ${esc(court(o.course))}</span><span>📅 ${esc(fmtDate(dt, o))}</span><span>👥 ${nOui} confirmé${nOui > 1 ? 's' : ''}</span><span class="org-prep ${et.k === 'fini' ? 'fini' : ''}">${esc(et.t)}</span></p></div></section>
       <nav class="ronde-onglets" aria-label="Onglets de la ronde">${ONGLETS_RONDE.map(([k, t]) => `<button type="button" data-ronde-tab="${k}" aria-pressed="${tab === k}">${t}${k === 'invites' ? ` <small>${nOui}</small>` : ''}</button>`).join('')}</nav>
       ${corps}`;
   }
@@ -7372,11 +7373,10 @@ ${SPORT.bienvenueVous}</ul></section>
       { titre: 'Accueil', icone: 'accueil', actif: v === 'home', action: () => go('home') },
       // Groupe : mes joueurs (le mini CRM de l'organisateur)
       ...(!org ? [] : [{ titre: 'Groupe', icone: 'joueurs', actif: v === 'groupe' || v === 'players', action: () => go('groupe') }]),
-      { titre: 'Ronde', icone: 'parties', items: [
-        { texte: 'Mes rondes', actif: ['quatuors', 'setup', 'offre'].includes(v), action: () => go('quatuors') },
-        { texte: 'Partie en cours', actif: v === 'game', action: allerRondeEnCours },
-        ...(org ? [{ texte: 'Jeux et conditions', actif: ['jeux', 'jeuEdit'].includes(v), action: () => go('jeux') }] : []),
-      ] },
+      // Comme la maquette (6 décembre 2026) : les 5 onglets de la ronde sont sous « Ronde » ; la carte d'une partie est dans Pointage
+      { titre: 'Ronde', icone: 'parties', items: ONGLETS_RONDE.map(([k, t]) => ({ texte: t,
+        actif: (v === 'quatuors' && (ONGLETS_RONDE.some(x => x[0] === S.rondeTab) ? S.rondeTab : 'invites') === k) || (k === 'pointage' && v === 'game') || (k === 'jeu' && ['jeux', 'jeuEdit'].includes(v)) || (k === 'invites' && ['setup', 'offre'].includes(v)),
+        action: () => go('quatuors', { rondeTab: k }) })) },
       { titre: 'Enjeux', icone: 'enjeux', actif: v === 'listes', action: () => go('listes') },
       { titre: 'Résultats', icone: 'stats', items: [
         { texte: 'Parties', actif: ['live', 'history'].includes(v) && hist === 'parties', action: () => go(v === 'history' ? 'history' : 'live', { histTab: 'parties' }) },

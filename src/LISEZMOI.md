@@ -74,6 +74,8 @@ Le tronc commun ne doit appeler aucune fonction d'un module directement : seulem
   « Mes rondes » avec « Créer une ronde » (le formulaire d'invitation d'`organiser.js`) ; puis 5 onglets (`S.rondeTab`) :
   Invités, Lieu et date, Jeu et conditions, Quatuors et départs, Pointage (« Démarrer la ronde » ouvre Nouvelle partie
   remplie ; une fois les cartes créées, on les ouvre d'ici). Pas de bouton « Inviter » dans l'en-tête.
+  Comme la maquette (6 décembre 2026) : l'en-tête dit « Sortie du mardi 8 décembre » avec 📍 lieu, 📅 date, 👥 confirmés et l'état ;
+  sur ordinateur, les 5 onglets sont dans le menu de gauche sous « Ronde » (`menuGolf`), et la barre du haut dit l'onglet ouvert.
 - **L'Accueil** (`golf/accueil.js`) : en haut, une seule prochaine action (`prochaineAction`) : reprendre la partie,
   régler le 19e, répondre, préparer la prochaine ronde. Puis « Nouvelles des N derniers jours » (N gardé dans
   `fanion.joursNouvelles`). « Créer une ronde » n'est plus à l'accueil.

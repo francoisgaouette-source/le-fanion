@@ -59,11 +59,10 @@
       { titre: 'Accueil', icone: 'accueil', actif: v === 'home', action: () => go('home') },
       // Groupe : mes joueurs (le mini CRM de l'organisateur)
       ...(!org ? [] : [{ titre: 'Groupe', icone: 'joueurs', actif: v === 'groupe' || v === 'players', action: () => go('groupe') }]),
-      { titre: 'Ronde', icone: 'parties', items: [
-        { texte: 'Mes rondes', actif: ['quatuors', 'setup', 'offre'].includes(v), action: () => go('quatuors') },
-        { texte: 'Partie en cours', actif: v === 'game', action: allerRondeEnCours },
-        ...(org ? [{ texte: 'Jeux et conditions', actif: ['jeux', 'jeuEdit'].includes(v), action: () => go('jeux') }] : []),
-      ] },
+      // Comme la maquette (6 décembre 2026) : les 5 onglets de la ronde sont sous « Ronde » ; la carte d'une partie est dans Pointage
+      { titre: 'Ronde', icone: 'parties', items: ONGLETS_RONDE.map(([k, t]) => ({ texte: t,
+        actif: (v === 'quatuors' && (ONGLETS_RONDE.some(x => x[0] === S.rondeTab) ? S.rondeTab : 'invites') === k) || (k === 'pointage' && v === 'game') || (k === 'jeu' && ['jeux', 'jeuEdit'].includes(v)) || (k === 'invites' && ['setup', 'offre'].includes(v)),
+        action: () => go('quatuors', { rondeTab: k }) })) },
       { titre: 'Enjeux', icone: 'enjeux', actif: v === 'listes', action: () => go('listes') },
       { titre: 'Résultats', icone: 'stats', items: [
         { texte: 'Parties', actif: ['live', 'history'].includes(v) && hist === 'parties', action: () => go(v === 'history' ? 'history' : 'live', { histTab: 'parties' }) },
