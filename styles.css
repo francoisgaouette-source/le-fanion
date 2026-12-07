@@ -1113,6 +1113,7 @@ a.rond { text-decoration: none; }
 .bar-back { min-width: 44px; min-height: 44px; }
 body.tache .ent-promesse, body.tache .bar > .ent-visage:not(.ent-visage-tache) { display: none; }
 .bar-title .titre-salut { display: none; }
+.ent-nom { display: none; }
 .btn-principal { min-height: 56px; font-size: 20px; display: flex; align-items: center; justify-content: center; gap: 10px; }
 .hole-card .saisir-score { margin-top: 12px; background: var(--orange-fonce); color: #fff; }   /* sur le vert du trou, l'action principale en orange (planche) */
 .ronde-suivante { margin-top: 4px; }
@@ -1790,17 +1791,21 @@ body.ui-v2 .btn:not(.ghost) { background: var(--orange-fonce); color: #fff; }
 body.ui-v2 .btn:not(.ghost):hover { background: #A8441A; }
 .titre-ecran { display: none; }
 @media (min-width: 1100px) {
-  body.ui-v2.connecte .bar { background: var(--bg); color: var(--ink); border-bottom: 1px solid var(--line); padding: 0 24px; min-height: 64px; }
-  body.ui-v2.connecte .bar > .ent-id { display: flex !important; }
-  body.ui-v2.connecte .bar .ent-promesse { display: none; }
-  body.ui-v2.connecte .bar .bar-title { font: 700 16px var(--body); letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  body.ui-v2.connecte .bar .bar-title .titre-app { display: none; }
-  body.ui-v2.connecte .bar .bar-title .titre-salut { display: inline; font-weight: 400; color: var(--muted); }
-  body.ui-v2.connecte .bar .bar-title .titre-salut b { color: var(--ink); font-weight: 700; }
+  /* La barre commune de L'Établi (norme, comme Le Commis ; Francois, 6 décembre 2026) : toute la largeur, couleur de l'app,
+     à gauche le symbole, le nom et la promesse ; à droite 💡, ? et le rond du compte. Le menu latéral passe sous elle. */
+  body.ui-v2.connecte .cadre { grid-template-rows: 64px minmax(0, 1fr); }
+  body.ui-v2.connecte .espace { display: contents; }
+  body.ui-v2.connecte .bar { grid-column: 1 / -1; grid-row: 1; position: sticky; top: 0; z-index: 20; min-height: 64px; padding: 0 24px; background: var(--bar); color: var(--bar-ink); }
+  body.ui-v2.connecte .bar > .ent-symbole { display: grid !important; }
+  body.ui-v2.connecte .bar > .ent-id { display: block !important; margin-right: auto; }
+  body.ui-v2.connecte .bar .ent-nom { display: block; font: 800 22px/1.05 var(--titre); }
+  body.ui-v2.connecte .bar .bar-title { display: none; }
+  body.ui-v2.connecte .bar .ent-promesse { display: block; font-size: 13px; opacity: .9; margin-top: 2px; }
+  body.ui-v2.connecte .bar > [data-aide="idee"] { margin-left: 0; }
+  body.ui-v2.connecte .menu-lateral { position: fixed; left: 0; top: 64px; width: 240px; height: calc(100vh - 64px); padding-top: 18px; z-index: 10; }
+  body.ui-v2.connecte .menu-lateral .ml-marque { display: none; }
+  body.ui-v2.connecte .espace-in { grid-column: 2; grid-row: 2; min-width: 0; }
   body.ui-v2.connecte .mp-action .btn { width: fit-content; padding: 0 22px; }
-  body.ui-v2.connecte .bar .aide-btn { width: 40px; height: 40px; border: 1px solid var(--line); background: var(--surface); }
-  body.ui-v2.connecte .bar .aide-btn + .aide-btn { margin-left: 0; }
-  body.ui-v2.connecte .bar .rond { border: 1px solid var(--line); }
   body.ui-v2.connecte main { max-width: 1180px; margin: 0; padding: 22px 28px 60px; }
   body.ui-v2.connecte.view-groupe main { max-width: 1240px; }
   body.ui-v2.connecte.view-game main { max-width: 1280px; }
