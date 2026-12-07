@@ -1886,3 +1886,23 @@ body.ui-v2 .btn:not(.ghost):hover { background: #A8441A; }
 body.ui-v2 .sheet-wrap { align-items: center; padding: 12px; }
 body.ui-v2 .sheet { border-radius: 16px; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); }
 body.ui-v2 .sheet:not(:has(.sheet-foot)) { padding-bottom: 18px; }
+
+/* Le Fanion, « Gérer mes joueurs » (écran players) dans le même style que le Groupe et les autres pages
+   (demande de Francois, 6 décembre 2026) : en-tête sans carte, petits boutons, titres de section plus sobres,
+   chaque liste dans une seule carte avec des lignes séparées par un filet. L'Échange ne change pas (body.ui-v2). */
+body.ui-v2.view-players main { max-width: 1240px; }
+body.ui-v2.view-players .banque-tete { background: none; border: 0; box-shadow: none; padding: 0; margin: 0 0 14px; align-items: flex-end; }
+body.ui-v2.view-players .banque-tete h2 { font-size: 22px; margin: 0; }
+body.ui-v2.view-players .banque-tete .note { margin: 2px 0 0; }
+body.ui-v2.view-players .banque-tete .btn, body.ui-v2.view-players .etiq-barre .btn { min-height: 40px; font-size: 15px; padding: 0 14px; }
+body.ui-v2.view-players .pl-sec { font-size: 20px; margin: 22px 0 4px; }
+body.ui-v2.view-players .pl-sec + .note { margin: 0 0 8px; }
+body.ui-v2.view-players .pl-head { margin-top: 10px; }
+body.ui-v2.view-players .pl-head .pl-sec { margin: 0; }
+body.ui-v2.view-players .list { gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+body.ui-v2.view-players .list > .item { border: 0; border-radius: 0; border-top: 1px solid var(--line); padding: 10px 14px; background: none; }
+body.ui-v2.view-players .list > .item:first-child { border-top: 0; }
+body.ui-v2.view-players .list > .item:hover { background: color-mix(in srgb, var(--marque) 5%, transparent); }
+body.ui-v2.view-players .item b { font: 650 16px var(--body); }
+body.ui-v2.view-players .pl-row .row .btn.small { min-height: 34px; font-size: 14px; padding: 0 10px; border-radius: 10px; }
+body.ui-v2.view-players .list > .item b + span { margin-left: 8px; }

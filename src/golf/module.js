@@ -20,6 +20,7 @@
     },
     avant(view) {
       document.body.classList.toggle('view-groupe', view === 'groupe');   // le Groupe prend toute la largeur (styles.css)
+      document.body.classList.toggle('view-players', view === 'players');   // Gérer mes joueurs : même style que le Groupe (styles.css)
       if (view !== 'game' && view !== 'setup' && Voice.wake) Voice.setWake(false);
     },
     // Après avoir changé d'écran
