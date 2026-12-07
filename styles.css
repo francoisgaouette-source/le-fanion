@@ -2010,3 +2010,5 @@ main:has(> .rg-cadre) { align-content: start; }
 .mr-fin { display: inline-flex; align-items: center; gap: 10px; margin-left: auto; }
 .mr-poursuivre { display: inline-flex; align-items: center; min-height: 32px; padding: 0 14px; border-radius: 999px; background: var(--orange-fonce, #C4511B); color: #fff; font-weight: 700; font-size: 14px; white-space: nowrap; }
 .mr-carte:hover .mr-poursuivre, .mr-carte:focus-visible .mr-poursuivre { filter: brightness(1.08); }
+/* Page d'une ronde : rien ne s'étire quand le contenu est court (onglets en pilules hautes, grand vide) */
+main:has(.ronde-onglets) { align-content: start; }

@@ -6447,6 +6447,9 @@ ${SPORT.bienvenueVous}</ul></section>
   // Les écrans existants restent : former les foursomes (feuille), préparer les cartes (Nouvelle partie), la carte (partie).
   // Pas de bouton « Inviter » dans l'en-tête : on invite et on relance dans l'onglet Invités.
   // =====================================================================
+  // « Lieu et date » et « Pointage » ne sont plus dans les onglets (Francois, 7 décembre 2026) ; « Pointage » reste ouvert
+  // par les boutons de l'accueil (« Ouvrir les cartes », « Démarrer la ronde »).
+  const ONGLETS_CACHES = ['lieu', 'pointage'];
   const ONGLETS_RONDE = [['invites', 'Invités'], ['lieu', 'Lieu et date'], ['jeu', 'Jeu et conditions'], ['quatuors', 'Quatuors et départs'], ['pointage', 'Pointage']];
   // Les rondes à venir (et celles d'hier, pour finir le pointage), de la plus proche à la plus lointaine
   const mesRondes = () => offresActives(false).flatMap(o => (o.dates || []).filter(dt => dt > Date.now() - 864e5).map(dt => ({ o, dt, cle: o.id + '|' + dt }))).sort((a, b) => a.dt - b.dt);
@@ -6498,8 +6501,7 @@ ${SPORT.bienvenueVous}</ul></section>
       <p class="note">${orga ? 'Décidez du jeu, des montants et des extras tout de suite, ou en formant les quatuors. Tout se vérifie en préparant les cartes.' : 'L’organisateur choisit le jeu et les montants.'}</p>
       ${orga ? `<div class="row"><button class="btn small" type="button" data-ronde-decider="${esc(o.id)}|${dt}">Décider du jeu</button><button class="btn small" type="button" data-ronde-tab="quatuors">Faire les quatuors</button><button class="btn ghost small" type="button" data-ronde-jeux>Mes jeux maison</button></div>` : ''}
       ${astuceIdee('Un jeu n’est pas dans la liste?')}</section>
-      <section class="card"><h2>Les enjeux</h2><p class="note">Les enjeux (la saison, le trou d’un coup, une compétition, une partie) ont leur propre page.</p>
-        <div class="row"><button class="btn ghost small" type="button" data-ronde-enjeux>Voir les enjeux</button></div></section>`;
+`;   // la carte « Les enjeux » est retirée (Francois, 7 décembre 2026)
   }
   function ongletQuatuors(o, dt, orga) {
     const noms = inscrits(o, dt), p = placesDe(o), attente = p ? noms.slice(p) : [], fs = (o.foursomes || {})[dt], ca = (o.cartes || {})[dt];
@@ -6510,7 +6512,8 @@ ${SPORT.bienvenueVous}</ul></section>
       ${l ? `<div class="org-fs">${l.map((g, i) => `<div class="org-f"><b>Départ ${i + 1}</b><span>${g.joueurs.map(n => esc(n) + (n === g.responsable ? ' <i title="Responsable">★</i>' : '')).join(', ')}</span></div>`).join('')}</div><p class="note">★ Responsable : il tient la carte de son foursome.</p>`
         : `<p class="note">${noms.length >= 2 ? 'Les foursomes ne sont pas encore formés.' : 'Il faut au moins deux inscrits pour former un foursome.'}</p>`}
       ${attente.length ? `<p class="note">En attente : ${esc(attente.join(', '))}</p>` : ''}
-      ${orga && noms.length >= 2 && !ca ? `<div class="row"><button class="btn small" type="button" data-org-former="${esc(o.id)}|${dt}">${fs ? 'Modifier les foursomes' : 'Former les foursomes'}</button></div>` : ''}</section>`;
+      ${orga && noms.length >= 2 && !ca ? `<div class="row"><button class="btn small" type="button" data-org-former="${esc(o.id)}|${dt}">${fs ? 'Modifier les foursomes' : 'Former les foursomes'}</button></div>` : ''}</section>
+      ${l || ca ? ongletPointage(o, dt, orga) : ''}`;   // l'onglet Pointage n'est plus affiché : démarrer la ronde et ouvrir les cartes se font ici
   }
   function ongletPointage(o, dt, orga) {
     const ca = (o.cartes || {})[dt], ids = ca ? [].concat(ca.ids || []) : [], br = (o.brouillons || {})[dt];
@@ -6636,7 +6639,7 @@ ${SPORT.bienvenueVous}</ul></section>
     return `${barreRondes(l, r)}
       <section class="ronde-tete"><div><h2>Sortie du ${esc(new Date(dt).toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' }))}</h2>
         <p class="ronde-infos"><span>📍 ${esc(court(o.course))}</span><span>📅 ${esc(fmtDate(dt, o))}</span><span>👥 ${nOui} confirmé${nOui > 1 ? 's' : ''}</span><span class="org-prep ${et.k === 'fini' ? 'fini' : ''}">${esc(et.t)}</span></p></div></section>
-      <nav class="ronde-onglets" aria-label="Onglets de la ronde">${ONGLETS_RONDE.map(([k, t]) => `<button type="button" data-ronde-tab="${k}" aria-pressed="${tab === k}">${t}${k === 'invites' ? ` <small>${nOui}</small>` : ''}</button>`).join('')}</nav>
+      <nav class="ronde-onglets" aria-label="Onglets de la ronde">${ONGLETS_RONDE.filter(([k]) => !ONGLETS_CACHES.includes(k) || k === tab).map(([k, t]) => `<button type="button" data-ronde-tab="${k}" aria-pressed="${tab === k}">${t}${k === 'invites' ? ` <small>${nOui}</small>` : ''}</button>`).join('')}</nav>
       ${corps}`;
   }
 
