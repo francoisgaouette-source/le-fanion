@@ -7090,9 +7090,9 @@ ${SPORT.bienvenueVous}</ul></section>
     return Object.values(b).map(x => ({ ...x, m: Math.round(x.m * 100) / 100 })).sort((x, y) => y.m - x.m || x.nom.localeCompare(y.nom, 'fr'));
   }
   function vArgent() {
-    $('#barTitle').textContent = 'Argent';
+    $('#barTitle').textContent = 'Qui doit quoi';
     // Argent est dans Enjeux (Francois, 6 décembre 2026) : les mêmes choix que la page Enjeux
-    const haut = mrTete('Argent', 'Les gains de chacun et qui doit quoi à qui.', '<button class="btn ghost mr-creer" type="button" data-ar-li="encours">‹ Paris</button>');   // design « Mes rondes »
+    const haut = mrTete('Qui doit quoi', 'Les gains de chacun et qui doit quoi à qui.', '<button class="btn ghost mr-creer" type="button" data-ar-li="encours">‹ Pari</button>');   // design « Mes rondes »
     return haut + argentSections();
   }
   // L'ancien Argent, affiché aussi au bas de la page Paris (Francois, 7 décembre 2026) : les gains de chacun et mes comptes
@@ -7284,7 +7284,7 @@ ${SPORT.bienvenueVous}</ul></section>
         { k: 'termines', titre: 'Terminés', couleur: '#9aa69e', n: finis.length, html: finis.map(carteMr).join(''), vide: 'Un pari passe ici quand son gagnant est déclaré.' },
       ])
       // L'ancien Argent est maintenant dans Paris (Francois, 7 décembre 2026) : les gains de chacun et qui doit quoi à qui
-      + `<h2 class="li-argent-titre">Argent</h2><div class="li-argent">${argentSections()}</div>`);
+      + `<h2 class="li-argent-titre">Qui doit quoi</h2><div class="li-argent">${argentSections()}</div>`);
   }
   const boutonsPari = x => `<span class="row pari-rep"><button class="btn small" type="button" data-pari-rep="${esc(x.id)}|1">J’accepte</button><button class="btn ghost small" type="button" data-pari-rep="${esc(x.id)}|0">Non merci</button></span>`;
   // Le joueur accepte ou refuse le pari : sa réponse est rangée dans le pari (acc_<joueur>), comme les réponses aux rondes
