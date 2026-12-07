@@ -64,17 +64,40 @@ async function verifyToken(tok) {
 // --- Numéros du groupe du membre (lus avec son jeton, donc selon les règles de la base) ---
 async function knownPhones(tok, uid, app) {
   const g = await haiGroup(tok, uid, app);
-  return new Set((await sbGet(tok, 'telephones?select=phone&group_id=eq.' + encodeURIComponent(g), app)).map(x => String(x.phone || '').replace(/\D/g, '').slice(-10)).filter(Boolean));
+  const set = new Set((await sbGet(tok, 'telephones?select=phone&group_id=eq.' + encodeURIComponent(g), app)).map(x => String(x.phone || '').replace(/\D/g, '').slice(-10)).filter(Boolean));
+  set.groupe = g;
+  return set;
 }
 
-async function sendSms(env, to, body) {
+// Envoie un texto ; rend l'identifiant Twilio (sid). « suivi » : adresse où Twilio confirme la livraison (journal de la console).
+async function sendSms(env, to, body, suivi) {
+  const p = { To: '+1' + to, From: env.TWILIO_FROM, Body: body };
+  if (suivi) p.StatusCallback = suivi;
   const r = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${env.TWILIO_ACCOUNT_SID}/Messages.json`, {
     method: 'POST',
     headers: { Authorization: 'Basic ' + btoa(env.TWILIO_ACCOUNT_SID + ':' + env.TWILIO_AUTH_TOKEN), 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ To: '+1' + to, From: env.TWILIO_FROM, Body: body })
+    body: new URLSearchParams(p)
   });
-  if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.message || 'Twilio ' + r.status); }
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(d.message || 'Twilio ' + r.status); e.code = d.code ? String(d.code) : null; throw e; }
+  return d.sid || null;
 }
+
+// --- Journal des envois dans la console de L'Établi (pilote Fanion, 7 décembre 2026) ---
+// Avant l'envoi : un « lot » est ouvert avec le jeton du membre ; la console rend un jeton de suivi pour Twilio.
+// Après : le résultat de chaque numéro (4 derniers chiffres seulement). Le journal ne bloque jamais l'envoi :
+// s'il ne répond pas (2,5 s), les textos partent quand même, sans suivi.
+const JOURNAL_ENVOIS = 'https://gandliltstmtfsmsjaew.supabase.co/functions/v1/journal-envois';
+async function ouvrirLot(tok, infos) {
+  try {
+    const r = await fetch(JOURNAL_ENVOIS, { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'ouvrir', ...infos }), signal: AbortSignal.timeout(2500) });
+    const d = await r.json(); return r.ok && d.lot && d.jeton ? d : null;
+  } catch (e) { return null; }
+}
+const suiviTwilio = lot => lot ? `${JOURNAL_ENVOIS}?lot=${lot.lot}&j=${lot.jeton}` : null;
+const noterLot = (lot, envois) => lot ? fetch(JOURNAL_ENVOIS, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'resultats', lot: lot.lot, jeton: lot.jeton, envois }) }).catch(() => {}) : Promise.resolve();
+// Invitation : le texto contient le lien …?offre=<id> (src/commun/offres.js)
+const offreDuTexte = t => (String(t).match(/[?&]offre=([\w-]{1,80})/) || [])[1] || null;
 
 // --- Notifications Web Push (RFC 8291 aes128gcm + VAPID RFC 8292), en WebCrypto ---
 const wpEnc = new TextEncoder();
@@ -513,11 +536,18 @@ export default {
     if (!body || !to.length) return json({ error: 'message ou numéros manquants' }, 400, origin);
     if (to.length > MAX_TO) return json({ error: `maximum ${MAX_TO} numéros par envoi` }, 400, origin);
     let known; try { known = await knownPhones(tok, who.user_id || who.sub, app); } catch (e) { return json({ error: e.message }, 403, origin); }
-    const sent = [], failed = [];
+    // Essai (simuler: true) : tout se passe comme un vrai envoi (vérifications, journal), mais aucun texto ne part
+    const simule = data.simuler === true;
+    const offre = offreDuTexte(body);
+    const lot = await ouvrirLot(tok, { app: app.id, sorte: offre ? 'invitation' : 'texto', groupe: known.groupe, offre, nb: to.length, simule });
+    const sent = [], failed = [], envois = [];
     for (const n of to) {
-      if (!known.has(n)) { failed.push({ to: n, error: 'numéro hors du groupe' }); continue; }
-      try { await sendSms(env, n, body); sent.push(n); } catch (e) { failed.push({ to: n, error: e.message }); }
+      if (!known.has(n)) { failed.push({ to: n, error: 'numéro hors du groupe' }); envois.push({ dest: n.slice(-4), statut: 'echoue', raison: 'Numéro qui n’est pas dans le groupe' }); continue; }
+      if (simule) { sent.push(n); envois.push({ dest: n.slice(-4), statut: 'simule' }); continue; }
+      try { const sid = await sendSms(env, n, body, suiviTwilio(lot)); sent.push(n); envois.push({ dest: n.slice(-4), statut: 'envoye', sid }); }
+      catch (e) { failed.push({ to: n, error: e.message }); envois.push({ dest: n.slice(-4), statut: 'echoue', raison: e.message, code: e.code }); }
     }
-    return json({ sent: sent.length, failed }, 200, origin);
+    if (ctx) ctx.waitUntil(noterLot(lot, envois)); else await noterLot(lot, envois);
+    return json({ sent: sent.length, failed, ...(simule ? { simule: true } : {}) }, 200, origin);
   }
 };
