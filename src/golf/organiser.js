@@ -151,7 +151,11 @@
     l.sort((a, b) => ordre[a.e] - ordre[b.e] || a.n.localeCompare(b.n, 'fr'));
     const nb = k => l.filter(x => x.e === k).length, mot = { oui: 'Oui', non: 'Non', attente: 'Pas encore répondu' };
     return `<details class="org-invites" open><summary>Invités (${l.length}) : ${nb('oui')} oui · ${nb('non')} non · ${nb('attente')} sans réponse</summary>
-      <ul>${l.map(x => `<li class="org-inv-${x.e}"><span>${esc(x.n)}</span><small>${mot[x.e]}</small></li>`).join('')}</ul></details>`;
+      <ul>${l.map(x => `<li class="org-inv-${x.e}"><b>${esc(x.n)}</b><span class="pl-st ${{ oui: 'ok', non: 'notif-bad', attente: 'wait' }[x.e]}">${mot[x.e]}</span></li>`).join('')}</ul></details>`;
+  }
+  // Les départs : même présentation que Mes joueurs (panneau beige, une carte blanche par départ ; demande de Francois, 8 décembre 2026)
+  function departsHtml(l, mot) {
+    return `<div class="org-fs">${l.map((g, i) => `<div class="org-f"><b>${mot} ${i + 1}</b><ul>${g.joueurs.map(n => `<li><span>${esc(n)}</span>${n === g.responsable ? '<span class="pl-st ok" title="Il tient la carte de son foursome">★ Responsable</span>' : ''}</li>`).join('')}</ul></div>`).join('')}</div>`;
   }
   function dateHtml(o, dt, orga) {
     const noms = inscrits(o, dt), p = placesDe(o), dans = p ? noms.slice(0, p) : noms, attente = p ? noms.slice(p) : [];
@@ -162,7 +166,7 @@
       ${attente.length ? `<p class="note">En attente : ${esc(attente.join(', '))}</p>` : ''}
       ${invitesHtml(o, dt)}
       <p class="note">${[noms.length ? groupsText(Math.min(noms.length, p || noms.length)).replace(/quatuor/g, 'foursome') : '', libres && !fs ? `${libres} place${libres > 1 ? 's' : ''} libre${libres > 1 ? 's' : ''}` : ''].filter(Boolean).map(esc).join(' · ')}</p>
-      ${fs ? `<div class="org-fs">${fs.map((g, i) => `<div class="org-f"><b>Foursome ${i + 1}</b><span>${g.joueurs.map(n => esc(n) + (n === g.responsable ? ' <i title="Responsable">★</i>' : '')).join(', ')}</span></div>`).join('')}</div>
+      ${fs ? `${departsHtml(fs, 'Foursome')}
         ${jeu ? `<p class="note">${esc(jeuTexte(jeu))}</p>` : ''}` : ''}
       ${orga && o.comp ? `<div class="row"><button class="btn small org-preparer" type="button" data-org-comp="${esc(o.id)}|${dt}">${(o.cartes || {})[dt] ? 'Voir la compétition' : 'Préparer la compétition'}</button></div>`
       : orga ? `<div class="row">${noms.length >= 2 && !(o.cartes || {})[dt] ? `<button class="btn small" type="button" data-org-former="${esc(o.id)}|${dt}">${fs ? 'Modifier les foursomes' : 'Former les foursomes'}</button>` : ''}<button class="btn small org-preparer" type="button" data-org-preparer="${esc(o.id)}|${dt}">${(o.brouillons || {})[dt] ? 'Reprendre' : (o.cartes || {})[dt] ? 'Modifier la carte' : 'Préparer'}</button></div>` : ''}</div>`;

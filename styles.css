@@ -2026,3 +2026,14 @@ main:has(.ronde-onglets) { align-content: start; }
 main:has(.pl-sec) { align-content: start; }
 /* L'organisateur du groupe : la même pastille que les autres joueurs (demande de Francois, 7 décembre 2026) */
 .pl-st.fp-organisateur { background: color-mix(in srgb, var(--green) 14%, var(--surface)); color: var(--green); }
+/* Listes de joueurs (invités, départs) : même présentation que Mes joueurs — panneau beige, une carte blanche par joueur ou par départ (demande de Francois, 8 décembre 2026) */
+.org-invites ul, .org-fs { background: #f3ead8; border-radius: 14px; padding: 10px; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); margin: 6px 0 0; list-style: none; }
+.org-invites li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line) !important; background: var(--surface); opacity: 1; }
+.org-invites li b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.org-invites li .pl-st { flex: none; margin-left: 0; }
+.org-f { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; gap: 6px; align-content: start; }
+.org-f > b { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.org-f ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.org-f li { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-weight: 700; }
+.org-f li .pl-st { margin-left: 0; flex: none; }
+@media (max-width: 600px) { .org-invites ul, .org-fs { grid-template-columns: 1fr; } }

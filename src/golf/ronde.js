@@ -35,8 +35,7 @@
     return `<section class="card"><h2>Invités</h2>
       <p class="note">${esc(etatTexte(o))}</p>
       ${invitesHtml(o, dt) || '<p class="note">Personne n’est invité pour l’instant.</p>'}
-      <div class="row">${aRelancer ? `<button class="btn small" type="button" data-ronde-relancer="${esc(o.id)}">Relancer mes joueurs maintenant</button>` : ''}
-        <button class="btn ghost small" type="button" data-accueil-offre="${esc(o.id)}">Ma réponse</button></div>
+      ${aRelancer ? `<div class="row"><button class="btn small" type="button" data-ronde-relancer="${esc(o.id)}">Relancer mes joueurs maintenant</button></div>` : ''}
       ${orga ? `<p class="note">${+o.relanceH ? `Si des foursomes sont incomplets à la date butoir, vos joueurs sont relancés (notification et texto) et ont ${o.relanceH} h pour s’ajouter.` : 'Pas de relance prévue pour cette ronde.'} Pour ajouter quelqu’un à vos joueurs : Groupe.</p>` : ''}</section>`;
   }
   function ongletLieu(o, dt) {
@@ -73,7 +72,7 @@
     const l = fs || deCartes;
     return `<section class="card"><h2>Quatuors et départs</h2>
       <p class="note">${noms.length} inscrit${noms.length > 1 ? 's' : ''}${p ? ' sur ' + p : ''}${noms.length ? ' · ' + esc(groupsText(Math.min(noms.length, p || noms.length)).replace(/quatuor/g, 'foursome')) : ''}</p>
-      ${l ? `<div class="org-fs">${l.map((g, i) => `<div class="org-f"><b>Départ ${i + 1}</b><span>${g.joueurs.map(n => esc(n) + (n === g.responsable ? ' <i title="Responsable">★</i>' : '')).join(', ')}</span></div>`).join('')}</div><p class="note">★ Responsable : il tient la carte de son foursome.</p>`
+      ${l ? `${departsHtml(l, 'Départ')}<p class="note">★ Responsable : il tient la carte de son foursome.</p>`
         : `<p class="note">${noms.length >= 2 ? 'Les foursomes ne sont pas encore formés.' : 'Il faut au moins deux inscrits pour former un foursome.'}</p>`}
       ${attente.length ? `<p class="note">En attente : ${esc(attente.join(', '))}</p>` : ''}
       ${orga && noms.length >= 2 && !ca ? `<div class="row"><button class="btn small" type="button" data-org-former="${esc(o.id)}|${dt}">${fs ? 'Modifier les foursomes' : 'Former les foursomes'}</button></div>` : ''}</section>
