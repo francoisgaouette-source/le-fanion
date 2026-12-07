@@ -2,7 +2,7 @@
 // Le serveur du bêta (worker-beta.js) ajoute ce fichier à la page ; sur app.lefanion.ai, il n'est jamais chargé.
 // - Seuls les testeurs bêta (code de testeur actif, créé dans la console de L'Établi) passent la porte.
 //   Les autres voient « réservé aux testeurs », avec : me connecter, entrer mon code, ou aller à la vraie app.
-// - Une pastille « BÊTA » reste en bas à gauche : elle ouvre l'avis de vive voix (menu de Philippe, porte.js).
+// - Une pastille « BÊTA » reste en haut, dans la bande verte (demande de Francois, 7 décembre 2026) : elle ouvre l'avis de vive voix (menu de Philippe, porte.js).
 // - Les données sont les vraies (même base que l'app) : les parties jouées ici comptent.
 (function () {
   "use strict";
@@ -19,8 +19,10 @@ font:600 17px/50px inherit;font-family:inherit;text-align:center;text-decoration
 #beta-porte a.b.sec,#beta-porte button.sec{background:#fff;color:${VERT};border:1.5px solid ${VERT}}
 #beta-porte input{box-sizing:border-box;width:100%;min-height:48px;border:1.5px solid #cfc6b5;border-radius:10px;padding:0 12px;font:600 18px inherit;font-family:inherit;text-transform:uppercase;letter-spacing:.06em}
 #beta-porte .err{color:#a1281e;margin:8px 0 0}#beta-porte p{margin:8px 0}
-#beta-pastille{position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:2147483000;background:${VERT};color:#fff;border:2px solid #fff;
-border-radius:99px;padding:5px 12px;font:700 12px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:.08em;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer}`;
+#beta-pastille{position:fixed;top:calc(16px + env(safe-area-inset-top));left:58%;transform:translateX(-50%);z-index:2147483000;background:#fff;color:${VERT};
+border:2px solid #fff;border-radius:99px;padding:9px 22px;font:800 17px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:.06em;
+box-shadow:0 2px 10px rgba(0,0,0,.3);cursor:pointer;white-space:nowrap}
+@media (max-width:700px){#beta-pastille{left:50%;top:calc(8px + env(safe-area-inset-top));padding:6px 14px;font-size:14px}}`;
   const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
