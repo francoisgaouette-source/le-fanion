@@ -2057,3 +2057,11 @@ body.ui-v2 main:has(> .ronde-tete) > .list > .item { background: var(--surface);
 .histoire-an { flex: none; min-width: 84px; font: 800 18px/1.2 var(--titre, serif); color: var(--orange-fonce, #b4521f); }
 .list.histoire .item b { display: block; font-size: 16px; } .list.histoire .item span:not(.histoire-an) { display: block; color: var(--muted); font-size: 14px; line-height: 1.45; margin-top: 2px; }
 main:has(> .list.histoire) { align-content: start; }
+/* Réglages au style des autres menus (Francois, 8 décembre 2026) : le menu des sections en carte blanche, la section ouverte
+   dans un panneau beige avec des cartes blanches */
+body.ui-v2.connecte .rg-cadre { margin-top: 4px; }
+body.ui-v2.connecte .rg-menu button[aria-pressed="true"] { background: #f3ead8; color: var(--nuit, var(--ink)); box-shadow: inset 3px 0 0 var(--orange, #d9692e); }
+body.ui-v2.connecte .rg-cadre #rgCommuns { background: #f3ead8; border-radius: 14px; padding: 12px; gap: 10px; }
+body.ui-v2.connecte .rg-cadre #rgCommuns > *:not(.rg-hors) { margin: 0; }
+body.ui-v2.connecte .rg-cadre #rgCommuns .card, body.ui-v2.connecte .rg-cadre #rgCommuns section { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: none; }
+main:has(> .mr-tete + .mr-moi + .rg-cadre) { align-content: start; }

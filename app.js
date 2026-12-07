@@ -1404,9 +1404,10 @@ ${SPORT.bienvenueVous}</ul></section>
   function vCompte() {
     $('#barTitle').textContent = S.fromLogin ? 'Mon compte' : 'Réglages';
     // Le sport peut ranger les Réglages en sections (Le Fanion, comme la maquette : sur ordinateur, un menu à gauche et une section à la fois)
-    if (!S.fromLogin) return SPORT.reglagesMenu
+    // Le module peut mettre un en-tête au-dessus (Le Fanion : titre et bande sombre, comme les autres menus ; Francois, 8 décembre 2026)
+    if (!S.fromLogin) return (MODULE.reglagesTete ? MODULE.reglagesTete() : '') + (SPORT.reglagesMenu
       ? `<div class="rg-cadre"><nav class="rg-menu" aria-label="Sections des réglages">${SPORT.reglagesMenu.map(([k, t]) => `<button type="button" data-rg-sec="${k}">${esc(t)}</button>`).join('')}</nav><div id="rgCommuns"></div></div>`
-      : '<div id="rgCommuns"></div>';
+      : '<div id="rgCommuns"></div>');
     if (S.acctGroups == null) { Store.myGroupList().then(l => { S.acctGroups = l; S.myPlayers = l; if (S.view === 'compte') render(); }).catch(() => { S.acctGroups = []; render(); }); return '<p class="note">Chargement…</p>'; }
     const u = { uid: Store.uid }, cell = (Store.e164 || '').replace(/^\+1/, '');
     const mine = S.acctGroups.find(g => g.gid === Store.gid) || S.acctGroups[0];
@@ -7751,6 +7752,10 @@ ${SPORT.bienvenueVous}</ul></section>
     // Mes joueurs : la date de sa dernière partie jouée et de sa prochaine partie (demande de Francois, 6 décembre 2026)
     joueurDates: p => joueurDates(p),
     // Mes joueurs, au design « Mes rondes » (Francois, 7 décembre 2026) : en-tête, puis la bande du groupe avec ses chiffres
+    // Réglages : le même haut de page que les autres menus (titre, puis la bande sombre)
+    reglagesTete: () => { const g = (S.acctGroups || []).filter(x => !x.archived).length, f = modeBeta() || (organisateurPaye() && canOrganize() ? 'organisateur' : aParticipant() ? 'participant' : 'gratuit');
+      return mrTete('Réglages', 'Votre profil de golfeur, votre forfait, vos factures et vos données.', '')
+        + mrMoi('Mon compte', [[{ organisateur: 'Organisateur', participant: 'Participant', gratuit: 'Gratuit' }[f] || 'Gratuit', 'forfait', f !== 'gratuit'], [g, `groupe${g > 1 ? 's' : ''}`]], ''); },
     joueursTete: banque => { const n = S.players.length, sans = S.players.filter(p => !hasAccepted(p)).length, nom = (curGroup() || {}).name || 'Mon groupe';
       return mrTete('Mes joueurs', 'Seuls les actifs reçoivent vos invitations. <span class="sans-compte">En rouge</span> : le joueur n’a pas encore créé son compte.', '<button class="btn mr-creer" data-ajoutj type="button" aria-label="Ajouter un joueur">＋ Ajouter un joueur</button>')
         + mrBande(nom, 'Mon groupe', [[`${n} / ${planOf().max}`, `actif${n > 1 ? 's' : ''}`], [Math.max(0, banque - n), `inactif${banque - n > 1 ? 's' : ''}`], [sans, 'sans compte', sans > 0]]); },
