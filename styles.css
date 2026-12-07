@@ -1896,7 +1896,8 @@ body.ui-v2 .sheet:not(:has(.sheet-foot)) { padding-bottom: 18px; }
    chaque liste dans une seule carte avec des lignes séparées par un filet. L'Échange ne change pas (body.ui-v2). */
 body.ui-v2.view-players main { max-width: 1240px; }
 body.ui-v2.view-players .banque-tete { background: none; border: 0; box-shadow: none; padding: 0; margin: 0 0 14px; align-items: flex-end; }
-body.ui-v2.view-players .banque-tete h2 { font-size: 22px; margin: 0; }
+body.ui-v2.view-players .banque-tete h2 { font: 800 30px/1.1 var(--titre); margin: 0; }   /* plus gros (Francois, 6 décembre 2026) */
+body.ui-v2.view-players main { padding-top: 10px; }   /* « Mes joueurs » remonte */
 body.ui-v2.view-players .banque-tete .note { margin: 2px 0 0; }
 body.ui-v2.view-players .banque-tete .btn, body.ui-v2.view-players .etiq-barre .btn { min-height: 40px; font-size: 15px; padding: 0 14px; }
 body.ui-v2.view-players .pl-sec { font-size: 20px; margin: 22px 0 4px; }
