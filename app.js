@@ -6303,25 +6303,25 @@ ${SPORT.bienvenueVous}</ul></section>
         ${g.joueurs.length ? `<label>Responsable<select data-fresp="${i}">${g.joueurs.map(n => `<option ${n === g.responsable ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` : '<span class="note">Personne pour l’instant</span>'}</div>`).join('')}
         ${attente.length ? `<div class="auto-g wait"><b>En attente</b>${mode === 'manuel' ? `<div class="fs-manuel">${attente.map(n => `<label class="fs-j"><span>${esc(n)}</span><select data-fplace="${esc(n)}">${groupes.map((_, k) => `<option value="${k}">Départ ${k + 1}</option>`).join('')}<option value="-1" selected>En attente</option></select></label>`).join('')}</div>` : `<span>${attente.map(esc).join(', ')}</span>`}</div>` : ''}</div>
       ${mode !== 'manuel' ? '<div class="row"><button class="btn small" type="button" data-fredo>Refaire</button></div>' : ''}
-      <div class="samuel-prop"><img src="samuel.webp" alt="" width="40" height="40"><p><b>Samuel propose les jeux qui se jouent à ${tailleTexte() || '4 joueurs'}</b>${tailles().length > 1 ? ' : les départs n’ont pas tous le même nombre de joueurs, alors seulement les jeux qui marchent pour chacun.' : '.'}${jeuChange ? ` ${esc(fmtLabel(jeuChange))} ne se joue pas ainsi : il passe à ${esc(fmtLabel(jeu.format))}.` : ''}</p></div>
+      ${o.comp ? '' : `      <div class="samuel-prop"><img src="samuel.webp" alt="" width="40" height="40"><p><b>Samuel propose les jeux qui se jouent à ${tailleTexte() || '4 joueurs'}</b>${tailles().length > 1 ? ' : les départs n’ont pas tous le même nombre de joueurs, alors seulement les jeux qui marchent pour chacun.' : '.'}${jeuChange ? ` ${esc(fmtLabel(jeuChange))} ne se joue pas ainsi : il passe à ${esc(fmtLabel(jeu.format))}.` : ''}</p></div>
       <label>Le jeu<select id="fJeu">${formats.map(k => `<option value="${esc(k)}" ${k === jeu.format ? 'selected' : ''}>${esc(fmtLabel(k))}</option>`).join('')}</select></label>
       <div class="org-2"><label>La game (mise)<span class="money-in"><input id="fStake" type="text" inputmode="decimal" value="${esc(jeu.stake)}" placeholder="0"><i>$</i></span></label>
         <label>Par point<span class="money-in"><input id="fPoint" type="text" inputmode="decimal" value="${esc(jeu.perPoint)}" placeholder="1"><i>$</i></span></label></div>
       ${jeu.format === 'pelland' ? `<div class="org-2"><label>Par revirement<span class="money-in"><input id="fLead" type="text" inputmode="decimal" value="${esc(jeu.leadChangeValue)}" placeholder="0"><i>$</i></span></label>
         <label>Normales 3<span class="money-in"><input id="fPar3" type="text" inputmode="decimal" value="${esc(jeu.par3Value)}" placeholder="5"><i>$</i></span></label></div>` : ''}
       <div class="lbl">Un jeu de plus (facultatif)</div>
-      ${[['snake', 'Snake'], ['junk', 'Junk'], ['bbb', 'Bingo Bango Bongo']].map(([k, nom]) => `<label class="extra-ligne"><input type="checkbox" data-fx="${k}" ${jeu.extras[k] ? 'checked' : ''}><span><b>${nom}</b></span><span class="money-in"><input type="text" inputmode="decimal" data-fxv="${k}" value="${esc(jeu.extras[k] ? String(jeu.extras[k]) : '')}" placeholder="1"><i>$</i></span></label>`).join('')}
+      ${[['snake', 'Snake'], ['junk', 'Junk'], ['bbb', 'Bingo Bango Bongo']].map(([k, nom]) => `<label class="extra-ligne"><input type="checkbox" data-fx="${k}" ${jeu.extras[k] ? 'checked' : ''}><span><b>${nom}</b></span><span class="money-in"><input type="text" inputmode="decimal" data-fxv="${k}" value="${esc(jeu.extras[k] ? String(jeu.extras[k]) : '')}" placeholder="1"><i>$</i></span></label>`).join('')}`}
       <p class="note">Chaque responsable verra « Commencer la partie » : la carte de pointage sera déjà remplie avec son foursome, le jeu et les montants.</p>
       <div class="row"><button class="btn" type="button" data-fsave>Enregistrer et prévenir les joueurs</button><button class="btn ghost small" type="button" data-close>Annuler</button></div>`, sh => {
       const q = s => sh.querySelector(s);
       const lire = () => {
         sh.querySelectorAll('[data-fresp]').forEach(s => { groupes[+s.dataset.fresp].responsable = s.value; });
-        jeu.format = q('#fJeu').value; jeu.stake = q('#fStake').value; jeu.perPoint = q('#fPoint').value;
+        if (q('#fJeu')) { jeu.format = q('#fJeu').value; jeu.stake = q('#fStake').value; jeu.perPoint = q('#fPoint').value; }
         if (q('#fLead')) { jeu.leadChangeValue = q('#fLead').value; jeu.par3Value = q('#fPar3').value; }
         sh.querySelectorAll('[data-fx]').forEach(c => { const k = c.dataset.fx, v = money(sh.querySelector(`[data-fxv="${k}"]`).value); jeu.extras[k] = c.checked ? (v || 1) : 0; });
       };
       q('[data-close]').onclick = closeSheet;
-      q('#fJeu').onchange = () => { lire(); draw(); };
+      if (q('#fJeu')) q('#fJeu').onchange = () => { lire(); draw(); };
       if (q('[data-fredo]')) q('[data-fredo]').onclick = () => { lire(); former(); draw(); };
       if (q('[data-fprop]')) q('[data-fprop]').onclick = () => { lire(); departs = departsProposes();
         if (mode === 'manuel') { while (groupes.length > departs) attente = attente.concat(groupes.pop().joueurs); while (groupes.length < departs) groupes.push({ joueurs: [], responsable: '' }); } else former(); draw(); };
@@ -6339,7 +6339,7 @@ ${SPORT.bienvenueVous}</ul></section>
         lire();
         if (groupes.some(g => g.joueurs.length === 1)) return toast('Un départ n’a qu’un joueur : ajoutez-en un, ou mettez-le avec un autre départ.');
         groupes = groupes.filter(g => g.joueurs.length);
-        const foursomes = { ...(o.foursomes || {}), [dt]: groupes }, jeux = { ...(o.jeux || {}), [dt]: jeu };
+        const foursomes = { ...(o.foursomes || {}), [dt]: groupes }, jeux = o.comp ? (o.jeux || {}) : { ...(o.jeux || {}), [dt]: jeu };   // une compétition a son format : pas de jeu ici
         try { await Store.saveOffre({ id: o.id, groupId: o.groupId, foursomes, jeux }, true); o.foursomes = foursomes; o.jeux = jeux; closeSheet(); render(); }
         catch (e) { return toast('Enregistrement impossible : ' + e.message); }
         Push.notify({ title: 'Les foursomes sont prêts – ' + court(o.course), body: `${fmtDate(dt, o)}. Regarde ton foursome et ton responsable.`, url: './?offre=' + o.id, tag: 'foursomes-' + o.id, playerIds: idsInvites(o) });
@@ -6585,9 +6585,9 @@ ${SPORT.bienvenueVous}</ul></section>
       ${l ? `${departsHtml(l, 'Départ')}<p class="note">★ Responsable : il tient la carte de son foursome.</p>`
         : `<p class="note">${noms.length >= 2 ? 'Les foursomes ne sont pas encore formés.' : 'Il faut au moins deux inscrits pour former un foursome.'}</p>`}
       ${attente.length ? `<p class="note">En attente : ${esc(attente.join(', '))}</p>` : ''}
-      ${(o.jeux || {})[dt] ? `<p class="note">${esc(jeuTexte((o.jeux || {})[dt]))}</p>` : ''}
+      ${!o.comp && (o.jeux || {})[dt] ? `<p class="note">${esc(jeuTexte((o.jeux || {})[dt]))}</p>` : ''}
       ${orga && noms.length >= 2 && !ca ? `<div class="row"><button class="btn small" type="button" data-org-former="${esc(o.id)}|${dt}">${fs ? 'Modifier les quatuors' : 'Former les quatuors'}</button></div>` : ''}</section>
-      ${l || ca ? ongletPointage(o, dt, orga) : ''}`;   // l'onglet Pointage n'est plus affiché : démarrer la ronde et ouvrir les cartes se font ici
+      ${o.comp ? ongletJeu(o, dt, orga) : l || ca ? ongletPointage(o, dt, orga) : ''}`;   // l'onglet Pointage n'est plus affiché : démarrer la ronde et ouvrir les cartes se font ici
   }
   function ongletPointage(o, dt, orga) {
     const ca = (o.cartes || {})[dt], ids = ca ? [].concat(ca.ids || []) : [], br = (o.brouillons || {})[dt];
@@ -6711,7 +6711,7 @@ ${SPORT.bienvenueVous}</ul></section>
     $('#barTitle').textContent = o.comp ? 'Compétition' : 'Ronde';
     // Plus d'onglets : une seule page, les invités puis les quatuors (avec le bouton « Former les quatuors », dont la fenêtre choisit aussi le jeu) ;
     // pour une compétition, les invités puis la compétition (Francois, 8 décembre 2026)
-    const corps = ongletInvites(o, dt, orga) + (o.comp ? ongletJeu(o, dt, orga) : ongletQuatuors(o, dt, orga));
+    const corps = ongletInvites(o, dt, orga) + ongletQuatuors(o, dt, orga);   // la compétition a la même page que la ronde (Francois, 8 décembre 2026)
     // La barre des rondes (Mes rondes, les dates, Créer une ronde) est retirée ; le titre dit où en est la ronde (Francois, 7 décembre 2026)
     const titre = (o.comp ? 'Compétition ' : 'Ronde ') + (et.k === 'fini' ? 'démarrée' : 'en préparation');
     return `<section class="ronde-tete"><div><h2>${titre}</h2>
