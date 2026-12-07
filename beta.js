@@ -16,7 +16,7 @@ font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padd
 #beta-porte .carte{background:#fff;border-radius:14px;padding:16px 18px;margin:16px 0}
 #beta-porte button,#beta-porte a.b{display:block;box-sizing:border-box;width:100%;min-height:50px;margin:10px 0 0;border:0;border-radius:12px;background:${VERT};color:#fff;
 font:600 17px/50px inherit;font-family:inherit;text-align:center;text-decoration:none;cursor:pointer}
-#beta-porte .sec{background:#fff;color:${VERT};border:1.5px solid ${VERT}}
+#beta-porte a.b.sec,#beta-porte button.sec{background:#fff;color:${VERT};border:1.5px solid ${VERT}}
 #beta-porte input{box-sizing:border-box;width:100%;min-height:48px;border:1.5px solid #cfc6b5;border-radius:10px;padding:0 12px;font:600 18px inherit;font-family:inherit;text-transform:uppercase;letter-spacing:.06em}
 #beta-porte .err{color:#a1281e;margin:8px 0 0}#beta-porte p{margin:8px 0}
 #beta-pastille{position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:2147483000;background:${VERT};color:#fff;border:2px solid #fff;
