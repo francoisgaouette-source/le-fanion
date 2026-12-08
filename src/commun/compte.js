@@ -58,8 +58,8 @@
     if (SPORT.offre) return `<h3 class="acct-h">Joueurs actifs et forfaits</h3>
       <div class="acct-box">
         <div class="forfait-l">${meOwner
-          ? `<b>${organisateurPaye() ? 'Organisateur' : 'Forfait Organisateur pas encore actif'}</b><span>${n} joueur${n > 1 ? 's' : ''} actif${n > 1 ? 's' : ''}</span>`
-          : `<b>${aParticipant() ? 'Participant' : 'Gratuit'}</b><span>${aParticipant() ? 'Offert par votre organisateur' : 'Répondre aux invitations et jouer'}</span>`}</div>
+          ? `<b>${organisateurPaye() ? NF('organisateur') : 'Forfait ' + NF('organisateur') + ' pas encore actif'}</b><span>${n} joueur${n > 1 ? 's' : ''} actif${n > 1 ? 's' : ''}</span>`
+          : `<b>${aParticipant() ? NF('participant') : NF('gratuit')}</b><span>${aParticipant() ? 'Offert par votre organisateur' : 'Répondre aux invitations et jouer'}</span>`}</div>
         ${offreListe()}
         ${meOwner ? `<div class="row"><a class="btn ghost small" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait')}">Nous écrire</a></div>` : ''}
       </div>`;

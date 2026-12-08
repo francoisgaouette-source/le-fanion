@@ -32,12 +32,14 @@
     // Les prix du 6 décembre 2026 (décision de Francois) : ce que l'app affiche. Ils remplacent les forfaits à la saison
     // ci-dessus, qui servent encore au nombre de joueurs actifs jusqu'au paiement au mois (Stripe, compte commun).
     offre: {
+      // Les noms des forfaits (Francois, 8 décembre 2026) : Joueur (gratuit), Joueur Plus, Capitaine
+      noms: { gratuit: 'Joueur', participant: 'Joueur Plus', organisateur: 'Capitaine' },
       lignes: [
-        { nom: 'Gratuit', quoi: 'Répondre aux invitations et jouer.', prix: '0 $' },
-        { nom: 'Participant', quoi: 'Tout le reste pour un joueur : profil, résultats et argent, paris, Samuel, Apprendre.', prix: '5 $ par mois' },
-        { nom: 'Organisateur', quoi: 'Organiser les rondes et les compétitions. Vos joueurs actifs ont le Participant sans payer.', prix: '10 $ par mois + 1 $ par joueur actif' },
+        { nom: 'Joueur', quoi: 'Répondre aux invitations et jouer.', prix: '0 $' },
+        { nom: 'Joueur Plus', quoi: 'Tout le reste pour un joueur : profil, résultats et argent, paris, Samuel, Apprendre.', prix: '5 $ par mois' },
+        { nom: 'Capitaine', quoi: 'Organiser les rondes et les compétitions. Vos joueurs actifs ont le Joueur Plus sans payer.', prix: '10 $ par mois + 1 $ par joueur actif' },
       ],
-      court: 'Jouer est gratuit. Organiser : 10 $ par mois + 1 $ par joueur actif.',
+      court: 'Jouer est gratuit. Capitaine : 10 $ par mois + 1 $ par joueur actif.',
       note: 'Plus taxes. Au mois, annulable en tout temps. Le paiement en ligne arrive bientôt : en attendant, écrivez-nous pour activer votre forfait.',
     },
     // Vitrine des forfaits (demande de Francois, 7 décembre 2026) : le compte gratuit voit tout ce que le forfait Participant
@@ -795,7 +797,7 @@
     const fermee = vueFermee(S.view);
     v.innerHTML = fermee ? vitrineParticipant(S.view) : R();
     // Le titre de l'écran en haut de la page (ordinateur ; SPORT.titreEcran, Le Fanion, maquette du 6 décembre 2026)
-    if (SPORT.titreEcran && !fermee && !['game', 'quatuors', 'login', 'compTv', 'offre', 'join', 'vitrineOrg'].includes(S.view)) {
+    if (SPORT.titreEcran && !fermee && !['game', 'quatuors', 'login', 'compTv', 'offre', 'join', 'vitrineOrg', 'vitrinePlus'].includes(S.view)) {
       const t = S.view === 'home' ? 'Accueil' : ($('#barTitle').textContent || '').trim(), h = v.querySelector('h1, h2');
       if (t && !(h && h.textContent.trim() === t)) v.insertAdjacentHTML('afterbegin', `<h2 class="titre-ecran">${esc(t)}</h2>`);
     }
@@ -1110,7 +1112,7 @@ ${SPORT.bienvenueVous}</ul></section>
     // L'en-tête « Bonjour … » et « Créer une ronde » sont retirés (Francois, 7 décembre 2026) : on garde la bande à mon nom
     const tete = Store.needLogin ? '' : mrMoi('Mon golf', [[aRepondre.reduce((t, x) => t + x.dts.length, 0), 'à répondre', aRepondre.length > 0], [aJouer.length, `partie${aJouer.length > 1 ? 's' : ''} à venir`], [enCours.length, 'en cours']], '');
     return `${tete}${avert}<div class="acc-grille">
-      <div class="acc-col acc-gauche">${Store.needLogin || charge ? '' : prochaineAction({ enCours, jouees, aRepondre, aJouer })}${libre ? '' : vitrineParticipant(null, true)}${nouvelles}${faits}</div>
+      <div class="acc-col acc-gauche">${Store.needLogin || charge ? '' : prochaineAction({ enCours, jouees, aRepondre, aJouer })}${nouvelles}${faits}</div>
       <div class="acc-col acc-droite">${Store.needLogin || charge ? '' : reponsesManquantes()}${attente}${sorties}${enjeux ? `<div class="acc-enjeux">${enjeux}</div>` : ''}</div>
     </div>
       ${retourCarte()}
@@ -1239,7 +1241,7 @@ ${SPORT.bienvenueVous}</ul></section>
   }
   // L'écran demandé est-il fermé ? '' s'il est ouvert, sinon le forfait qu'il faut
   function vueFermee(view) {
-    const libres = SPORT.vuesGratuites; if (!libres || libres.includes(view) || view === 'vitrineOrg' || aParticipant()) return '';
+    const libres = SPORT.vuesGratuites; if (!libres || libres.includes(view) || view === 'vitrineOrg' || view === 'vitrinePlus' || aParticipant()) return '';
     return 'participant';
   }
   // Le forfait de chaque joueur dans Mes joueurs (demande de Francois, 7 décembre 2026) : organisateur, payant ou gratuit.
@@ -1252,13 +1254,15 @@ ${SPORT.bienvenueVous}</ul></section>
     if (p.forfait === 'participant' || (p.membre !== false && planOf().paid)) return 'payant';
     return 'gratuit';
   }
+  // Les noms des forfaits viennent du sport (Le Fanion : Joueur, Joueur Plus, Capitaine, Francois, 8 décembre 2026)
+  function NF(k) { return ((SPORT.offre || {}).noms || {})[k] || { gratuit: 'Gratuit', participant: 'Participant', organisateur: 'Organisateur' }[k]; }
   function forfaitPastille(p) {
     const f = forfaitJoueur(p); if (!f) return '';
     const inclus = f === 'payant' && p.forfait !== 'participant' && p.id !== meId();
     // Un seul organisateur par groupe (Francois, 7 décembre 2026) : un joueur qui a son propre forfait Organisateur
     // l'a pour son groupe à lui. Ici, c'est un joueur : on le dit clairement, avec une autre pastille.
-    if (f === 'organisateur' && p.id !== ownerId() && !(p.id === meId() && modeBeta())) return ` <span class="pl-st fp-autre" title="${esc('Il a son propre forfait Organisateur, pour son groupe à lui. Ici, dans votre groupe, c’est un joueur.')}">Organisateur d’un autre groupe</span>`;
-    const t = { organisateur: ['Organisateur', 'Forfait Organisateur'], payant: ['Payant', inclus ? 'Forfait Participant, inclus par votre forfait Organisateur' : 'Forfait Participant'], gratuit: ['Gratuit', 'Compte gratuit : il répond aux invitations et joue ses parties'] }[f];
+    if (f === 'organisateur' && p.id !== ownerId() && !(p.id === meId() && modeBeta())) return ` <span class="pl-st fp-autre" title="${esc(`Il a son propre forfait ${NF('organisateur')}, pour son groupe à lui. Ici, dans votre groupe, c’est un joueur.`)}">${NF('organisateur')} d’un autre groupe</span>`;
+    const t = { organisateur: [NF('organisateur'), 'Forfait ' + NF('organisateur')], payant: [NF('participant'), inclus ? `Forfait ${NF('participant')}, inclus par votre forfait ${NF('organisateur')}` : 'Forfait ' + NF('participant')], gratuit: [NF('gratuit'), 'Compte gratuit : il répond aux invitations et joue ses parties'] }[f];
     // Forfait Participant offert par l'organisateur : « Inclus par vous » plutôt que « Payant » (demande de Francois, 7 décembre 2026)
     if (inclus) return ` <span class="pl-st fp-${f}" title="${esc(t[1])}">${meId() === ownerId() ? 'Inclus par vous' : 'Inclus par l’organisateur'}</span>`;
     return ` <span class="pl-st fp-${f}" title="${esc(t[1])}">${t[0]}</span>`;
@@ -1267,20 +1271,20 @@ ${SPORT.bienvenueVous}</ul></section>
   // (demande de Francois, 7 décembre 2026). Montré sur l'écran où mène chaque texto et notification (l'invitation).
   function incitationPayant() {
     if (!SPORT.offre || S.sansCompte || aParticipant()) return '';
-    const o = SPORT.offre, prix = (o.lignes.find(x => x.nom === 'Participant') || {}).prix || '';
-    return `<section class="card incite-payant"><h2>Passe au forfait Participant</h2>
-      <p class="note">Ton compte est gratuit : tu réponds aux invitations et tu joues. Avec le forfait Participant${prix ? ' (' + esc(prix) + ', plus taxes)' : ''}, tu as aussi ton profil, tes résultats et tes gains, les enjeux, Samuel et Apprendre.</p>
-      <div class="row"><a class="btn" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait Participant')}">Prendre le forfait Participant</a></div>
-      <p class="note" style="font-size:13px">Si ton organisateur a le forfait Organisateur, tu l’as sans payer. Annulable en tout temps.</p></section>`;
+    const o = SPORT.offre, prix = (o.lignes.find(x => x.nom === NF('participant')) || {}).prix || '';
+    return `<section class="card incite-payant"><h2>Passe au forfait ${NF('participant')}</h2>
+      <p class="note">Ton compte est gratuit : tu réponds aux invitations et tu joues. Avec le forfait ${NF('participant')}${prix ? ' (' + esc(prix) + ', plus taxes)' : ''}, tu as aussi ton profil, tes résultats et tes gains, les enjeux, Samuel et Apprendre.</p>
+      <div class="row"><a class="btn" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait ' + NF('participant'))}">Prendre le forfait ${NF('participant')}</a></div>
+      <p class="note" style="font-size:13px">Si ton organisateur a le forfait ${NF('organisateur')}, tu l’as sans payer. Annulable en tout temps.</p></section>`;
   }
   // Ce qu'on montre à la place d'un écran fermé (et sur l'accueil d'un compte gratuit)
   function verrouHtml(court) {
     const o = SPORT.offre, org = ownsAGroup(), ligne = k => o.lignes.find(x => x.nom === k) || {};
-    const mail = `<a class="btn${court ? ' ghost small' : ''}" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent(org ? 'Forfait Organisateur' : 'Forfait Participant')}">Nous écrire</a>`;
+    const mail = `<a class="btn${court ? ' ghost small' : ''}" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent(org ? 'Forfait ' + NF('organisateur') : 'Forfait ' + NF('participant'))}">Nous écrire</a>`;
     const texte = org
-      ? `Votre forfait Organisateur n’est pas encore actif. Il donne les rondes, les invitations, les quatuors, les paris et votre Groupe, et vos joueurs actifs ont tout le reste sans payer : ${ligne('Organisateur').prix}, plus taxes.`
-      : `Votre compte gratuit sert à répondre aux invitations et à jouer vos parties. Le profil, les résultats et l’argent, les paris, Samuel et Apprendre viennent avec le forfait Participant, ${ligne('Participant').prix}, plus taxes. Si votre organisateur a le forfait Organisateur, vous l’avez sans payer.`;
-    return `<section class="card verrou"><h2>${org ? 'Organiser avec ' + esc(MARQUE.nom) : 'Avec le forfait Participant'}</h2><p class="note">${esc(texte)}</p>
+      ? `Votre forfait ${NF('organisateur')} n’est pas encore actif. Il donne les rondes, les invitations, les quatuors, les paris et votre Groupe, et vos joueurs actifs ont tout le reste sans payer : ${ligne(NF('organisateur')).prix}, plus taxes.`
+      : `Votre compte gratuit sert à répondre aux invitations et à jouer vos parties. Le profil, les résultats et l’argent, les paris, Samuel et Apprendre viennent avec le forfait ${NF('participant')}, ${ligne(NF('participant')).prix}, plus taxes. Si votre organisateur a le forfait ${NF('organisateur')}, vous l’avez sans payer.`;
+    return `<section class="card verrou"><h2>${org ? 'Organiser avec ' + esc(MARQUE.nom) : `Avec le forfait ${NF('participant')}`}</h2><p class="note">${esc(texte)}</p>
       <p class="note">${esc(o.note.replace(/^Plus taxes\. /, ''))}</p><div class="row">${mail}${court ? '' : '<button class="btn ghost" type="button" data-go="home">Retour à l’accueil</button>'}</div></section>`;
   }
   // ---------------- Vitrine des forfaits (demande de Francois, 7 décembre 2026) ----------------
@@ -1290,34 +1294,38 @@ ${SPORT.bienvenueVous}</ul></section>
   const prixForfait = nom => (((SPORT.offre || {}).lignes || []).find(x => x.nom === nom) || {}).prix || '';
   function vitrineParticipant(view, court) {
     const V = (SPORT.vitrine || {}).participant; if (!V) return verrouHtml(court);
-    const ici = V.find(x => (x.vues || []).includes(view)), prix = prixForfait('Participant');
-    const mail = `<a class="btn" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait Participant')}">Prendre le forfait Participant</a>`;
+    const ici = V.find(x => (x.vues || []).includes(view)), prix = prixForfait(NF('participant'));
+    const mail = `<a class="btn" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait ' + NF('participant'))}">Prendre le forfait ${NF('participant')}</a>`;
     const carte = x => `<button type="button" class="vt-carte${ici && x === ici ? ' ici' : ''}" ${x.vues.length ? `data-go="${x.vues[0]}"` : 'data-vt-samuel'}>
-        <span class="vt-tete"><b>${esc(x.t)}</b><span class="vt-cadenas">${CADENAS}Participant</span></span><small>${esc(x.d)}</small>${court ? '' : `<span class="vt-shot" aria-hidden="true">${x.mk()}</span>`}</button>`;
-    return `<section class="card vitrine"><h2>${ici ? esc(ici.t) + ' vient avec le forfait Participant' : 'Avec le forfait Participant, tu aurais aussi'}</h2>
-      <p class="note">Ton compte est gratuit : tu réponds aux invitations et tu joues tes parties. Voici tout ce que le forfait Participant ajoute${prix ? ` (${esc(prix)}, plus taxes)` : ''}.</p>
+        <span class="vt-tete"><b>${esc(x.t)}</b><span class="vt-cadenas">${CADENAS}${NF('participant')}</span></span><small>${esc(x.d)}</small>${court ? '' : `<span class="vt-shot" aria-hidden="true">${x.mk()}</span>`}</button>`;
+    return `<section class="card vitrine"><h2>${ici ? esc(ici.t) + ` vient avec le forfait ${NF('participant')}` : view === 'vitrinePlus' ? `Ce que le forfait ${NF('participant')} ajoute` : `Avec le forfait ${NF('participant')}, tu aurais aussi`}</h2>
+      <p class="note">Ton compte est gratuit : tu réponds aux invitations et tu joues tes parties. Voici tout ce que le forfait ${NF('participant')} ajoute${prix ? ` (${esc(prix)}, plus taxes)` : ''}.</p>
       ${ici && !court ? `<div class="vt-focus"><div class="vt-shot" aria-hidden="true">${ici.mk()}</div><p>${esc(ici.d)}</p></div>` : ''}
       <div class="vt-grille">${V.filter(x => !(ici && x === ici && !court)).map(carte).join('')}</div>
       <div class="row">${mail}${court ? '' : '<button class="btn ghost" type="button" data-go="home">Retour à l’accueil</button>'}</div>
-      <p class="note vt-note">Si ton organisateur a le forfait Organisateur, tu as le Participant sans payer. ${esc((SPORT.offre.note || '').replace(/^Plus taxes\. /, ''))}</p></section>`;
+      <p class="note vt-note">Si ton organisateur a le forfait ${NF('organisateur')}, tu as le ${NF('participant')} sans payer. ${esc((SPORT.offre.note || '').replace(/^Plus taxes\. /, ''))}</p></section>`;
   }
   function vVitrineOrg() {
-    const V = (SPORT.vitrine || {}).organisateur || [], prix = prixForfait('Organisateur'), org = typeof organizerOf === 'function' ? organizerOf() : null;
-    $('#barTitle').textContent = 'Organiser';
-    return `<section class="card vitrine"><h2>Ce que l’organisateur peut faire</h2>
-      <p class="note">${org && org.id !== meId() ? `Ici, c’est ${esc(org.name)} qui organise. ` : ''}Avec le forfait Organisateur${prix ? ` (${esc(prix)}, plus taxes)` : ''}, tu organises tes propres parties, et tes joueurs actifs ont le Participant sans payer.</p>
-      <div class="vt-grille vt-org">${V.map(x => `<div class="vt-carte"><span class="vt-tete"><b>${esc(x.t)}</b><span class="vt-cadenas">${CADENAS}Organisateur</span></span><small>${esc(x.d)}</small>
+    const V = (SPORT.vitrine || {}).organisateur || [], prix = prixForfait(NF('organisateur')), org = typeof organizerOf === 'function' ? organizerOf() : null;
+    $('#barTitle').textContent = NF('organisateur');
+    return `<section class="card vitrine"><h2>Ce que le forfait ${esc(NF('organisateur'))} ajoute</h2>
+      <p class="note">${org && org.id !== meId() ? `Ici, c’est ${esc(org.name)} qui organise. ` : ''}Avec le forfait ${NF('organisateur')}${prix ? ` (${esc(prix)}, plus taxes)` : ''}, tu organises tes propres parties, et tes joueurs actifs ont le ${NF('participant')} sans payer.</p>
+      <div class="vt-grille vt-org">${V.map(x => `<div class="vt-carte"><span class="vt-tete"><b>${esc(x.t)}</b><span class="vt-cadenas">${CADENAS}${NF('organisateur')}</span></span><small>${esc(x.d)}</small>
         ${SPORT.apercus && SPORT.apercus[x.cle] ? `<span class="vt-shot" aria-hidden="true">${SPORT.apercus[x.cle]()}</span>` : ''}</div>`).join('')}</div>
-      <div class="row"><a class="btn" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait Organisateur')}">Prendre le forfait Organisateur</a><button class="btn ghost" type="button" data-go="home">Retour à l’accueil</button></div>
+      <div class="row"><a class="btn" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait ' + NF('organisateur'))}">Prendre le forfait ${NF('organisateur')}</a><button class="btn ghost" type="button" data-go="home">Retour à l’accueil</button></div>
       <p class="note vt-note">${esc((SPORT.offre.note || '').replace(/^Plus taxes\. /, ''))}</p></section>`;
   }
+  // Au menu (Francois, 8 décembre 2026) : « Joueur Plus » pour le compte gratuit, « Capitaine » pour qui n'organise pas ;
+  // chacun montre ce que le forfait ajoute.
+  const voirVitrinePlus = () => !!(SPORT.vitrine && SPORT.offre) && !Store.needLogin && !S.sansCompte && !aParticipant();
+  function vVitrinePlus() { $('#barTitle').textContent = NF('participant'); return vitrineParticipant('vitrinePlus'); }
   // « Organiser » au menu : pour qui n'organise pas (gratuit ou Participant), quand le sport a ses prix
   const voirVitrineOrg = () => !!(SPORT.vitrine && SPORT.offre) && !Store.needLogin && !S.sansCompte && !canOrganize();
   // Les boutons de l'organisateur (Créer une ronde, une compétition, un pari) restent visibles pour les autres, avec un
   // cadenas : ils mènent à « Organiser », ce que l'organisateur peut faire (Francois, 7 décembre 2026).
-  const boutonOrg = (texte, cls) => voirVitrineOrg() ? `<button class="btn ${cls || 'small'} vt-verrou" type="button" data-vt-org title="Avec le forfait Organisateur">${CADENAS} ${esc(texte)}</button>` : '';
+  const boutonOrg = (texte, cls) => voirVitrineOrg() ? `<button class="btn ${cls || 'small'} vt-verrou" type="button" data-vt-org title="Avec le forfait ${NF('organisateur')}">${CADENAS} ${esc(texte)}</button>` : '';
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-vt-org]'); if (b) { e.preventDefault(); e.stopPropagation(); go('vitrineOrg'); } }, true);
-  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-vt-samuel]'); if (b) { e.preventDefault(); toast('Samuel vient avec le forfait Participant : touche « Prendre le forfait Participant ».'); } });
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-vt-samuel]'); if (b) { e.preventDefault(); toast(`Samuel vient avec le forfait ${NF('participant')} : touche « Prendre le forfait ${NF('participant')} ».`); } });
   // Les prix affichés : ceux du sport (SPORT.offre, Le Fanion) ou les forfaits à la saison (L'Échange)
   function offreListe() {
     const o = SPORT.offre; if (!o) return '';
@@ -1512,8 +1520,8 @@ ${SPORT.bienvenueVous}</ul></section>
     if (SPORT.offre) return `<h3 class="acct-h">Joueurs actifs et forfaits</h3>
       <div class="acct-box">
         <div class="forfait-l">${meOwner
-          ? `<b>${organisateurPaye() ? 'Organisateur' : 'Forfait Organisateur pas encore actif'}</b><span>${n} joueur${n > 1 ? 's' : ''} actif${n > 1 ? 's' : ''}</span>`
-          : `<b>${aParticipant() ? 'Participant' : 'Gratuit'}</b><span>${aParticipant() ? 'Offert par votre organisateur' : 'Répondre aux invitations et jouer'}</span>`}</div>
+          ? `<b>${organisateurPaye() ? NF('organisateur') : 'Forfait ' + NF('organisateur') + ' pas encore actif'}</b><span>${n} joueur${n > 1 ? 's' : ''} actif${n > 1 ? 's' : ''}</span>`
+          : `<b>${aParticipant() ? NF('participant') : NF('gratuit')}</b><span>${aParticipant() ? 'Offert par votre organisateur' : 'Répondre aux invitations et jouer'}</span>`}</div>
         ${offreListe()}
         ${meOwner ? `<div class="row"><a class="btn ghost small" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait')}">Nous écrire</a></div>` : ''}
       </div>`;
@@ -4986,7 +4994,7 @@ ${SPORT.bienvenueVous}</ul></section>
   const simule = (quoi) => toast('Bêta : ' + quoi + ' simulé, rien n’est parti.');
   // Comptes gratuits (demande de Francois, 7 décembre 2026) : chaque texto ou notification qu'un joueur au compte gratuit reçoit
   // l'invite à prendre le forfait Participant. On envoie deux versions : la normale, et celle avec la ligne du forfait.
-  function lignePayant() { const l = SPORT.offre && SPORT.offre.lignes.find(x => x.nom === 'Participant'); return l ? `Ton compte est gratuit. Profil, résultats, gains et enjeux : forfait Participant, ${l.prix}.` : ''; }
+  function lignePayant() { const l = SPORT.offre && SPORT.offre.lignes.find(x => x.nom === NF('participant')); return l ? `Ton compte est gratuit. Profil, résultats, gains et enjeux : forfait ${NF('participant')}, ${l.prix}.` : ''; }
   function joueursGratuits() {
     if (typeof forfaitJoueur !== 'function') return [];
     const vus = new Set(), tous = [...(S.bank || []), ...(S.players || [])].filter(p => p && !vus.has(p.id) && vus.add(p.id));
@@ -7052,7 +7060,7 @@ ${SPORT.bienvenueVous}</ul></section>
   // Mode bêta : chaque carte dit ce que donne le forfait, avec les mots du bloc « Joueurs actifs et forfaits » (SPORT.offre),
   // sans prix (Francois, 7 décembre 2026). Première phrase seulement.
   const quoiForfait = (nom) => (((SPORT.offre || {}).lignes || []).find(l => l.nom === nom) || {}).quoi || '';
-  const MODES_BETA = [['gratuit', 'Gratuit'], ['payant', 'Participant'], ['organisateur', 'Organisateur']]
+  const MODES_BETA = [['gratuit', NF('gratuit')], ['payant', NF('participant')], ['organisateur', NF('organisateur')]]
     .map(([k, t]) => [k, t, (quoiForfait(t).match(/^.*?\.(?=\s|$)/) || [quoiForfait(t)])[0]]);
   function carteTesteur() {
     if (Store.mode !== 'cloud' || !window.HoldingAI || !HoldingAI.testeur) return '';
@@ -7723,7 +7731,9 @@ ${SPORT.bienvenueVous}</ul></section>
     { texte: 'Résultats', vue: 'live', icone: 'stats', vues: VUES_RESULTATS, action: () => go('live', { histTab: 'tout' }), racine: v => ['live', 'history'].includes(v) },
     { texte: 'Apprendre', vue: 'apprendre', icone: 'academie', vues: VUES_APPRENDRE },
     // Ce que l'organisateur peut faire, pour qui n'organise pas (vitrine, Francois, 7 décembre 2026)
-    { texte: 'Organiser', vue: 'vitrineOrg', icone: 'joueurs', vues: ['vitrineOrg'], visible: () => voirVitrineOrg() },
+    // Les forfaits au menu (Francois, 8 décembre 2026) : ce que Joueur Plus et Capitaine ajoutent
+    { texte: NF('participant'), vue: 'vitrinePlus', icone: 'compte', vues: ['vitrinePlus'], visible: () => voirVitrinePlus() },
+    { texte: NF('organisateur'), vue: 'vitrineOrg', icone: 'joueurs', vues: ['vitrineOrg'], visible: () => voirVitrineOrg() },
     // Réglages : l'écran commun de L'Établi (compte : Mon profil, forfait, factures…) ; toujours le dernier onglet
     { texte: 'Réglages', vue: 'compte', icone: 'reglages', vues: ['compte', 'profil'] },
   ];
@@ -7773,7 +7783,8 @@ ${SPORT.bienvenueVous}</ul></section>
       { titre: 'Pari', icone: 'enjeux', actif: v === 'listes' || v === 'argent', action: () => go('listes') },
       { titre: 'Résultats', icone: 'stats', actif: ['live', 'history'].includes(v) && hist === 'tout', action: () => go('live', { histTab: 'tout' }) },
       { titre: 'Apprendre', icone: 'academie', actif: VUES_APPRENDRE.includes(v), action: () => go('apprendre') },
-      ...(voirVitrineOrg() ? [{ titre: 'Organiser', icone: 'joueurs', actif: v === 'vitrineOrg', action: () => go('vitrineOrg') }] : []),
+      ...(voirVitrinePlus() ? [{ titre: NF('participant'), icone: 'compte', actif: v === 'vitrinePlus', action: () => go('vitrinePlus') }] : []),
+      ...(voirVitrineOrg() ? [{ titre: NF('organisateur'), icone: 'joueurs', actif: v === 'vitrineOrg', action: () => go('vitrineOrg') }] : []),
       // En bas à gauche, toujours visible
       { titre: 'Réglages', icone: 'reglages', bas: true, actif: v === 'compte' || v === 'profil', action: () => go('compte') },
     ];
@@ -7801,7 +7812,7 @@ ${SPORT.bienvenueVous}</ul></section>
     // s'ouvrait par le bouton « Profil » de l'en-tête avant le menu commun (brief UI v2, 6 décembre 2026)
     // Profil = mon profil de golfeur, directement dans Réglages (Francois, 7 décembre 2026) ; la carte commune « Mon profil » est cachée (styles.css)
     reglagesPropres: () => { const b = $('#barTitle'), t = b && b.textContent, h = vProfil(); if (b) b.textContent = t; return `<div class="pf-reglages">${h}</div>`; },
-    vues: { home: vHome, jeux: vJeux, jeuEdit: vJeuEdit, quatuors: vQuatuors, setup: vSetup, game: () => (S.game && S.game.status === 'terminée' ? partieTete(S.game) : '') + vGame() + souvenirsHtml(S.game) + faireConnaitreAuBesoin(S.game), join: vJoin, history: vHistory, live: vHistory, comps: vComps, compOrg: vCompOrg, compEdit: vCompEdit, comp: vComp, compTv: vCompTv, regles: vRegles, etiquette: vEtiquette, academie: vAcademie, labo: vLabo, apprendre: vApprendre, histoire: vHistoire, offre: vOffreGolf, voyages: vVoyages, profil: vProfil, argent: vArgent, listes: vListes, vitrineOrg: vVitrineOrg },
+    vues: { home: vHome, jeux: vJeux, jeuEdit: vJeuEdit, quatuors: vQuatuors, setup: vSetup, game: () => (S.game && S.game.status === 'terminée' ? partieTete(S.game) : '') + vGame() + souvenirsHtml(S.game) + faireConnaitreAuBesoin(S.game), join: vJoin, history: vHistory, live: vHistory, comps: vComps, compOrg: vCompOrg, compEdit: vCompEdit, comp: vComp, compTv: vCompTv, regles: vRegles, etiquette: vEtiquette, academie: vAcademie, labo: vLabo, apprendre: vApprendre, histoire: vHistoire, offre: vOffreGolf, voyages: vVoyages, profil: vProfil, argent: vArgent, listes: vListes, vitrineOrg: vVitrineOrg, vitrinePlus: vVitrinePlus },
     // Première visite sans compte : une phrase devient une partie, des invitations et une carte de pointage (essai.js)
     essai: essaiGolf,
     // L'app selon l'appareil (appareil.js) : onglets, liste des parties (iPad paysage), détails de la partie (ordinateur)
@@ -7859,7 +7870,7 @@ ${SPORT.bienvenueVous}</ul></section>
     // Réglages : le même haut de page que les autres menus (titre, puis la bande sombre)
     reglagesTete: () => { const g = (S.acctGroups || []).filter(x => !x.archived).length, f = modeBeta() || (organisateurPaye() && canOrganize() ? 'organisateur' : aParticipant() ? 'participant' : 'gratuit');
       return mrTete('Réglages', 'Votre profil de golfeur, votre forfait, vos factures et vos données.', '')
-        + mrMoi('Mon compte Le Fanion', [[{ organisateur: 'Organisateur', participant: 'Participant', gratuit: 'Gratuit' }[f] || 'Gratuit', 'forfait', f !== 'gratuit'], [g, `groupe${g > 1 ? 's' : ''}`]], ''); },
+        + mrMoi('Mon compte Le Fanion', [[NF(f) || NF('gratuit'), 'forfait', f !== 'gratuit'], [g, `groupe${g > 1 ? 's' : ''}`]], ''); },
     joueursTete: banque => { const n = S.players.length, sans = S.players.filter(p => !hasAccepted(p)).length, nom = (curGroup() || {}).name || 'Mon groupe';
       return mrTete('Mes joueurs', 'Seuls les actifs reçoivent vos invitations. <span class="sans-compte">En rouge</span> : le joueur n’a pas encore créé son compte.', '<button class="btn mr-creer" data-ajoutj type="button" aria-label="Ajouter un joueur">＋ Ajouter un joueur</button>')
         + mrBande(nom, 'Mon groupe', [[`${n} / ${planOf().max}`, `actif${n > 1 ? 's' : ''}`], [Math.max(0, banque - n), `inactif${banque - n > 1 ? 's' : ''}`], [sans, 'sans compte', sans > 0]]); },

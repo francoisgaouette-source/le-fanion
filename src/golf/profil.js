@@ -59,7 +59,7 @@
   // Mode bêta : chaque carte dit ce que donne le forfait, avec les mots du bloc « Joueurs actifs et forfaits » (SPORT.offre),
   // sans prix (Francois, 7 décembre 2026). Première phrase seulement.
   const quoiForfait = (nom) => (((SPORT.offre || {}).lignes || []).find(l => l.nom === nom) || {}).quoi || '';
-  const MODES_BETA = [['gratuit', 'Gratuit'], ['payant', 'Participant'], ['organisateur', 'Organisateur']]
+  const MODES_BETA = [['gratuit', NF('gratuit')], ['payant', NF('participant')], ['organisateur', NF('organisateur')]]
     .map(([k, t]) => [k, t, (quoiForfait(t).match(/^.*?\.(?=\s|$)/) || [quoiForfait(t)])[0]]);
   function carteTesteur() {
     if (Store.mode !== 'cloud' || !window.HoldingAI || !HoldingAI.testeur) return '';

@@ -61,9 +61,9 @@ border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:10px;font:15px/
     return false;
   }
   // Les comptes à essayer (les mêmes que la carte « Mode bêta » du profil) : l'app lit le mode au démarrage
-  const MODES = [["gratuit", "Participant gratuit", "Ce que voit un joueur qui ne paie pas"], ["payant", "Participant payant", "Le forfait Participant"],
-    ["organisateur", "Organisateur", "Celui qui organise le groupe"]];
-  const NOM_MODE = { gratuit: "gratuit", payant: "payant", organisateur: "organisateur" };
+  const MODES = [["gratuit", "Joueur", "Ce que voit un joueur qui ne paie pas"], ["payant", "Joueur Plus", "Le forfait Joueur Plus"],
+    ["organisateur", "Capitaine", "Celui qui organise le groupe"]];
+  const NOM_MODE = { gratuit: "Joueur", payant: "Joueur Plus", organisateur: "Capitaine" };   // les noms des forfaits (Francois, 8 décembre 2026)
   function ouvrir(t) {
     const d = document.getElementById("beta-porte"); if (d) d.remove();
     document.documentElement.style.overflow = "";

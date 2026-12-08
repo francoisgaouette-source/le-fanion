@@ -2108,3 +2108,6 @@ button.vt-carte { cursor: pointer; } button.vt-carte:hover { border-color: var(-
 .vt-note { font-size: 13px; }
 @media (max-width: 640px) { .vt-focus { grid-template-columns: 1fr; } }
 .btn.vt-verrou { display: inline-flex; align-items: center; gap: 6px; opacity: .78; }
+
+/* Accueil d'un compte Joueur (gratuit) : plus de vitrine, la page ne s'étire pas (Francois, 8 décembre 2026) */
+main:has(> .acc-grille) { align-content: start; }
