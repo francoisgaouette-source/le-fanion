@@ -32,7 +32,7 @@
   function menuSections() {
     const el = $('#mlSections'); if (!el || !MODULE.menu) return;
     menuActions = [];
-    const bouton = (x, cls) => { menuActions.push(x.action); return `<button type="button" class="${cls}${x.actif ? ' actif' : ''}" data-menu="${menuActions.length - 1}"${x.actif ? ' aria-current="page"' : ''}>${x.icone ? icone(x.icone) : ''}<span>${esc(x.texte)}</span></button>`; };
+    const bouton = (x, cls) => { menuActions.push(x.action); return `<button type="button" class="${cls}${x.classe ? ' ' + x.classe : ''}${x.actif ? ' actif' : ''}" data-menu="${menuActions.length - 1}"${x.actif ? ' aria-current="page"' : ''}>${x.icone ? icone(x.icone) : ''}<span>${esc(x.texte)}</span></button>`; };
     const sections = MODULE.menu(), haut = sections.filter(s => !s.bas), bas = sections.filter(s => s.bas);
     // Accordéon : une rubrique avec des choix s'ouvre d'un clic (une seule à la fois) ; celle de l'écran en cours est ouverte
     const avecActif = haut.find(s => (s.items || []).some(x => x.actif));

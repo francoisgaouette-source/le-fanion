@@ -2169,3 +2169,6 @@ body.ui-v2.connecte .rg-cadre #rgCommuns .card { padding: 16px 18px; }
 .r19-argent span.plus { color: #1f6b2b; } .r19-argent span.moins { color: #a1281e; }
 .r19-samuel { margin: 0 0 12px; font-style: italic; }
 .r19-btns { gap: 10px; flex-wrap: wrap; } .r19-btns .btn { flex: 1 1 200px; }
+/* « Devenir Capitaine » / « Découvrir Joueur Plus » : en bas du menu, au-dessus de Réglages, en orange (Francois, 8 décembre 2026) */
+.menu-lateral button.ml-offre { background: var(--orange); color: #fff; border-radius: 12px; margin: 0 0 8px; opacity: 1; }
+.menu-lateral button.ml-offre:hover, .menu-lateral button.ml-offre.actif { background: var(--orange-fonce); color: #fff; }

@@ -860,7 +860,7 @@
   function menuSections() {
     const el = $('#mlSections'); if (!el || !MODULE.menu) return;
     menuActions = [];
-    const bouton = (x, cls) => { menuActions.push(x.action); return `<button type="button" class="${cls}${x.actif ? ' actif' : ''}" data-menu="${menuActions.length - 1}"${x.actif ? ' aria-current="page"' : ''}>${x.icone ? icone(x.icone) : ''}<span>${esc(x.texte)}</span></button>`; };
+    const bouton = (x, cls) => { menuActions.push(x.action); return `<button type="button" class="${cls}${x.classe ? ' ' + x.classe : ''}${x.actif ? ' actif' : ''}" data-menu="${menuActions.length - 1}"${x.actif ? ' aria-current="page"' : ''}>${x.icone ? icone(x.icone) : ''}<span>${esc(x.texte)}</span></button>`; };
     const sections = MODULE.menu(), haut = sections.filter(s => !s.bas), bas = sections.filter(s => s.bas);
     // Accordéon : une rubrique avec des choix s'ouvre d'un clic (une seule à la fois) ; celle de l'écran en cours est ouverte
     const avecActif = haut.find(s => (s.items || []).some(x => x.actif));
@@ -7964,9 +7964,10 @@ ${SPORT.bienvenueVous}</ul></section>
       // Groupe : « Gérer mes joueurs » (écran players). L'ancien tableau du Groupe est retiré (demande de Francois, 6 décembre 2026).
       ...(!org ? [] : [{ titre: 'Groupe', icone: 'joueurs', actif: v === 'players', action: () => go('players', { pMode: 'banque' }) }]),
       ...(plus ? [] : pages),
-      // « Découvrir Joueur Plus » et « Devenir Capitaine » (Francois, 8 décembre 2026) : des mots qui donnent le goût de cliquer ; chacun ouvre la page de son forfait
-      ...(plus ? [{ titre: `Découvrir ${NF('participant')}`, icone: 'compte', actif: v === 'vitrinePlus', action: () => go('vitrinePlus') }] : []),
-      ...(capitaine ? [{ titre: `Devenir ${NF('organisateur')}`, icone: 'joueurs', actif: v === 'vitrineOrg', action: () => go('vitrineOrg', { vtCle: '' }) }] : []),
+      // « Découvrir Joueur Plus » et « Devenir Capitaine » (Francois, 8 décembre 2026) : des mots qui donnent le goût de cliquer ; chacun ouvre la page de son forfait.
+      // En bas, juste au-dessus de Réglages, en orange (Francois, 8 décembre 2026)
+      ...(plus ? [{ titre: `Découvrir ${NF('participant')}`, icone: 'compte', bas: true, classe: 'ml-offre', actif: v === 'vitrinePlus', action: () => go('vitrinePlus') }] : []),
+      ...(capitaine ? [{ titre: `Devenir ${NF('organisateur')}`, icone: 'joueurs', bas: true, classe: 'ml-offre', actif: v === 'vitrineOrg', action: () => go('vitrineOrg', { vtCle: '' }) }] : []),
       // En bas à gauche, toujours visible
       { titre: 'Réglages', icone: 'reglages', bas: true, actif: v === 'compte' || v === 'profil', action: () => go('compte') },
     ];

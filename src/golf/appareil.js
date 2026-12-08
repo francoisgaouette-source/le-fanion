@@ -78,9 +78,10 @@
       // Groupe : « Gérer mes joueurs » (écran players). L'ancien tableau du Groupe est retiré (demande de Francois, 6 décembre 2026).
       ...(!org ? [] : [{ titre: 'Groupe', icone: 'joueurs', actif: v === 'players', action: () => go('players', { pMode: 'banque' }) }]),
       ...(plus ? [] : pages),
-      // « Découvrir Joueur Plus » et « Devenir Capitaine » (Francois, 8 décembre 2026) : des mots qui donnent le goût de cliquer ; chacun ouvre la page de son forfait
-      ...(plus ? [{ titre: `Découvrir ${NF('participant')}`, icone: 'compte', actif: v === 'vitrinePlus', action: () => go('vitrinePlus') }] : []),
-      ...(capitaine ? [{ titre: `Devenir ${NF('organisateur')}`, icone: 'joueurs', actif: v === 'vitrineOrg', action: () => go('vitrineOrg', { vtCle: '' }) }] : []),
+      // « Découvrir Joueur Plus » et « Devenir Capitaine » (Francois, 8 décembre 2026) : des mots qui donnent le goût de cliquer ; chacun ouvre la page de son forfait.
+      // En bas, juste au-dessus de Réglages, en orange (Francois, 8 décembre 2026)
+      ...(plus ? [{ titre: `Découvrir ${NF('participant')}`, icone: 'compte', bas: true, classe: 'ml-offre', actif: v === 'vitrinePlus', action: () => go('vitrinePlus') }] : []),
+      ...(capitaine ? [{ titre: `Devenir ${NF('organisateur')}`, icone: 'joueurs', bas: true, classe: 'ml-offre', actif: v === 'vitrineOrg', action: () => go('vitrineOrg', { vtCle: '' }) }] : []),
       // En bas à gauche, toujours visible
       { titre: 'Réglages', icone: 'reglages', bas: true, actif: v === 'compte' || v === 'profil', action: () => go('compte') },
     ];
