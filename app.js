@@ -7840,8 +7840,9 @@ ${SPORT.bienvenueVous}</ul></section>
     { texte: 'Pari', vue: 'listes', icone: 'enjeux', vues: ['listes', 'argent'], visible: () => !voirVitrinePlus() },   // Argent est dans Paris (Francois, 6 décembre 2026)
     { texte: 'Résultats', vue: 'live', icone: 'stats', vues: VUES_RESULTATS, action: () => go('live', { histTab: 'tout' }), racine: v => ['live', 'history'].includes(v), visible: () => !voirVitrinePlus() },
     { texte: 'Apprendre', vue: 'apprendre', icone: 'academie', vues: VUES_APPRENDRE, visible: () => !voirVitrinePlus() },
-    // Forfaits (Francois, 8 décembre 2026) : un seul onglet, qui résume ce que les autres forfaits ajoutent
-    { texte: 'Ce que vous manquez', vue: 'forfaits', icone: 'compte', vues: ['forfaits', 'vitrinePlus', 'vitrineOrg'], visible: () => voirForfaits() },
+    // « Découvrir Joueur Plus » et « Devenir Capitaine » (Francois, 8 décembre 2026) : chacun ouvre la page de son forfait
+    { texte: `Découvrir ${NF('participant')}`, vue: 'vitrinePlus', icone: 'compte', vues: ['vitrinePlus'], visible: () => voirVitrinePlus() },
+    { texte: `Devenir ${NF('organisateur')}`, vue: 'vitrineOrg', icone: 'joueurs', vues: ['vitrineOrg'], visible: () => voirVitrineOrg() },
     // Réglages : l'écran commun de L'Établi (compte : Mon profil, forfait, factures…) ; toujours le dernier onglet
     { texte: 'Réglages', vue: 'compte', icone: 'reglages', vues: ['compte', 'profil'] },
   ];
@@ -7898,8 +7899,9 @@ ${SPORT.bienvenueVous}</ul></section>
       // Groupe : « Gérer mes joueurs » (écran players). L'ancien tableau du Groupe est retiré (demande de Francois, 6 décembre 2026).
       ...(!org ? [] : [{ titre: 'Groupe', icone: 'joueurs', actif: v === 'players', action: () => go('players', { pMode: 'banque' }) }]),
       ...(plus ? [] : pages),
-      // « Ce que vous manquez » (Francois, 8 décembre 2026) : un seul bouton au menu, sans titre « Forfaits » ; sa page résume ce que les autres forfaits ajoutent
-      ...(plus || capitaine ? [{ titre: 'Ce que vous manquez', icone: 'compte', actif: ['forfaits', 'vitrinePlus', 'vitrineOrg'].includes(v), action: () => go('forfaits') }] : []),
+      // « Découvrir Joueur Plus » et « Devenir Capitaine » (Francois, 8 décembre 2026) : des mots qui donnent le goût de cliquer ; chacun ouvre la page de son forfait
+      ...(plus ? [{ titre: `Découvrir ${NF('participant')}`, icone: 'compte', actif: v === 'vitrinePlus', action: () => go('vitrinePlus') }] : []),
+      ...(capitaine ? [{ titre: `Devenir ${NF('organisateur')}`, icone: 'joueurs', actif: v === 'vitrineOrg', action: () => go('vitrineOrg', { vtCle: '' }) }] : []),
       // En bas à gauche, toujours visible
       { titre: 'Réglages', icone: 'reglages', bas: true, actif: v === 'compte' || v === 'profil', action: () => go('compte') },
     ];
