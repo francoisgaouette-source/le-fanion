@@ -7222,7 +7222,7 @@ ${SPORT.bienvenueVous}</ul></section>
     } catch (e) { }
     try { P.jeux = await Store.listGames(); } catch (e) { }
     try { P.listes = await chargerListes(P.jeux); } catch (e) { P.listes = []; }
-    S.profil = P; S.profilForm = null; if (['profil', 'argent', 'compte'].includes(S.view)) render();
+    S.profil = P; S.profilForm = null; if (['profil', 'argent', 'compte', 'listes'].includes(S.view)) render();   // « listes » : Qui doit quoi au bas de Pari (sinon « Chargement… » restait)
   }
   const premier = (recs, k) => (recs.map(x => x[k]).find(v => v != null && String(v).trim() !== '') || '');
   const reglesProfil = recs => { const r = {}; recs.forEach(x => Object.entries(x.regles || {}).forEach(([k, t]) => { r[k] = Math.max(r[k] || 0, t); })); return r; };
