@@ -20,7 +20,7 @@
     { texte: 'Résultats', vue: 'live', icone: 'stats', vues: VUES_RESULTATS, action: () => go('live', { histTab: 'tout' }), racine: v => ['live', 'history'].includes(v), visible: () => !voirVitrinePlus() },
     { texte: 'Apprendre', vue: 'apprendre', icone: 'academie', vues: VUES_APPRENDRE, visible: () => !voirVitrinePlus() },
     // Forfaits (Francois, 8 décembre 2026) : un seul onglet, qui résume ce que les autres forfaits ajoutent
-    { texte: 'Forfaits', vue: 'forfaits', icone: 'compte', vues: ['forfaits', 'vitrinePlus', 'vitrineOrg'], visible: () => voirForfaits() },
+    { texte: 'Ce que vous manquez', vue: 'forfaits', icone: 'compte', vues: ['forfaits', 'vitrinePlus', 'vitrineOrg'], visible: () => voirForfaits() },
     // Réglages : l'écran commun de L'Établi (compte : Mon profil, forfait, factures…) ; toujours le dernier onglet
     { texte: 'Réglages', vue: 'compte', icone: 'reglages', vues: ['compte', 'profil'] },
   ];
@@ -77,9 +77,8 @@
       // Groupe : « Gérer mes joueurs » (écran players). L'ancien tableau du Groupe est retiré (demande de Francois, 6 décembre 2026).
       ...(!org ? [] : [{ titre: 'Groupe', icone: 'joueurs', actif: v === 'players', action: () => go('players', { pMode: 'banque' }) }]),
       ...(plus ? [] : pages),
-      // Forfaits (Francois, 8 décembre 2026) : plus de « Joueur Plus » ni de « Capitaine » au menu ; un seul titre « Forfaits »
-      // et sa page « Ce que vous manquez », qui résume tout ce que les autres forfaits ajoutent.
-      ...(plus || capitaine ? [{ titre: 'Forfaits', icone: 'compte', items: [{ texte: 'Ce que vous manquez', actif: ['forfaits', 'vitrinePlus', 'vitrineOrg'].includes(v), action: () => go('forfaits') }] }] : []),
+      // « Ce que vous manquez » (Francois, 8 décembre 2026) : un seul bouton au menu, sans titre « Forfaits » ; sa page résume ce que les autres forfaits ajoutent
+      ...(plus || capitaine ? [{ titre: 'Ce que vous manquez', icone: 'compte', actif: ['forfaits', 'vitrinePlus', 'vitrineOrg'].includes(v), action: () => go('forfaits') }] : []),
       // En bas à gauche, toujours visible
       { titre: 'Réglages', icone: 'reglages', bas: true, actif: v === 'compte' || v === 'profil', action: () => go('compte') },
     ];

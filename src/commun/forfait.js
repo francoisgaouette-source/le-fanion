@@ -118,7 +118,7 @@
   // des forfaits qu'on n'a pas encore (Joueur Plus et Capitaine pour le Joueur ; Capitaine pour le Joueur Plus).
   function voirForfaits() { return voirVitrinePlus() || voirVitrineOrg(); }
   function vForfaits() {
-    $('#barTitle').textContent = 'Forfaits';
+    $('#barTitle').textContent = 'Ce que vous manquez';
     const vit = SPORT.vitrine || {}, blocs = [];
     const bloc = (k, V, phrase) => { const prix = prixForfait(NF(k));
       return `<div class="fo-bloc"><div class="fo-tete"><h3><span class="vt-cadenas">${CADENAS}${esc(NF(k))}</span></h3>${prix ? `<span class="fo-prix">${esc(prix)}, plus taxes</span>` : ''}</div>
@@ -127,7 +127,7 @@
         <a class="btn" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait ' + NF(k))}">Prendre le forfait ${esc(NF(k))}</a></div>`; };
     if (voirVitrinePlus()) blocs.push(bloc('participant', vit.participant || [], `Pour jouer et suivre tout ton golf.`));
     if (voirVitrineOrg()) blocs.push(bloc('organisateur', vit.organisateur || [], `Pour organiser tes parties. Tes joueurs actifs ont le ${esc(NF('participant'))} sans payer.`));
-    return `<section class="card vitrine forfaits"><h2>Ce que vous manquez</h2>
+    return `<section class="card vitrine forfaits"><h2>Ce que vous manquez avec votre forfait ${aParticipant() ? esc(NF('participant')) : 'gratuit'}</h2>
       <p class="note">${aParticipant() ? `Tu as le forfait ${esc(NF('participant'))}.` : `Ton compte ${esc(NF('gratuit'))} est gratuit : tu réponds aux invitations et tu joues tes parties.`} Voici, en résumé, tout ce que les autres forfaits ajoutent.</p>
       <div class="fo-grille">${blocs.join('')}</div>
       <p class="note vt-note">${esc((SPORT.offre && SPORT.offre.note) || '')}</p></section>`;
