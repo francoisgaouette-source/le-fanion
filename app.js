@@ -1235,7 +1235,9 @@ ${SPORT.bienvenueVous}</ul></section>
     // l'a pour son groupe à lui. Ici, c'est un joueur : on le dit clairement, avec une autre pastille.
     if (f === 'organisateur' && p.id !== ownerId() && !(p.id === meId() && modeBeta())) return ` <span class="pl-st fp-autre" title="${esc('Il a son propre forfait Organisateur, pour son groupe à lui. Ici, dans votre groupe, c’est un joueur.')}">Organisateur d’un autre groupe</span>`;
     const t = { organisateur: ['Organisateur', 'Forfait Organisateur'], payant: ['Payant', inclus ? 'Forfait Participant, inclus par votre forfait Organisateur' : 'Forfait Participant'], gratuit: ['Gratuit', 'Compte gratuit : il répond aux invitations et joue ses parties'] }[f];
-    return ` <span class="pl-st fp-${f}" title="${esc(t[1])}">${t[0]}${inclus ? ' · inclus' : ''}</span>`;
+    // Forfait Participant offert par l'organisateur : « Inclus par vous » plutôt que « Payant » (demande de Francois, 7 décembre 2026)
+    if (inclus) return ` <span class="pl-st fp-${f}" title="${esc(t[1])}">${meId() === ownerId() ? 'Inclus par vous' : 'Inclus par l’organisateur'}</span>`;
+    return ` <span class="pl-st fp-${f}" title="${esc(t[1])}">${t[0]}</span>`;
   }
   // Compte gratuit qui reçoit une communication (invitation, rappel, relance) : on l'invite à prendre le forfait Participant
   // (demande de Francois, 7 décembre 2026). Montré sur l'écran où mène chaque texto et notification (l'invitation).
