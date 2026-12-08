@@ -6,6 +6,49 @@
     return `<section class="ronde-tete partie-tete"><div><h2>Partie ${fini ? 'terminée' : 'en cours'}</h2>
       <p class="ronde-infos"><span>📍 ${esc(g.course.name)}</span>${d ? `<span>📅 ${esc(d)}</span>` : ''}<span>👥 ${n} joueur${n > 1 ? 's' : ''}</span><span class="org-prep ${fini ? 'fini' : ''}">${fini ? 'Terminée' : 'En cours'}</span></p></div></section>`;
   }
+  // Le 19e trou (Francois, 8 décembre 2026) : en haut d'une partie terminée, le résultat, les beaux coups, qui doit quoi
+  // et un mot de Samuel, avec « Partager le résumé » et « Proposer la revanche »
+  function resumeFaits(g) {
+    const ps = g.players || [], pre = i => String((ps[i] || {}).name || '').split(' ')[0], G = gainsPartie(g);
+    const moi = [typeof monNomDans === 'function' ? monNomDans(g.groupId) : '', ls.get('pelland.me', '')].filter(Boolean).map(L.norm);
+    const estMoi = i => moi.includes(L.norm((ps[i] || {}).name || ''));
+    let gagnant = '', gagnantMoi = '';
+    if (Array.isArray(g.teams) && ps.length === 4) { const eq = L.getTeams(g), s = eq.map(t => t.reduce((a, i) => a + (G[i] || 0), 0)), w = s[0] > s[1] ? 0 : s[1] > s[0] ? 1 : -1;
+      if (w >= 0) { gagnant = `Les ${w === 0 ? 'Rouges' : 'Bleus'} gagnent : ${eq[w].map(pre).join(' et ')}`; if (eq[w].some(estMoi)) gagnantMoi = `Ton équipe gagne : ${eq[w].map(i => estMoi(i) ? 'toi' : pre(i)).join(' et ')}`; } }
+    if (!gagnant) { const tt = ps.map((p, i) => ({ i, ...L.totals(g, i) })).filter(t => t.played).sort((a, b) => (G[b.i] || 0) - (G[a.i] || 0) || a.net - b.net);
+      if (tt.length) { const fin = G[tt[0].i] ? '' : ` avec ${tt[0].net} net`; gagnant = `${pre(tt[0].i)} gagne${fin}`; if (estMoi(tt[0].i)) gagnantMoi = `Tu gagnes${fin}`; } }
+    const beaux = [];
+    for (let h = g.firstHole || 1; h <= (g.lastHole || 18); h++) { const par = ((g.course.holes || [])[h - 1] || {}).par; if (!par) continue;
+      ((g.scores || {})[h] || []).forEach((v, i) => { if (v == null) return; if (v === 1) beaux.push(`Trou d’un coup de ${pre(i)} au ${h} !`); else if (v <= par - 2) beaux.push(`Aigle de ${pre(i)} au ${h}`); else if (v === par - 1) beaux.push(`Oiselet de ${pre(i)} au ${h}`); }); }
+    const argent = ps.map((p, i) => ({ i, v: Math.round((G[i] || 0) * 100) / 100 })).filter(x => x.v).sort((a, b) => b.v - a.v);
+    const perdant = argent.length ? argent[argent.length - 1] : null;
+    const samuel = !argent.length ? 'Belle ronde. La prochaine, on met un petit enjeu?'
+      : perdant && perdant.v <= -30 ? `${pre(perdant.i)}, la revanche s’impose.` : beaux.length ? `${beaux.length > 1 ? 'Des oiselets' : 'Un oiselet'} : ça se raconte au 19e.` : 'Serré jusqu’à la fin. Ça mérite une revanche.';
+    return { gagnant, gagnantMoi, beaux, argent, samuel, pre, estMoi };
+  }
+  function resumePartie(g) {
+    if (!g || g.status !== 'terminée' || !g.course) return '';
+    const r = resumeFaits(g);
+    return `<section class="card resume-19"><span class="r19-etiq">Le 19e trou</span>
+      ${r.gagnant ? `<h2>🏆 ${esc(r.gagnantMoi || r.gagnant)}</h2>` : ''}
+      ${r.beaux.length ? `<ul class="r19-beaux">${r.beaux.slice(0, 3).map(x => `<li>⛳ ${esc(x)}</li>`).join('')}</ul>` : ''}
+      ${r.argent.length ? `<div class="r19-argent">${r.argent.map(x => `<span class="${x.v > 0 ? 'plus' : 'moins'}"><b>${esc(r.estMoi(x.i) ? 'Toi' : r.pre(x.i))}</b> ${x.v > 0 ? '+' : '−'}${fmt$(Math.abs(x.v))}</span>`).join('')}</div>` : ''}
+      <p class="r19-samuel"><b>Samuel :</b> « ${esc(r.samuel)} »</p>
+      <div class="row r19-btns"><button class="btn" data-partager-resume type="button">Partager le résumé</button><button class="btn ghost" data-revanche type="button">Proposer la revanche</button></div></section>`;
+  }
+  function texteResume(g) {
+    const r = resumeFaits(g), d = new Date(g.createdAt || Date.now()).toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' });
+    return [`⛳ ${g.course.name.replace(/^Club de golf /i, '')}, ${d}`, r.gagnant ? `🏆 ${r.gagnant}` : '', ...r.beaux.slice(0, 3),
+      r.argent.length ? '💰 ' + r.argent.map(x => `${r.pre(x.i)} ${x.v > 0 ? '+' : '−'}${fmt$(Math.abs(x.v))}`).join(', ') : '', `Samuel : « ${r.samuel} »`, 'Revanche?'].filter(Boolean).join('\n');
+  }
+  async function partagerResume(g) {
+    const text = texteResume(g), url = inviteLink(g);
+    if (navigator.share) { try { await navigator.share({ title: 'Le 19e trou', text: text + '\n', url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    openSheet(`<h3>Partager le résumé</h3><textarea id="r19Txt" rows="8">${esc(text + '\n' + url)}</textarea>
+      <div class="row"><button class="btn small" id="r19Copie" type="button">Copier</button><a class="btn ghost small" style="display:grid;place-items:center;text-decoration:none" href="sms:&body=${encodeURIComponent(text + '\n' + url)}">Texto</a><button class="btn ghost small" data-close type="button">Fermer</button></div>`, sh => {
+      sh.querySelector('#r19Copie').onclick = async () => { try { await navigator.clipboard.writeText(sh.querySelector('#r19Txt').value); toast('Résumé copié.'); } catch (e) { sh.querySelector('#r19Txt').select(); toast('Texte sélectionné : copie-le.'); } };
+      sh.querySelector('[data-close]').onclick = closeSheet; });
+  }
   function vGame() {
     const g = S.game;
     if (!g) { $('#barTitle').textContent = 'Chargement…'; return '<p class="note">Chargement de la partie…</p>'; }
@@ -111,7 +154,7 @@
         <tbody>${scoreRows(g, row, sumRow)}</tbody>
       </table></div>
       <button class="btn sms-btn" data-sms type="button">Texto aux joueurs</button>
-      ${g.status === 'terminée' ? '<button class="btn revanche-btn" data-revanche type="button">Proposer la revanche</button>' + avisCard('game') + viralCard('game') : ''}
+      ${g.status === 'terminée' ? avisCard('game') + viralCard('game') : ''}
         ${owner ? `<div class="row game-actions bottom-actions">${g.status === 'terminée'
           ? '<span class="note">Partie terminée.</span><button class="btn ghost small" data-reopen type="button">Rouvrir</button>'
           : '<button class="btn small" data-finish type="button">Terminer la partie</button>'}
