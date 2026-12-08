@@ -6109,15 +6109,12 @@ ${SPORT.bienvenueVous}</ul></section>
   document.addEventListener('submit', e => { if (e.target && e.target.id === 'acadQ') { e.preventDefault(); const i = $('#acadQIn'), v = i.value.trim(); if (v) openCaddie('Académie : ' + v); i.value = ''; } });
 
   // ---------- Apprendre : l'onglet du téléphone et de l'iPad, qui mène aux quatre écrans ----------
-  // Apprendre repart de zéro (Francois, 8 décembre 2026) : pour l'instant, seulement l'histoire du golf.
-  // Les anciens écrans (Règles, Étiquette, Académie, Laboratoire) restent dans le code, mais ne sont plus affichés ici.
+  // Apprendre (Francois, 8 décembre 2026) : Académie, Règles, Histoire du golf et Laboratoire, dans cet ordre.
+  // L'Étiquette reste dans le code, mais n'est pas affichée ici.
   const APPRENDRE = [
-    { vue: 'histoire', icone: 'regles', titre: 'Histoire du golf', texte: 'Des links d’Écosse au système de handicap mondial : les grandes dates, et la place du Canada.' },
-  ];
-  const APPRENDRE_AVANT = [
-    { vue: 'regles', icone: 'regles', titre: 'Règles', texte: 'Les 20 règles les plus utilisées, avec une animation chacune.' },
-    { vue: 'etiquette', icone: 'etiquette', titre: 'Étiquette', texte: 'La bienséance au golf, pour que la partie soit agréable pour tous.' },
     { vue: 'academie', icone: 'academie', titre: 'Académie', texte: 'Des leçons courtes, un exercice chacune, et tes questions à ' + MARQUE.personnage + '.' },
+    { vue: 'regles', icone: 'regles', titre: 'Règles', texte: 'Les 20 règles les plus utilisées, avec une animation chacune.' },
+    { vue: 'histoire', icone: 'regles', titre: 'Histoire du golf', texte: 'Des links d’Écosse au système de handicap mondial : les grandes dates, et la place du Canada.' },
     { vue: 'labo', icone: 'labo', titre: 'Laboratoire', texte: 'L’analyse de tes parties, et ce qui vaut la peine d’être travaillé.' },
   ];
   function vApprendre() {
