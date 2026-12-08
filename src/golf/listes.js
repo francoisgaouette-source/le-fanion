@@ -121,7 +121,7 @@
     return mrTete('Pari', 'La saison, un trou d’un coup, une compétition ou une partie : chacun met le montant, le gagnant prend la cagnotte.' + (org ? '' : ' Seul l’organisateur crée un pari.'),
         `${f ? '' : org ? '<button class="btn mr-creer" type="button" data-li-nouvelle>＋ Créer un pari</button>' : boutonOrg('Créer un pari', 'mr-creer')}`)
       + (form ? form + '' : '')
-      + (form ? '' : mrMoi('Mes paris', [[miens.length, 'en cours'], [fmt$(enJeu), 'en jeu', enJeu > 0], [gagnes, `gagné${gagnes > 1 ? 's' : ''}`]], '')
+      + (form ? '' : mrMoi('Mes paris', [[enCours.filter(x => etatPari(x, monNomDans(x.groupId) || '') === 'attente' && (x.joueurs || []).some(n => L.norm(n) === L.norm(monNomDans(x.groupId) || ''))).length, 'à répondre', enCours.some(x => etatPari(x, monNomDans(x.groupId) || '') === 'attente' && (x.joueurs || []).some(n => L.norm(n) === L.norm(monNomDans(x.groupId) || '')))], [miens.length, 'en cours'], [fmt$(enJeu), 'en jeu', enJeu > 0], [gagnes, `gagné${gagnes > 1 ? 's' : ''}`]], '')
       + mrCols([
         { k: 'encours', titre: 'En cours', couleur: 'var(--orange)', n: enCours.length, html: enCours.map(carteMr).join(''), vide: org ? 'Aucun pari en cours. Touchez « Créer un pari ».' : 'Aucun pari en cours pour vous.' },
         { k: 'termines', titre: 'Terminés', couleur: '#9aa69e', n: finis.length, html: finis.map(carteMr).join(''), vide: 'Un pari passe ici quand son gagnant est déclaré.' },
