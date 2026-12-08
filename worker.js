@@ -293,10 +293,28 @@ const TERRAINS_SYS = 'Tu es un recherchiste golf pour une app québécoise. Tu c
 // Accès d'un club : public, semi-privé ou privé ('' si on ne sait pas)
 const accesValide = (a, prive) => ['public', 'semi_prive', 'prive'].includes(a) ? a : (a === 'semi-prive' || a === 'semi-privé') ? 'semi_prive' : prive === true ? 'prive' : '';
 // Sites où Samuel cherche en premier l'information sur les terrains (liste donnée par Francois, 7 décembre 2026)
-const SOURCES_GOLF_QC = 'Golf Québec (golfquebec.org), GolfPass (golfpass.com), Chronogolf (chronogolf.ca), 18Birdies (18birdies.com) et SCOREGolf (scoregolf.com)';
-const SOURCES_GOLF_MONDE = 'GolfPass (golfpass.com), Chronogolf (chronogolf.com), 18Birdies (18birdies.com) et la fédération de golf du pays';
+let SOURCES_GOLF_QC = 'Golf Québec (golfquebec.org), GolfPass (golfpass.com), Chronogolf (chronogolf.ca), 18Birdies (18birdies.com) et SCOREGolf (scoregolf.com)';
+let SOURCES_GOLF_MONDE = 'GolfPass (golfpass.com), Chronogolf (chronogolf.com), 18Birdies (18birdies.com) et la fédération de golf du pays';
+// Depuis le 8 décembre 2026, la liste se modifie dans la console (Le Fanion › Sources de Samuel) : relue toutes les 10 minutes,
+// la liste ci-dessus sert seulement si la console ne répond pas.
+let SOURCES_LUES = 0;
+async function chargerSourcesGolf() {
+  if (Date.now() - SOURCES_LUES < 600e3) return;
+  SOURCES_LUES = Date.now();
+  try {
+    const r = await fetch('https://gandliltstmtfsmsjaew.supabase.co/rest/v1/rpc/sources_golf', { method: 'POST',
+      headers: { apikey: 'sb_publishable_8b0VbS6YyEf5vrsn5u9m4Q_JJZ1vkmP', 'Content-Type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(4000) });
+    const l = r.ok ? await r.json() : null; if (!Array.isArray(l)) return;
+    const nom = x => String(x.nom || '').replace(/[^\p{L}\p{N} .'’&-]/gu, '').slice(0, 60) + ' (' + String(x.site || '').replace(/[^a-z0-9./-]/g, '').slice(0, 120) + ')';
+    const liste = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' et ' + a[a.length - 1] : a.join('');
+    const qc = l.filter(x => x.portee !== 'monde').map(nom), monde = l.filter(x => x.portee !== 'quebec').map(nom);
+    SOURCES_GOLF_QC = qc.length ? liste(qc) : 'les sites officiels des clubs';
+    SOURCES_GOLF_MONDE = liste([...monde, 'la fédération de golf du pays']);
+  } catch (e) { }
+}
 const siteValide = u => (typeof u === 'string' && /^https?:\/\/[^\s<>"]+$/i.test(u.trim()) && u.length < 200 ? u.trim() : '');
 async function clubsRegion(env, region) {
+  await chargerSourcesGolf();
   const auQc = REGIONS_QC.includes(region);
   const { data, urls } = await claudeWeb(env, {
     model: env.TERRAINS_MODEL_LISTE || 'claude-haiku-5-5', system: TERRAINS_SYS, search: 8, maxTokens: 9000, auQc,
@@ -340,6 +358,7 @@ async function signe(env, u) {
 }
 async function carteVue(env, u) { return 'https://lefanion.ai/api/terrains/carte?u=' + encodeURIComponent(u) + '&s=' + await signe(env, u); }
 async function carteClub(env, { nom, ville, parcours, region, site }) {
+  await chargerSourcesGolf();
   const auQc = !region || REGIONS_QC.includes(region), lieu = auQc ? 'Québec' : region;
   const qui = `${nom}${parcours ? ' – parcours « ' + parcours + ' »' : ''}${ville ? ' (' + ville + ', ' + lieu + ')' : ' (' + lieu + ')'}`;
   const { data, urls } = await claudeWeb(env, {
@@ -372,6 +391,7 @@ Réponds par : {"name":"…","city":"…","holes":[{"par":4,"si":7}, … 18 trou
 // Fiche d'un terrain approuvé : un petit descriptif et une photo du parcours, avec leur source. Rien ne s'affiche
 // avant que l'équipe du Fanion accepte (app : Terrains).
 async function ficheClub(env, { nom, ville, site }) {
+  await chargerSourcesGolf();
   const qui = `${nom}${ville ? ' (' + ville + ')' : ''}${site ? ', site : ' + site : ''}`;
   const { data, urls } = await claudeWeb(env, {
     model: env.TERRAINS_MODEL_CARTE || 'claude-sonnet-5-5', system: TERRAINS_SYS, search: 4, fetchMax: 4, maxTokens: 2000,
