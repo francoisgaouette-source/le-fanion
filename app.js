@@ -1060,13 +1060,13 @@ ${SPORT.bienvenueVous}</ul></section>
     // Invitations sans réponse : les dates à venir où je n'ai dit ni Oui ni Non (avant la date butoir ou pendant la relance)
     const aRepondre = moi ? (S.offres || []).map(o => ({ o, dts: (o.dates || []).filter(dt => dt > Date.now() && !(maRep(o).dates || []).includes(dt) && !(maRep(o).non || []).includes(dt)) }))
       .filter(x => x.dts.length && etatOffre(x.o).phase !== 'ferme') : [];
-    const repondre = ({ o, dts }) => `<button class="mp-partie mp-urgent" type="button" data-accueil-offre="${esc(o.id)}"><span class="mp-quand">Réponds avant le ${esc(new Date(o.deadline).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' }))}</span><b>${esc((o.comp ? 'Compétition · ' : '') + court(o.course))}</b><small>${esc(dts.map(fmtDate).join(' · '))} : réponds Oui ou Non</small><span class="mp-aller" aria-hidden="true">›</span></button>`;
+    const repondre = ({ o, dts }) => `<button class="mp-partie mp-urgent" type="button" data-accueil-offre="${esc(o.id)}"><span class="mp-quand">Réponds avant le ${esc(new Date(o.deadline).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' }))}</span><b>${esc(titreOffre(o))}</b><small>${esc(dts.map(d => fmtDate(d, o)).join(' · '))} : réponds Oui ou Non</small><span class="mp-aller" aria-hidden="true">›</span></button>`;
     // Mes prochaines parties : les dates à venir où j'ai dit Oui (avec mon foursome et mon tertre quand on les connaît)
     const aJouer = moi ? (S.offres || []).flatMap(o => (maRep(o).dates || []).filter(dt => dt > Date.now() - 6 * 3600e3).map(dt => ({ o, dt }))).sort((a, b) => a.dt - b.dt) : [];
     const aJouerHtml = ({ o, dt }) => { const me = L.norm(monNomDans(o.groupId)), prep = ((o.cartes || {})[dt] || {}).prep, deCartes = prep && prep.groupes ? prep.groupes.map(g => ({ joueurs: g.players.map(p => p.name).filter(Boolean) })) : [],
         fs = ((o.foursomes || {})[dt] || deCartes).find(g => g.joueurs.some(n => L.norm(n) === me)), t = tertreDe(o, monNomDans(o.groupId)),
         oui = offreReps(o).filter(r => (r.dates || []).includes(dt) && L.norm(r.name || '') !== me).map(r => String(r.name || '').split(' ')[0]);
-      return `<button class="mp-partie" type="button" data-accueil-offre="${esc(o.id)}"><span class="mp-quand">${esc(fmtDate(dt, o))}</span><b>${esc((o.comp ? 'Compétition · ' : '') + court(o.course))}</b><small>${esc([fs ? 'Avec ' + (fs.joueurs.filter(n => L.norm(n) !== me).map(n => n.split(' ')[0]).join(', ') || 'personne encore') : (oui.length ? 'Ont dit Oui : ' + oui.join(', ') : 'Personne d’autre pour l’instant'), t ? 'tertre ' + t : ''].filter(Boolean).join(' · '))}</small><span class="mp-aller" aria-hidden="true">›</span></button>`; };
+      return `<button class="mp-partie" type="button" data-accueil-offre="${esc(o.id)}"><span class="mp-quand">${esc(fmtDate(dt, o))}</span><b>${esc(titreOffre(o))}</b><small>${esc([fs ? 'Avec ' + (fs.joueurs.filter(n => L.norm(n) !== me).map(n => n.split(' ')[0]).join(', ') || 'personne encore') : (oui.length ? 'Ont dit Oui : ' + oui.join(', ') : 'Personne d’autre pour l’instant'), t ? 'tertre ' + t : ''].filter(Boolean).join(' · '))}</small><span class="mp-aller" aria-hidden="true">›</span></button>`; };
     // Compétitions en cours : aujourd'hui, à venir, ou d'hier (pour finir d'entrer les scores)
     const hier = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
     const finComp = c => [c.date, ...(c.rounds || []).map(r => r.date)].filter(Boolean).sort().pop() || '';
@@ -1077,7 +1077,7 @@ ${SPORT.bienvenueVous}</ul></section>
     const nJours = joursNouvelles(), depuis = Date.now() - nJours * 864e5;
     const dateJeu = j => j.createdAt || (/^j[0-9a-z]{6,}$/.test(j.id || '') ? parseInt(j.id.slice(1), 36) : 0);
     const neuf = [
-      ...(S.players || []).filter(x => x.membre !== false).map(x => ({ t: x.createdAt || x.updatedAt || 0, quoi: 'Nouveau joueur', nom: x.name, go: 'players', ic: 'joueurs' })),
+      ...(S.players || []).filter(x => x.membre !== false && x.id !== meId()).map(x => ({ t: x.createdAt || x.updatedAt || 0, quoi: 'Nouveau joueur', nom: x.name, go: 'players', ic: 'joueurs' })),
       ...(S.courses || []).filter(c => !c.catalog).map(c => ({ t: c.createdAt || c.approuveLe || 0, quoi: 'Nouveau terrain', nom: c.name, terrain: c.id, ic: 'parcours' })),
       ...(S.jeux || []).map(j => ({ t: dateJeu(j), quoi: 'Nouveau jeu', nom: j.name, go: 'jeux', ic: 'parties' })),
       ...(S.compList || []).map(c => ({ t: c.createdAt || 0, quoi: 'Nouvelle compétition', nom: c.name, comp: c.id, ic: 'trophee' })),
@@ -1159,7 +1159,7 @@ ${SPORT.bienvenueVous}</ul></section>
     const fini = jouees.find(x => Date.now() - (x.finishedAt || x.createdAt || 0) < 18 * 3600e3);
     if (fini) return carte('Partie terminée · ' + court(fini.course.name), 'Régler le 19e', 'Le résultat et qui doit quoi à qui sont dans la carte.', 'Voir le 19e', `data-liste-partie="${esc(fini.id)}"`, 'Terminée');
     const r0 = aRepondre[0];
-    if (r0) return carte('Invitation · ' + court(r0.o.course), 'Répondre à l’invitation', `${r0.dts.map(d => fmtDate(d, r0.o)).join(' · ')} : répondez avant le ${new Date(r0.o.deadline).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' })}.`, 'Répondre', `data-accueil-offre="${esc(r0.o.id)}"`, 'En attente de votre réponse');
+    if (r0) return carte('Invitation · ' + titreOffre(r0.o), 'Répondre à l’invitation', `${r0.dts.map(d => fmtDate(d, r0.o)).join(' · ')} : réponds avant le ${new Date(r0.o.deadline).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' })}.`, 'Répondre', `data-accueil-offre="${esc(r0.o.id)}"`, 'En attente de ta réponse');
     const ronde = canOrganize() ? mesRondes().find(r => monCoin(r.o)) : null;
     if (ronde) { const { o, dt } = ronde, cle = esc(o.id + '|' + dt), n = inscrits(o, dt).length, fs = (o.foursomes || {})[dt], et = etatRonde(o, dt), ouvert = etatOffre(o).ouvert;
       const aller = (tab, mot) => [mot, `data-accueil-ronde="${cle}|${tab}"`];
@@ -2193,7 +2193,7 @@ ${SPORT.bienvenueVous}</ul></section>
   const fmtHeureCourte = hm => { const [h, m] = String(hm).split(':'); return (+h) + ' h' + (m && m !== '00' ? ' ' + m : ''); };
   // Période d'une compétition (o.periode = { du: 'AAAA-MM-JJ', au: 'AAAA-MM-JJ' }) : « du 1 juin au 31 août » (demande de Francois, 7 décembre 2026)
   const fmtPeriode = p => { const j = d => new Date(d + 'T12:00').toLocaleDateString('fr-CA', { day: 'numeric', month: 'long', ...(new Date(d + 'T12:00').getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) }).replace(/^1 /, '1er '); return p.du === p.au ? 'le ' + j(p.du) : 'du ' + j(p.du) + ' au ' + j(p.au); };
-  const fmtDate = (ms, o) => { if (o && o.periode) return fmtPeriode(o.periode); const t = new Date(ms).toLocaleString('fr-CA', { weekday: 'short', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).replace(' h 00', ' h').replace(/(\d+):(\d+)/, '$1 h $2'); const fin = o && o.plages && o.plages[ms]; if (!fin) return t; const r = t.replace(/ à (\d+ h(?: \d+)?)$/, ', de $1 à ' + fmtHeureCourte(fin)); return r === t ? t + ' – ' + fmtHeureCourte(fin) : r; };
+  const fmtDate = (ms, o) => { if (o && o.periode) return fmtPeriode(o.periode); if (o && o.comp) return new Date(ms).toLocaleDateString('fr-CA', { weekday: 'short', day: 'numeric', month: 'long' }); const t = new Date(ms).toLocaleString('fr-CA', { weekday: 'short', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).replace(' h 00', ' h').replace(/(\d+):(\d+)/, '$1 h $2'); const fin = o && o.plages && o.plages[ms]; if (!fin) return t; const r = t.replace(/ à (\d+ h(?: \d+)?)$/, ', de $1 à ' + fmtHeureCourte(fin)); return r === t ? t + ' – ' + fmtHeureCourte(fin) : r; };
   const fmtDay = ms => new Date(ms).toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' });
   const offreReps = o => Object.keys(o).filter(k => k.startsWith('rep_')).map(k => o[k]);
   function offresHtml() {
@@ -2762,9 +2762,9 @@ ${SPORT.bienvenueVous}</ul></section>
         <div class="team-blocks">${[1, 0].map(k => { const tm = L.getTeams(g)[k], teamPts = L.teamPoints(g).tot;
           const tt = L.trailingTeam(g, h), pt = L.pressTeamOf(g, h), started = ((g.scores || {})[h] || []).some(v => v != null);
           let btn = '';
-          if (owner && (tt === k || (started && tt == null)) && !(ev.presses || []).length) btn = `<button type="button" class="tb-btn t${k}" data-press-team="${k}">Press</button>`;
-          else if (owner && pt === k) btn = `<button type="button" class="tb-btn t${k} on" data-unpress="1">Pressé ✓</button>`;
-          else if (owner && pt != null && pt !== k) btn = `<button type="button" class="tb-btn t${k} ${ev.reroll ? 'on' : ''}" data-reroll-team="${ev.reroll ? 0 : 1}">${ev.reroll ? 'Reroll ✓' : 'Reroll'}</button>`;
+          if (owner && g.status !== 'terminée' && (tt === k || (started && tt == null)) && !(ev.presses || []).length) btn = `<button type="button" class="tb-btn t${k}" data-press-team="${k}">Press</button>`;
+          else if (owner && g.status !== 'terminée' && pt === k) btn = `<button type="button" class="tb-btn t${k} on" data-unpress="1">Pressé ✓</button>`;
+          else if (owner && g.status !== 'terminée' && pt != null && pt !== k) btn = `<button type="button" class="tb-btn t${k} ${ev.reroll ? 'on' : ''}" data-reroll-team="${ev.reroll ? 0 : 1}">${ev.reroll ? 'Reroll ✓' : 'Reroll'}</button>`;
           else if (!owner && pt === k) btn = `<span class="tb-btn t${k} on">Pressé</span>`;
           else if (!owner && pt != null && ev.reroll) btn = `<span class="tb-btn t${k} on">Reroll</span>`;
           const ph = tm.map(pi => { const p = g.players[pi]; const k = L.strokesOnHole(p.strokes, hi.si); const s = L.getScore(g, h, pi); return `<${owner ? `button type="button" data-allscores="${h}"` : 'div'} class="hp"><div class="nm tc${teamOf(g, pi)}">${esc(p.name)}${g.responsable === pi ? ' ★' : ''}</div><div class="hp-idx">Index ${String(p.index).replace('.', ',')}</div><div class="hp-strk">${strokeHoles(g, p)}</div><div class="dots">${k ? dots(k) + (k < 0 ? ' redonne' : '') : ''}</div><div class="hp-tot">${tots[pi].played ? `<span>Brut <b>${tots[pi].gross}</b> · Net <b>${tots[pi].net}</b></span><span class="hp-n">${tots[pi].played} trou${tots[pi].played > 1 ? 's' : ''}</span>` : 'Aucun trou joué'}</div></${owner ? 'button' : 'div'}>`; });
@@ -2844,7 +2844,7 @@ ${SPORT.bienvenueVous}</ul></section>
     const l = S.compList.slice(), par = k => l.filter(c => etatComp(c) === k);
     const avenir = par('avenir').sort((a, b) => (a.date || '').localeCompare(b.date || '')), encours = par('encours'), finies = par('fini').sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     const proch = avenir[0] || encours[0], prep = mesComps().filter(r => !(r.o.cartes || {})[r.dt]);   // les compétitions en préparation (invitations), comme les rondes
-    return mrTete('Compétition', !proch && prep[0] ? `En préparation : ${esc(court(prep[0].o.course))}, ${esc(fmtDate(prep[0].dt, prep[0].o))}.` : proch ? `Prochaine : ${esc(proch.name)}, ${esc(new Date(proch.date + 'T12:00').toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' }))}.` : 'Aucune compétition à venir pour l’instant.', canOrganize() ? '<button class="btn mr-creer" type="button" data-go-comporg>＋ Créer une compétition</button>' : '')
+    return mrTete('Compétition', !proch && prep[0] ? `En préparation : ${esc(titreOffre(prep[0].o))}, ${esc(fmtDate(prep[0].dt, prep[0].o))}.` : proch ? `Prochaine : ${esc(proch.name)}, ${esc(new Date(proch.date + 'T12:00').toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' }))}.` : 'Aucune compétition à venir pour l’instant.', canOrganize() ? '<button class="btn mr-creer" type="button" data-go-comporg>＋ Créer une compétition</button>' : '')
       // La bande sombre, comme Ronde, Pari et Résultats (Francois, 8 décembre 2026)
       + sectionMoi(mesInvitations().filter(x => x.o.comp), { sous: 'Mes invitations aux compétitions', vide: 'Aucune invitation à une compétition. Quand un organisateur vous invite, elle apparaît ici.' })   // les réponses aux compétitions restent ici (Francois, 8 décembre 2026)
       + mrCols([
@@ -6816,6 +6816,12 @@ ${SPORT.bienvenueVous}</ul></section>
   const dansJours = dt => { const j = Math.round((new Date(dt).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5); return j <= 0 ? 'Aujourd’hui' : j === 1 ? 'Demain' : `Dans ${j} jours`; };
   const tuileDate = (ms, ton) => { const d = new Date(ms); return `<div class="mr-date ${ton}"><span class="j">${d.getDate()}</span><span class="m">${esc(d.toLocaleDateString('fr-CA', { month: 'short' }))}</span></div>`; };
   const heure = (dt, o) => { const t = fmtDate(dt, o); const m = t.match(/à (.+)$/); return m ? m[1] : ''; };
+  // Titre d'une invitation : le terrain ; une compétition sans terrain prend le nom de sa formule
+  function titreOffre(o) {
+    const t = String((o && o.course) || '').replace(/^Club de golf /i, '');
+    if (!o || !o.comp) return t;
+    return ['Compétition', t || (COMP_INFO.find(x => x.f === (o.comp.format || 'match')) || {}).name || ''].filter(Boolean).join(' · ');
+  }
   const jourSemaine = ms => { const t = new Date(ms).toLocaleDateString('fr-CA', { weekday: 'long' }); return t.charAt(0).toUpperCase() + t.slice(1); };
 
   // Briques du design « Mes rondes », réutilisées par Résultats, Compétitions, Enjeux et Apprendre (Francois, 7 décembre 2026)
@@ -6859,9 +6865,9 @@ ${SPORT.bienvenueVous}</ul></section>
     const nom = monNomDans() || ls.get('pelland.me', '') || 'Moi', n = k => inv.filter(x => x.rep === k).length;
     const carte = x => { const me = L.norm(monNomDans(x.o.groupId)), oui = inscrits(x.o, x.dt).filter(m => L.norm(m) !== me);
       const quand = `${jourSemaine(x.dt).slice(0, 3)}. ${new Date(x.dt).getDate()} ${new Date(x.dt).toLocaleDateString('fr-CA', { month: 'short' })} ${heure(x.dt, x.o)}`;
-      if (!x.rep) return `<div class="mr-inv urgent"><button type="button" class="mr-inv-txt" data-accueil-offre="${esc(x.o.id)}"><span class="q">Réponds avant le ${esc(new Date(x.o.deadline).toLocaleDateString('fr-CA', { day: 'numeric', month: 'short' }))} · ${esc(quand)}</span><b>${esc((x.o.comp ? 'Compétition · ' : '') + court(x.o.course))}</b><small>${oui.length ? `${oui.length} ${oui.length > 1 ? 'ont' : 'a'} dit Oui` : 'Personne n’a encore répondu'}</small></button>
+      if (!x.rep) return `<div class="mr-inv urgent"><button type="button" class="mr-inv-txt" data-accueil-offre="${esc(x.o.id)}"><span class="q">Réponds avant le ${esc(new Date(x.o.deadline).toLocaleDateString('fr-CA', { day: 'numeric', month: 'short' }))} · ${esc(quand)}</span><b>${esc(titreOffre(x.o))}</b><small>${oui.length ? `${oui.length} ${oui.length > 1 ? 'ont' : 'a'} dit Oui` : 'Personne n’a encore répondu'}</small></button>
         <span class="mr-act"><button class="btn small mr-oui" type="button" data-mr-rep="${esc(x.o.id)}|${x.dt}|1">Oui</button><button class="btn ghost small" type="button" data-mr-rep="${esc(x.o.id)}|${x.dt}|0">Non</button></span></div>`;
-      return `<button type="button" class="mr-inv" data-accueil-offre="${esc(x.o.id)}"><span class="mr-inv-txt"><span class="q">${esc(quand)}</span><b>${esc((x.o.comp ? 'Compétition · ' : '') + court(x.o.course))}</b><small>${x.rep === 'oui' ? (oui.length ? 'Avec ' + esc(oui.slice(0, 3).map(m => m.split(' ')[0]).join(', ')) + (oui.length > 3 ? '…' : '') : 'Vous êtes le premier') : 'Vous avez dit Non'}</small></span><span class="mr-etiq ${x.rep}">${x.rep === 'oui' ? 'J’y vais' : 'Je passe'}</span></button>`; };
+      return `<button type="button" class="mr-inv" data-accueil-offre="${esc(x.o.id)}"><span class="mr-inv-txt"><span class="q">${esc(quand)}</span><b>${esc(titreOffre(x.o))}</b><small>${x.rep === 'oui' ? (oui.length ? 'Avec ' + esc(oui.slice(0, 3).map(m => m.split(' ')[0]).join(', ')) + (oui.length > 3 ? '…' : '') : 'Vous êtes le premier') : 'Vous avez dit Non'}</small></span><span class="mr-etiq ${x.rep}">${x.rep === 'oui' ? 'J’y vais' : 'Je passe'}</span></button>`; };
     return `<section class="mr-moi"><div class="mr-moi-tete"><span class="mr-av" style="background:var(--orange)">${esc(mrInitiales(nom))}</span><div><h2>${esc(nom)}</h2><small>${esc(t.sous || 'Mes invitations aux rondes')}</small></div>
       <div class="mr-cpts"><span class="mr-cpt ${n('') ? 'chaud' : ''}"><b>${n('')}</b> à répondre</span><span class="mr-cpt"><b>${n('oui')}</b> j’y vais</span><span class="mr-cpt"><b>${n('non')}</b> je passe</span></div></div>
       ${inv.length ? `<div class="mr-moi-grille">${inv.slice(0, 6).map(carte).join('')}</div>` : `<p class="mr-vide">${esc(t.vide || 'Aucune invitation à une ronde. Quand un organisateur vous invite, elle apparaît ici.')}</p>`}</section>`;
@@ -6875,7 +6881,7 @@ ${SPORT.bienvenueVous}</ul></section>
     const bas = ton === 'orange'
       ? `<span class="mr-compte">⏱ ${etatOffre(o).ouvert ? 'Réponses jusqu’au ' + esc(new Date(o.deadline).toLocaleDateString('fr-CA', { day: 'numeric', month: 'short' })) : 'Réponses fermées'}</span><span class="mr-fin">${sansRep ? `<span class="mr-note">${sansRep} sans réponse</span>` : ''}<span class="mr-poursuivre" aria-hidden="true">Poursuivre ›</span></span>`   // « Poursuivre » : ouvre la ronde, comme toute la carte (Francois, 7 décembre 2026)
       : `<span class="mr-note">${fs ? '✓ Quatuors formés' : 'Quatuors à former'}${jeu ? ' · ' + esc(jeu.name || jeu.nom || '') : ''}</span><span class="mr-compte">${esc(dansJours(dt))}</span>`;
-    return `<button type="button" class="mr-carte" data-ronde-sel="${esc(r.cle)}">${tuileDate(dt, ton)}<span class="mr-corps"><b>${esc((o.comp ? 'Compétition · ' : '') + court(o.course))}</b><span class="mr-h">${esc(jourSemaine(dt))} · ${esc(heure(dt, o))}${+o.departs ? ` · ${+o.departs} départ${+o.departs > 1 ? 's' : ''}` : ''}</span>
+    return `<button type="button" class="mr-carte" data-ronde-sel="${esc(r.cle)}">${tuileDate(dt, ton)}<span class="mr-corps"><b>${esc(titreOffre(o))}</b><span class="mr-h">${esc(jourSemaine(dt))} · ${esc(heure(dt, o))}${+o.departs ? ` · ${+o.departs} départ${+o.departs > 1 ? 's' : ''}` : ''}</span>
       <span class="mr-rang">${noms.length ? `<span class="mr-avs">${avs}</span>` : ''}<span class="mr-jauge"><span style="width:${pct}%"></span></span><small>${places ? (noms.length >= places ? 'Complet' : `${noms.length} / ${places}`) : `${noms.length} oui`}</small></span>
       <span class="mr-bas">${bas}</span></span></button>`;
   }
@@ -6884,8 +6890,12 @@ ${SPORT.bienvenueVous}</ul></section>
     const b = tt.slice().sort((a, c) => a.net - c.net)[0];
     const moi = [monNomDans(g.groupId), ls.get('pelland.me', '')].filter(Boolean).map(L.norm), k = (g.players || []).findIndex(p => moi.includes(L.norm(p.name || '')));
     const m = k < 0 ? null : Math.round((gainsPartie(g)[k] || 0) * 100) / 100;
+    // Partie d'équipes (2 contre 2) : le trophée va à l'équipe qui gagne l'argent, pas au meilleur score net
+    const eqG = (() => { if (!Array.isArray(g.teams) || (g.players || []).length !== 4) return null; const G = gainsPartie(g), eq = L.getTeams(g), s = eq.map(t => t.reduce((a, i) => a + (G[i] || 0), 0));
+      const w = s[0] > s[1] ? 0 : s[1] > s[0] ? 1 : -1; if (w < 0) return null;
+      return { nom: w === 0 ? 'Rouges' : 'Bleus', qui: eq[w].map(i => moi.includes(L.norm(g.players[i].name || '')) ? 'vous' : String(g.players[i].name || '').split(' ')[0]).join(' et ') }; })();
     return `<div class="mr-carte" role="button" tabindex="0" data-open="${esc(g.id)}">${tuileDate(g.createdAt, 'gris')}<span class="mr-corps"><b>${esc(court(g.course.name))}</b><span class="mr-h">${esc(jourSemaine(g.createdAt))} · ${(g.players || []).length} joueurs</span>
-      <span class="mr-bas">${b ? `<span class="mr-gagnant">🏆 <b>${moi.includes(L.norm(b.p.name || '')) ? 'Vous' : esc(b.p.name)}</b> · net ${b.net}</span>` : '<span class="mr-note">Aucun score</span>'}${m ? `<span class="mr-compte ${m > 0 ? 'plus' : 'moins'}">${m > 0 ? '+' : '−'}${fmt$(Math.abs(m))}</span>` : ''}</span></span></div>`;
+      <span class="mr-bas">${eqG ? `<span class="mr-gagnant">🏆 <b>${eqG.nom}</b> · ${esc(eqG.qui)}</span>` : b ? `<span class="mr-gagnant">🏆 <b>${moi.includes(L.norm(b.p.name || '')) ? 'Vous' : esc(b.p.name)}</b> · net ${b.net}</span>` : '<span class="mr-note">Aucun score</span>'}${m ? `<span class="mr-compte ${m > 0 ? 'plus' : 'moins'}">${m > 0 ? '+' : '−'}${fmt$(Math.abs(m))}</span>` : ''}</span></span></div>`;
   }
   function accueilRonde(l) {
     $('#barTitle').textContent = 'Mes rondes';
@@ -7522,7 +7532,9 @@ ${SPORT.bienvenueVous}</ul></section>
   }
   async function enregistrerListe() {
     lireListe(); const f = S.listeDraft; if (!f) return;
-    const k = SORTES_ENJEU[f.sorte] ? f.sorte : 'trou', montant = +String(f.montant).replace(',', '.'), annee = parseInt(f.annee, 10) || anneeCourante();
+    const k = SORTES_ENJEU[f.sorte] ? f.sorte : 'trou', montant = +String(f.montant).replace(',', '.'), anneeSaisie = parseInt(f.annee, 10) || anneeCourante(), anNom = +((String(f.nom || '').match(/(20\d\d)/) || [])[1] || 0);
+    // « Trou d’un coup 2027 » avec l’année laissée à celle de cette année : l’année du nom l’emporte
+    const annee = anNom && anNom !== anneeSaisie && anneeSaisie === anneeCourante() ? anNom : anneeSaisie;
     if (!f.nom.trim()) return toast('Écris un nom.'); if (!(montant > 0)) return toast('Le montant doit être plus grand que 0.');
     if ((k === 'trou' || k === 'saison') && !(annee >= 2020 && annee <= 2100)) return toast('L’année n’est pas bonne.');
     if (k === 'competition' && !(f.competition || {}).id) return toast('Choisis la compétition.');
@@ -7585,7 +7597,7 @@ ${SPORT.bienvenueVous}</ul></section>
     if (!l.length) return '';
     return `<section class="mp-bloc"><h2>Mes paris</h2><div class="mp-liste">${l.map(x => `<div class="li-accueil"><b>${esc(x.nom)}</b>
       <span>${x.gagnant ? (sorteDe(x) === 'trou' ? `⛳ ${esc(x.gagnant.nom)} a réussi un trou d’un coup et remporte la cagnotte de ${fmt$(cagnotte(x))}.` : `🏆 ${esc(x.gagnant.nom)} remporte la cagnotte de ${fmt$(cagnotte(x))}.`)
-        : etatPari(x, monNomDans(x.groupId) || '') === 'attente' ? `Invitation : ${fmt$(+x.montant || 0)} chacun, le gagnant prend la cagnotte. Acceptez-vous?` : `Cagnotte : ${fmt$(cagnotte(x))} · ${joueursPari(x).length} joueurs. ${SORTES_ENJEU[sorteDe(x)].attente.replace(/^Personne encore\. /, '')}`}</span>${!x.gagnant && etatPari(x, monNomDans(x.groupId) || '') === 'attente' ? boutonsPari(x) : ''}</div>`).join('')}</div></section>`;
+        : etatPari(x, monNomDans(x.groupId) || '') === 'attente' ? `Invitation : ${fmt$(+x.montant || 0)} chacun, le gagnant prend la cagnotte. Acceptez-vous?` : `Cagnotte : ${fmt$(cagnotte(x))} · ${joueursPari(x).length} joueur${joueursPari(x).length > 1 ? 's' : ''}. ${SORTES_ENJEU[sorteDe(x)].attente.replace(/^Personne encore\. /, '')}`}</span>${!x.gagnant && etatPari(x, monNomDans(x.groupId) || '') === 'attente' ? boutonsPari(x) : ''}</div>`).join('')}</div></section>`;
   }
 
   document.addEventListener('click', e => {

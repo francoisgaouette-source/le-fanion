@@ -215,7 +215,9 @@
   }
   async function enregistrerListe() {
     lireListe(); const f = S.listeDraft; if (!f) return;
-    const k = SORTES_ENJEU[f.sorte] ? f.sorte : 'trou', montant = +String(f.montant).replace(',', '.'), annee = parseInt(f.annee, 10) || anneeCourante();
+    const k = SORTES_ENJEU[f.sorte] ? f.sorte : 'trou', montant = +String(f.montant).replace(',', '.'), anneeSaisie = parseInt(f.annee, 10) || anneeCourante(), anNom = +((String(f.nom || '').match(/(20\d\d)/) || [])[1] || 0);
+    // « Trou d’un coup 2027 » avec l’année laissée à celle de cette année : l’année du nom l’emporte
+    const annee = anNom && anNom !== anneeSaisie && anneeSaisie === anneeCourante() ? anNom : anneeSaisie;
     if (!f.nom.trim()) return toast('Écris un nom.'); if (!(montant > 0)) return toast('Le montant doit être plus grand que 0.');
     if ((k === 'trou' || k === 'saison') && !(annee >= 2020 && annee <= 2100)) return toast('L’année n’est pas bonne.');
     if (k === 'competition' && !(f.competition || {}).id) return toast('Choisis la compétition.');
@@ -278,7 +280,7 @@
     if (!l.length) return '';
     return `<section class="mp-bloc"><h2>Mes paris</h2><div class="mp-liste">${l.map(x => `<div class="li-accueil"><b>${esc(x.nom)}</b>
       <span>${x.gagnant ? (sorteDe(x) === 'trou' ? `⛳ ${esc(x.gagnant.nom)} a réussi un trou d’un coup et remporte la cagnotte de ${fmt$(cagnotte(x))}.` : `🏆 ${esc(x.gagnant.nom)} remporte la cagnotte de ${fmt$(cagnotte(x))}.`)
-        : etatPari(x, monNomDans(x.groupId) || '') === 'attente' ? `Invitation : ${fmt$(+x.montant || 0)} chacun, le gagnant prend la cagnotte. Acceptez-vous?` : `Cagnotte : ${fmt$(cagnotte(x))} · ${joueursPari(x).length} joueurs. ${SORTES_ENJEU[sorteDe(x)].attente.replace(/^Personne encore\. /, '')}`}</span>${!x.gagnant && etatPari(x, monNomDans(x.groupId) || '') === 'attente' ? boutonsPari(x) : ''}</div>`).join('')}</div></section>`;
+        : etatPari(x, monNomDans(x.groupId) || '') === 'attente' ? `Invitation : ${fmt$(+x.montant || 0)} chacun, le gagnant prend la cagnotte. Acceptez-vous?` : `Cagnotte : ${fmt$(cagnotte(x))} · ${joueursPari(x).length} joueur${joueursPari(x).length > 1 ? 's' : ''}. ${SORTES_ENJEU[sorteDe(x)].attente.replace(/^Personne encore\. /, '')}`}</span>${!x.gagnant && etatPari(x, monNomDans(x.groupId) || '') === 'attente' ? boutonsPari(x) : ''}</div>`).join('')}</div></section>`;
   }
 
   document.addEventListener('click', e => {

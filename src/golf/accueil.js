@@ -27,13 +27,13 @@
     // Invitations sans réponse : les dates à venir où je n'ai dit ni Oui ni Non (avant la date butoir ou pendant la relance)
     const aRepondre = moi ? (S.offres || []).map(o => ({ o, dts: (o.dates || []).filter(dt => dt > Date.now() && !(maRep(o).dates || []).includes(dt) && !(maRep(o).non || []).includes(dt)) }))
       .filter(x => x.dts.length && etatOffre(x.o).phase !== 'ferme') : [];
-    const repondre = ({ o, dts }) => `<button class="mp-partie mp-urgent" type="button" data-accueil-offre="${esc(o.id)}"><span class="mp-quand">Réponds avant le ${esc(new Date(o.deadline).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' }))}</span><b>${esc((o.comp ? 'Compétition · ' : '') + court(o.course))}</b><small>${esc(dts.map(fmtDate).join(' · '))} : réponds Oui ou Non</small><span class="mp-aller" aria-hidden="true">›</span></button>`;
+    const repondre = ({ o, dts }) => `<button class="mp-partie mp-urgent" type="button" data-accueil-offre="${esc(o.id)}"><span class="mp-quand">Réponds avant le ${esc(new Date(o.deadline).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' }))}</span><b>${esc(titreOffre(o))}</b><small>${esc(dts.map(d => fmtDate(d, o)).join(' · '))} : réponds Oui ou Non</small><span class="mp-aller" aria-hidden="true">›</span></button>`;
     // Mes prochaines parties : les dates à venir où j'ai dit Oui (avec mon foursome et mon tertre quand on les connaît)
     const aJouer = moi ? (S.offres || []).flatMap(o => (maRep(o).dates || []).filter(dt => dt > Date.now() - 6 * 3600e3).map(dt => ({ o, dt }))).sort((a, b) => a.dt - b.dt) : [];
     const aJouerHtml = ({ o, dt }) => { const me = L.norm(monNomDans(o.groupId)), prep = ((o.cartes || {})[dt] || {}).prep, deCartes = prep && prep.groupes ? prep.groupes.map(g => ({ joueurs: g.players.map(p => p.name).filter(Boolean) })) : [],
         fs = ((o.foursomes || {})[dt] || deCartes).find(g => g.joueurs.some(n => L.norm(n) === me)), t = tertreDe(o, monNomDans(o.groupId)),
         oui = offreReps(o).filter(r => (r.dates || []).includes(dt) && L.norm(r.name || '') !== me).map(r => String(r.name || '').split(' ')[0]);
-      return `<button class="mp-partie" type="button" data-accueil-offre="${esc(o.id)}"><span class="mp-quand">${esc(fmtDate(dt, o))}</span><b>${esc((o.comp ? 'Compétition · ' : '') + court(o.course))}</b><small>${esc([fs ? 'Avec ' + (fs.joueurs.filter(n => L.norm(n) !== me).map(n => n.split(' ')[0]).join(', ') || 'personne encore') : (oui.length ? 'Ont dit Oui : ' + oui.join(', ') : 'Personne d’autre pour l’instant'), t ? 'tertre ' + t : ''].filter(Boolean).join(' · '))}</small><span class="mp-aller" aria-hidden="true">›</span></button>`; };
+      return `<button class="mp-partie" type="button" data-accueil-offre="${esc(o.id)}"><span class="mp-quand">${esc(fmtDate(dt, o))}</span><b>${esc(titreOffre(o))}</b><small>${esc([fs ? 'Avec ' + (fs.joueurs.filter(n => L.norm(n) !== me).map(n => n.split(' ')[0]).join(', ') || 'personne encore') : (oui.length ? 'Ont dit Oui : ' + oui.join(', ') : 'Personne d’autre pour l’instant'), t ? 'tertre ' + t : ''].filter(Boolean).join(' · '))}</small><span class="mp-aller" aria-hidden="true">›</span></button>`; };
     // Compétitions en cours : aujourd'hui, à venir, ou d'hier (pour finir d'entrer les scores)
     const hier = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
     const finComp = c => [c.date, ...(c.rounds || []).map(r => r.date)].filter(Boolean).sort().pop() || '';
@@ -44,7 +44,7 @@
     const nJours = joursNouvelles(), depuis = Date.now() - nJours * 864e5;
     const dateJeu = j => j.createdAt || (/^j[0-9a-z]{6,}$/.test(j.id || '') ? parseInt(j.id.slice(1), 36) : 0);
     const neuf = [
-      ...(S.players || []).filter(x => x.membre !== false).map(x => ({ t: x.createdAt || x.updatedAt || 0, quoi: 'Nouveau joueur', nom: x.name, go: 'players', ic: 'joueurs' })),
+      ...(S.players || []).filter(x => x.membre !== false && x.id !== meId()).map(x => ({ t: x.createdAt || x.updatedAt || 0, quoi: 'Nouveau joueur', nom: x.name, go: 'players', ic: 'joueurs' })),
       ...(S.courses || []).filter(c => !c.catalog).map(c => ({ t: c.createdAt || c.approuveLe || 0, quoi: 'Nouveau terrain', nom: c.name, terrain: c.id, ic: 'parcours' })),
       ...(S.jeux || []).map(j => ({ t: dateJeu(j), quoi: 'Nouveau jeu', nom: j.name, go: 'jeux', ic: 'parties' })),
       ...(S.compList || []).map(c => ({ t: c.createdAt || 0, quoi: 'Nouvelle compétition', nom: c.name, comp: c.id, ic: 'trophee' })),
@@ -126,7 +126,7 @@
     const fini = jouees.find(x => Date.now() - (x.finishedAt || x.createdAt || 0) < 18 * 3600e3);
     if (fini) return carte('Partie terminée · ' + court(fini.course.name), 'Régler le 19e', 'Le résultat et qui doit quoi à qui sont dans la carte.', 'Voir le 19e', `data-liste-partie="${esc(fini.id)}"`, 'Terminée');
     const r0 = aRepondre[0];
-    if (r0) return carte('Invitation · ' + court(r0.o.course), 'Répondre à l’invitation', `${r0.dts.map(d => fmtDate(d, r0.o)).join(' · ')} : répondez avant le ${new Date(r0.o.deadline).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' })}.`, 'Répondre', `data-accueil-offre="${esc(r0.o.id)}"`, 'En attente de votre réponse');
+    if (r0) return carte('Invitation · ' + titreOffre(r0.o), 'Répondre à l’invitation', `${r0.dts.map(d => fmtDate(d, r0.o)).join(' · ')} : réponds avant le ${new Date(r0.o.deadline).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' })}.`, 'Répondre', `data-accueil-offre="${esc(r0.o.id)}"`, 'En attente de ta réponse');
     const ronde = canOrganize() ? mesRondes().find(r => monCoin(r.o)) : null;
     if (ronde) { const { o, dt } = ronde, cle = esc(o.id + '|' + dt), n = inscrits(o, dt).length, fs = (o.foursomes || {})[dt], et = etatRonde(o, dt), ouvert = etatOffre(o).ouvert;
       const aller = (tab, mot) => [mot, `data-accueil-ronde="${cle}|${tab}"`];

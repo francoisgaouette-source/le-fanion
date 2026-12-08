@@ -105,6 +105,12 @@
   const dansJours = dt => { const j = Math.round((new Date(dt).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5); return j <= 0 ? 'Aujourd’hui' : j === 1 ? 'Demain' : `Dans ${j} jours`; };
   const tuileDate = (ms, ton) => { const d = new Date(ms); return `<div class="mr-date ${ton}"><span class="j">${d.getDate()}</span><span class="m">${esc(d.toLocaleDateString('fr-CA', { month: 'short' }))}</span></div>`; };
   const heure = (dt, o) => { const t = fmtDate(dt, o); const m = t.match(/à (.+)$/); return m ? m[1] : ''; };
+  // Titre d'une invitation : le terrain ; une compétition sans terrain prend le nom de sa formule
+  function titreOffre(o) {
+    const t = String((o && o.course) || '').replace(/^Club de golf /i, '');
+    if (!o || !o.comp) return t;
+    return ['Compétition', t || (COMP_INFO.find(x => x.f === (o.comp.format || 'match')) || {}).name || ''].filter(Boolean).join(' · ');
+  }
   const jourSemaine = ms => { const t = new Date(ms).toLocaleDateString('fr-CA', { weekday: 'long' }); return t.charAt(0).toUpperCase() + t.slice(1); };
 
   // Briques du design « Mes rondes », réutilisées par Résultats, Compétitions, Enjeux et Apprendre (Francois, 7 décembre 2026)
@@ -148,9 +154,9 @@
     const nom = monNomDans() || ls.get('pelland.me', '') || 'Moi', n = k => inv.filter(x => x.rep === k).length;
     const carte = x => { const me = L.norm(monNomDans(x.o.groupId)), oui = inscrits(x.o, x.dt).filter(m => L.norm(m) !== me);
       const quand = `${jourSemaine(x.dt).slice(0, 3)}. ${new Date(x.dt).getDate()} ${new Date(x.dt).toLocaleDateString('fr-CA', { month: 'short' })} ${heure(x.dt, x.o)}`;
-      if (!x.rep) return `<div class="mr-inv urgent"><button type="button" class="mr-inv-txt" data-accueil-offre="${esc(x.o.id)}"><span class="q">Réponds avant le ${esc(new Date(x.o.deadline).toLocaleDateString('fr-CA', { day: 'numeric', month: 'short' }))} · ${esc(quand)}</span><b>${esc((x.o.comp ? 'Compétition · ' : '') + court(x.o.course))}</b><small>${oui.length ? `${oui.length} ${oui.length > 1 ? 'ont' : 'a'} dit Oui` : 'Personne n’a encore répondu'}</small></button>
+      if (!x.rep) return `<div class="mr-inv urgent"><button type="button" class="mr-inv-txt" data-accueil-offre="${esc(x.o.id)}"><span class="q">Réponds avant le ${esc(new Date(x.o.deadline).toLocaleDateString('fr-CA', { day: 'numeric', month: 'short' }))} · ${esc(quand)}</span><b>${esc(titreOffre(x.o))}</b><small>${oui.length ? `${oui.length} ${oui.length > 1 ? 'ont' : 'a'} dit Oui` : 'Personne n’a encore répondu'}</small></button>
         <span class="mr-act"><button class="btn small mr-oui" type="button" data-mr-rep="${esc(x.o.id)}|${x.dt}|1">Oui</button><button class="btn ghost small" type="button" data-mr-rep="${esc(x.o.id)}|${x.dt}|0">Non</button></span></div>`;
-      return `<button type="button" class="mr-inv" data-accueil-offre="${esc(x.o.id)}"><span class="mr-inv-txt"><span class="q">${esc(quand)}</span><b>${esc((x.o.comp ? 'Compétition · ' : '') + court(x.o.course))}</b><small>${x.rep === 'oui' ? (oui.length ? 'Avec ' + esc(oui.slice(0, 3).map(m => m.split(' ')[0]).join(', ')) + (oui.length > 3 ? '…' : '') : 'Vous êtes le premier') : 'Vous avez dit Non'}</small></span><span class="mr-etiq ${x.rep}">${x.rep === 'oui' ? 'J’y vais' : 'Je passe'}</span></button>`; };
+      return `<button type="button" class="mr-inv" data-accueil-offre="${esc(x.o.id)}"><span class="mr-inv-txt"><span class="q">${esc(quand)}</span><b>${esc(titreOffre(x.o))}</b><small>${x.rep === 'oui' ? (oui.length ? 'Avec ' + esc(oui.slice(0, 3).map(m => m.split(' ')[0]).join(', ')) + (oui.length > 3 ? '…' : '') : 'Vous êtes le premier') : 'Vous avez dit Non'}</small></span><span class="mr-etiq ${x.rep}">${x.rep === 'oui' ? 'J’y vais' : 'Je passe'}</span></button>`; };
     return `<section class="mr-moi"><div class="mr-moi-tete"><span class="mr-av" style="background:var(--orange)">${esc(mrInitiales(nom))}</span><div><h2>${esc(nom)}</h2><small>${esc(t.sous || 'Mes invitations aux rondes')}</small></div>
       <div class="mr-cpts"><span class="mr-cpt ${n('') ? 'chaud' : ''}"><b>${n('')}</b> à répondre</span><span class="mr-cpt"><b>${n('oui')}</b> j’y vais</span><span class="mr-cpt"><b>${n('non')}</b> je passe</span></div></div>
       ${inv.length ? `<div class="mr-moi-grille">${inv.slice(0, 6).map(carte).join('')}</div>` : `<p class="mr-vide">${esc(t.vide || 'Aucune invitation à une ronde. Quand un organisateur vous invite, elle apparaît ici.')}</p>`}</section>`;
@@ -164,7 +170,7 @@
     const bas = ton === 'orange'
       ? `<span class="mr-compte">⏱ ${etatOffre(o).ouvert ? 'Réponses jusqu’au ' + esc(new Date(o.deadline).toLocaleDateString('fr-CA', { day: 'numeric', month: 'short' })) : 'Réponses fermées'}</span><span class="mr-fin">${sansRep ? `<span class="mr-note">${sansRep} sans réponse</span>` : ''}<span class="mr-poursuivre" aria-hidden="true">Poursuivre ›</span></span>`   // « Poursuivre » : ouvre la ronde, comme toute la carte (Francois, 7 décembre 2026)
       : `<span class="mr-note">${fs ? '✓ Quatuors formés' : 'Quatuors à former'}${jeu ? ' · ' + esc(jeu.name || jeu.nom || '') : ''}</span><span class="mr-compte">${esc(dansJours(dt))}</span>`;
-    return `<button type="button" class="mr-carte" data-ronde-sel="${esc(r.cle)}">${tuileDate(dt, ton)}<span class="mr-corps"><b>${esc((o.comp ? 'Compétition · ' : '') + court(o.course))}</b><span class="mr-h">${esc(jourSemaine(dt))} · ${esc(heure(dt, o))}${+o.departs ? ` · ${+o.departs} départ${+o.departs > 1 ? 's' : ''}` : ''}</span>
+    return `<button type="button" class="mr-carte" data-ronde-sel="${esc(r.cle)}">${tuileDate(dt, ton)}<span class="mr-corps"><b>${esc(titreOffre(o))}</b><span class="mr-h">${esc(jourSemaine(dt))} · ${esc(heure(dt, o))}${+o.departs ? ` · ${+o.departs} départ${+o.departs > 1 ? 's' : ''}` : ''}</span>
       <span class="mr-rang">${noms.length ? `<span class="mr-avs">${avs}</span>` : ''}<span class="mr-jauge"><span style="width:${pct}%"></span></span><small>${places ? (noms.length >= places ? 'Complet' : `${noms.length} / ${places}`) : `${noms.length} oui`}</small></span>
       <span class="mr-bas">${bas}</span></span></button>`;
   }
@@ -173,8 +179,12 @@
     const b = tt.slice().sort((a, c) => a.net - c.net)[0];
     const moi = [monNomDans(g.groupId), ls.get('pelland.me', '')].filter(Boolean).map(L.norm), k = (g.players || []).findIndex(p => moi.includes(L.norm(p.name || '')));
     const m = k < 0 ? null : Math.round((gainsPartie(g)[k] || 0) * 100) / 100;
+    // Partie d'équipes (2 contre 2) : le trophée va à l'équipe qui gagne l'argent, pas au meilleur score net
+    const eqG = (() => { if (!Array.isArray(g.teams) || (g.players || []).length !== 4) return null; const G = gainsPartie(g), eq = L.getTeams(g), s = eq.map(t => t.reduce((a, i) => a + (G[i] || 0), 0));
+      const w = s[0] > s[1] ? 0 : s[1] > s[0] ? 1 : -1; if (w < 0) return null;
+      return { nom: w === 0 ? 'Rouges' : 'Bleus', qui: eq[w].map(i => moi.includes(L.norm(g.players[i].name || '')) ? 'vous' : String(g.players[i].name || '').split(' ')[0]).join(' et ') }; })();
     return `<div class="mr-carte" role="button" tabindex="0" data-open="${esc(g.id)}">${tuileDate(g.createdAt, 'gris')}<span class="mr-corps"><b>${esc(court(g.course.name))}</b><span class="mr-h">${esc(jourSemaine(g.createdAt))} · ${(g.players || []).length} joueurs</span>
-      <span class="mr-bas">${b ? `<span class="mr-gagnant">🏆 <b>${moi.includes(L.norm(b.p.name || '')) ? 'Vous' : esc(b.p.name)}</b> · net ${b.net}</span>` : '<span class="mr-note">Aucun score</span>'}${m ? `<span class="mr-compte ${m > 0 ? 'plus' : 'moins'}">${m > 0 ? '+' : '−'}${fmt$(Math.abs(m))}</span>` : ''}</span></span></div>`;
+      <span class="mr-bas">${eqG ? `<span class="mr-gagnant">🏆 <b>${eqG.nom}</b> · ${esc(eqG.qui)}</span>` : b ? `<span class="mr-gagnant">🏆 <b>${moi.includes(L.norm(b.p.name || '')) ? 'Vous' : esc(b.p.name)}</b> · net ${b.net}</span>` : '<span class="mr-note">Aucun score</span>'}${m ? `<span class="mr-compte ${m > 0 ? 'plus' : 'moins'}">${m > 0 ? '+' : '−'}${fmt$(Math.abs(m))}</span>` : ''}</span></span></div>`;
   }
   function accueilRonde(l) {
     $('#barTitle').textContent = 'Mes rondes';
