@@ -5608,6 +5608,10 @@ ${SPORT.bienvenueVous}</ul></section>
   const animRegle = i => { if (ANIMS_REGLES[i]) animer(ANIMS_REGLES[i]); };
   // Le lecteur : une animation { titre, vue, fond, etapes } jouée toute seule (règles, jeux, formats de compétition)
   // apres : du HTML montré sous l'animation (ex. l'explication d'un jeu, demande de Francois, 3 décembre 2026)
+  // Un personnage à côté du texte de l'étape (Samuel, poses faites avec l'IA, 8 décembre 2026)
+  // e.perso : 'lire' | 'explique' | 'adresse' | 'content' ; e.ensuite : [pose, délai en ms] pour changer de pose pendant l'étape
+  const POSE = n => `<img class="an-perso" src="personnages/samuel-${n}.webp" alt="Samuel" width="400" height="600">`;
+  const perso = (e, texte) => !e.perso ? texte : `<div class="an-avec-perso"><div class="an-perso-boite"${e.ensuite ? ` style="--d-ensuite:${e.ensuite[1]}ms"` : ''}>${POSE(e.perso)}${e.ensuite ? POSE(e.ensuite[0]).replace('an-perso"', 'an-perso an-perso-ensuite"') : ''}</div>${texte}</div>`;
   function animer(a, apres) {
     if (!a) return;
     let k = 0, lecture = true, minuterie = null;
@@ -5623,7 +5627,7 @@ ${SPORT.bienvenueVous}</ul></section>
       sh.innerHTML = `<h3>${esc(a.titre)}</h3>
         <figure class="an-cadre"><svg viewBox="${a.vue}" role="img" aria-label="${esc(a.titre)} : étape ${k + 1} sur ${a.etapes.length}">${a.fond}${(a.seul ? [a.etapes[k]] : a.etapes.slice(0, k + 1)).map((e, j, l) => `<g class="an-couche${j === l.length - 1 ? ' an-active' : ''}">${e.svg}</g>`).join('')}</svg>
           <div class="an-progres" aria-hidden="true">${a.etapes.map((e, j) => `<span class="${j < k ? 'fait' : j === k ? (lecture ? 'en-cours' : 'fait') : ''}" style="--d:${duree(j)}ms"></span>`).join('')}</div></figure>
-        <p class="an-texte" aria-live="polite"><b>${k + 1}.</b> ${esc(a.etapes[k].texte)}</p>
+        ${perso(a.etapes[k], `<p class="an-texte" aria-live="polite"><b>${k + 1}.</b> ${esc(a.etapes[k].texte)}</p>`)}
         <div class="row an-boutons">${fin ? '<button class="btn small" type="button" data-an="revoir">↺ Revoir</button>' : `<button class="btn small" type="button" data-an="pause">${lecture ? '❚❚ Pause' : '▶ Lecture'}</button>`}<button class="btn ghost small" type="button" data-close>Fermer</button></div>${apres || ''}`;
       const bt = sh.querySelector('[data-an]');
       bt.onclick = () => { if (bt.dataset.an === 'revoir') { k = 0; lecture = true; } else lecture = !lecture; draw(sh); };
@@ -5938,9 +5942,9 @@ ${SPORT.bienvenueVous}</ul></section>
       points: ['Repère la pente d’abord, puis choisis une zone d’un mètre autour du trou.', 'Le dosage décide : même direction, une vitesse de trop et la balle traverse la zone.', 'Pense à la ligne et à la vitesse ensemble : la bonne ligne dépend de la vitesse choisie.', 'Le but : un deuxième roulé court, jamais un trois roulés.'],
       exercice: 'Au vert de pratique, place 5 balles à environ 12 mètres du trou. Roule-les en visant la zone d’un mètre autour du trou. Recommence jusqu’à 4 sur 5 dans la zone.',
       anim: { seul: true, fond: AN_VERT(AN_ZONE(290, 96, 34, 20)), etapes: [
-        { texte: 'À 40 pieds, ne vise pas le trou : choisis une petite zone autour de lui, et repère la pente.', svg: AN_EAU([[110, 70], [180, 64], [250, 60], [90, 120], [160, 118], [230, 116], [120, 168], [190, 166], [260, 160]]) + AN_PUTTER(60, 168, .7) + ROULE('M60 168 C 130 124, 215 100, 276 106') + AT(222, 52, 'Zone cible') + AT(120, 204, '40 pieds (12 m)') },
-        { texte: 'Même direction, deux vitesses : la bonne finit dans la zone ; trop ferme, la balle la traverse et te laisse un long retour.', svg: AN_PUTTER(60, 168, 1.2) + ROULE('M60 168 C 130 124, 215 100, 344 80', 2.6, 'an-vol-rouge') + ROULE('M60 168 C 130 124, 215 100, 276 106') + AT(346, 62, 'Trop ferme') + AT(190, 204, 'Bon dosage') },
-        { texte: 'Choisis ta ligne en pensant à la vitesse : le premier roulé finit près du trou, et le deuxième est facile.', svg: AN_PUTTER(60, 168, .7) + `<path d="M60 168 C 130 124, 215 100, 276 106" class="an-vol2"/><circle r="6" class="an-balle"><animateMotion dur="4.2s" fill="freeze" path="M60 168 C 130 124, 215 100, 276 106 L 290 96" calcMode="spline" keyPoints="0;0.93;0.93;1" keyTimes="0;0.62;0.8;1" keySplines="0.2 0.7 0.35 1;0 0 1 1;0.3 0 0.6 1"/><animate attributeName="opacity" begin="4.2s" dur="0.25s" fill="freeze" values="1;0"/></circle>` + AT(190, 204, 'Un court deuxième roulé') + `<g opacity="0">${OUI(340, 150)}<animate attributeName="opacity" begin="4.3s" dur="0.3s" fill="freeze" values="0;1"/></g>` },
+        { perso: 'lire', texte: 'À 40 pieds, ne vise pas le trou : choisis une petite zone autour de lui, et repère la pente.', svg: AN_EAU([[110, 70], [180, 64], [250, 60], [90, 120], [160, 118], [230, 116], [120, 168], [190, 166], [260, 160]]) + AN_PUTTER(60, 168, .7) + ROULE('M60 168 C 130 124, 215 100, 276 106') + AT(222, 52, 'Zone cible') + AT(120, 204, '40 pieds (12 m)') },
+        { perso: 'explique', texte: 'Même direction, deux vitesses : la bonne finit dans la zone ; trop ferme, la balle la traverse et te laisse un long retour.', svg: AN_PUTTER(60, 168, 1.2) + ROULE('M60 168 C 130 124, 215 100, 344 80', 2.6, 'an-vol-rouge') + ROULE('M60 168 C 130 124, 215 100, 276 106') + AT(346, 62, 'Trop ferme') + AT(190, 204, 'Bon dosage') },
+        { perso: 'adresse', ensuite: ['content', 3600], texte: 'Choisis ta ligne en pensant à la vitesse : le premier roulé finit près du trou, et le deuxième est facile.', svg: AN_PUTTER(60, 168, .7) + `<path d="M60 168 C 130 124, 215 100, 276 106" class="an-vol2"/><circle r="6" class="an-balle"><animateMotion dur="4.2s" fill="freeze" path="M60 168 C 130 124, 215 100, 276 106 L 290 96" calcMode="spline" keyPoints="0;0.93;0.93;1" keyTimes="0;0.62;0.8;1" keySplines="0.2 0.7 0.35 1;0 0 1 1;0.3 0 0.6 1"/><animate attributeName="opacity" begin="4.2s" dur="0.25s" fill="freeze" values="1;0"/></circle>` + AT(190, 204, 'Un court deuxième roulé') + `<g opacity="0">${OUI(340, 150)}<animate attributeName="opacity" begin="4.3s" dur="0.3s" fill="freeze" values="0;1"/></g>` },
       ] } },
     { titre: 'Lire le vert', niveau: 'Intermédiaire', idee: 'Regarde la pente avant de rouler : la balle tourne vers le bas, surtout quand elle ralentit près du trou.',
       points: ['Regarde la pente de derrière ta balle, puis de derrière le trou.', 'L’eau s’écoule vers le bas : regarde où elle irait.', 'La balle tourne surtout à la fin, quand elle ralentit.', 'Choisis un point de visée à côté du trou, et roule droit vers ce point.'],

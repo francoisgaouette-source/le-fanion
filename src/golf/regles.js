@@ -109,6 +109,10 @@
   const animRegle = i => { if (ANIMS_REGLES[i]) animer(ANIMS_REGLES[i]); };
   // Le lecteur : une animation { titre, vue, fond, etapes } jouée toute seule (règles, jeux, formats de compétition)
   // apres : du HTML montré sous l'animation (ex. l'explication d'un jeu, demande de Francois, 3 décembre 2026)
+  // Un personnage à côté du texte de l'étape (Samuel, poses faites avec l'IA, 8 décembre 2026)
+  // e.perso : 'lire' | 'explique' | 'adresse' | 'content' ; e.ensuite : [pose, délai en ms] pour changer de pose pendant l'étape
+  const POSE = n => `<img class="an-perso" src="personnages/samuel-${n}.webp" alt="Samuel" width="400" height="600">`;
+  const perso = (e, texte) => !e.perso ? texte : `<div class="an-avec-perso"><div class="an-perso-boite"${e.ensuite ? ` style="--d-ensuite:${e.ensuite[1]}ms"` : ''}>${POSE(e.perso)}${e.ensuite ? POSE(e.ensuite[0]).replace('an-perso"', 'an-perso an-perso-ensuite"') : ''}</div>${texte}</div>`;
   function animer(a, apres) {
     if (!a) return;
     let k = 0, lecture = true, minuterie = null;
@@ -124,7 +128,7 @@
       sh.innerHTML = `<h3>${esc(a.titre)}</h3>
         <figure class="an-cadre"><svg viewBox="${a.vue}" role="img" aria-label="${esc(a.titre)} : étape ${k + 1} sur ${a.etapes.length}">${a.fond}${(a.seul ? [a.etapes[k]] : a.etapes.slice(0, k + 1)).map((e, j, l) => `<g class="an-couche${j === l.length - 1 ? ' an-active' : ''}">${e.svg}</g>`).join('')}</svg>
           <div class="an-progres" aria-hidden="true">${a.etapes.map((e, j) => `<span class="${j < k ? 'fait' : j === k ? (lecture ? 'en-cours' : 'fait') : ''}" style="--d:${duree(j)}ms"></span>`).join('')}</div></figure>
-        <p class="an-texte" aria-live="polite"><b>${k + 1}.</b> ${esc(a.etapes[k].texte)}</p>
+        ${perso(a.etapes[k], `<p class="an-texte" aria-live="polite"><b>${k + 1}.</b> ${esc(a.etapes[k].texte)}</p>`)}
         <div class="row an-boutons">${fin ? '<button class="btn small" type="button" data-an="revoir">↺ Revoir</button>' : `<button class="btn small" type="button" data-an="pause">${lecture ? '❚❚ Pause' : '▶ Lecture'}</button>`}<button class="btn ghost small" type="button" data-close>Fermer</button></div>${apres || ''}`;
       const bt = sh.querySelector('[data-an]');
       bt.onclick = () => { if (bt.dataset.an === 'revoir') { k = 0; lecture = true; } else lecture = !lecture; draw(sh); };
