@@ -7356,13 +7356,27 @@ ${SPORT.bienvenueVous}</ul></section>
     return mrTete('Pari', 'La saison, un trou d’un coup, une compétition ou une partie : chacun met le montant, le gagnant prend la cagnotte.' + (org ? '' : ' Seul l’organisateur crée un pari.'),
         `${f ? '' : org ? '<button class="btn mr-creer" type="button" data-li-nouvelle>＋ Créer un pari</button>' : boutonOrg('Créer un pari', 'mr-creer')}`)
       + (form ? form + '' : '')
-      + (form ? '' : mrMoi('Mes paris', [[enCours.filter(x => etatPari(x, monNomDans(x.groupId) || '') === 'attente' && (x.joueurs || []).some(n => L.norm(n) === L.norm(monNomDans(x.groupId) || ''))).length, 'à répondre', enCours.some(x => etatPari(x, monNomDans(x.groupId) || '') === 'attente' && (x.joueurs || []).some(n => L.norm(n) === L.norm(monNomDans(x.groupId) || '')))], [miens.length, 'en cours'], [fmt$(enJeu), 'en jeu', enJeu > 0], [gagnes, `gagné${gagnes > 1 ? 's' : ''}`]], '')
+      + (form ? '' : sectionParis(enCours, enJeu, gagnes)   // les invitations au pari restent dans Pari, avec J’accepte / Non merci (Francois, 8 décembre 2026)
       + mrCols([
         { k: 'encours', titre: 'En cours', couleur: 'var(--orange)', n: enCours.length, html: enCours.map(carteMr).join(''), vide: org ? 'Aucun pari en cours. Touchez « Créer un pari ».' : 'Aucun pari en cours pour vous.' },
         { k: 'termines', titre: 'Terminés', couleur: '#9aa69e', n: finis.length, html: finis.map(carteMr).join(''), vide: 'Un pari passe ici quand son gagnant est déclaré.' },
       ])
       // L'ancien Argent est maintenant dans Paris (Francois, 7 décembre 2026) : les gains de chacun et qui doit quoi à qui
       + `<h2 class="li-argent-titre">Qui doit quoi</h2><div class="li-argent">${argentSections()}</div>`);
+  }
+  // Mes invitations au pari : la même bande que Ronde et Compétition, une carte par pari en cours dont je fais partie
+  function sectionParis(enCours, enJeu, gagnes) {
+    const nom = monNomDans() || ls.get('pelland.me', '') || 'Moi', moiDans = x => L.norm(monNomDans(x.groupId) || '');
+    const inv = enCours.filter(x => (x.joueurs || []).some(n => L.norm(n) === moiDans(x)))
+      .map(x => ({ x, rep: etatPari(x, monNomDans(x.groupId) || '') })).sort((a, b) => (a.rep !== 'attente') - (b.rep !== 'attente'));
+    const n = k => inv.filter(y => y.rep === k).length;
+    const carte = ({ x, rep }) => { const autres = joueursPari(x).filter(m => L.norm(m) !== moiDans(x)), mise = fmt$(+x.montant || 0);
+      const txt = `<div class="mr-inv-txt" role="button" tabindex="0" data-li-ouvrir="${esc(x.id)}"><span class="q">${rep === 'attente' ? 'À répondre · ' : ''}${esc(porteeEnjeu(x))} · ${mise} chacun</span><b>${esc(x.nom)}</b><small>${autres.length ? `${autres.length} ${autres.length > 1 ? 'sont' : 'est'} dans le pari · ${fmt$(cagnotte(x))} en jeu` : 'Personne n’a encore accepté'}</small></div>`;
+      if (rep === 'attente') return `<div class="mr-inv urgent">${txt}${boutonsPari(x)}</div>`;
+      return `<div class="mr-inv">${txt}<span class="mr-etiq ${rep === 'oui' ? 'oui' : 'non'}">${rep === 'oui' ? 'J’y suis' : 'Je passe'}</span></div>`; };
+    return `<section class="mr-moi"><div class="mr-moi-tete"><span class="mr-av" style="background:var(--orange)">${esc(mrInitiales(nom))}</span><div><h2>${esc(nom)}</h2><small>Mes invitations aux paris</small></div>
+      <div class="mr-cpts"><span class="mr-cpt ${n('attente') ? 'chaud' : ''}"><b>${n('attente')}</b> à répondre</span><span class="mr-cpt"><b>${n('oui')}</b> j’y suis</span><span class="mr-cpt"><b>${esc(fmt$(enJeu))}</b> en jeu</span><span class="mr-cpt"><b>${gagnes}</b> gagné${gagnes > 1 ? 's' : ''}</span></div></div>
+      ${inv.length ? `<div class="mr-moi-grille">${inv.slice(0, 6).map(carte).join('')}</div>` : '<p class="mr-vide">Aucune invitation à un pari. Quand un organisateur vous invite, elle apparaît ici.</p>'}</section>`;
   }
   const boutonsPari = x => `<span class="row pari-rep"><button class="btn small" type="button" data-pari-rep="${esc(x.id)}|1">J’accepte</button><button class="btn ghost small" type="button" data-pari-rep="${esc(x.id)}|0">Non merci</button></span>`;
   // Le joueur accepte ou refuse le pari : sa réponse est rangée dans le pari (acc_<joueur>), comme les réponses aux rondes
