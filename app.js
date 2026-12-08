@@ -1665,6 +1665,8 @@ ${SPORT.bienvenueVous}</ul></section>
             try { if (Store.mode === 'cloud') { const r = await Store.sb.rpc('effacer_mes_donnees', { p_app: (window.APP_CONFIG.HOLDINGAI || {}).app || null }); if (r.error) throw r.error; } }
             catch (err) { b.disabled = false; b.textContent = 'Oui, me désabonner'; return toast('L’effacement n’a pas fonctionné. Réessaie dans un instant.'); }
             Object.keys(localStorage).filter(k => /^(pelland|fanion)\./.test(k)).forEach(k => localStorage.removeItem(k));
+            // Bêta : rien ne part pour vrai, le compte commun garde l'accès ; au retour, un monde d'essai neuf est créé
+            if (/^beta\./.test(location.hostname)) { toast('Bêta : données effacées. Un monde d’essai neuf t’attend.'); setTimeout(() => { location.href = location.origin + '/'; }, 1200); return; }
             const q = rg.querySelector('[data-rg-action="quitter"]'); if (q) { q.click(); const oui = rg.querySelector('[data-rg-zone="quitter"] [data-c="oui"]'); if (oui) return oui.click(); }
             location.href = location.origin + '/'; }; };
         // « Mon forfait » : le bloc commun dit « Gratuit » (forfait du compte) ; ici, le nom du forfait de l'app
