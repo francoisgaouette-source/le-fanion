@@ -6881,7 +6881,7 @@ ${SPORT.bienvenueVous}</ul></section>
     const bas = ton === 'orange'
       ? `<span class="mr-compte">⏱ ${etatOffre(o).ouvert ? 'Réponses jusqu’au ' + esc(new Date(o.deadline).toLocaleDateString('fr-CA', { day: 'numeric', month: 'short' })) : 'Réponses fermées'}</span><span class="mr-fin">${sansRep ? `<span class="mr-note">${sansRep} sans réponse</span>` : ''}<span class="mr-poursuivre" aria-hidden="true">Poursuivre ›</span></span>`   // « Poursuivre » : ouvre la ronde, comme toute la carte (Francois, 7 décembre 2026)
       : `<span class="mr-note">${fs ? '✓ Quatuors formés' : 'Quatuors à former'}${jeu ? ' · ' + esc(jeu.name || jeu.nom || '') : ''}</span><span class="mr-compte">${esc(dansJours(dt))}</span>`;
-    return `<button type="button" class="mr-carte" data-ronde-sel="${esc(r.cle)}">${tuileDate(dt, ton)}<span class="mr-corps"><b>${esc(titreOffre(o))}</b><span class="mr-h">${esc(jourSemaine(dt))} · ${esc(heure(dt, o))}${+o.departs ? ` · ${+o.departs} départ${+o.departs > 1 ? 's' : ''}` : ''}</span>
+    return `<button type="button" class="mr-carte" data-ronde-sel="${esc(r.cle)}">${tuileDate(dt, ton)}<span class="mr-corps"><b>${esc(titreOffre(o))}</b><span class="mr-h">${esc(jourSemaine(dt))}${heure(dt, o) ? ' · ' + esc(heure(dt, o)) : ''}${+o.departs ? ` · ${+o.departs} départ${+o.departs > 1 ? 's' : ''}` : ''}</span>
       <span class="mr-rang">${noms.length ? `<span class="mr-avs">${avs}</span>` : ''}<span class="mr-jauge"><span style="width:${pct}%"></span></span><small>${places ? (noms.length >= places ? 'Complet' : `${noms.length} / ${places}`) : `${noms.length} oui`}</small></span>
       <span class="mr-bas">${bas}</span></span></button>`;
   }
