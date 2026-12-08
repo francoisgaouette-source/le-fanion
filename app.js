@@ -1305,12 +1305,14 @@ ${SPORT.bienvenueVous}</ul></section>
       <div class="row">${mail}${court ? '' : '<button class="btn ghost" type="button" data-go="home">Retour à l’accueil</button>'}</div>
       <p class="note vt-note">Si ton organisateur a le forfait ${NF('organisateur')}, tu as le ${NF('participant')} sans payer. ${esc((SPORT.offre.note || '').replace(/^Plus taxes\. /, ''))}</p></section>`;
   }
+  // Choisi au menu « Capitaine » : la carte de cette fonction est mise en évidence et amenée à l'écran
   function vVitrineOrg() {
+    if (S.vtCle) setTimeout(() => { const c = document.querySelector(`.vt-org [data-vt-cle="${S.vtCle}"]`); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60);
     const V = (SPORT.vitrine || {}).organisateur || [], prix = prixForfait(NF('organisateur')), org = typeof organizerOf === 'function' ? organizerOf() : null;
     $('#barTitle').textContent = NF('organisateur');
     return `<section class="card vitrine"><h2>Ce que le forfait ${esc(NF('organisateur'))} ajoute</h2>
       <p class="note">${org && org.id !== meId() ? `Ici, c’est ${esc(org.name)} qui organise. ` : ''}Avec le forfait ${NF('organisateur')}${prix ? ` (${esc(prix)}, plus taxes)` : ''}, tu organises tes propres parties, et tes joueurs actifs ont le ${NF('participant')} sans payer.</p>
-      <div class="vt-grille vt-org">${V.map(x => `<div class="vt-carte"><span class="vt-tete"><b>${esc(x.t)}</b><span class="vt-cadenas">${CADENAS}${NF('organisateur')}</span></span><small>${esc(x.d)}</small>
+      <div class="vt-grille vt-org">${V.map(x => `<div class="vt-carte${S.vtCle === x.cle ? ' ici' : ''}" data-vt-cle="${esc(x.cle)}"><span class="vt-tete"><b>${esc(x.t)}</b><span class="vt-cadenas">${CADENAS}${NF('organisateur')}</span></span><small>${esc(x.d)}</small>
         ${SPORT.apercus && SPORT.apercus[x.cle] ? `<span class="vt-shot" aria-hidden="true">${SPORT.apercus[x.cle]()}</span>` : ''}</div>`).join('')}</div>
       <div class="row"><a class="btn" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait ' + NF('organisateur'))}">Prendre le forfait ${NF('organisateur')}</a><button class="btn ghost" type="button" data-go="home">Retour à l’accueil</button></div>
       <p class="note vt-note">${esc((SPORT.offre.note || '').replace(/^Plus taxes\. /, ''))}</p></section>`;
@@ -7749,10 +7751,10 @@ ${SPORT.bienvenueVous}</ul></section>
   const ONGLETS_GOLF = [
     { texte: 'Accueil', vue: 'home', icone: 'accueil', vues: ['home', 'voyages'] },
     { texte: 'Groupe', vue: 'players', icone: 'joueurs', vues: ['players'], visible: () => canOrganize(), action: () => go('players', { pMode: 'banque' }), racine: v => v === 'players' },
-    { texte: 'Ronde', vue: 'quatuors', icone: 'parties', vues: VUES_RONDE, action: allerRonde, racine: v => v === 'quatuors' },
-    { texte: 'Pari', vue: 'listes', icone: 'enjeux', vues: ['listes', 'argent'] },   // Argent est dans Paris (Francois, 6 décembre 2026)
-    { texte: 'Résultats', vue: 'live', icone: 'stats', vues: VUES_RESULTATS, action: () => go('live', { histTab: 'tout' }), racine: v => ['live', 'history'].includes(v) },
-    { texte: 'Apprendre', vue: 'apprendre', icone: 'academie', vues: VUES_APPRENDRE },
+    { texte: 'Ronde', vue: 'quatuors', icone: 'parties', vues: VUES_RONDE, action: allerRonde, racine: v => v === 'quatuors', visible: () => !voirVitrinePlus() },
+    { texte: 'Pari', vue: 'listes', icone: 'enjeux', vues: ['listes', 'argent'], visible: () => !voirVitrinePlus() },   // Argent est dans Paris (Francois, 6 décembre 2026)
+    { texte: 'Résultats', vue: 'live', icone: 'stats', vues: VUES_RESULTATS, action: () => go('live', { histTab: 'tout' }), racine: v => ['live', 'history'].includes(v), visible: () => !voirVitrinePlus() },
+    { texte: 'Apprendre', vue: 'apprendre', icone: 'academie', vues: VUES_APPRENDRE, visible: () => !voirVitrinePlus() },
     // Ce que l'organisateur peut faire, pour qui n'organise pas (vitrine, Francois, 7 décembre 2026)
     // Les forfaits au menu (Francois, 8 décembre 2026) : ce que Joueur Plus et Capitaine ajoutent
     { texte: NF('participant'), vue: 'vitrinePlus', icone: 'compte', vues: ['vitrinePlus'], visible: () => voirVitrinePlus() },
@@ -7795,10 +7797,7 @@ ${SPORT.bienvenueVous}</ul></section>
   // Réglages en bas à gauche. Les nouveaux jeux, terrains et compétitions se demandent par l'ampoule (💡).
   function menuGolf() {
     const v = S.view, hist = S.histTab || 'parties', org = canOrganize();
-    return [
-      { titre: 'Accueil', icone: 'accueil', actif: v === 'home', action: () => go('home') },
-      // Groupe : « Gérer mes joueurs » (écran players). L'ancien tableau du Groupe est retiré (demande de Francois, 6 décembre 2026).
-      ...(!org ? [] : [{ titre: 'Groupe', icone: 'joueurs', actif: v === 'players', action: () => go('players', { pMode: 'banque' }) }]),
+    const pages = [
       // Plus de sous-menus (demande de Francois, 7 décembre 2026) : chaque rubrique est un seul bouton qui ouvre sa page ;
       // les choix (onglets de la ronde, En cours / Terminés / Argent…) sont dans la page elle-même
       { titre: 'Ronde', icone: 'parties', actif: VUES_RONDE.includes(v) && !compOuverte(), action: () => go('quatuors', { rondeSel: null, rondeTab: null, orgDraft: null }) },
@@ -7806,8 +7805,19 @@ ${SPORT.bienvenueVous}</ul></section>
       { titre: 'Pari', icone: 'enjeux', actif: v === 'listes' || v === 'argent', action: () => go('listes') },
       { titre: 'Résultats', icone: 'stats', actif: ['live', 'history'].includes(v) && hist === 'tout', action: () => go('live', { histTab: 'tout' }) },
       { titre: 'Apprendre', icone: 'academie', actif: VUES_APPRENDRE.includes(v), action: () => go('apprendre') },
-      ...(voirVitrinePlus() ? [{ titre: NF('participant'), icone: 'compte', actif: v === 'vitrinePlus', action: () => go('vitrinePlus') }] : []),
-      ...(voirVitrineOrg() ? [{ titre: NF('organisateur'), icone: 'joueurs', actif: v === 'vitrineOrg', action: () => go('vitrineOrg') }] : []),
+    ];
+    // Le menu par forfait (Francois, 8 décembre 2026) : le Joueur (gratuit) n'a que l'Accueil ; Ronde, Compétition, Pari,
+    // Résultats et Apprendre sont rangés sous « Joueur Plus », et ce que fait l'organisateur sous « Capitaine ».
+    // Chaque choix ouvre la page, qui montre ce que le forfait ajoute.
+    const plus = voirVitrinePlus(), capitaine = voirVitrineOrg();
+    const sous = x => ({ texte: x.titre, actif: x.actif, action: x.action });
+    return [
+      { titre: 'Accueil', icone: 'accueil', actif: v === 'home', action: () => go('home') },
+      // Groupe : « Gérer mes joueurs » (écran players). L'ancien tableau du Groupe est retiré (demande de Francois, 6 décembre 2026).
+      ...(!org ? [] : [{ titre: 'Groupe', icone: 'joueurs', actif: v === 'players', action: () => go('players', { pMode: 'banque' }) }]),
+      ...(plus ? [{ titre: NF('participant'), icone: 'compte', items: [{ texte: 'Ce que ça ajoute', actif: v === 'vitrinePlus', action: () => go('vitrinePlus') }, ...pages.map(sous)] }] : pages),
+      ...(capitaine ? [{ titre: NF('organisateur'), icone: 'joueurs', items: [{ texte: 'Ce que ça ajoute', actif: v === 'vitrineOrg' && !S.vtCle, action: () => go('vitrineOrg', { vtCle: '' }) },
+        ...((SPORT.vitrine || {}).organisateur || []).map(x => ({ texte: x.t, actif: v === 'vitrineOrg' && S.vtCle === x.cle, action: () => go('vitrineOrg', { vtCle: x.cle }) }))] }] : []),
       // En bas à gauche, toujours visible
       { titre: 'Réglages', icone: 'reglages', bas: true, actif: v === 'compte' || v === 'profil', action: () => go('compte') },
     ];

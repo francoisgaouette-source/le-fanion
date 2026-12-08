@@ -15,10 +15,10 @@
   const ONGLETS_GOLF = [
     { texte: 'Accueil', vue: 'home', icone: 'accueil', vues: ['home', 'voyages'] },
     { texte: 'Groupe', vue: 'players', icone: 'joueurs', vues: ['players'], visible: () => canOrganize(), action: () => go('players', { pMode: 'banque' }), racine: v => v === 'players' },
-    { texte: 'Ronde', vue: 'quatuors', icone: 'parties', vues: VUES_RONDE, action: allerRonde, racine: v => v === 'quatuors' },
-    { texte: 'Pari', vue: 'listes', icone: 'enjeux', vues: ['listes', 'argent'] },   // Argent est dans Paris (Francois, 6 décembre 2026)
-    { texte: 'Résultats', vue: 'live', icone: 'stats', vues: VUES_RESULTATS, action: () => go('live', { histTab: 'tout' }), racine: v => ['live', 'history'].includes(v) },
-    { texte: 'Apprendre', vue: 'apprendre', icone: 'academie', vues: VUES_APPRENDRE },
+    { texte: 'Ronde', vue: 'quatuors', icone: 'parties', vues: VUES_RONDE, action: allerRonde, racine: v => v === 'quatuors', visible: () => !voirVitrinePlus() },
+    { texte: 'Pari', vue: 'listes', icone: 'enjeux', vues: ['listes', 'argent'], visible: () => !voirVitrinePlus() },   // Argent est dans Paris (Francois, 6 décembre 2026)
+    { texte: 'Résultats', vue: 'live', icone: 'stats', vues: VUES_RESULTATS, action: () => go('live', { histTab: 'tout' }), racine: v => ['live', 'history'].includes(v), visible: () => !voirVitrinePlus() },
+    { texte: 'Apprendre', vue: 'apprendre', icone: 'academie', vues: VUES_APPRENDRE, visible: () => !voirVitrinePlus() },
     // Ce que l'organisateur peut faire, pour qui n'organise pas (vitrine, Francois, 7 décembre 2026)
     // Les forfaits au menu (Francois, 8 décembre 2026) : ce que Joueur Plus et Capitaine ajoutent
     { texte: NF('participant'), vue: 'vitrinePlus', icone: 'compte', vues: ['vitrinePlus'], visible: () => voirVitrinePlus() },
@@ -61,10 +61,7 @@
   // Réglages en bas à gauche. Les nouveaux jeux, terrains et compétitions se demandent par l'ampoule (💡).
   function menuGolf() {
     const v = S.view, hist = S.histTab || 'parties', org = canOrganize();
-    return [
-      { titre: 'Accueil', icone: 'accueil', actif: v === 'home', action: () => go('home') },
-      // Groupe : « Gérer mes joueurs » (écran players). L'ancien tableau du Groupe est retiré (demande de Francois, 6 décembre 2026).
-      ...(!org ? [] : [{ titre: 'Groupe', icone: 'joueurs', actif: v === 'players', action: () => go('players', { pMode: 'banque' }) }]),
+    const pages = [
       // Plus de sous-menus (demande de Francois, 7 décembre 2026) : chaque rubrique est un seul bouton qui ouvre sa page ;
       // les choix (onglets de la ronde, En cours / Terminés / Argent…) sont dans la page elle-même
       { titre: 'Ronde', icone: 'parties', actif: VUES_RONDE.includes(v) && !compOuverte(), action: () => go('quatuors', { rondeSel: null, rondeTab: null, orgDraft: null }) },
@@ -72,8 +69,19 @@
       { titre: 'Pari', icone: 'enjeux', actif: v === 'listes' || v === 'argent', action: () => go('listes') },
       { titre: 'Résultats', icone: 'stats', actif: ['live', 'history'].includes(v) && hist === 'tout', action: () => go('live', { histTab: 'tout' }) },
       { titre: 'Apprendre', icone: 'academie', actif: VUES_APPRENDRE.includes(v), action: () => go('apprendre') },
-      ...(voirVitrinePlus() ? [{ titre: NF('participant'), icone: 'compte', actif: v === 'vitrinePlus', action: () => go('vitrinePlus') }] : []),
-      ...(voirVitrineOrg() ? [{ titre: NF('organisateur'), icone: 'joueurs', actif: v === 'vitrineOrg', action: () => go('vitrineOrg') }] : []),
+    ];
+    // Le menu par forfait (Francois, 8 décembre 2026) : le Joueur (gratuit) n'a que l'Accueil ; Ronde, Compétition, Pari,
+    // Résultats et Apprendre sont rangés sous « Joueur Plus », et ce que fait l'organisateur sous « Capitaine ».
+    // Chaque choix ouvre la page, qui montre ce que le forfait ajoute.
+    const plus = voirVitrinePlus(), capitaine = voirVitrineOrg();
+    const sous = x => ({ texte: x.titre, actif: x.actif, action: x.action });
+    return [
+      { titre: 'Accueil', icone: 'accueil', actif: v === 'home', action: () => go('home') },
+      // Groupe : « Gérer mes joueurs » (écran players). L'ancien tableau du Groupe est retiré (demande de Francois, 6 décembre 2026).
+      ...(!org ? [] : [{ titre: 'Groupe', icone: 'joueurs', actif: v === 'players', action: () => go('players', { pMode: 'banque' }) }]),
+      ...(plus ? [{ titre: NF('participant'), icone: 'compte', items: [{ texte: 'Ce que ça ajoute', actif: v === 'vitrinePlus', action: () => go('vitrinePlus') }, ...pages.map(sous)] }] : pages),
+      ...(capitaine ? [{ titre: NF('organisateur'), icone: 'joueurs', items: [{ texte: 'Ce que ça ajoute', actif: v === 'vitrineOrg' && !S.vtCle, action: () => go('vitrineOrg', { vtCle: '' }) },
+        ...((SPORT.vitrine || {}).organisateur || []).map(x => ({ texte: x.t, actif: v === 'vitrineOrg' && S.vtCle === x.cle, action: () => go('vitrineOrg', { vtCle: x.cle }) }))] }] : []),
       // En bas à gauche, toujours visible
       { titre: 'Réglages', icone: 'reglages', bas: true, actif: v === 'compte' || v === 'profil', action: () => go('compte') },
     ];
