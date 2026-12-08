@@ -2142,7 +2142,7 @@ main:has(> .acc-grille) { align-content: start; }
 body.ui-v2.connecte .rg-cadre #rgCommuns .rg-bloc > h2, body.ui-v2.connecte .rg-cadre #rgCommuns .acct-h { font-size: 24px; font-weight: 800; }
 body.ui-v2.connecte .rg-cadre #rgCommuns .card { padding: 16px 18px; }
 /* Réglages, Mon forfait refait (Francois, 8 décembre 2026) : trois tuiles, puis « Se désabonner » */
-#rgCommuns.rg-offre [data-rg="forfait"], #rgCommuns.rg-offre [data-rg-action="quitter"], #rgCommuns.rg-offre [data-rg-zone="quitter"] { display: none !important; }
+#rgCommuns.rg-offre [data-rg="forfait"], #rgCommuns.rg-offre [data-rg-action="quitter"], #rgCommuns.rg-offre [data-rg-zone="quitter"], #rgCommuns.rg-offre [data-rg="donnees"] { display: none !important; }   /* « Mes données » : le téléchargement est dans Mon forfait (Francois, 8 décembre 2026) */
 .fo-reg .fo-grille3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 6px 0 4px; }
 @media (max-width: 760px) { .fo-reg .fo-grille3 { grid-template-columns: 1fr; } }
 .fo-tuile { display: flex; flex-direction: column; gap: 6px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }

@@ -27,7 +27,7 @@
     // Compte gratuit : répondre aux invitations et jouer ses parties, rien d'autre (forfait.js, vueFermee)
     titreEcran: true,
     // Réglages en sections, comme la maquette (6 décembre 2026) : sur ordinateur, un menu à gauche et une section à la fois
-    reglagesMenu: [['profil', 'Profil'], ['forfait', 'Mon forfait'], ['factures', 'Factures et paiements'], ['donnees', 'Mes données'], ['beta', 'Testeur bêta'], ['deconnexion', 'Se déconnecter']],   // « Se déconnecter » au menu (Francois, 7 décembre 2026)
+    reglagesMenu: [['profil', 'Profil'], ['forfait', 'Mon forfait'], ['factures', 'Factures et paiements'], ['beta', 'Testeur bêta'], ['deconnexion', 'Se déconnecter']],   // « Se déconnecter » au menu (Francois, 7 décembre 2026)
     vuesGratuites: ['home', 'game', 'offre', 'join', 'compte', 'login'],
     // Les prix du 6 décembre 2026 (décision de Francois) : ce que l'app affiche. Ils remplacent les forfaits à la saison
     // ci-dessus, qui servent encore au nombre de joueurs actifs jusqu'au paiement au mois (Stripe, compte commun).
@@ -1654,7 +1654,11 @@ ${SPORT.bienvenueVous}</ul></section>
           propres: el => { el.innerHTML = S.acctGroups == null ? '<p class="note">Chargement…</p>' : reglagesPropresHtml(); } });
         if (SPORT.reglagesMenu) sectionsReglages(v);
         if (SPORT.offre) rg.classList.add('rg-offre');   // le bloc commun « Mon forfait » et « Quitter » cèdent la place à ceux de l'app
-        const ftl = v.querySelector('[data-fo-telecharger]'); if (ftl) ftl.onclick = () => { const b = rg.querySelector('[data-rg-action="telecharger"]'); if (b) { b.click(); toast('Préparation du fichier…'); } };
+        const ftl = v.querySelector('[data-fo-telecharger]'); if (ftl) ftl.onclick = () => { const b = rg.querySelector('[data-rg-action="telecharger"]'); if (b) {
+          // la section « Mes données » est cachée (Le Fanion) : son message (téléchargé, erreur) s'affiche ici en toast
+          const av = rg.querySelector('[data-rg-avis="donnees"]');
+          if (av) { const ob = new MutationObserver(() => { const t = av.textContent.trim(); if (t && t !== 'Un instant…') { toast(t); ob.disconnect(); } }); ob.observe(av, { childList: true, characterData: true, subtree: true }); setTimeout(() => ob.disconnect(), 30000); }
+          b.click(); toast('Préparation du fichier…'); } };
         const fds = v.querySelector('[data-fo-desab]'); if (fds) fds.onclick = () => { const z = v.querySelector('[data-fo-confirm]'); if (!z) return;
           z.innerHTML = `<div class="rg-confirmer" role="alertdialog"><p>Es-tu certain ? Tes données du Fanion vont disparaître. Pense à les télécharger d’abord.</p>
             <div class="row"><button class="btn small fo-rouge-plein" data-fo-oui type="button">Oui, me désabonner</button><button class="btn ghost small" data-fo-non type="button">Garder mon forfait</button></div></div>`;
