@@ -150,7 +150,7 @@ async function pushGroup(env, tok, uid, data, app = APPS.fanion) {
   const g = await haiGroup(tok, uid, app);
   if (g !== data.groupId) throw new Error('groupe non autorisé');
   const only = Array.isArray(data.playerIds) && data.playerIds.length ? new Set(data.playerIds) : null;
-  // sauf : ces joueurs reçoivent une autre version du message (comptes gratuits : la ligne du forfait Participant)
+  // sauf : ces joueurs reçoivent une autre version du message (comptes gratuits : la ligne du forfait Joueur Plus)
   const sauf = new Set(Array.isArray(data.sauf) ? data.sauf.map(String) : []);
   const membres = new Set((await sbGet(tok, 'joueurs?select=id&group_id=eq.' + encodeURIComponent(g), app)).map(x => x.id));
   const subs = (await sbGet(tok, 'abonnements_push?select=uid,player_id,sub&group_id=eq.' + encodeURIComponent(g), app))
@@ -194,9 +194,9 @@ L'APP (interface du 6 décembre 2026)
 - Handicap de parcours = index × slope ÷ 113 + (évaluation − normale), arrondi. Les coups vont d'abord aux trous les plus difficiles. Bas handicap : le plus bas joue à 0, les autres reçoivent la différence.
 
 FORFAITS (prix du 6 décembre 2026, plus taxes, au mois, annulables en tout temps)
-- Gratuit : répondre aux invitations et jouer les parties où on est invité. Rien d'autre.
-- Participant : 5 $ par mois. Tout le reste pour un joueur : son profil, ses résultats et qui doit quoi, les enjeux, Samuel et Apprendre.
-- Organisateur : 10 $ par mois + 1 $ par joueur actif. Toutes les fonctions d'organisation (rondes, invitations, quatuors, jeux, enjeux, compétitions, Groupe). Ses joueurs actifs ont le Participant sans payer leurs 5 $. Exemple : 16 joueurs actifs = 26 $ par mois, plus taxes.
+- Joueur : répondre aux invitations et jouer les parties où on est invité. Rien d'autre.
+- Joueur Plus : 5 $ par mois. Tout le reste pour un joueur : son profil, ses résultats et qui doit quoi, les enjeux, Samuel et Apprendre.
+- Capitaine : 10 $ par mois + 1 $ par joueur actif. Toutes les fonctions d'organisation (rondes, invitations, quatuors, jeux, enjeux, compétitions, Groupe). Ses joueurs actifs ont le Joueur Plus sans payer leurs 5 $. Exemple : 16 joueurs actifs = 26 $ par mois, plus taxes.
 Les joueurs inactifs restent dans la liste de l'organisateur sans compter dans le prix. Le paiement en ligne arrive bientôt : en attendant, on écrit à bonjour@fanion.ai pour activer un forfait (page lefanion.ai/achat.html). Celui qui a déjà payé une saison la garde jusqu'à la fin. Remboursement complet du premier paiement sur demande dans les 30 jours.
 
 LES JEUX (tout au net, avec handicap ; montants par joueur)
