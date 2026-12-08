@@ -56,7 +56,11 @@
 
   // Testeur bêta (demande de Francois, 4 décembre 2026) : un code reçu de Francois, entré une fois, puis le mode
   // qu'il veut essayer (gratuit, payant, organisateur), changeable en tout temps. Les codes sont dans la console de L'Établi.
-  const MODES_BETA = [['gratuit', 'Gratuit', 'Profil, invitations, cartes'], ['payant', 'Participant', '5 $ par mois'], ['organisateur', 'Organisateur', 'Organise et efface tout']];
+  // Mode bêta : chaque carte dit ce que donne le forfait, avec les mots du bloc « Joueurs actifs et forfaits » (SPORT.offre),
+  // sans prix (Francois, 7 décembre 2026). Première phrase seulement.
+  const quoiForfait = (nom) => (((SPORT.offre || {}).lignes || []).find(l => l.nom === nom) || {}).quoi || '';
+  const MODES_BETA = [['gratuit', 'Gratuit'], ['payant', 'Participant'], ['organisateur', 'Organisateur']]
+    .map(([k, t]) => [k, t, (quoiForfait(t).match(/^.*?\.(?=\s|$)/) || [quoiForfait(t)])[0]]);
   function carteTesteur() {
     if (Store.mode !== 'cloud' || !window.HoldingAI || !HoldingAI.testeur) return '';
     const t = Store.testeur;
