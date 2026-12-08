@@ -1563,6 +1563,7 @@ ${SPORT.bienvenueVous}</ul></section>
       <div class="acct-box fo-desab">
         <p>Avant de partir, tu peux télécharger tes données du Fanion : un fichier à garder chez toi.</p>
         <p><b>Attention :</b> une fois désabonné, tes données du Fanion disparaissent. Si tu te reconnectes plus tard à ton compte, tu repartiras de zéro.</p>
+        ${meOwner ? `<p>Ton groupe aussi disparaît : ses joueurs, ses parties, ses invitations, ses compétitions et ses paris.</p>` : ''}
         <div class="row"><button class="btn ghost small" data-fo-telecharger type="button">Télécharger mes données</button><button class="btn ghost small fo-rouge" data-fo-desab type="button">Me désabonner</button></div>
         <div data-fo-confirm></div>
       </div>`;
@@ -1658,7 +1659,14 @@ ${SPORT.bienvenueVous}</ul></section>
           z.innerHTML = `<div class="rg-confirmer" role="alertdialog"><p>Es-tu certain ? Tes données du Fanion vont disparaître. Pense à les télécharger d’abord.</p>
             <div class="row"><button class="btn small fo-rouge-plein" data-fo-oui type="button">Oui, me désabonner</button><button class="btn ghost small" data-fo-non type="button">Garder mon forfait</button></div></div>`;
           z.querySelector('[data-fo-non]').onclick = () => { z.innerHTML = ''; };
-          z.querySelector('[data-fo-oui]').onclick = () => { const q = rg.querySelector('[data-rg-action="quitter"]'); if (!q) return; q.click(); const oui = rg.querySelector('[data-rg-zone="quitter"] [data-c="oui"]'); if (oui) oui.click(); }; };
+          // Oui : Le Fanion efface tout ce qu'il garde au nom de la personne (effacer_mes_donnees), vide cet appareil,
+          // puis le compte retire l'accès de l'app (bouton « Quitter » du bloc commun)
+          z.querySelector('[data-fo-oui]').onclick = async e => { const b = e.currentTarget; b.disabled = true; b.textContent = 'Effacement…';
+            try { if (Store.mode === 'cloud') { const r = await Store.sb.rpc('effacer_mes_donnees', { p_app: (window.APP_CONFIG.HOLDINGAI || {}).app || null }); if (r.error) throw r.error; } }
+            catch (err) { b.disabled = false; b.textContent = 'Oui, me désabonner'; return toast('L’effacement n’a pas fonctionné. Réessaie dans un instant.'); }
+            Object.keys(localStorage).filter(k => /^(pelland|fanion)\./.test(k)).forEach(k => localStorage.removeItem(k));
+            const q = rg.querySelector('[data-rg-action="quitter"]'); if (q) { q.click(); const oui = rg.querySelector('[data-rg-zone="quitter"] [data-c="oui"]'); if (oui) return oui.click(); }
+            location.href = location.origin + '/'; }; };
         // « Mon forfait » : le bloc commun dit « Gratuit » (forfait du compte) ; ici, le nom du forfait de l'app
         // (Joueur, Joueur Plus ou Capitaine), comme la bande du haut (Francois, 8 décembre 2026)
         if (SPORT.offre) { const nomF = () => { const b = rg.querySelector('[data-rg="forfait"] > p > b'); if (!b || b.textContent !== 'Gratuit') return;
