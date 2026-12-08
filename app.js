@@ -40,6 +40,30 @@
       court: 'Jouer est gratuit. Organiser : 10 $ par mois + 1 $ par joueur actif.',
       note: 'Plus taxes. Au mois, annulable en tout temps. Le paiement en ligne arrive bientôt : en attendant, écrivez-nous pour activer votre forfait.',
     },
+    // Vitrine des forfaits (demande de Francois, 7 décembre 2026) : le compte gratuit voit tout ce que le forfait Participant
+    // lui donnerait, et le Participant voit ce que l'organisateur peut faire. Chaque fonction : son écran, un mot, un aperçu dessiné.
+    vitrine: {
+      participant: [
+        { cle: 'quatuors', vues: ['quatuors', 'setup', 'jeux', 'jeuEdit'], t: 'Ronde', d: 'Tes rondes à venir, tes réponses et les parties en cours, au même endroit.',
+          mk: () => `<div class="mk mk-offre"><div class="mk-date"><b>Samedi 14 juin, 8 h</b><span>Pinegrove</span></div><div class="mk-q"><span>Ton quatuor : toi, Marc, Julie et Luc</span></div><div class="mk-yes"><span>Tu y vas</span><span>3 autres dates</span></div></div>` },
+        { cle: 'listes', vues: ['listes', 'argent'], t: 'Pari', d: 'Les enjeux de chaque partie et l’argent : qui doit quoi à qui, sans calcul.',
+          mk: () => `<div class="mk mk-jeu"><div class="mk-money"><span>Skins <b>+15 $</b></span><span>Nassau <b>−5 $</b></span><span>Total <b>+10 $</b></span></div><div class="mk-q"><span>Marc te doit 10 $</span></div></div>` },
+        { cle: 'live', vues: ['live', 'history', 'comps', 'compOrg', 'comp', 'compEdit'], t: 'Résultats', d: 'Tes parties jouées, tes points, tes gains et le classement des compétitions.',
+          mk: () => `<div class="mk"><div class="mk-f"><span>Pinegrove, samedi</span><b>84 · 2 oiselets</b></div><div class="mk-f"><span>Compétition d’été</span><b>3e sur 12</b></div><div class="mk-f"><span>Gains de la saison</span><b>+45 $</b></div></div>` },
+        { cle: 'profil', vues: ['profil'], t: 'Ton profil', d: 'Ton handicap, tes statistiques et les souvenirs de tes parties.',
+          mk: () => `<div class="mk"><div class="mk-row"><span class="mk-av">TOI</span><b>Handicap 14,2</b><span class="mk-pill ok">en baisse</span></div><div class="mk-f"><span>Normales cette saison</span><b>38 %</b></div></div>` },
+        { cle: 'apprendre', vues: ['apprendre', 'regles', 'etiquette', 'academie', 'labo', 'histoire'], t: 'Apprendre', d: 'Les règles, l’étiquette et chaque jeu expliqués simplement.',
+          mk: () => `<div class="mk mk-jeu"><b>La game à Pelland</b><ul><li>Plus bas net du trou : 2 points</li><li>Skin, oiselet, press et reroll</li></ul></div>` },
+        { cle: 'samuel', vues: [], t: 'Samuel, ton caddie', d: 'Pose tes questions de golf et de règles, à l’oral ou par écrit, même sur le terrain.',
+          mk: () => `<div class="mk"><div class="mk-q"><span>« Ma balle est dans l’eau, je fais quoi ? »</span></div><div class="mk-f"><span>Samuel</span><b>Un coup de pénalité, puis…</b></div></div>` },
+      ],
+      organisateur: [
+        { cle: 'players', t: 'Inviter tes joueurs', d: 'Ajoute chaque joueur avec son cellulaire : l’invitation part par texto.' },
+        { cle: 'quatuors', t: 'Préparer les rondes', d: 'Offre des dates : l’app voit qui est disponible et forme les quatuors.' },
+        { cle: 'setup', t: 'Créer les parties', d: 'Terrain, équipes, jeu et montants : tu lances la partie et tu entres les scores.' },
+        { cle: 'jeux', t: 'Choisir les jeux', d: 'Les règles et les montants de chaque jeu : la game à Pelland, Nassau, Vegas, skins…' },
+      ],
+    },
     // Tuiles réservées à l'organisateur : explication, aperçu dessiné et fiche
     verrous: {
       players: 'Réservé à l’organisateur : il ajoute les joueurs et leur cellulaire.',
@@ -769,9 +793,9 @@
     const R = { ...MODULE.vues, offre: MODULE.vues.offre || vOffre, players: vPlayers, login: vLogin, compte: vCompte }[S.view];
     // Compte gratuit (Le Fanion) : un écran fermé montre ce qu'il faut pour l'ouvrir (forfait.js)
     const fermee = vueFermee(S.view);
-    v.innerHTML = fermee ? verrouHtml() : R();
+    v.innerHTML = fermee ? vitrineParticipant(S.view) : R();
     // Le titre de l'écran en haut de la page (ordinateur ; SPORT.titreEcran, Le Fanion, maquette du 6 décembre 2026)
-    if (SPORT.titreEcran && !fermee && !['game', 'quatuors', 'login', 'compTv', 'offre', 'join'].includes(S.view)) {
+    if (SPORT.titreEcran && !fermee && !['game', 'quatuors', 'login', 'compTv', 'offre', 'join', 'vitrineOrg'].includes(S.view)) {
       const t = S.view === 'home' ? 'Accueil' : ($('#barTitle').textContent || '').trim(), h = v.querySelector('h1, h2');
       if (t && !(h && h.textContent.trim() === t)) v.insertAdjacentHTML('afterbegin', `<h2 class="titre-ecran">${esc(t)}</h2>`);
     }
@@ -1086,7 +1110,7 @@ ${SPORT.bienvenueVous}</ul></section>
     // L'en-tête « Bonjour … » et « Créer une ronde » sont retirés (Francois, 7 décembre 2026) : on garde la bande à mon nom
     const tete = Store.needLogin ? '' : mrMoi('Mon golf', [[aRepondre.reduce((t, x) => t + x.dts.length, 0), 'à répondre', aRepondre.length > 0], [aJouer.length, `partie${aJouer.length > 1 ? 's' : ''} à venir`], [enCours.length, 'en cours']], '');
     return `${tete}${avert}<div class="acc-grille">
-      <div class="acc-col acc-gauche">${Store.needLogin || charge ? '' : prochaineAction({ enCours, jouees, aRepondre, aJouer })}${libre ? '' : verrouHtml(true)}${nouvelles}${faits}</div>
+      <div class="acc-col acc-gauche">${Store.needLogin || charge ? '' : prochaineAction({ enCours, jouees, aRepondre, aJouer })}${libre ? '' : vitrineParticipant(null, true)}${nouvelles}${faits}</div>
       <div class="acc-col acc-droite">${Store.needLogin || charge ? '' : reponsesManquantes()}${attente}${sorties}${enjeux ? `<div class="acc-enjeux">${enjeux}</div>` : ''}</div>
     </div>
       ${retourCarte()}
@@ -1215,7 +1239,7 @@ ${SPORT.bienvenueVous}</ul></section>
   }
   // L'écran demandé est-il fermé ? '' s'il est ouvert, sinon le forfait qu'il faut
   function vueFermee(view) {
-    const libres = SPORT.vuesGratuites; if (!libres || libres.includes(view) || aParticipant()) return '';
+    const libres = SPORT.vuesGratuites; if (!libres || libres.includes(view) || view === 'vitrineOrg' || aParticipant()) return '';
     return 'participant';
   }
   // Le forfait de chaque joueur dans Mes joueurs (demande de Francois, 7 décembre 2026) : organisateur, payant ou gratuit.
@@ -1259,6 +1283,41 @@ ${SPORT.bienvenueVous}</ul></section>
     return `<section class="card verrou"><h2>${org ? 'Organiser avec ' + esc(MARQUE.nom) : 'Avec le forfait Participant'}</h2><p class="note">${esc(texte)}</p>
       <p class="note">${esc(o.note.replace(/^Plus taxes\. /, ''))}</p><div class="row">${mail}${court ? '' : '<button class="btn ghost" type="button" data-go="home">Retour à l’accueil</button>'}</div></section>`;
   }
+  // ---------------- Vitrine des forfaits (demande de Francois, 7 décembre 2026) ----------------
+  // Compte gratuit : à la place d'un écran fermé, l'aperçu de cet écran et tout ce que le forfait Participant donnerait.
+  // Participant : « Organiser » montre ce que l'organisateur peut faire (vitrineOrg), avec les aperçus dessinés.
+  const CADENAS = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" stroke="currentColor" stroke-width="2.4" fill="none"/></svg>';
+  const prixForfait = nom => (((SPORT.offre || {}).lignes || []).find(x => x.nom === nom) || {}).prix || '';
+  function vitrineParticipant(view, court) {
+    const V = (SPORT.vitrine || {}).participant; if (!V) return verrouHtml(court);
+    const ici = V.find(x => (x.vues || []).includes(view)), prix = prixForfait('Participant');
+    const mail = `<a class="btn" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait Participant')}">Prendre le forfait Participant</a>`;
+    const carte = x => `<button type="button" class="vt-carte${ici && x === ici ? ' ici' : ''}" ${x.vues.length ? `data-go="${x.vues[0]}"` : 'data-vt-samuel'}>
+        <span class="vt-tete"><b>${esc(x.t)}</b><span class="vt-cadenas">${CADENAS}Participant</span></span><small>${esc(x.d)}</small>${court ? '' : `<span class="vt-shot" aria-hidden="true">${x.mk()}</span>`}</button>`;
+    return `<section class="card vitrine"><h2>${ici ? esc(ici.t) + ' vient avec le forfait Participant' : 'Avec le forfait Participant, tu aurais aussi'}</h2>
+      <p class="note">Ton compte est gratuit : tu réponds aux invitations et tu joues tes parties. Voici tout ce que le forfait Participant ajoute${prix ? ` (${esc(prix)}, plus taxes)` : ''}.</p>
+      ${ici && !court ? `<div class="vt-focus"><div class="vt-shot" aria-hidden="true">${ici.mk()}</div><p>${esc(ici.d)}</p></div>` : ''}
+      <div class="vt-grille">${V.filter(x => !(ici && x === ici && !court)).map(carte).join('')}</div>
+      <div class="row">${mail}${court ? '' : '<button class="btn ghost" type="button" data-go="home">Retour à l’accueil</button>'}</div>
+      <p class="note vt-note">Si ton organisateur a le forfait Organisateur, tu as le Participant sans payer. ${esc((SPORT.offre.note || '').replace(/^Plus taxes\. /, ''))}</p></section>`;
+  }
+  function vVitrineOrg() {
+    const V = (SPORT.vitrine || {}).organisateur || [], prix = prixForfait('Organisateur'), org = typeof organizerOf === 'function' ? organizerOf() : null;
+    $('#barTitle').textContent = 'Organiser';
+    return `<section class="card vitrine"><h2>Ce que l’organisateur peut faire</h2>
+      <p class="note">${org && org.id !== meId() ? `Ici, c’est ${esc(org.name)} qui organise. ` : ''}Avec le forfait Organisateur${prix ? ` (${esc(prix)}, plus taxes)` : ''}, tu organises tes propres parties, et tes joueurs actifs ont le Participant sans payer.</p>
+      <div class="vt-grille vt-org">${V.map(x => `<div class="vt-carte"><span class="vt-tete"><b>${esc(x.t)}</b><span class="vt-cadenas">${CADENAS}Organisateur</span></span><small>${esc(x.d)}</small>
+        ${SPORT.apercus && SPORT.apercus[x.cle] ? `<span class="vt-shot" aria-hidden="true">${SPORT.apercus[x.cle]()}</span>` : ''}</div>`).join('')}</div>
+      <div class="row"><a class="btn" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait Organisateur')}">Prendre le forfait Organisateur</a><button class="btn ghost" type="button" data-go="home">Retour à l’accueil</button></div>
+      <p class="note vt-note">${esc((SPORT.offre.note || '').replace(/^Plus taxes\. /, ''))}</p></section>`;
+  }
+  // « Organiser » au menu : pour qui n'organise pas (gratuit ou Participant), quand le sport a ses prix
+  const voirVitrineOrg = () => !!(SPORT.vitrine && SPORT.offre) && !Store.needLogin && !S.sansCompte && !canOrganize();
+  // Les boutons de l'organisateur (Créer une ronde, une compétition, un pari) restent visibles pour les autres, avec un
+  // cadenas : ils mènent à « Organiser », ce que l'organisateur peut faire (Francois, 7 décembre 2026).
+  const boutonOrg = (texte, cls) => voirVitrineOrg() ? `<button class="btn ${cls || 'small'} vt-verrou" type="button" data-vt-org title="Avec le forfait Organisateur">${CADENAS} ${esc(texte)}</button>` : '';
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-vt-org]'); if (b) { e.preventDefault(); e.stopPropagation(); go('vitrineOrg'); } }, true);
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-vt-samuel]'); if (b) { e.preventDefault(); toast('Samuel vient avec le forfait Participant : touche « Prendre le forfait Participant ».'); } });
   // Les prix affichés : ceux du sport (SPORT.offre, Le Fanion) ou les forfaits à la saison (L'Échange)
   function offreListe() {
     const o = SPORT.offre; if (!o) return '';
@@ -2726,7 +2785,8 @@ ${SPORT.bienvenueVous}</ul></section>
     // Téléphone et iPad (sans menu de gauche) : on garde le choix Parties / Compétitions au-dessus
     return choixType
       + `<div class="seg hist-seg">${[['live', 'En cours'], ['history', 'Terminés']].map(([k, t]) => `<button type="button" data-histvue="${k}" aria-pressed="${S.view === k}"><b>${t}</b></button>`).join('')}</div>`
-      + ((S.histTab || 'parties') === 'comps' && canOrganize() ? '<div class="row res-org"><button class="btn small" type="button" data-go-comporg>＋ Créer une compétition</button></div>' : '')
+      + ((S.histTab || 'parties') === 'comps' && canOrganize() ? '<div class="row res-org"><button class="btn small" type="button" data-go-comporg>＋ Créer une compétition</button></div>'
+        : (S.histTab || 'parties') === 'comps' && boutonOrg('x') ? `<div class="row res-org">${boutonOrg('Créer une compétition')}</div>` : '')
       + ((S.histTab || 'parties') === 'comps' ? (live ? compsEnCours() : compsPlayed()) : gamesPlayed(list, live));
   }
   document.addEventListener('click', e => {
@@ -6606,7 +6666,7 @@ ${SPORT.bienvenueVous}</ul></section>
   function barreRondes(l, sel) {
     return `<div class="rondes-barre"><button class="linkbtn rb-titre" type="button" data-ronde-accueil>‹ Mes rondes</button>
       <div class="rb-liste">${l.map(r => `<button class="rb-ronde" type="button" data-ronde-sel="${esc(r.cle)}" aria-current="${!!sel && sel.cle === r.cle && !S.orgDraft}"><b>${esc(jourCourt(r.dt))}</b><small>${esc(court(r.o.course))}</small></button>`).join('') || '<span class="note">Aucune ronde à venir</span>'}</div>
-      ${canOrganize() ? `<button class="btn small rb-creer" type="button" data-of="nouvelle">＋ Créer une ronde</button>` : ''}</div>`;
+      ${canOrganize() ? `<button class="btn small rb-creer" type="button" data-of="nouvelle">＋ Créer une ronde</button>` : boutonOrg('Créer une ronde', 'small rb-creer')}</div>`;
   }
 
   function ongletInvites(o, dt, orga) {
@@ -7292,7 +7352,7 @@ ${SPORT.bienvenueVous}</ul></section>
         <span class="mr-bas">${x.gagnant ? `<span class="mr-gagnant">${k === 'trou' ? '⛳' : '🏆'} <b>${esc(x.gagnant.nom)}</b>${x.gagnant.quand ? ' · ' + esc(new Date(x.gagnant.quand).toLocaleDateString('fr-CA', { day: 'numeric', month: 'short' })) : ''}</span>` : `<span class="mr-note">${so.attente}</span>`}</span>
         <span class="mr-fin">${!x.gagnant && monEtat === 'attente' ? boutonsPari(x) : '<span class="mr-poursuivre">Voir le pari ›</span>'}</span></span></div>`; };
     return mrTete('Pari', 'La saison, un trou d’un coup, une compétition ou une partie : chacun met le montant, le gagnant prend la cagnotte.' + (org ? '' : ' Seul l’organisateur crée un pari.'),
-        `${f || !org ? '' : '<button class="btn mr-creer" type="button" data-li-nouvelle>＋ Créer un pari</button>'}`)
+        `${f ? '' : org ? '<button class="btn mr-creer" type="button" data-li-nouvelle>＋ Créer un pari</button>' : boutonOrg('Créer un pari', 'mr-creer')}`)
       + (form ? form + '' : '')
       + (form ? '' : mrMoi('Mes paris', [[miens.length, 'en cours'], [fmt$(enJeu), 'en jeu', enJeu > 0], [gagnes, `gagné${gagnes > 1 ? 's' : ''}`]], '')
       + mrCols([
@@ -7646,6 +7706,8 @@ ${SPORT.bienvenueVous}</ul></section>
     { texte: 'Pari', vue: 'listes', icone: 'enjeux', vues: ['listes', 'argent'] },   // Argent est dans Paris (Francois, 6 décembre 2026)
     { texte: 'Résultats', vue: 'live', icone: 'stats', vues: VUES_RESULTATS, action: () => go('live', { histTab: 'tout' }), racine: v => ['live', 'history'].includes(v) },
     { texte: 'Apprendre', vue: 'apprendre', icone: 'academie', vues: VUES_APPRENDRE },
+    // Ce que l'organisateur peut faire, pour qui n'organise pas (vitrine, Francois, 7 décembre 2026)
+    { texte: 'Organiser', vue: 'vitrineOrg', icone: 'joueurs', vues: ['vitrineOrg'], visible: () => voirVitrineOrg() },
     // Réglages : l'écran commun de L'Établi (compte : Mon profil, forfait, factures…) ; toujours le dernier onglet
     { texte: 'Réglages', vue: 'compte', icone: 'reglages', vues: ['compte', 'profil'] },
   ];
@@ -7695,6 +7757,7 @@ ${SPORT.bienvenueVous}</ul></section>
       { titre: 'Pari', icone: 'enjeux', actif: v === 'listes' || v === 'argent', action: () => go('listes') },
       { titre: 'Résultats', icone: 'stats', actif: ['live', 'history'].includes(v) && hist === 'tout', action: () => go('live', { histTab: 'tout' }) },
       { titre: 'Apprendre', icone: 'academie', actif: VUES_APPRENDRE.includes(v), action: () => go('apprendre') },
+      ...(voirVitrineOrg() ? [{ titre: 'Organiser', icone: 'joueurs', actif: v === 'vitrineOrg', action: () => go('vitrineOrg') }] : []),
       // En bas à gauche, toujours visible
       { titre: 'Réglages', icone: 'reglages', bas: true, actif: v === 'compte' || v === 'profil', action: () => go('compte') },
     ];
@@ -7722,7 +7785,7 @@ ${SPORT.bienvenueVous}</ul></section>
     // s'ouvrait par le bouton « Profil » de l'en-tête avant le menu commun (brief UI v2, 6 décembre 2026)
     // Profil = mon profil de golfeur, directement dans Réglages (Francois, 7 décembre 2026) ; la carte commune « Mon profil » est cachée (styles.css)
     reglagesPropres: () => { const b = $('#barTitle'), t = b && b.textContent, h = vProfil(); if (b) b.textContent = t; return `<div class="pf-reglages">${h}</div>`; },
-    vues: { home: vHome, jeux: vJeux, jeuEdit: vJeuEdit, quatuors: vQuatuors, setup: vSetup, game: () => (S.game && S.game.status === 'terminée' ? partieTete(S.game) : '') + vGame() + souvenirsHtml(S.game) + faireConnaitreAuBesoin(S.game), join: vJoin, history: vHistory, live: vHistory, comps: vComps, compOrg: vCompOrg, compEdit: vCompEdit, comp: vComp, compTv: vCompTv, regles: vRegles, etiquette: vEtiquette, academie: vAcademie, labo: vLabo, apprendre: vApprendre, histoire: vHistoire, offre: vOffreGolf, voyages: vVoyages, profil: vProfil, argent: vArgent, listes: vListes },
+    vues: { home: vHome, jeux: vJeux, jeuEdit: vJeuEdit, quatuors: vQuatuors, setup: vSetup, game: () => (S.game && S.game.status === 'terminée' ? partieTete(S.game) : '') + vGame() + souvenirsHtml(S.game) + faireConnaitreAuBesoin(S.game), join: vJoin, history: vHistory, live: vHistory, comps: vComps, compOrg: vCompOrg, compEdit: vCompEdit, comp: vComp, compTv: vCompTv, regles: vRegles, etiquette: vEtiquette, academie: vAcademie, labo: vLabo, apprendre: vApprendre, histoire: vHistoire, offre: vOffreGolf, voyages: vVoyages, profil: vProfil, argent: vArgent, listes: vListes, vitrineOrg: vVitrineOrg },
     // Première visite sans compte : une phrase devient une partie, des invitations et une carte de pointage (essai.js)
     essai: essaiGolf,
     // L'app selon l'appareil (appareil.js) : onglets, liste des parties (iPad paysage), détails de la partie (ordinateur)

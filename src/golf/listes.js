@@ -119,7 +119,7 @@
         <span class="mr-bas">${x.gagnant ? `<span class="mr-gagnant">${k === 'trou' ? '⛳' : '🏆'} <b>${esc(x.gagnant.nom)}</b>${x.gagnant.quand ? ' · ' + esc(new Date(x.gagnant.quand).toLocaleDateString('fr-CA', { day: 'numeric', month: 'short' })) : ''}</span>` : `<span class="mr-note">${so.attente}</span>`}</span>
         <span class="mr-fin">${!x.gagnant && monEtat === 'attente' ? boutonsPari(x) : '<span class="mr-poursuivre">Voir le pari ›</span>'}</span></span></div>`; };
     return mrTete('Pari', 'La saison, un trou d’un coup, une compétition ou une partie : chacun met le montant, le gagnant prend la cagnotte.' + (org ? '' : ' Seul l’organisateur crée un pari.'),
-        `${f || !org ? '' : '<button class="btn mr-creer" type="button" data-li-nouvelle>＋ Créer un pari</button>'}`)
+        `${f ? '' : org ? '<button class="btn mr-creer" type="button" data-li-nouvelle>＋ Créer un pari</button>' : boutonOrg('Créer un pari', 'mr-creer')}`)
       + (form ? form + '' : '')
       + (form ? '' : mrMoi('Mes paris', [[miens.length, 'en cours'], [fmt$(enJeu), 'en jeu', enJeu > 0], [gagnes, `gagné${gagnes > 1 ? 's' : ''}`]], '')
       + mrCols([

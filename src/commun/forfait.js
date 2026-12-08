@@ -35,7 +35,7 @@
   }
   // L'écran demandé est-il fermé ? '' s'il est ouvert, sinon le forfait qu'il faut
   function vueFermee(view) {
-    const libres = SPORT.vuesGratuites; if (!libres || libres.includes(view) || aParticipant()) return '';
+    const libres = SPORT.vuesGratuites; if (!libres || libres.includes(view) || view === 'vitrineOrg' || aParticipant()) return '';
     return 'participant';
   }
   // Le forfait de chaque joueur dans Mes joueurs (demande de Francois, 7 décembre 2026) : organisateur, payant ou gratuit.
@@ -79,6 +79,41 @@
     return `<section class="card verrou"><h2>${org ? 'Organiser avec ' + esc(MARQUE.nom) : 'Avec le forfait Participant'}</h2><p class="note">${esc(texte)}</p>
       <p class="note">${esc(o.note.replace(/^Plus taxes\. /, ''))}</p><div class="row">${mail}${court ? '' : '<button class="btn ghost" type="button" data-go="home">Retour à l’accueil</button>'}</div></section>`;
   }
+  // ---------------- Vitrine des forfaits (demande de Francois, 7 décembre 2026) ----------------
+  // Compte gratuit : à la place d'un écran fermé, l'aperçu de cet écran et tout ce que le forfait Participant donnerait.
+  // Participant : « Organiser » montre ce que l'organisateur peut faire (vitrineOrg), avec les aperçus dessinés.
+  const CADENAS = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" stroke="currentColor" stroke-width="2.4" fill="none"/></svg>';
+  const prixForfait = nom => (((SPORT.offre || {}).lignes || []).find(x => x.nom === nom) || {}).prix || '';
+  function vitrineParticipant(view, court) {
+    const V = (SPORT.vitrine || {}).participant; if (!V) return verrouHtml(court);
+    const ici = V.find(x => (x.vues || []).includes(view)), prix = prixForfait('Participant');
+    const mail = `<a class="btn" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait Participant')}">Prendre le forfait Participant</a>`;
+    const carte = x => `<button type="button" class="vt-carte${ici && x === ici ? ' ici' : ''}" ${x.vues.length ? `data-go="${x.vues[0]}"` : 'data-vt-samuel'}>
+        <span class="vt-tete"><b>${esc(x.t)}</b><span class="vt-cadenas">${CADENAS}Participant</span></span><small>${esc(x.d)}</small>${court ? '' : `<span class="vt-shot" aria-hidden="true">${x.mk()}</span>`}</button>`;
+    return `<section class="card vitrine"><h2>${ici ? esc(ici.t) + ' vient avec le forfait Participant' : 'Avec le forfait Participant, tu aurais aussi'}</h2>
+      <p class="note">Ton compte est gratuit : tu réponds aux invitations et tu joues tes parties. Voici tout ce que le forfait Participant ajoute${prix ? ` (${esc(prix)}, plus taxes)` : ''}.</p>
+      ${ici && !court ? `<div class="vt-focus"><div class="vt-shot" aria-hidden="true">${ici.mk()}</div><p>${esc(ici.d)}</p></div>` : ''}
+      <div class="vt-grille">${V.filter(x => !(ici && x === ici && !court)).map(carte).join('')}</div>
+      <div class="row">${mail}${court ? '' : '<button class="btn ghost" type="button" data-go="home">Retour à l’accueil</button>'}</div>
+      <p class="note vt-note">Si ton organisateur a le forfait Organisateur, tu as le Participant sans payer. ${esc((SPORT.offre.note || '').replace(/^Plus taxes\. /, ''))}</p></section>`;
+  }
+  function vVitrineOrg() {
+    const V = (SPORT.vitrine || {}).organisateur || [], prix = prixForfait('Organisateur'), org = typeof organizerOf === 'function' ? organizerOf() : null;
+    $('#barTitle').textContent = 'Organiser';
+    return `<section class="card vitrine"><h2>Ce que l’organisateur peut faire</h2>
+      <p class="note">${org && org.id !== meId() ? `Ici, c’est ${esc(org.name)} qui organise. ` : ''}Avec le forfait Organisateur${prix ? ` (${esc(prix)}, plus taxes)` : ''}, tu organises tes propres parties, et tes joueurs actifs ont le Participant sans payer.</p>
+      <div class="vt-grille vt-org">${V.map(x => `<div class="vt-carte"><span class="vt-tete"><b>${esc(x.t)}</b><span class="vt-cadenas">${CADENAS}Organisateur</span></span><small>${esc(x.d)}</small>
+        ${SPORT.apercus && SPORT.apercus[x.cle] ? `<span class="vt-shot" aria-hidden="true">${SPORT.apercus[x.cle]()}</span>` : ''}</div>`).join('')}</div>
+      <div class="row"><a class="btn" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait Organisateur')}">Prendre le forfait Organisateur</a><button class="btn ghost" type="button" data-go="home">Retour à l’accueil</button></div>
+      <p class="note vt-note">${esc((SPORT.offre.note || '').replace(/^Plus taxes\. /, ''))}</p></section>`;
+  }
+  // « Organiser » au menu : pour qui n'organise pas (gratuit ou Participant), quand le sport a ses prix
+  const voirVitrineOrg = () => !!(SPORT.vitrine && SPORT.offre) && !Store.needLogin && !S.sansCompte && !canOrganize();
+  // Les boutons de l'organisateur (Créer une ronde, une compétition, un pari) restent visibles pour les autres, avec un
+  // cadenas : ils mènent à « Organiser », ce que l'organisateur peut faire (Francois, 7 décembre 2026).
+  const boutonOrg = (texte, cls) => voirVitrineOrg() ? `<button class="btn ${cls || 'small'} vt-verrou" type="button" data-vt-org title="Avec le forfait Organisateur">${CADENAS} ${esc(texte)}</button>` : '';
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-vt-org]'); if (b) { e.preventDefault(); e.stopPropagation(); go('vitrineOrg'); } }, true);
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-vt-samuel]'); if (b) { e.preventDefault(); toast('Samuel vient avec le forfait Participant : touche « Prendre le forfait Participant ».'); } });
   // Les prix affichés : ceux du sport (SPORT.offre, Le Fanion) ou les forfaits à la saison (L'Échange)
   function offreListe() {
     const o = SPORT.offre; if (!o) return '';

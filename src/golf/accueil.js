@@ -84,7 +84,7 @@
     // L'en-tête « Bonjour … » et « Créer une ronde » sont retirés (Francois, 7 décembre 2026) : on garde la bande à mon nom
     const tete = Store.needLogin ? '' : mrMoi('Mon golf', [[aRepondre.reduce((t, x) => t + x.dts.length, 0), 'à répondre', aRepondre.length > 0], [aJouer.length, `partie${aJouer.length > 1 ? 's' : ''} à venir`], [enCours.length, 'en cours']], '');
     return `${tete}${avert}<div class="acc-grille">
-      <div class="acc-col acc-gauche">${Store.needLogin || charge ? '' : prochaineAction({ enCours, jouees, aRepondre, aJouer })}${libre ? '' : verrouHtml(true)}${nouvelles}${faits}</div>
+      <div class="acc-col acc-gauche">${Store.needLogin || charge ? '' : prochaineAction({ enCours, jouees, aRepondre, aJouer })}${libre ? '' : vitrineParticipant(null, true)}${nouvelles}${faits}</div>
       <div class="acc-col acc-droite">${Store.needLogin || charge ? '' : reponsesManquantes()}${attente}${sorties}${enjeux ? `<div class="acc-enjeux">${enjeux}</div>` : ''}</div>
     </div>
       ${retourCarte()}

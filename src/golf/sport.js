@@ -24,6 +24,30 @@
       court: 'Jouer est gratuit. Organiser : 10 $ par mois + 1 $ par joueur actif.',
       note: 'Plus taxes. Au mois, annulable en tout temps. Le paiement en ligne arrive bientôt : en attendant, écrivez-nous pour activer votre forfait.',
     },
+    // Vitrine des forfaits (demande de Francois, 7 décembre 2026) : le compte gratuit voit tout ce que le forfait Participant
+    // lui donnerait, et le Participant voit ce que l'organisateur peut faire. Chaque fonction : son écran, un mot, un aperçu dessiné.
+    vitrine: {
+      participant: [
+        { cle: 'quatuors', vues: ['quatuors', 'setup', 'jeux', 'jeuEdit'], t: 'Ronde', d: 'Tes rondes à venir, tes réponses et les parties en cours, au même endroit.',
+          mk: () => `<div class="mk mk-offre"><div class="mk-date"><b>Samedi 14 juin, 8 h</b><span>Pinegrove</span></div><div class="mk-q"><span>Ton quatuor : toi, Marc, Julie et Luc</span></div><div class="mk-yes"><span>Tu y vas</span><span>3 autres dates</span></div></div>` },
+        { cle: 'listes', vues: ['listes', 'argent'], t: 'Pari', d: 'Les enjeux de chaque partie et l’argent : qui doit quoi à qui, sans calcul.',
+          mk: () => `<div class="mk mk-jeu"><div class="mk-money"><span>Skins <b>+15 $</b></span><span>Nassau <b>−5 $</b></span><span>Total <b>+10 $</b></span></div><div class="mk-q"><span>Marc te doit 10 $</span></div></div>` },
+        { cle: 'live', vues: ['live', 'history', 'comps', 'compOrg', 'comp', 'compEdit'], t: 'Résultats', d: 'Tes parties jouées, tes points, tes gains et le classement des compétitions.',
+          mk: () => `<div class="mk"><div class="mk-f"><span>Pinegrove, samedi</span><b>84 · 2 oiselets</b></div><div class="mk-f"><span>Compétition d’été</span><b>3e sur 12</b></div><div class="mk-f"><span>Gains de la saison</span><b>+45 $</b></div></div>` },
+        { cle: 'profil', vues: ['profil'], t: 'Ton profil', d: 'Ton handicap, tes statistiques et les souvenirs de tes parties.',
+          mk: () => `<div class="mk"><div class="mk-row"><span class="mk-av">TOI</span><b>Handicap 14,2</b><span class="mk-pill ok">en baisse</span></div><div class="mk-f"><span>Normales cette saison</span><b>38 %</b></div></div>` },
+        { cle: 'apprendre', vues: ['apprendre', 'regles', 'etiquette', 'academie', 'labo', 'histoire'], t: 'Apprendre', d: 'Les règles, l’étiquette et chaque jeu expliqués simplement.',
+          mk: () => `<div class="mk mk-jeu"><b>La game à Pelland</b><ul><li>Plus bas net du trou : 2 points</li><li>Skin, oiselet, press et reroll</li></ul></div>` },
+        { cle: 'samuel', vues: [], t: 'Samuel, ton caddie', d: 'Pose tes questions de golf et de règles, à l’oral ou par écrit, même sur le terrain.',
+          mk: () => `<div class="mk"><div class="mk-q"><span>« Ma balle est dans l’eau, je fais quoi ? »</span></div><div class="mk-f"><span>Samuel</span><b>Un coup de pénalité, puis…</b></div></div>` },
+      ],
+      organisateur: [
+        { cle: 'players', t: 'Inviter tes joueurs', d: 'Ajoute chaque joueur avec son cellulaire : l’invitation part par texto.' },
+        { cle: 'quatuors', t: 'Préparer les rondes', d: 'Offre des dates : l’app voit qui est disponible et forme les quatuors.' },
+        { cle: 'setup', t: 'Créer les parties', d: 'Terrain, équipes, jeu et montants : tu lances la partie et tu entres les scores.' },
+        { cle: 'jeux', t: 'Choisir les jeux', d: 'Les règles et les montants de chaque jeu : la game à Pelland, Nassau, Vegas, skins…' },
+      ],
+    },
     // Tuiles réservées à l'organisateur : explication, aperçu dessiné et fiche
     verrous: {
       players: 'Réservé à l’organisateur : il ajoute les joueurs et leur cellulaire.',
