@@ -26,15 +26,19 @@
       : perdant && perdant.v <= -30 ? `${pre(perdant.i)}, la revanche s’impose.` : beaux.length ? `${beaux.length > 1 ? 'Des oiselets' : 'Un oiselet'} : ça se raconte au 19e.` : 'Serré jusqu’à la fin. Ça mérite une revanche.';
     return { gagnant, gagnantMoi, beaux, argent, samuel, pre, estMoi };
   }
-  function resumePartie(g) {
+  // acc (Accueil) : la carte « Ta dernière partie », avec ses propres boutons (data-acc-…) et « Voir la carte »
+  function resumePartie(g, acc) {
     if (!g || g.status !== 'terminée' || !g.course) return '';
-    const r = resumeFaits(g);
-    return `<section class="card resume-19"><span class="r19-etiq">Le 19e trou</span>
+    const r = resumeFaits(g), id = esc(g.id);
+    const etiq = acc ? `Ta dernière partie · ${esc(String(g.course.name || '').replace(/^Club de golf /i, ''))} · ${esc(new Date(g.createdAt || g.finishedAt || Date.now()).toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' }))}` : 'Le 19e trou';
+    const btns = acc ? `<button class="btn" data-acc-partager="${id}" type="button">Partager le résumé</button><button class="btn ghost" data-acc-revanche="${id}" type="button">Proposer la revanche</button><button class="btn ghost" data-liste-partie="${id}" type="button">Voir la carte</button>`
+      : `<button class="btn" data-partager-resume type="button">Partager le résumé</button><button class="btn ghost" data-revanche type="button">Proposer la revanche</button>`;
+    return `<section class="card resume-19${acc ? ' r19-acc' : ''}"><span class="r19-etiq">${etiq}</span>
       ${r.gagnant ? `<h2>🏆 ${esc(r.gagnantMoi || r.gagnant)}</h2>` : ''}
       ${r.beaux.length ? `<ul class="r19-beaux">${r.beaux.slice(0, 3).map(x => `<li>⛳ ${esc(x)}</li>`).join('')}</ul>` : ''}
       ${r.argent.length ? `<div class="r19-argent">${r.argent.map(x => `<span class="${x.v > 0 ? 'plus' : 'moins'}"><b>${esc(r.estMoi(x.i) ? 'Toi' : r.pre(x.i))}</b> ${x.v > 0 ? '+' : '−'}${fmt$(Math.abs(x.v))}</span>`).join('')}</div>` : ''}
       <p class="r19-samuel"><b>Samuel :</b> « ${esc(r.samuel)} »</p>
-      <div class="row r19-btns"><button class="btn" data-partager-resume type="button">Partager le résumé</button><button class="btn ghost" data-revanche type="button">Proposer la revanche</button></div></section>`;
+      <div class="row r19-btns">${btns}</div></section>`;
   }
   function texteResume(g) {
     const r = resumeFaits(g), d = new Date(g.createdAt || Date.now()).toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' });

@@ -1117,12 +1117,26 @@ ${SPORT.bienvenueVous}</ul></section>
     // L'en-tête « Bonjour … » et « Créer une ronde » sont retirés (Francois, 7 décembre 2026) : on garde la bande à mon nom
     const tete = Store.needLogin ? '' : mrMoi('Mon golf', [[aRepondre.reduce((t, x) => t + x.dts.length, 0), 'à répondre', aRepondre.length > 0], [aJouer.length, `partie${aJouer.length > 1 ? 's' : ''} à venir`], [enCours.length, 'en cours']], '');
     return `${tete}${avert}<div class="acc-grille">
-      <div class="acc-col acc-gauche">${Store.needLogin || charge ? '' : prochaineAction({ enCours, jouees, aRepondre, aJouer })}${nouvelles}${faits}</div>
+      <div class="acc-col acc-gauche">${Store.needLogin || charge ? '' : (() => { const d = derniereCarte(parties), act = prochaineAction({ enCours, jouees, aRepondre, aJouer });
+        return d.recente && !enCours.length ? d.html + act : act + d.html; })()}${nouvelles}${faits}</div>
       <div class="acc-col acc-droite">${Store.needLogin || charge ? '' : reponsesManquantes()}${attente}${sorties}${enjeux ? `<div class="acc-enjeux">${enjeux}</div>` : ''}</div>
     </div>
       ${retourCarte()}
       ${Store.mode === 'local' && Store.error ? `<div class="warn"><b>Pourquoi le mode local :</b> ${esc(Store.error)}</div>` : ''}`;
   }
+  // « Ta dernière partie » (demande de Francois, 8 décembre 2026) : le 19e trou de ma plus récente partie terminée, sur l'Accueil
+  // pendant 7 jours : le gagnant, l'argent, le mot de Samuel, Partager et Proposer la revanche. En tête le jour même.
+  function derniereCarte(parties) {
+    const t = g => g.finishedAt || g.createdAt || 0;
+    const g = parties.filter(x => x.status === 'terminée' && x.course && Date.now() - t(x) < 7 * 864e5).sort((a, b) => t(b) - t(a))[0];
+    return g ? { html: resumePartie(g, true), recente: Date.now() - t(g) < 18 * 3600e3 } : { html: '', recente: false };
+  }
+  document.addEventListener('click', e => {
+    if (!e.target.closest) return;
+    const trouve = id => (S.historyList || []).find(x => x.id === id);
+    const p = e.target.closest('[data-acc-partager]'); if (p) { const g = trouve(p.dataset.accPartager); if (g) partagerResume(g); return; }
+    const r = e.target.closest('[data-acc-revanche]'); if (r) { const g = trouve(r.dataset.accRevanche); if (g) { go('setup', { draft: revancheDraft(g) }); toast('La revanche : mêmes joueurs, même jeu. Vérifiez, puis créez la carte.'); } }
+  });
   // Réponses manquantes (maquette du brief UI v2) : pour l'organisateur, les invités de sa prochaine ronde qui n'ont pas
   // encore répondu, avec « Relancer » : un texto préparé avec le lien de l'invitation, que l'organisateur envoie lui-même.
   function reponsesManquantes() {
@@ -1156,8 +1170,7 @@ ${SPORT.bienvenueVous}</ul></section>
     const g = enCours[0];
     if (g) { const n = Object.keys(g.scores || {}).filter(k => (g.scores[k] || []).some(v => v != null)).map(Number), h = n.length ? Math.max(...n) + 1 : (g.firstHole || 1);
       return carte('Partie en cours · ' + court(g.course.name), 'Reprendre la partie', g.players.map(p => p.name.split(' ')[0]).join(', '), h <= 18 ? `Reprendre au trou ${h}` : 'Ouvrir la carte', `data-liste-partie="${esc(g.id)}"`, 'Partie en cours'); }
-    const fini = jouees.find(x => Date.now() - (x.finishedAt || x.createdAt || 0) < 18 * 3600e3);
-    if (fini) return carte('Partie terminée · ' + court(fini.course.name), 'Régler le 19e', 'Le résultat et qui doit quoi à qui sont dans la carte.', 'Voir le 19e', `data-liste-partie="${esc(fini.id)}"`, 'Terminée');
+    // La partie finie : c'est la carte « Ta dernière partie » (derniereCarte) qui la montre, en tête si elle est d'aujourd'hui
     const r0 = aRepondre[0];
     if (r0) return carte('Invitation · ' + titreOffre(r0.o), 'Répondre à l’invitation', `${r0.dts.map(d => fmtDate(d, r0.o)).join(' · ')} : réponds avant le ${new Date(r0.o.deadline).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' })}.`, 'Répondre', `data-accueil-offre="${esc(r0.o.id)}"`, 'En attente de ta réponse');
     const ronde = canOrganize() ? mesRondes().find(r => monCoin(r.o)) : null;
@@ -2741,15 +2754,19 @@ ${SPORT.bienvenueVous}</ul></section>
       : perdant && perdant.v <= -30 ? `${pre(perdant.i)}, la revanche s’impose.` : beaux.length ? `${beaux.length > 1 ? 'Des oiselets' : 'Un oiselet'} : ça se raconte au 19e.` : 'Serré jusqu’à la fin. Ça mérite une revanche.';
     return { gagnant, gagnantMoi, beaux, argent, samuel, pre, estMoi };
   }
-  function resumePartie(g) {
+  // acc (Accueil) : la carte « Ta dernière partie », avec ses propres boutons (data-acc-…) et « Voir la carte »
+  function resumePartie(g, acc) {
     if (!g || g.status !== 'terminée' || !g.course) return '';
-    const r = resumeFaits(g);
-    return `<section class="card resume-19"><span class="r19-etiq">Le 19e trou</span>
+    const r = resumeFaits(g), id = esc(g.id);
+    const etiq = acc ? `Ta dernière partie · ${esc(String(g.course.name || '').replace(/^Club de golf /i, ''))} · ${esc(new Date(g.createdAt || g.finishedAt || Date.now()).toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' }))}` : 'Le 19e trou';
+    const btns = acc ? `<button class="btn" data-acc-partager="${id}" type="button">Partager le résumé</button><button class="btn ghost" data-acc-revanche="${id}" type="button">Proposer la revanche</button><button class="btn ghost" data-liste-partie="${id}" type="button">Voir la carte</button>`
+      : `<button class="btn" data-partager-resume type="button">Partager le résumé</button><button class="btn ghost" data-revanche type="button">Proposer la revanche</button>`;
+    return `<section class="card resume-19${acc ? ' r19-acc' : ''}"><span class="r19-etiq">${etiq}</span>
       ${r.gagnant ? `<h2>🏆 ${esc(r.gagnantMoi || r.gagnant)}</h2>` : ''}
       ${r.beaux.length ? `<ul class="r19-beaux">${r.beaux.slice(0, 3).map(x => `<li>⛳ ${esc(x)}</li>`).join('')}</ul>` : ''}
       ${r.argent.length ? `<div class="r19-argent">${r.argent.map(x => `<span class="${x.v > 0 ? 'plus' : 'moins'}"><b>${esc(r.estMoi(x.i) ? 'Toi' : r.pre(x.i))}</b> ${x.v > 0 ? '+' : '−'}${fmt$(Math.abs(x.v))}</span>`).join('')}</div>` : ''}
       <p class="r19-samuel"><b>Samuel :</b> « ${esc(r.samuel)} »</p>
-      <div class="row r19-btns"><button class="btn" data-partager-resume type="button">Partager le résumé</button><button class="btn ghost" data-revanche type="button">Proposer la revanche</button></div></section>`;
+      <div class="row r19-btns">${btns}</div></section>`;
   }
   function texteResume(g) {
     const r = resumeFaits(g), d = new Date(g.createdAt || Date.now()).toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' });
