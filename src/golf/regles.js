@@ -110,9 +110,19 @@
   // Le lecteur : une animation { titre, vue, fond, etapes } jouée toute seule (règles, jeux, formats de compétition)
   // apres : du HTML montré sous l'animation (ex. l'explication d'un jeu, demande de Francois, 3 décembre 2026)
   // Un personnage à côté du texte de l'étape (Samuel, poses faites avec l'IA, 8 décembre 2026)
-  // e.perso : 'lire' | 'explique' | 'adresse' | 'content' ; e.ensuite : [pose, délai en ms] pour changer de pose pendant l'étape
+  // e.perso : 'lire' | 'explique' | 'adresse' | 'elan' | 'fin' | 'content' ; e.ensuite : [[pose, délai en ms], …] pour changer
+  // de pose pendant l'étape (ex. l'adresse, l'élan, la fin du coup, puis content quand la balle tombe)
   const POSE = n => `<img class="an-perso" src="personnages/samuel-${n}.webp" alt="Samuel" width="400" height="600">`;
-  const perso = (e, texte) => !e.perso ? texte : `<div class="an-avec-perso"><div class="an-perso-boite"${e.ensuite ? ` style="--d-ensuite:${e.ensuite[1]}ms"` : ''}>${POSE(e.perso)}${e.ensuite ? POSE(e.ensuite[0]).replace('an-perso"', 'an-perso an-perso-ensuite"') : ''}</div>${texte}</div>`;
+  const perso = (e, texte) => {
+    if (!e.perso) return texte;
+    const suite = [[e.perso, 0], ...(e.ensuite || [])];
+    const imgs = suite.map(([n, d], i) => {
+      const fin = (suite[i + 1] || [])[1];
+      const anims = [i ? `an-perso-change .2s ease-out ${d}ms forwards` : 'an-perso-entre .45s ease-out both'].concat(fin != null ? [`an-perso-sort .12s linear ${fin}ms forwards`] : []);
+      return POSE(n).replace('class="an-perso"', `class="an-perso${i ? ' an-perso-ensuite' : ''}" style="animation:${anims.join(', ')}"`);
+    });
+    return `<div class="an-avec-perso"><div class="an-perso-boite">${imgs.join('')}</div>${texte}</div>`;
+  };
   function animer(a, apres) {
     if (!a) return;
     let k = 0, lecture = true, minuterie = null;
