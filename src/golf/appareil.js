@@ -19,10 +19,8 @@
     { texte: 'Pari', vue: 'listes', icone: 'enjeux', vues: ['listes', 'argent'], visible: () => !voirVitrinePlus() },   // Argent est dans Paris (Francois, 6 décembre 2026)
     { texte: 'Résultats', vue: 'live', icone: 'stats', vues: VUES_RESULTATS, action: () => go('live', { histTab: 'tout' }), racine: v => ['live', 'history'].includes(v), visible: () => !voirVitrinePlus() },
     { texte: 'Apprendre', vue: 'apprendre', icone: 'academie', vues: VUES_APPRENDRE, visible: () => !voirVitrinePlus() },
-    // Ce que l'organisateur peut faire, pour qui n'organise pas (vitrine, Francois, 7 décembre 2026)
-    // Les forfaits au menu (Francois, 8 décembre 2026) : ce que Joueur Plus et Capitaine ajoutent
-    { texte: NF('participant'), vue: 'vitrinePlus', icone: 'compte', vues: ['vitrinePlus'], visible: () => voirVitrinePlus() },
-    { texte: NF('organisateur'), vue: 'vitrineOrg', icone: 'joueurs', vues: ['vitrineOrg'], visible: () => voirVitrineOrg() },
+    // Forfaits (Francois, 8 décembre 2026) : un seul onglet, qui résume ce que les autres forfaits ajoutent
+    { texte: 'Forfaits', vue: 'forfaits', icone: 'compte', vues: ['forfaits', 'vitrinePlus', 'vitrineOrg'], visible: () => voirForfaits() },
     // Réglages : l'écran commun de L'Établi (compte : Mon profil, forfait, factures…) ; toujours le dernier onglet
     { texte: 'Réglages', vue: 'compte', icone: 'reglages', vues: ['compte', 'profil'] },
   ];
@@ -74,14 +72,14 @@
     // Résultats et Apprendre sont rangés sous « Joueur Plus », et ce que fait l'organisateur sous « Capitaine ».
     // Chaque choix ouvre la page, qui montre ce que le forfait ajoute.
     const plus = voirVitrinePlus(), capitaine = voirVitrineOrg();
-    const sous = x => ({ texte: x.titre, actif: x.actif, action: x.action });
     return [
       { titre: 'Accueil', icone: 'accueil', actif: v === 'home', action: () => go('home') },
       // Groupe : « Gérer mes joueurs » (écran players). L'ancien tableau du Groupe est retiré (demande de Francois, 6 décembre 2026).
       ...(!org ? [] : [{ titre: 'Groupe', icone: 'joueurs', actif: v === 'players', action: () => go('players', { pMode: 'banque' }) }]),
-      ...(plus ? [{ titre: NF('participant'), icone: 'compte', items: [{ texte: 'Ce que ça ajoute', actif: v === 'vitrinePlus', action: () => go('vitrinePlus') }, ...pages.map(sous)] }] : pages),
-      ...(capitaine ? [{ titre: NF('organisateur'), icone: 'joueurs', items: [{ texte: 'Ce que ça ajoute', actif: v === 'vitrineOrg' && !S.vtCle, action: () => go('vitrineOrg', { vtCle: '' }) },
-        ...((SPORT.vitrine || {}).organisateur || []).map(x => ({ texte: x.t, actif: v === 'vitrineOrg' && S.vtCle === x.cle, action: () => go('vitrineOrg', { vtCle: x.cle }) }))] }] : []),
+      ...(plus ? [] : pages),
+      // Forfaits (Francois, 8 décembre 2026) : plus de « Joueur Plus » ni de « Capitaine » au menu ; un seul titre « Forfaits »
+      // et sa page « Ce que vous manquez », qui résume tout ce que les autres forfaits ajoutent.
+      ...(plus || capitaine ? [{ titre: 'Forfaits', icone: 'compte', items: [{ texte: 'Ce que vous manquez', actif: ['forfaits', 'vitrinePlus', 'vitrineOrg'].includes(v), action: () => go('forfaits') }] }] : []),
       // En bas à gauche, toujours visible
       { titre: 'Réglages', icone: 'reglages', bas: true, actif: v === 'compte' || v === 'profil', action: () => go('compte') },
     ];

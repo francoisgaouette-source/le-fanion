@@ -2126,3 +2126,19 @@ button.vt-carte { cursor: pointer; } button.vt-carte:hover { border-color: var(-
 
 /* Accueil d'un compte Joueur (gratuit) : plus de vitrine, la page ne s'étire pas (Francois, 8 décembre 2026) */
 main:has(> .acc-grille) { align-content: start; }
+/* Forfaits : « Ce que vous manquez », toutes les fonctions en résumé (Francois, 8 décembre 2026) */
+.forfaits .fo-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin: 14px 0; }
+.forfaits .fo-bloc { display: grid; gap: 8px; align-content: start; background: var(--surface, #fff); border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); border-radius: 14px; padding: 16px; }
+.forfaits .fo-tete { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.forfaits .fo-tete h3 { margin: 0; }
+.forfaits .fo-tete .vt-cadenas { font-size: 15px; padding: 4px 12px; }
+.forfaits .fo-prix { font-weight: 700; }
+.forfaits .fo-bloc .note { margin: 0; }
+.forfaits .fo-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.forfaits .fo-liste li { display: grid; gap: 2px; padding: 9px 0; border-top: 1px solid color-mix(in srgb, var(--ink) 10%, transparent); }
+.forfaits .fo-liste li span { color: color-mix(in srgb, var(--ink) 70%, transparent); font-size: 14px; line-height: 1.4; }
+.forfaits .fo-bloc .btn { margin-top: 6px; }
+.forfaits .fo-bloc a.btn, .vitrine .row a.btn { display: grid; place-items: center; text-decoration: none; text-align: center; }
+/* Réglages : chaque bloc a le même titre que « Profil » (Francois, 8 décembre 2026) */
+body.ui-v2.connecte .rg-cadre #rgCommuns .rg-bloc > h2, body.ui-v2.connecte .rg-cadre #rgCommuns .acct-h { font-size: 24px; font-weight: 800; }
+body.ui-v2.connecte .rg-cadre #rgCommuns .card { padding: 16px 18px; }

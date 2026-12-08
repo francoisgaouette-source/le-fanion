@@ -148,6 +148,12 @@
           surDeconnexion: () => Store.logout(),
           propres: el => { el.innerHTML = S.acctGroups == null ? '<p class="note">Chargement…</p>' : reglagesPropresHtml(); } });
         if (SPORT.reglagesMenu) sectionsReglages(v);
+        // « Mon forfait » : le bloc commun dit « Gratuit » (forfait du compte) ; ici, le nom du forfait de l'app
+        // (Joueur, Joueur Plus ou Capitaine), comme la bande du haut (Francois, 8 décembre 2026)
+        if (SPORT.offre) { const nomF = () => { const b = rg.querySelector('[data-rg="forfait"] > p > b'); if (!b || b.textContent !== 'Gratuit') return;
+            const f = (typeof modeBeta === 'function' && modeBeta()) || (organisateurPaye() && canOrganize() ? 'organisateur' : aParticipant() ? 'participant' : 'gratuit');
+            b.textContent = NF(f) || NF('gratuit'); };
+          nomF(); new MutationObserver(nomF).observe(rg, { childList: true, subtree: true }); }
       }
       commonNav(v);
       v.querySelectorAll('[data-gopen]').forEach(b => b.onclick = () => { b.disabled = true; b.textContent = '…'; openGroup(S.acctGroups[+b.dataset.gopen]); });
