@@ -120,7 +120,7 @@
           extra = { teams, rounds };
         }
         const c = { ...(d.id ? S.comp : {}), id: d.id || Date.now().toString(36), groupId: Store.gid, kind: d.format === 'invite' ? 'membre-invite' : d.format === 'ryder' ? 'ryder' : d.format === 'tableau' ? 'tableau' : 'membre-membre', format: d.format || 'match',
-          jeu: d.format === 'invite' ? (d.jeu || 'match') : null, name: d.name.trim(), date: d.date, courseId: course.id, course: JSON.parse(JSON.stringify(course)), tee: d.tee, allowance: d.allowance, flights: d.flights,
+          jeu: d.format === 'invite' ? (d.jeu || 'match') : null, name: d.name.trim(), date: d.date, ...(d.periode ? { periode: d.periode } : {}), courseId: course.id, course: JSON.parse(JSON.stringify(course)), tee: d.tee, allowance: d.allowance, flights: d.flights,
           teamSize: ['texas', 'scramble'].includes(d.format) ? (d.format === 'scramble' ? 4 : d.teamSize || 4) : 2, minDrives: d.format === 'texas' ? (d.minDrives == null ? 3 : d.minDrives) : d.format === 'scramble' ? 0 : null,
           by: ls.get('pelland.me', '') || '', createdAt: (S.comp && d.id && S.comp.createdAt) || Date.now(), ...extra };
         try { await Store.saveComp(c); S.compList = null;

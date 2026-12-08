@@ -2093,7 +2093,9 @@ ${SPORT.bienvenueVous}</ul></section>
   // ---------------- Offres de parties ----------------
   // Avec l'offre, la plage horaire des départs (o.plages[dt] = heure du dernier départ) : « jeu. 10 décembre, de 9 h à 10 h »
   const fmtHeureCourte = hm => { const [h, m] = String(hm).split(':'); return (+h) + ' h' + (m && m !== '00' ? ' ' + m : ''); };
-  const fmtDate = (ms, o) => { const t = new Date(ms).toLocaleString('fr-CA', { weekday: 'short', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).replace(' h 00', ' h').replace(/(\d+):(\d+)/, '$1 h $2'); const fin = o && o.plages && o.plages[ms]; if (!fin) return t; const r = t.replace(/ à (\d+ h(?: \d+)?)$/, ', de $1 à ' + fmtHeureCourte(fin)); return r === t ? t + ' – ' + fmtHeureCourte(fin) : r; };
+  // Période d'une compétition (o.periode = { du: 'AAAA-MM-JJ', au: 'AAAA-MM-JJ' }) : « du 1 juin au 31 août » (demande de Francois, 7 décembre 2026)
+  const fmtPeriode = p => { const j = d => new Date(d + 'T12:00').toLocaleDateString('fr-CA', { day: 'numeric', month: 'long', ...(new Date(d + 'T12:00').getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) }).replace(/^1 /, '1er '); return p.du === p.au ? 'le ' + j(p.du) : 'du ' + j(p.du) + ' au ' + j(p.au); };
+  const fmtDate = (ms, o) => { if (o && o.periode) return fmtPeriode(o.periode); const t = new Date(ms).toLocaleString('fr-CA', { weekday: 'short', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).replace(' h 00', ' h').replace(/(\d+):(\d+)/, '$1 h $2'); const fin = o && o.plages && o.plages[ms]; if (!fin) return t; const r = t.replace(/ à (\d+ h(?: \d+)?)$/, ', de $1 à ' + fmtHeureCourte(fin)); return r === t ? t + ' – ' + fmtHeureCourte(fin) : r; };
   const fmtDay = ms => new Date(ms).toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' });
   const offreReps = o => Object.keys(o).filter(k => k.startsWith('rep_')).map(k => o[k]);
   function offresHtml() {
@@ -4606,7 +4608,7 @@ ${SPORT.bienvenueVous}</ul></section>
     // Comme la page d'une ronde (Francois, 8 décembre 2026) : le nom, puis le lieu et la date bien visibles
     const et = etatComp(c), mot = { avenir: 'À venir', encours: 'En cours', fini: 'Terminée' }[et] || '';
     return `<section class="ronde-tete"><div><h2>${esc(c.name)}</h2>
-      <p class="ronde-infos"><span>📍 ${esc(c.course.name)}</span><span>📅 ${esc(dateLong(c.date))}</span><span>🏆 ${esc(info + rounds)} · tertre ${esc(c.tee)}</span>${mot ? `<span class="org-prep ${et === 'fini' ? 'fini' : ''}">${mot}</span>` : ''}</p></div></section>`;
+      <p class="ronde-infos"><span>📍 ${esc(c.course.name)}</span><span>📅 ${esc(c.periode ? fmtPeriode(c.periode).replace(/^./, x => x.toUpperCase()) : dateLong(c.date))}</span><span>🏆 ${esc(info + rounds)} · tertre ${esc(c.tee)}</span>${mot ? `<span class="org-prep ${et === 'fini' ? 'fini' : ''}">${mot}</span>` : ''}</p></div></section>`;
   }
   const tabsHtml = (tab, list) => `<div class="seg cm-tabs">${list.map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-ctab="${k}" type="button">${l}</button>`).join('')}</div>`;
   const outilsHtml = () => `<div class="row cm-outils"><button class="btn ghost small" data-tv type="button">📺 Écran télé</button><button class="btn ghost small" data-print="cartes" type="button">🖨 Cartes de pointage</button><button class="btn ghost small" data-print="affiches" type="button">🖨 Affiches de voiturette</button></div>`;
@@ -4832,7 +4834,7 @@ ${SPORT.bienvenueVous}</ul></section>
           extra = { teams, rounds };
         }
         const c = { ...(d.id ? S.comp : {}), id: d.id || Date.now().toString(36), groupId: Store.gid, kind: d.format === 'invite' ? 'membre-invite' : d.format === 'ryder' ? 'ryder' : d.format === 'tableau' ? 'tableau' : 'membre-membre', format: d.format || 'match',
-          jeu: d.format === 'invite' ? (d.jeu || 'match') : null, name: d.name.trim(), date: d.date, courseId: course.id, course: JSON.parse(JSON.stringify(course)), tee: d.tee, allowance: d.allowance, flights: d.flights,
+          jeu: d.format === 'invite' ? (d.jeu || 'match') : null, name: d.name.trim(), date: d.date, ...(d.periode ? { periode: d.periode } : {}), courseId: course.id, course: JSON.parse(JSON.stringify(course)), tee: d.tee, allowance: d.allowance, flights: d.flights,
           teamSize: ['texas', 'scramble'].includes(d.format) ? (d.format === 'scramble' ? 4 : d.teamSize || 4) : 2, minDrives: d.format === 'texas' ? (d.minDrives == null ? 3 : d.minDrives) : d.format === 'scramble' ? 0 : null,
           by: ls.get('pelland.me', '') || '', createdAt: (S.comp && d.id && S.comp.createdAt) || Date.now(), ...extra };
         try { await Store.saveComp(c); S.compList = null;
@@ -6132,7 +6134,7 @@ ${SPORT.bienvenueVous}</ul></section>
   const FMT_COMP = () => COMP_INFO.filter(x => x.ready);
   function nouvelleInvitation(comp) {
     const dl = new Date(Date.now() + 3 * 864e5);
-    S.orgDraft = { ...(comp ? { comp: FMT_COMP()[0].f } : {}), etiquette: '', course: terrainPrincipal() || (S.courses[0] || {}).name || '', place: '', dates: [''], departs: 2, deadline: dl.toISOString().slice(0, 10), heure: '18:00', rappels: ['veille', 'matin'], relanceH: 24, trous: '18', tchoix: 'org', tee: '' };
+    S.orgDraft = { ...(comp ? { comp: FMT_COMP()[0].f } : {}), etiquette: '', course: terrainPrincipal() || (S.courses[0] || {}).name || '', place: '', dates: [''], du: '', au: '', departs: 2, deadline: dl.toISOString().slice(0, 10), heure: '18:00', rappels: ['veille', 'matin'], relanceH: 24, trous: '18', tchoix: 'org', tee: '' };
     render();
   }
   function formulaireHtml(f) {
@@ -6143,12 +6145,14 @@ ${SPORT.bienvenueVous}</ul></section>
         <button type="button" class="btn ghost small" data-ofajoutterrain>＋ Ajouter terrain</button></span></label>
       <div class="lbl">On joue</div>
       <div class="seg holes-seg">${[['18', '18 trous', '1 à 18'], ['front', '9 trous aller', '1 à 9'], ['back', '9 trous retour', '10 à 18']].map(([k, t, r]) => `<button type="button" data-oftrous="${k}" aria-pressed="${(f.trous || '18') === k}"><b>${t}</b><small>Trous ${r}</small></button>`).join('')}</div>
-      <div class="lbl">${f.comp ? 'Les compétitions (une par date)' : 'Les parties (une par date)'}</div>
+      ${f.comp ? `<div class="lbl">Période de la compétition</div>
+      <div class="org-2"><label>Du<input type="date" id="ofDu" value="${esc(f.du || '')}"></label><label>Au<input type="date" id="ofAu" value="${esc(f.au || '')}"></label></div>
+      <p class="note">Les joueurs jouent leurs matchs quand ils veulent pendant la période.</p>` : `<div class="lbl">Les parties (une par date)</div>
       ${f.dates.map((d, i) => `<div class="org-dt"><div class="row" style="flex-wrap:nowrap"><input type="date" data-ofd="${i}" value="${esc(String(d || '').slice(0, 10))}" aria-label="Date" style="flex:1;min-width:0"><button class="x" type="button" data-ofdx="${i}" aria-label="Retirer cette date">×</button></div><label class="org-fin"><span>Premier départ</span><input type="time" data-ofdeb="${i}" value="${esc(String(d || '').slice(11, 16))}"></label><label class="org-fin"><span>Dernier départ</span><input type="time" data-offin="${i}" value="${esc((f.fins || [])[i] || '')}"></label></div>`).join('')}
       <p class="note">« Dernier départ » (facultatif) donne la plage horaire des départs.</p>
-      <button class="btn ghost small" type="button" data-of="date">+ Ajouter une date</button>
-      <label>Foursomes réservés par date<input id="ofDeparts" type="number" inputmode="numeric" min="1" max="20" value="${esc(f.departs)}"></label>
-      <p class="note">${f.departs > 0 ? `${f.departs * 4} places par date.` : ''}</p>
+      <button class="btn ghost small" type="button" data-of="date">+ Ajouter une date</button>`}
+      <label>Foursomes réservés${f.comp ? '' : ' par date'}<input id="ofDeparts" type="number" inputmode="numeric" min="1" max="20" value="${esc(f.departs)}"></label>
+      <p class="note">${f.departs > 0 ? `${f.departs * 4} places${f.comp ? '' : ' par date'}.` : ''}</p>
       <div class="org-2"><label>Date butoir<input type="date" id="ofDeadline" value="${esc(f.deadline)}"></label><label>Heure<input type="time" id="ofHeure" value="${esc(f.heure)}"></label></div>
       <div class="lbl">Rappels à ceux qui n’ont pas répondu</div>
       ${RAPPELS.map(r => `<label class="org-coche"><input type="checkbox" data-ofr="${r.k}" ${f.rappels.includes(r.k) ? 'checked' : ''}> ${r.nom}</label>`).join('')}
@@ -6161,6 +6165,7 @@ ${SPORT.bienvenueVous}</ul></section>
     f.course = v('#ofCourse') || f.course; f.departs = Math.max(1, Math.min(20, parseInt(v('#ofDeparts'), 10) || f.departs || 1));
     if ($('#ofEtiq')) f.etiquette = v('#ofEtiq');
     if ($('#ofFmt')) f.comp = v('#ofFmt');
+    if ($('#ofDu')) { f.du = v('#ofDu'); f.au = v('#ofAu'); }
     f.deadline = v('#ofDeadline') || f.deadline; f.heure = v('#ofHeure') || f.heure; f.relanceH = +v('#ofRelance');
     // La date, puis le premier départ en dessous (demande de Francois, 3 décembre 2026) : gardés ensemble (« AAAA-MM-JJTHH:MM »)
     document.querySelectorAll('[data-ofd]').forEach(i => { const k = +i.dataset.ofd, deb = document.querySelector(`[data-ofdeb="${k}"]`); f.dates[k] = i.value ? i.value + 'T' + (deb ? deb.value : '') : ''; });
@@ -6169,18 +6174,20 @@ ${SPORT.bienvenueVous}</ul></section>
   }
   async function envoyerInvitation() {
     lireFormulaire(); const f = S.orgDraft;
-    const dates = f.dates.filter(Boolean).map(x => new Date(x).getTime()).filter(x => !isNaN(x)).sort((a, b) => a - b);
+    // Une compétition se joue sur une période (du … au …) : une seule « date », le début de la période, garde les réponses
+    if (f.comp) { if (!f.du || !f.au) return toast('Choisis le début et la fin de la période.'); if (f.au < f.du) return toast('La fin de la période doit être après le début.'); }
+    const dates = f.comp ? [new Date(f.du + 'T00:00').getTime()] : f.dates.filter(Boolean).map(x => new Date(x).getTime()).filter(x => !isNaN(x)).sort((a, b) => a - b);
     // Plage horaire : l'heure du dernier départ de chaque date (après le premier départ)
     const plages = {}; f.dates.forEach((x, i) => { const dt = new Date(x).getTime(), fin = (f.fins || [])[i]; if (!x || isNaN(dt) || !fin) return; const debut = new Date(dt).toTimeString().slice(0, 5); if (fin > debut) plages[dt] = fin; });
-    if (f.dates.some(x => x && !/T\d\d:\d\d/.test(x))) return toast('Indique le premier départ de chaque date.');
+    if (!f.comp && f.dates.some(x => x && !/T\d\d:\d\d/.test(x))) return toast('Indique le premier départ de chaque date.');
     if (!dates.length) return toast('Ajoute au moins une date.');
     const deadline = new Date(f.deadline + 'T' + (f.heure || '18:00')).getTime();
     if (isNaN(deadline)) return toast('Choisis la date butoir.');
-    if (deadline > dates[0]) return toast(f.comp ? 'La date butoir doit être avant la compétition.' : 'La date butoir doit être avant la première partie.');
+    if (deadline > dates[0]) return toast(f.comp ? 'La date butoir doit être avant le début de la période.' : 'La date butoir doit être avant la première partie.');
     const et = etiquettes().find(x => x.id === f.etiquette), liste = invitesDe(et ? et.id : '');
     if (et && !liste.length) return toast(`Aucun joueur actif n’a l’étiquette « ${et.nom} ».`);
-    const o = { id: Date.now().toString(36), course: f.course, place: '', dates, deadline, departs: f.departs, rappels: RAPPELS.filter(r => f.rappels.includes(r.k)).map(r => r.k), relanceH: f.relanceH, trous: f.trous || '18', ...(Object.keys(plages).length ? { plages } : {}), tertreChoix: 'joueur', tertres: teesDu(f.course),   // chaque joueur donne son tertre en répondant Oui ; l'organisateur décide dans Préparer
-      by: ls.get('pelland.me', '') || '', groupId: Store.gid, createdAt: Date.now(), invites: liste.map(p => p.name), ...(et ? { etiquette: { id: et.id, nom: et.nom } } : {}), ...(f.comp ? { comp: { format: f.comp } } : {}) };
+    const o = { id: Date.now().toString(36), course: f.course, place: '', dates, deadline, departs: f.departs, rappels: RAPPELS.filter(r => f.rappels.includes(r.k)).map(r => r.k), relanceH: f.relanceH, trous: f.trous || '18', ...(!f.comp && Object.keys(plages).length ? { plages } : {}), tertreChoix: 'joueur', tertres: teesDu(f.course),   // chaque joueur donne son tertre en répondant Oui ; l'organisateur décide dans Préparer
+      by: ls.get('pelland.me', '') || '', groupId: Store.gid, createdAt: Date.now(), invites: liste.map(p => p.name), ...(et ? { etiquette: { id: et.id, nom: et.nom } } : {}), ...(f.comp ? { comp: { format: f.comp }, periode: { du: f.du, au: f.au } } : {}) };
     try {
       await Store.saveOffre(o); S.offres = [o].concat(S.offres || []); S.orgDraft = null; markStep('offre'); render();
       Push.notify({ title: (o.comp ? 'Nouvelle compétition – ' : 'Nouvelles parties – ') + court(o.course), body: `${o.dates.length > 1 ? o.dates.length + ' dates' : fmtDate(o.dates[0], o)}. Inscris-toi avant le ${fmtHeure(o.deadline)}.`, url: './?offre=' + o.id, tag: 'offre-' + o.id, playerIds: idsInvites(o) });
@@ -6234,6 +6241,7 @@ ${SPORT.bienvenueVous}</ul></section>
   // Le titre d'une fiche : la date (ou les dates), le terrain en dessous (demande de Francois, 3 décembre 2026)
   function titreDates(o) {
     const j = ms => new Date(ms).toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' });
+    if (o.periode) { const t = fmtPeriode(o.periode); return t.charAt(0).toUpperCase() + t.slice(1); }
     const l = (o.dates || []).slice().sort((x, y) => x - y).map(j);
     return l.length ? l[0].charAt(0).toUpperCase() + l[0].slice(1) + (l.length > 1 ? ` + ${l.length - 1} autre${l.length > 2 ? 's' : ''} date${l.length > 2 ? 's' : ''}` : '') : court(o.course);
   }
@@ -6262,6 +6270,7 @@ ${SPORT.bienvenueVous}</ul></section>
     const d = newCompDraft((o.comp || {}).format || 'match'), j = new Date(dt), c = S.courses.find(x => x.name === o.course);
     d.date = `${j.getFullYear()}-${String(j.getMonth() + 1).padStart(2, '0')}-${String(j.getDate()).padStart(2, '0')}`;
     if (c) { d.courseId = c.id; d.tee = (c.tees[0] || {}).name; }
+    if (o.periode) d.periode = o.periode;
     d.inscrits = inscrits(o, dt); d.offre = { id: o.id, groupId: o.groupId, dt };
     go('compEdit', { compDraft: d });
   }
