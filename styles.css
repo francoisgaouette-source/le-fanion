@@ -2141,3 +2141,21 @@ main:has(> .acc-grille) { align-content: start; }
 /* Réglages : chaque bloc a le même titre que « Profil » (Francois, 8 décembre 2026) */
 body.ui-v2.connecte .rg-cadre #rgCommuns .rg-bloc > h2, body.ui-v2.connecte .rg-cadre #rgCommuns .acct-h { font-size: 24px; font-weight: 800; }
 body.ui-v2.connecte .rg-cadre #rgCommuns .card { padding: 16px 18px; }
+/* Réglages, Mon forfait refait (Francois, 8 décembre 2026) : trois tuiles, puis « Se désabonner » */
+#rgCommuns.rg-offre [data-rg="forfait"], #rgCommuns.rg-offre [data-rg-action="quitter"], #rgCommuns.rg-offre [data-rg-zone="quitter"] { display: none !important; }
+.fo-reg .fo-grille3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 6px 0 4px; }
+@media (max-width: 760px) { .fo-reg .fo-grille3 { grid-template-columns: 1fr; } }
+.fo-tuile { display: flex; flex-direction: column; gap: 6px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.fo-tuile.moi { border: 2px solid var(--marque); background: color-mix(in srgb, var(--marque) 6%, var(--surface)); }
+.fo-t-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.fo-t-h b { font-family: Fraunces, Georgia, serif; font-size: 20px; }
+.fo-actuel { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--marque); color: #fff; white-space: nowrap; }
+.fo-t-prix { font-weight: 800; font-size: 17px; }
+.fo-tuile small { color: color-mix(in srgb, var(--ink) 70%, transparent); font-size: 14px; line-height: 1.4; flex: 1; }
+.fo-tuile .btn { margin-top: 6px; width: 100%; display: grid; place-items: center; text-decoration: none; }
+.fo-detail { margin: 8px 0 0; font-weight: 600; }
+.fo-desab p { margin: 0 0 8px; line-height: 1.45; }
+.fo-desab .row { gap: 10px; flex-wrap: wrap; }
+.fo-desab .fo-rouge { color: var(--red, #b3261e); border-color: color-mix(in srgb, var(--red, #b3261e) 45%, transparent); }
+.fo-desab .fo-rouge-plein { background: var(--red, #b3261e); color: #fff; }
+.fo-desab .rg-confirmer { margin-top: 10px; padding: 12px; border-radius: 10px; background: color-mix(in srgb, var(--red, #b3261e) 7%, var(--surface)); }

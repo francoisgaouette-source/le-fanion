@@ -1527,7 +1527,7 @@ ${SPORT.bienvenueVous}</ul></section>
     // Avec des sections (SPORT.reglagesMenu), chaque morceau dit la sienne (data-sec)
     const sec = (k, h) => !SPORT.reglagesMenu || !h ? h : `<div data-sec="${k}">${h}</div>`;
     return `${sec('profil', MODULE.reglagesPropres ? MODULE.reglagesPropres() : '')}${sec('forfait', forfaitHtml())}
-      ${SG() ? sec('forfait', organiserMoiHtml()) : `<h3 class="acct-h acct-h-act"><span>Mes groupes (${l.filter(x => !x.archived).length})</span><button class="btn ghost small" data-viral type="button">+ Créer un groupe</button></h3>
+      ${SG() ? sec('forfait', SPORT.offre ? '' : organiserMoiHtml()) : `<h3 class="acct-h acct-h-act"><span>Mes groupes (${l.filter(x => !x.archived).length})</span><button class="btn ghost small" data-viral type="button">+ Créer un groupe</button></h3>
       ${groupRows(l.filter(x => !x.archived), Store.gid, l)}
       ${l.some(x => x.archived) ? `<h3 class="acct-h">Groupes archivés (${l.filter(x => x.archived).length})</h3>
         ${groupRows(l.filter(x => x.archived), Store.gid, l)}<p class="note">Un groupe archivé garde ses joueurs, ses parties et ses résultats. Son propriétaire peut le rétablir.</p>` : ''}
@@ -1542,14 +1542,31 @@ ${SPORT.bienvenueVous}</ul></section>
     const own = (S.players || []).find(p => p.id === ownerId());
     const until = pl.until ? 'jusqu’au ' + new Date(pl.until).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long', year: 'numeric' }) : pl.expired ? 'saison terminée' : 'sans limite de temps';
     // Le sport a ses propres prix (Le Fanion, 6 décembre 2026) : les joueurs actifs, puis les forfaits et leurs prix
-    if (SPORT.offre) return `<h3 class="acct-h">Joueurs actifs et forfaits</h3>
-      <div class="acct-box">
-        <div class="forfait-l">${meOwner
-          ? `<b>${organisateurPaye() ? NF('organisateur') : 'Forfait ' + NF('organisateur') + ' pas encore actif'}</b><span>${n} joueur${n > 1 ? 's' : ''} actif${n > 1 ? 's' : ''}</span>`
-          : `<b>${aParticipant() ? NF('participant') : NF('gratuit')}</b><span>${aParticipant() ? 'Offert par votre organisateur' : 'Répondre aux invitations et jouer'}</span>`}</div>
-        ${offreListe()}
-        ${meOwner ? `<div class="row"><a class="btn ghost small" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait')}">Nous écrire</a></div>` : ''}
+    // Mon forfait, refait (Francois, 8 décembre 2026) : les trois forfaits côte à côte, le mien marqué ;
+    // « Se désabonner » est ici (et plus dans Mes données), avec le téléchargement des données avant de partir
+    if (SPORT.offre) {
+      const cles = ['gratuit', 'participant', 'organisateur'], lignes = SPORT.offre.lignes || [];
+      const f = (typeof modeBeta === 'function' && modeBeta()) || (organisateurPaye() && canOrganize() ? 'organisateur' : aParticipant() ? 'participant' : 'gratuit');
+      const choisir = k => k === 'organisateur' && !ownsAGroup() ? `<button class="btn small" data-viral type="button">Commencer</button>`
+        : `<a class="btn ghost small" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait ' + NF(k))}">Choisir ${esc(NF(k))}</a>`;
+      const tuile = (k, i) => { const x = lignes[i] || {}, moi = k === f;
+        return `<div class="fo-tuile${moi ? ' moi' : ''}"><div class="fo-t-h"><b>${esc(NF(k))}</b>${moi ? '<span class="fo-actuel">Mon forfait</span>' : ''}</div>
+          <span class="fo-t-prix">${esc(x.prix || '')}</span><small>${esc(x.quoi || '')}</small>${moi || k === 'gratuit' ? '' : choisir(k)}</div>`; };
+      const detail = meOwner ? `${n} joueur${n > 1 ? 's' : ''} actif${n > 1 ? 's' : ''} dans ton groupe.` : f === 'participant' && aParticipant() ? 'Offert par ton organisateur.' : '';
+      return `<h3 class="acct-h">Mon forfait</h3>
+      <div class="acct-box fo-reg">
+        <div class="fo-grille3">${cles.map(tuile).join('')}</div>
+        ${detail ? `<p class="fo-detail">${detail}</p>` : ''}
+        ${SPORT.offre.note ? `<p class="note">${esc(SPORT.offre.note)}</p>` : ''}
+      </div>
+      <h3 class="acct-h">Se désabonner</h3>
+      <div class="acct-box fo-desab">
+        <p>Avant de partir, tu peux télécharger tes données du Fanion : un fichier à garder chez toi.</p>
+        <p><b>Attention :</b> une fois désabonné, tes données du Fanion disparaissent. Si tu te reconnectes plus tard à ton compte, tu repartiras de zéro.</p>
+        <div class="row"><button class="btn ghost small" data-fo-telecharger type="button">Télécharger mes données</button><button class="btn ghost small fo-rouge" data-fo-desab type="button">Me désabonner</button></div>
+        <div data-fo-confirm></div>
       </div>`;
+    }
     return `<h3 class="acct-h">${SG() ? 'Nombre de joueurs' : 'Forfait du groupe · ' + esc(groupName())}</h3>
       <div class="acct-box">
         <div class="forfait-l"><b>${pl.name}</b><span class="${n > pl.max ? 'over' : ''}">${n} / ${pl.max} joueurs</span><span>${until}</span></div>
@@ -1635,6 +1652,13 @@ ${SPORT.bienvenueVous}</ul></section>
           surDeconnexion: () => Store.logout(),
           propres: el => { el.innerHTML = S.acctGroups == null ? '<p class="note">Chargement…</p>' : reglagesPropresHtml(); } });
         if (SPORT.reglagesMenu) sectionsReglages(v);
+        if (SPORT.offre) rg.classList.add('rg-offre');   // le bloc commun « Mon forfait » et « Quitter » cèdent la place à ceux de l'app
+        const ftl = v.querySelector('[data-fo-telecharger]'); if (ftl) ftl.onclick = () => { const b = rg.querySelector('[data-rg-action="telecharger"]'); if (b) { b.click(); toast('Préparation du fichier…'); } };
+        const fds = v.querySelector('[data-fo-desab]'); if (fds) fds.onclick = () => { const z = v.querySelector('[data-fo-confirm]'); if (!z) return;
+          z.innerHTML = `<div class="rg-confirmer" role="alertdialog"><p>Es-tu certain ? Tes données du Fanion vont disparaître. Pense à les télécharger d’abord.</p>
+            <div class="row"><button class="btn small fo-rouge-plein" data-fo-oui type="button">Oui, me désabonner</button><button class="btn ghost small" data-fo-non type="button">Garder mon forfait</button></div></div>`;
+          z.querySelector('[data-fo-non]').onclick = () => { z.innerHTML = ''; };
+          z.querySelector('[data-fo-oui]').onclick = () => { const q = rg.querySelector('[data-rg-action="quitter"]'); if (!q) return; q.click(); const oui = rg.querySelector('[data-rg-zone="quitter"] [data-c="oui"]'); if (oui) oui.click(); }; };
         // « Mon forfait » : le bloc commun dit « Gratuit » (forfait du compte) ; ici, le nom du forfait de l'app
         // (Joueur, Joueur Plus ou Capitaine), comme la bande du haut (Francois, 8 décembre 2026)
         if (SPORT.offre) { const nomF = () => { const b = rg.querySelector('[data-rg="forfait"] > p > b'); if (!b || b.textContent !== 'Gratuit') return;
