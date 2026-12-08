@@ -36,7 +36,7 @@ Lis `src/LISEZMOI.md` avant tout changement important.
   La pastille « BÊTA » laisse le testeur voir l'app comme participant gratuit, participant payant ou organisateur (`modeBeta()`).
 - **Base de données : le bêta a sa propre base d'essai** (décision de Francois, 7 décembre 2026, 10 $ par mois) : projet Supabase
   « Le Fanion bêta » (`xeftjlqxiztslnpxgocz`), à côté de la vraie base « Le Fanion » (`iuoaiambosdpsvsymupz`). `config.js` choisit selon l'adresse.
-  Tout y est bidon : chaque testeur a son monde d'essai (son groupe « Les joueurs de <prénom> », 12 faux golfeurs aux numéros 514-555-01xx,
+  Tout y est bidon : chaque testeur a son monde d'essai (son groupe « Les joueurs de <prénom> », 12 faux golfeurs aux numéros 514-555-01xx, 3 parties déjà jouées,
   2 invitations), créé à sa première visite par `beta_accueillir()` et remis à neuf par `beta_recommencer()` (menu de la pastille).
   Ces deux fonctions n'existent QUE dans la base d'essai.
   **Toute migration se fait dans les deux bases, la même** : d'abord la base d'essai (avec le changement sur `beta`), puis la vraie base
