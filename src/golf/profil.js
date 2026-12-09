@@ -86,7 +86,7 @@
     $('#barTitle').textContent = 'Profil';
     if (!S.profil) { if (!S.profilCharge) { S.profilCharge = true; chargerProfil().finally(() => { S.profilCharge = false; }); } return '<p class="note">Chargement…</p>'; }
     const P = S.profil;
-    if (!P.recs.length) return `<section class="card"><h2>Profil</h2><p class="note">Votre profil apparaît quand un organisateur vous a ajouté à ses joueurs et que vous êtes connecté à votre compte avec ce cellulaire.</p></section>`;
+    if (!P.recs.length) return `<section class="card"><h2>Pas encore de profil</h2><p class="note">Votre profil apparaît quand un organisateur vous a ajouté à ses joueurs et que vous êtes connecté à votre compte avec ce cellulaire.</p></section>`;
     const f = S.profilForm || (S.profilForm = { nom: P.recs[0].name || '', photo: premier(P.recs, 'photo'), index: String(premier(P.recs, 'index')).replace('.', ','), tertre: premier(P.recs, 'tertreDefaut'), terrain: premier(P.recs, 'terrainPrincipal'), golfCanada: premier(P.recs, 'golfCanada') });
     // Les tertres du terrain principal (sinon de tous les terrains connus)
     const tp = (S.courses || []).find(c => c.name === f.terrain), tees = tp && (tp.tees || []).length ? tp.tees.map(t => t.name) : tertresConnus(); if (f.tertre && !tees.includes(f.tertre)) tees.unshift(f.tertre);

@@ -50,7 +50,8 @@
     // Le titre de l'écran en haut de la page (ordinateur ; SPORT.titreEcran, Le Fanion, maquette du 6 décembre 2026)
     if (SPORT.titreEcran && !fermee && !['game', 'quatuors', 'login', 'compTv', 'offre', 'join', 'vitrineOrg', 'vitrinePlus', 'forfaits'].includes(S.view)) {
       const t = S.view === 'home' ? 'Accueil' : ($('#barTitle').textContent || '').trim(), h = v.querySelector('h1, h2');
-      if (t && !(h && h.textContent.trim() === t)) v.insertAdjacentHTML('afterbegin', `<h2 class="titre-ecran">${esc(t)}</h2>`);
+      // Une page qui a déjà son grand titre (.mr-tete, .banque-tete) n'en reçoit pas un deuxième (échelle des titres, 9 décembre 2026)
+      if (t && !(h && h.textContent.trim() === t) && !v.querySelector('.mr-tete h1, .banque-tete h2')) v.insertAdjacentHTML('afterbegin', `<h2 class="titre-ecran">${esc(t)}</h2>`);
     }
     document.body.classList.toggle('view-home', S.view === 'home');
     if (fermee) commonNav(v); else bind[S.view] && bind[S.view](v);

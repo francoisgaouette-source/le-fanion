@@ -2257,3 +2257,35 @@ body.vd-ouverte { overflow: hidden; }
 .carnet-trou { margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: #fff6d6; border: 1px solid #f0d77a; color: #3a2f00; }
 .carnet-trou p { margin: 4px 0; line-height: 1.45; }
 .carnet-trou.vide { background: transparent; border: 0; padding: 0; margin: 4px 0; text-align: right; }
+/* « Découvrir Joueur Plus » et « Devenir Capitaine » dans la barre du haut, à droite (Francois, 9 décembre 2026) : ordinateur seulement */
+.bar-offres { display: none; }
+@media (min-width: 1100px) {
+  body.connecte .bar-offres { display: flex; gap: 8px; align-items: center; margin-left: auto; margin-right: 6px; }
+  .bar-offre { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--orange); color: #fff; font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; white-space: nowrap; }
+  .bar-offre svg { width: 16px; height: 16px; }
+  .bar-offre:hover, .bar-offre.actif { background: var(--orange-fonce); }
+  .bar-offre:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+}
+
+/* ---------------------------------------------------------------------------------------------
+   Échelle des titres du Fanion (Francois, 9 décembre 2026 : « la même typographie, les mêmes règles pour les titres »).
+   Trois polices seulement : Fraunces (titres), Barlow Condensed (titres de carte, chiffres, étiquettes), Barlow (texte).
+   1. Titre de l'écran ........ Fraunces 800, 34 px (30 px au téléphone) : .titre-ecran, .mr-tete h1, .banque-tete h2
+   2. Titre de section ........ Fraunces 800, 22 px : h2 d'une carte ou d'un bloc
+   3. Étiquette de section .... Barlow Condensed 700, 17 px, MAJUSCULES (« Autres sorties », « Actifs ») — déjà en place
+   4. Titre de carte .......... Barlow Condensed 700, 20 px : h3 d'une carte, nom d'un jeu ou d'un format
+   5. Sous-titre dans une carte  Barlow Condensed 700, 16 px (« Règles », « L'argent »)
+   6. Petite étiquette ........ Barlow 700, 12,5 px, MAJUSCULES espacées (« Leçon 1 », étapes)
+   Seulement dans la page du Fanion (body.ui-v2) : L'Échange garde ses réglages.
+   --------------------------------------------------------------------------------------------- */
+body.ui-v2.connecte .titre-ecran, body.ui-v2 .mr-tete h1, body.ui-v2 main .card.banque-tete h2, body.ui-v2.view-players .banque-tete h2 { font: 800 34px/1.05 var(--titre); letter-spacing: -.01em; color: var(--ink); }
+body.ui-v2.connecte .titre-ecran { margin: 0 0 18px; }
+@media (max-width: 760px) { body.ui-v2.connecte .titre-ecran, body.ui-v2 .mr-tete h1, body.ui-v2 main .card.banque-tete h2, body.ui-v2.view-players .banque-tete h2 { font-size: 30px; } }
+body.ui-v2 main .card h2, body.ui-v2 .liste-gauche h2, body.ui-v2 .detail h2, body.ui-v2 .mp-action h2, body.ui-v2 .mp-bloc h2,
+body.ui-v2 .resume-19 h2, body.ui-v2 .mr-moi-tete h2 { font: 800 22px/1.15 var(--titre); letter-spacing: -.01em; }
+:where(body.ui-v2 main) h3, body.ui-v2 .regle h3, body.ui-v2 .chg h3, body.ui-v2 .terr-haut h3, body.ui-v2 .pas-deux h3,
+body.ui-v2 .forfaits .fo-tete h3, body.ui-v2 .jeu summary b { font: 700 20px/1.15 var(--display); letter-spacing: .01em; }
+body.ui-v2 .jeu h3, body.ui-v2 .detail h3, body.ui-v2 .np-fs h3, body.ui-v2 .pari-rep h3 { font: 700 16px/1.2 var(--display); letter-spacing: .02em; }
+body.ui-v2 .step, body.ui-v2 .regle-n { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+/* 3. Les étiquettes de section gardent leur style, même dans une carte */
+body.ui-v2 main .acc-carte > h2, body.ui-v2 main .acc-faits > h2, body.ui-v2 main .acc-carte .mp-nouvelles-tete h2, body.ui-v2 main h2.pl-sec, body.ui-v2 main h2.li-argent-titre, body.ui-v2 main .mr-col h3 { font: 700 17px/1.15 var(--display); letter-spacing: .3px; text-transform: uppercase; }

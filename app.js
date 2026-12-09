@@ -29,6 +29,8 @@
     // Réglages en sections, comme la maquette (6 décembre 2026) : sur ordinateur, un menu à gauche et une section à la fois
     reglagesMenu: [['profil', 'Profil'], ['forfait', 'Mon forfait'], ['factures', 'Factures et paiements'], ['beta', 'Testeur bêta'], ['deconnexion', 'Se déconnecter']],   // « Se déconnecter » au menu (Francois, 7 décembre 2026)
     vuesGratuites: ['home', 'game', 'offre', 'join', 'compte', 'login'],
+    // Le sondage « Recommanderiez-vous… » attend au moins 2 parties terminées (retour.js)
+    assezUtilise: () => (S.historyList || []).filter(g => g.status === 'terminée').length >= 2,
     // Les prix du 6 décembre 2026 (décision de Francois) : ce que l'app affiche. Ils remplacent les forfaits à la saison
     // ci-dessus, qui servent encore au nombre de joueurs actifs jusqu'au paiement au mois (Stripe, compte commun).
     offre: {
@@ -806,7 +808,8 @@
     // Le titre de l'écran en haut de la page (ordinateur ; SPORT.titreEcran, Le Fanion, maquette du 6 décembre 2026)
     if (SPORT.titreEcran && !fermee && !['game', 'quatuors', 'login', 'compTv', 'offre', 'join', 'vitrineOrg', 'vitrinePlus', 'forfaits'].includes(S.view)) {
       const t = S.view === 'home' ? 'Accueil' : ($('#barTitle').textContent || '').trim(), h = v.querySelector('h1, h2');
-      if (t && !(h && h.textContent.trim() === t)) v.insertAdjacentHTML('afterbegin', `<h2 class="titre-ecran">${esc(t)}</h2>`);
+      // Une page qui a déjà son grand titre (.mr-tete, .banque-tete) n'en reçoit pas un deuxième (échelle des titres, 9 décembre 2026)
+      if (t && !(h && h.textContent.trim() === t) && !v.querySelector('.mr-tete h1, .banque-tete h2')) v.insertAdjacentHTML('afterbegin', `<h2 class="titre-ecran">${esc(t)}</h2>`);
     }
     document.body.classList.toggle('view-home', S.view === 'home');
     if (fermee) commonNav(v); else bind[S.view] && bind[S.view](v);
@@ -1840,8 +1843,14 @@ ${SPORT.bienvenueVous}</ul></section>
     const nv = R.nouveautes.find(n => new Date(n.cree).getTime() > depuis);
     if (nv) return { k: 'nouveaute', n: nv };
     if (R.sondage) return { k: 'sondage' };
+    // « Recommanderiez-vous… » : seulement quand la personne s'est vraiment servie de l'app (Francois, 9 décembre 2026) :
+    // au moins 3 semaines depuis sa première visite, l'app ouverte au moins 6 jours différents, et ce que le sport demande
+    // en plus (SPORT.assezUtilise : au golf, au moins 2 parties terminées)
+    const auj = new Date().toISOString().slice(0, 10), jours = ls.get('fanion.joursUtilises', []) || [];
+    if (!jours.includes(auj)) { jours.push(auj); ls.set('fanion.joursUtilises', jours.slice(-60)); }
+    if (Date.now() - cree < 21 * JOUR || jours.length < 6 || (SPORT.assezUtilise && !SPORT.assezUtilise())) return null;
     const dernier = Math.max(new Date(R.sondageDernier || 0).getTime(), Number(vu.sondage || 0));
-    if (Date.now() - cree >= 10 * JOUR && Date.now() - dernier >= 90 * JOUR && Date.now() - Number(vu.sondagePlusTard || 0) >= 14 * JOUR) return { k: 'sondage' };
+    if (Date.now() - dernier >= 90 * JOUR && Date.now() - Number(vu.sondagePlusTard || 0) >= 14 * JOUR) return { k: 'sondage' };
     return null;
   }
   function retourCarte() {
@@ -2781,6 +2790,15 @@ ${SPORT.bienvenueVous}</ul></section>
   });
   // ==== src/golf/partie.js ====
   // ---------------- Partie ----------------
+  // Verges du trou pour les tertres joués dans la partie (cartes préparées dans la console depuis le 9 décembre 2026).
+  // Rien si la carte du terrain n'a pas de verges.
+  function vergesTrou(g, h) {
+    const tees = ((g.course || {}).tees || []).filter(t => Array.isArray(t.yards) && t.yards[h - 1] > 0);
+    if (!tees.length) return '';
+    const joues = [...new Set((g.players || []).map(p => p.tee).filter(Boolean))];
+    const l = (joues.length ? tees.filter(t => joues.includes(t.name)) : tees.slice(0, 1)).slice(0, 3);
+    return l.map(t => `${t.yards[h - 1]} v${l.length > 1 || joues.length ? ' (' + esc(t.name) + ')' : ''}`).join(' · ');
+  }
   // L'en-tête d'une partie, comme la page d'une ronde : le lieu et la date bien visibles (Francois, 8 décembre 2026)
   function partieTete(g) {
     if (!g || !g.course) return '';
@@ -2901,7 +2919,7 @@ ${SPORT.bienvenueVous}</ul></section>
         ${savedBand(g)}
         <div class="hole-top">
           <div class="hole-no">${h}</div>
-          <div class="hole-meta">Normale <b>${hi.par}</b> · Handicap <b>${hi.si}</b>${meta.map(m => ` · <b>${m}</b>`).join('')}</div>
+          <div class="hole-meta">Normale <b>${hi.par}</b> · Handicap <b>${hi.si}</b>${vergesTrou(g, h) ? ` · <b>${vergesTrou(g, h)}</b>` : ''}${meta.map(m => ` · <b>${m}</b>`).join('')}</div>
           <div class="hole-nav"><button data-nav="-1" aria-label="Trou précédent">‹</button><button data-nav="1" aria-label="Trou suivant">›</button></div>
         </div>
         ${carnetTrou(g, h)}
@@ -3463,7 +3481,7 @@ ${SPORT.bienvenueVous}</ul></section>
       <h3>${esc(c.name)}</h3><p class="note">${esc([c.city, c.region].filter(Boolean).join(' · ') || 'Québec')}</p>
       ${c.descriptif ? `<p class="terr-desc">${esc(c.descriptif)}</p>` : ''}
       <div class="terr-chiffres"><span><b>${n || '–'}</b> trous</span><span><b>${par || '–'}</b> normale</span><span><b>${tees.length || '–'}</b> tertre${tees.length > 1 ? 's' : ''}</span></div>
-      ${tees.length ? `<div class="terr-tertres">${tees.map(x => `<span class="chip alt">${esc(x.name)}${x.rating ? ` · ${esc(String(x.rating).replace('.', ','))}/${esc(x.slope || '')}` : ''}</span>`).join('')}</div>` : ''}
+      ${tees.length ? `<div class="terr-tertres">${tees.map(x => `<span class="chip alt">${esc(x.name)}${x.rating ? ` · ${esc(String(x.rating).replace('.', ','))}/${esc(x.slope || '')}` : ''}${Array.isArray(x.yards) && x.yards.every(y => y > 0) ? ` · ${x.yards.reduce((s, y) => s + y, 0).toLocaleString('fr-CA')} v` : ''}</span>`).join('')}</div>` : ''}
       <div class="row">${lien ? `<a class="btn small" href="${esc(lien)}" target="_blank" rel="noopener">Site du club</a>` : ''}<button class="btn ghost small" data-close type="button">Fermer</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
   }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-fiche-terrain]'); if (!b) return; const c = S.courses.find(x => x.id === b.dataset.ficheTerrain); if (c) ficheTerrainSheet(c); });
@@ -4386,7 +4404,7 @@ ${SPORT.bienvenueVous}</ul></section>
     return `${presenceHtml(g)}
       <section class="hole-card" aria-live="polite">
         ${savedBand(g)}
-        <div class="hole-top"><div class="hole-no">${h}</div><div class="hole-meta">Normale <b>${hi.par}</b> · Handicap <b>${hi.si}</b> · <b>${esc(fname)}</b>${f === 'wolf' ? ` · Loup : <b>${esc(g.players[wolfNow].name.split(' ')[0])}</b>` : ''}${f === 'sixes' ? ` · <b>${sixT[0].map(i => esc(g.players[i].name.split(' ')[0])).join(' + ')}</b> contre <b>${sixT[1].map(i => esc(g.players[i].name.split(' ')[0])).join(' + ')}</b>` : ''}</div>
+        <div class="hole-top"><div class="hole-no">${h}</div><div class="hole-meta">Normale <b>${hi.par}</b> · Handicap <b>${hi.si}</b>${vergesTrou(g, h) ? ` · <b>${vergesTrou(g, h)}</b>` : ''} · <b>${esc(fname)}</b>${f === 'wolf' ? ` · Loup : <b>${esc(g.players[wolfNow].name.split(' ')[0])}</b>` : ''}${f === 'sixes' ? ` · <b>${sixT[0].map(i => esc(g.players[i].name.split(' ')[0])).join(' + ')}</b> contre <b>${sixT[1].map(i => esc(g.players[i].name.split(' ')[0])).join(' + ')}</b>` : ''}</div>
           <div class="hole-nav"><button data-nav="-1" aria-label="Trou précédent">‹</button><button data-nav="1" aria-label="Trou suivant">›</button></div></div>
         ${carnetTrou(g, h)}
         ${respActions(g, owner, false)}
@@ -7465,13 +7483,13 @@ ${SPORT.bienvenueVous}</ul></section>
 
   function vVoyages() {
     $('#barTitle').textContent = 'Voyages';
-    return '<section class="card"><h2>Voyages</h2><p class="note">Bientôt : un voyage de golf sur plusieurs jours, un terrain par jour et un classement qui additionne les rondes.</p></section>';
+    return '<section class="card"><h2>Ça s’en vient</h2><p class="note">Bientôt : un voyage de golf sur plusieurs jours, un terrain par jour et un classement qui additionne les rondes.</p></section>';
     if (S.voyages == null) { Store.listVoyages().then(l => { S.voyages = l; if (S.view === 'voyages') render(); }).catch(() => { S.voyages = []; render(); }); return '<p class="note">Chargement…</p>'; }
     if (S.historyList == null && !S.voyCharge) { S.voyCharge = true; Store.listGames().then(l => { S.historyList = l; S.voyCharge = false; if (S.view === 'voyages') render(); }).catch(() => { S.voyCharge = false; }); }
     if (S.voyageEdit) return formVoyage(S.voyageEdit);
     const orga = canOrganize(), l = S.voyages;
     return `${orga ? `<section class="card banque-tete"><div><h2>Voyages</h2><p class="note">Un voyage de golf sur plusieurs jours : les joueurs, un terrain par jour, et un classement qui additionne les rondes.</p></div>
-        <button class="btn" type="button" data-voy="nouveau" aria-label="Ajouter un voyage">Ajouter</button></section>` : '<section class="card"><h2>Voyages</h2></section>'}
+        <button class="btn" type="button" data-voy="nouveau" aria-label="Ajouter un voyage">Ajouter</button></section>` : ''}
       ${l.length ? l.slice().sort((a, b) => ((a.jours[0] || {}).date || '').localeCompare((b.jours[0] || {}).date || '')).map(v => ficheVoyage(v, orga)).join('')
         : `<section class="card"><p class="note">Aucun voyage pour l’instant.${orga ? ' Touchez « Ajouter » pour en créer un.' : ''}</p></section>`}`;
   }
@@ -7643,7 +7661,7 @@ ${SPORT.bienvenueVous}</ul></section>
     $('#barTitle').textContent = 'Profil';
     if (!S.profil) { if (!S.profilCharge) { S.profilCharge = true; chargerProfil().finally(() => { S.profilCharge = false; }); } return '<p class="note">Chargement…</p>'; }
     const P = S.profil;
-    if (!P.recs.length) return `<section class="card"><h2>Profil</h2><p class="note">Votre profil apparaît quand un organisateur vous a ajouté à ses joueurs et que vous êtes connecté à votre compte avec ce cellulaire.</p></section>`;
+    if (!P.recs.length) return `<section class="card"><h2>Pas encore de profil</h2><p class="note">Votre profil apparaît quand un organisateur vous a ajouté à ses joueurs et que vous êtes connecté à votre compte avec ce cellulaire.</p></section>`;
     const f = S.profilForm || (S.profilForm = { nom: P.recs[0].name || '', photo: premier(P.recs, 'photo'), index: String(premier(P.recs, 'index')).replace('.', ','), tertre: premier(P.recs, 'tertreDefaut'), terrain: premier(P.recs, 'terrainPrincipal'), golfCanada: premier(P.recs, 'golfCanada') });
     // Les tertres du terrain principal (sinon de tous les terrains connus)
     const tp = (S.courses || []).find(c => c.name === f.terrain), tees = tp && (tp.tees || []).length ? tp.tees.map(t => t.name) : tertresConnus(); if (f.tertre && !tees.includes(f.tertre)) tees.unshift(f.tertre);
@@ -8329,6 +8347,17 @@ ${SPORT.bienvenueVous}</ul></section>
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-liste-partie]'); if (b) openGame(b.dataset.listePartie); });
   // Menu de gauche sur ordinateur : les mêmes entrées qu'au téléphone et à l'iPad (brief UI v2, 6 décembre 2026) ;
   // Réglages en bas à gauche. Les nouveaux jeux, terrains et compétitions se demandent par l'ampoule (💡).
+  // « Découvrir Joueur Plus » et « Devenir Capitaine » (Francois, 8 décembre 2026) : des mots qui donnent le goût de cliquer ;
+  // chacun ouvre la page de son forfait. En orange, dans la barre du haut à droite, à côté de l'ampoule (Francois, 9 décembre 2026).
+  // Sur ordinateur seulement : au téléphone et à l'iPad, ils restent dans les onglets du bas.
+  function barreOffres(plus, capitaine, v) {
+    const el = $('#barOffres'); if (!el) return;
+    const h = (plus ? `<button type="button" class="bar-offre${v === 'vitrinePlus' ? ' actif' : ''}" data-bar-offre="vitrinePlus">${icone('compte')}<span>Découvrir ${esc(NF('participant'))}</span></button>` : '')
+      + (capitaine ? `<button type="button" class="bar-offre${v === 'vitrineOrg' ? ' actif' : ''}" data-bar-offre="vitrineOrg">${icone('joueurs')}<span>Devenir ${esc(NF('organisateur'))}</span></button>` : '');
+    if (el.innerHTML !== h) el.innerHTML = h;
+  }
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-bar-offre]'); if (!b) return;
+    if (b.dataset.barOffre === 'vitrineOrg') go('vitrineOrg', { vtCle: '' }); else go('vitrinePlus'); });
   function menuGolf() {
     const v = S.view, hist = S.histTab || 'parties', org = canOrganize();
     const pages = [
@@ -8345,12 +8374,10 @@ ${SPORT.bienvenueVous}</ul></section>
     // Résultats et Apprendre sont rangés sous « Joueur Plus », et ce que fait l'organisateur sous « Capitaine ».
     // Chaque choix ouvre la page, qui montre ce que le forfait ajoute.
     const plus = voirVitrinePlus(), capitaine = voirVitrineOrg();
+    barreOffres(plus, capitaine, v);
     return [
       { titre: 'Accueil', icone: 'accueil', actif: v === 'home', action: () => go('home') },
-      // « Découvrir Joueur Plus » et « Devenir Capitaine » (Francois, 8 décembre 2026) : des mots qui donnent le goût de cliquer ; chacun ouvre la page de son forfait.
-      // En orange, juste sous l'Accueil, en plus petit (Francois, 8 décembre 2026)
-      ...(plus ? [{ titre: `Découvrir ${NF('participant')}`, icone: 'compte', classe: 'ml-offre', actif: v === 'vitrinePlus', action: () => go('vitrinePlus') }] : []),
-      ...(capitaine ? [{ titre: `Devenir ${NF('organisateur')}`, icone: 'joueurs', classe: 'ml-offre', actif: v === 'vitrineOrg', action: () => go('vitrineOrg', { vtCle: '' }) }] : []),
+      // « Découvrir Joueur Plus » et « Devenir Capitaine » : dans la barre du haut, à droite (Francois, 9 décembre 2026), voir barreOffres()
       // Groupe : « Gérer mes joueurs » (écran players). L'ancien tableau du Groupe est retiré (demande de Francois, 6 décembre 2026).
       ...(!org ? [] : [{ titre: 'Groupe', icone: 'joueurs', actif: v === 'players', action: () => go('players', { pMode: 'banque' }) }]),
       ...(plus ? [] : pages),

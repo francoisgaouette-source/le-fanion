@@ -1,4 +1,13 @@
   // ---------------- Partie ----------------
+  // Verges du trou pour les tertres joués dans la partie (cartes préparées dans la console depuis le 9 décembre 2026).
+  // Rien si la carte du terrain n'a pas de verges.
+  function vergesTrou(g, h) {
+    const tees = ((g.course || {}).tees || []).filter(t => Array.isArray(t.yards) && t.yards[h - 1] > 0);
+    if (!tees.length) return '';
+    const joues = [...new Set((g.players || []).map(p => p.tee).filter(Boolean))];
+    const l = (joues.length ? tees.filter(t => joues.includes(t.name)) : tees.slice(0, 1)).slice(0, 3);
+    return l.map(t => `${t.yards[h - 1]} v${l.length > 1 || joues.length ? ' (' + esc(t.name) + ')' : ''}`).join(' · ');
+  }
   // L'en-tête d'une partie, comme la page d'une ronde : le lieu et la date bien visibles (Francois, 8 décembre 2026)
   function partieTete(g) {
     if (!g || !g.course) return '';
@@ -119,7 +128,7 @@
         ${savedBand(g)}
         <div class="hole-top">
           <div class="hole-no">${h}</div>
-          <div class="hole-meta">Normale <b>${hi.par}</b> · Handicap <b>${hi.si}</b>${meta.map(m => ` · <b>${m}</b>`).join('')}</div>
+          <div class="hole-meta">Normale <b>${hi.par}</b> · Handicap <b>${hi.si}</b>${vergesTrou(g, h) ? ` · <b>${vergesTrou(g, h)}</b>` : ''}${meta.map(m => ` · <b>${m}</b>`).join('')}</div>
           <div class="hole-nav"><button data-nav="-1" aria-label="Trou précédent">‹</button><button data-nav="1" aria-label="Trou suivant">›</button></div>
         </div>
         ${carnetTrou(g, h)}
