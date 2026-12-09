@@ -1174,6 +1174,9 @@ body.essai main { max-width: 1040px; }
 .regles-chips .chip { min-height: 36px; cursor: pointer; font-size: 14px; }
 .regles-liste { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
 .regle { gap: 6px; } .regle h3 { font-size: 19px; } .regle p { margin: 0; }
+.regle-avec-perso { display: flex; align-items: flex-end; gap: 10px; } .regle-avec-perso p { flex: 1; }
+.regle-perso { display: flex; flex: 0 0 auto; } .regle-perso img { width: 60px; height: 90px; object-fit: contain; }
+.jeux-quatuor { display: block; width: 100%; max-width: 440px; height: auto; margin: 4px auto 10px; }
 .regle-n { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--orange-fonce); }
 .regle .linkbtn { justify-self: start; min-height: 44px; }
 .regles-sources .row { flex-wrap: wrap; }
