@@ -20,6 +20,12 @@
   // Une balle qui roule le long d'un chemin et ralentit avant de s'arrêter (d : le chemin SVG, dur : en secondes)
   const ROULE = (d, dur = 2.6, cls = 'an-vol2') => `<path d="${d}" class="${cls}"/><circle r="6" class="an-balle"><animateMotion dur="${dur}s" fill="freeze" path="${d}" calcMode="spline" keyPoints="0;1" keyTimes="0;1" keySplines="0.2 0.7 0.35 1"/></circle>`;
   // Une rangée de brins d'herbe vue de côté : couchés vers la droite, ou debout
+  // Les leçons avec Samuel (poses faites avec Gemini, 8 décembre 2026) : une balle posée qui disparaît au moment du coup,
+  // puis une balle qui vole le long d'un chemin (debut : en secondes depuis le début de l'étape)
+  const BALLE_AV = (x, y, debut) => `<circle cx="${x}" cy="${y}" r="6" class="an-balle"><set attributeName="opacity" to="0" begin="${debut}s"/></circle>`;
+  const VOLE = (d, debut = 0, dur = 1.5, cls = 'an-vol') => `<path d="${d}" class="${cls}" opacity="0"><set attributeName="opacity" to="1" begin="${debut}s"/></path><circle r="6" class="an-balle" opacity="0"><set attributeName="opacity" to="1" begin="${debut}s"/><animateMotion begin="${debut}s" dur="${dur}s" fill="freeze" path="${d}" calcMode="spline" keyPoints="0;1" keyTimes="0;1" keySplines="0.3 0.3 0.5 1"/></circle>`;
+  const APPARAIT = (debut, svg) => `<g opacity="0"><set attributeName="opacity" to="1" begin="${debut}s"/>${svg}</g>`;
+  const LE_VERT_LOIN = (x0 = 220) => `<rect x="${x0}" y="146" width="${400 - x0}" height="8" fill="#9ccb72"/>`;
   const BRINS = (y, debout = false) => `<path d="${Array.from({ length: 18 }, (_, k) => `M${40 + k * 19} ${y}${debout ? 'l0 -13' : 'q6 -3 11 -12'}`).join('')}" class="an-brin"/>`;
 
   // ---------- Étiquette ----------
@@ -65,18 +71,37 @@
     { titre: 'La prise et la posture', niveau: 'Débutant', idee: 'Une bonne prise et une bonne posture font la moitié de l’élan.',
       points: ['Les mains ensemble sur le bâton, les deux V (pouce et index) pointés vers l’épaule arrière.', 'Serre doucement : sur 10, autour de 4.', 'Les pieds à la largeur des épaules, les genoux un peu fléchis, le dos droit penché vers l’avant à partir des hanches.', 'Les bras pendent naturellement, sous les épaules.'],
       exercice: 'Devant un miroir, prends ta posture 10 fois de suite, sans balle, jusqu’à ce qu’elle devienne naturelle.',
+      anim: { seul: true, fond: AN_HERBE, etapes: [
+        { perso: 'prise', texte: 'La prise : main gauche en haut, main droite en dessous. Les deux V (pouce et index) pointent vers ton épaule arrière.', svg: ABOX(90, 34, 220, 42, 'Main gauche en haut') + ABOX(90, 92, 220, 42, 'Main droite en dessous') + AT(200, 188, 'Serre à 4 sur 10', 'gros') },
+        { perso: 'posture-fer', texte: 'La posture : pieds à la largeur des épaules, genoux un peu fléchis, dos droit penché à partir des hanches, bras qui pendent.', svg: ABOX(70, 18, 260, 36, 'Pieds : largeur des épaules') + ABOX(70, 66, 260, 36, 'Genoux un peu fléchis') + ABOX(70, 114, 260, 36, 'Dos droit, penché aux hanches') + ABOX(70, 162, 260, 36, 'Bras qui pendent') },
+      ] },
     },
     { titre: 'L’élan complet', niveau: 'Débutant', idee: 'Le rythme compte plus que la force : on monte lentement, on descend en accélérant.',
       points: ['Monte en tournant les épaules, pas seulement avec les bras.', 'Une petite pause en haut de l’élan.', 'Commence la descente avec les hanches ; les bras suivent.', 'Finis en équilibre, face à la cible, le poids sur le pied avant.'],
       exercice: 'Frappe 10 balles à 70 % de ta force en comptant « un » à la montée et « deux » à la frappe. Garde la même cadence.',
+      anim: { seul: true, fond: AN_COTE(AN_DRAPEAU(352, 150, 44, 16)), etapes: [
+        { perso: 'posture-fer', ensuite: [['haut-elan', 1500]], texte: 'Monte lentement, en tournant les épaules, pas seulement avec les bras.', svg: `<circle cx="60" cy="144" r="6" class="an-balle"/>` + AT(200, 200, '1. On monte lentement') },
+        { perso: 'haut-elan', ensuite: [['impact', 1300], ['fin-elan', 1650]], texte: 'Une petite pause en haut, puis la descente commence avec les hanches ; les bras suivent et accélèrent.', svg: BALLE_AV(60, 144, 1.4) + VOLE('M60 144 Q206 -14 350 146', 1.4, 1.7) + AT(200, 200, '2. Pause, puis les hanches') },
+        { perso: 'fin-elan', texte: 'Finis en équilibre, face à la cible, le poids sur le pied avant.', svg: `<path d="M60 144 Q206 -14 350 146" class="an-vol"/><circle cx="346" cy="144" r="6" class="an-balle"/>` + OUI(346, 118) + AT(200, 200, '3. Finis en équilibre') },
+      ] },
     },
     { titre: 'Les coups d’approche', niveau: 'Intermédiaire', idee: 'Près du vert, fais rouler la balle le plus possible : c’est plus facile à doser que de la faire voler.',
       points: ['Le coup roulé-levé (chip) : la balle vole un peu, puis roule. Prends un fer 8 ou 9.', 'Le coup lobé (pitch) : seulement s’il faut passer par-dessus un obstacle. Prends un cocheur.', 'Le poids sur le pied avant, les mains devant la balle.', 'Un mouvement de pendule, sans casser les poignets.'],
       exercice: 'Près du vert de pratique, choisis une cible et fais rouler 10 balles avec un fer 8, puis 10 avec un cocheur. Compte combien finissent à moins d’un bâton du trou.',
+      anim: { seul: true, fond: AN_COTE(LE_VERT_LOIN(180) + AN_COUPE(326, 150, 6) + AN_DRAPEAU(326, 150, 46, 16)), etapes: [
+        { perso: 'approche', ensuite: [['approche-fin', 1300]], texte: 'Près du vert : le poids sur le pied avant, les mains devant la balle, et un petit élan de pendule.', svg: BALLE_AV(70, 144, 1.3) + VOLE('M70 144 Q125 96 178 144 L318 144', 1.3, 2.4, 'an-vol2') + AT(200, 200, 'Elle vole un peu, puis roule') },
+        { perso: 'approche-fin', texte: 'Les poignets restent fermes, le bâton finit bas vers la cible : la balle roule jusqu’au trou.', svg: `<path d="M70 144 Q125 96 178 144 L318 144" class="an-vol2"/><circle cx="318" cy="144" r="6" class="an-balle"/>` + OUI(318, 112) + AT(200, 200, 'Comme un coup roulé') },
+        { perso: 'explique', texte: 'Le coup lobé, seulement s’il faut passer par-dessus un obstacle : prends un cocheur, la balle monte et s’arrête vite.', svg: `<ellipse cx="150" cy="152" rx="48" ry="9" class="an-sable"/>` + VOLE('M60 144 Q190 0 300 144 L312 144', .4, 1.8) + AT(150, 186, 'Fosse') + AT(260, 214, 'Par-dessus l’obstacle') },
+      ] },
     },
     { titre: 'Sortir du sable', niveau: 'Intermédiaire', idee: 'Dans une fosse près du vert, on ne frappe pas la balle : on frappe le sable derrière elle.',
       points: ['Enfonce un peu tes pieds dans le sable pour être stable.', 'Ouvre la face du cocheur de sable.', 'Vise le sable 3 à 5 cm derrière la balle.', 'Continue ton élan jusqu’au bout : le sable pousse la balle dehors.'],
       exercice: 'Dans la fosse de pratique, trace une ligne dans le sable et essaie de toucher le sable juste sur la ligne, sans balle. Puis mets une balle 4 cm devant la ligne.',
+      anim: { seul: true, fond: AN_COTE(`<ellipse cx="96" cy="154" rx="86" ry="14" class="an-sable"/>` + LE_VERT_LOIN(240) + AN_COUPE(330, 150, 6) + AN_DRAPEAU(330, 150, 46, 16)), etapes: [
+        { perso: 'sable', texte: 'Enfonce un peu tes pieds dans le sable pour être stable, et ouvre la face du cocheur de sable.', svg: `<circle cx="96" cy="146" r="6" class="an-balle"/>` + AT(200, 204, 'Pieds enfoncés, face ouverte') },
+        { perso: 'sable', ensuite: [['sable-fin', 1100]], texte: 'Vise le sable 3 à 5 cm derrière la balle, et continue ton élan jusqu’au bout : le sable pousse la balle dehors.', svg: `<line x1="82" y1="136" x2="82" y2="160" class="an-repere"/>` + BALLE_AV(96, 146, 1.1) + APPARAIT(1.1, [[100, 128, 5], [116, 118, 4], [128, 132, 6], [90, 122, 4], [140, 120, 3]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" class="an-sable"/>`).join('')) + VOLE('M96 146 Q210 30 322 146', 1.1, 1.7) + AT(200, 204, 'On frappe le sable, pas la balle') },
+        { perso: 'sable-fin', texte: 'Le sable sort, la balle aussi : elle se pose sur le vert, près du drapeau.', svg: `<path d="M96 146 Q210 30 322 146" class="an-vol"/><circle cx="320" cy="144" r="6" class="an-balle"/>` + OUI(320, 112) + AT(200, 204, 'Sortie !') },
+      ] },
     },
     { titre: 'Les roulés : la vitesse d’abord', niveau: 'Tous', idee: 'Sur les longs roulés, la vitesse compte plus que la direction : vise à finir près du trou, pas dedans.',
       points: ['Les yeux au-dessus de la balle, les épaules qui bougent comme un pendule.', 'La longueur de l’élan arrière décide de la distance ; frappe toujours à la même vitesse.', 'Sur un long roulé, imagine un cercle d’un mètre autour du trou : finis dedans.', 'Sur un court roulé, vise l’arrière du trou avec fermeté.'],
@@ -109,10 +134,20 @@
     { titre: 'Jouer intelligemment', niveau: 'Tous', idee: 'Les meilleurs scores viennent de moins d’erreurs, pas de plus de coups brillants.',
       points: ['Vise le centre du vert, pas le drapeau, surtout s’il est près d’un obstacle.', 'Après un mauvais coup, ressors la balle en jeu au plus simple : on évite le double boguey.', 'Choisis le bâton qui t’amène à une distance que tu aimes pour le coup suivant.', 'Sur une normale 5, trois bons coups valent mieux que deux coups risqués.'],
       exercice: 'Pendant ta prochaine partie, note pour chaque trou si tu as visé le drapeau ou le centre du vert. Compare tes scores.',
+      anim: { seul: true, fond: AN_VERT(`<ellipse cx="338" cy="62" rx="36" ry="15" class="an-sable"/>`), etapes: [
+        { perso: 'reflechit', texte: 'Avant de frapper, regarde où est le danger : ici, le drapeau est tout près d’une fosse.', svg: ACERC(330, 70, 44) + AT(330, 136, 'Danger') },
+        { perso: 'explique', texte: 'Vise le centre du vert, pas le drapeau : même un coup un peu raté reste sur le vert.', svg: ACERC(196, 128, 36) + VOLE('M40 226 Q110 150 196 128', .5, 1.4, 'an-vol2') + AT(196, 196, 'Le centre du vert') },
+      ] },
     },
     { titre: 'La routine et la tête', niveau: 'Tous', idee: 'Une même routine avant chaque coup calme les nerfs et rend le jeu régulier.',
       points: ['Derrière la balle : choisis ta cible et le coup que tu veux.', 'Un ou deux élans d’essai, en sentant le rythme.', 'Place-toi, un regard vers la cible, et frappe sans attendre.', 'Après un mauvais coup, 10 secondes de frustration, puis on passe au suivant.'],
       exercice: 'Pendant 9 trous, fais exactement la même routine avant chaque coup, même les roulés. Note comment tu te sens à la fin.',
+      anim: { seul: true, fond: AN_COTE(AN_DRAPEAU(352, 150, 44, 16)), etapes: [
+        { perso: 'vise', texte: 'Derrière la balle : choisis ta cible et le coup que tu veux.', svg: `<path d="M60 144 L346 144" class="an-vol"/><circle cx="60" cy="144" r="6" class="an-balle"/>` + AT(200, 200, '1. Choisis ta cible') },
+        { perso: 'respire', texte: 'Une grande respiration, puis un ou deux élans d’essai en sentant le rythme.', svg: `<circle cx="60" cy="144" r="6" class="an-balle"/>` + AT(200, 200, '2. Respire, élan d’essai') },
+        { perso: 'posture-fer', ensuite: [['haut-elan', 1000], ['impact', 1800], ['fin-elan', 2050]], texte: 'Place-toi, un regard vers la cible, et frappe sans attendre.', svg: BALLE_AV(60, 144, 1.9) + VOLE('M60 144 Q206 -14 350 146', 1.9, 1.7) + AT(200, 200, '3. Frappe sans attendre') },
+        { perso: 'respire', texte: 'Après un mauvais coup : 10 secondes de frustration, puis on passe au suivant.', svg: AT(200, 100, '10 secondes,', 'gros') + AT(200, 130, 'puis on passe au suivant', 'gros') },
+      ] },
     },
   ];
   // ---------- Animations à approuver (demande de Francois, 4 décembre 2026) ----------

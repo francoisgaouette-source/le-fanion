@@ -110,7 +110,8 @@
   // Le lecteur : une animation { titre, vue, fond, etapes } jouée toute seule (règles, jeux, formats de compétition)
   // apres : du HTML montré sous l'animation (ex. l'explication d'un jeu, demande de Francois, 3 décembre 2026)
   // Un personnage à côté du texte de l'étape (Samuel, poses faites avec l'IA, 8 décembre 2026)
-  // e.perso : 'lire' | 'explique' | 'adresse' | 'elan' | 'fin' | 'content' ; e.ensuite : [[pose, délai en ms], …] pour changer
+  // e.perso : le nom d'un fichier personnages/samuel-<pose>.webp (lire, explique, adresse, elan, fin, content, posture-fer, prise,
+  // haut-elan, impact, fin-elan, approche, approche-fin, sable, sable-fin, reflechit, vise, respire) ; e.ensuite : [[pose, délai en ms], …] pour changer
   // de pose pendant l'étape (ex. l'adresse, l'élan, la fin du coup, puis content quand la balle tombe)
   const POSE = n => `<img class="an-perso" src="personnages/samuel-${n}.webp" alt="Samuel" width="400" height="600">`;
   const perso = (e, texte) => {
