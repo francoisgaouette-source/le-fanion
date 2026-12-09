@@ -2257,3 +2257,12 @@ body.vd-ouverte { overflow: hidden; }
 .carnet-trou { margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: #fff6d6; border: 1px solid #f0d77a; color: #3a2f00; }
 .carnet-trou p { margin: 4px 0; line-height: 1.45; }
 .carnet-trou.vide { background: transparent; border: 0; padding: 0; margin: 4px 0; text-align: right; }
+/* « Découvrir Joueur Plus » et « Devenir Capitaine » dans la barre du haut, à droite (Francois, 9 décembre 2026) : ordinateur seulement */
+.bar-offres { display: none; }
+@media (min-width: 1100px) {
+  body.connecte .bar-offres { display: flex; gap: 8px; align-items: center; margin-left: auto; margin-right: 6px; }
+  .bar-offre { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--orange); color: #fff; font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; white-space: nowrap; }
+  .bar-offre svg { width: 16px; height: 16px; }
+  .bar-offre:hover, .bar-offre.actif { background: var(--orange-fonce); }
+  .bar-offre:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+}

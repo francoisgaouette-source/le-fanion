@@ -8337,6 +8337,17 @@ ${SPORT.bienvenueVous}</ul></section>
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-liste-partie]'); if (b) openGame(b.dataset.listePartie); });
   // Menu de gauche sur ordinateur : les mêmes entrées qu'au téléphone et à l'iPad (brief UI v2, 6 décembre 2026) ;
   // Réglages en bas à gauche. Les nouveaux jeux, terrains et compétitions se demandent par l'ampoule (💡).
+  // « Découvrir Joueur Plus » et « Devenir Capitaine » (Francois, 8 décembre 2026) : des mots qui donnent le goût de cliquer ;
+  // chacun ouvre la page de son forfait. En orange, dans la barre du haut à droite, à côté de l'ampoule (Francois, 9 décembre 2026).
+  // Sur ordinateur seulement : au téléphone et à l'iPad, ils restent dans les onglets du bas.
+  function barreOffres(plus, capitaine, v) {
+    const el = $('#barOffres'); if (!el) return;
+    const h = (plus ? `<button type="button" class="bar-offre${v === 'vitrinePlus' ? ' actif' : ''}" data-bar-offre="vitrinePlus">${icone('compte')}<span>Découvrir ${esc(NF('participant'))}</span></button>` : '')
+      + (capitaine ? `<button type="button" class="bar-offre${v === 'vitrineOrg' ? ' actif' : ''}" data-bar-offre="vitrineOrg">${icone('joueurs')}<span>Devenir ${esc(NF('organisateur'))}</span></button>` : '');
+    if (el.innerHTML !== h) el.innerHTML = h;
+  }
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-bar-offre]'); if (!b) return;
+    if (b.dataset.barOffre === 'vitrineOrg') go('vitrineOrg', { vtCle: '' }); else go('vitrinePlus'); });
   function menuGolf() {
     const v = S.view, hist = S.histTab || 'parties', org = canOrganize();
     const pages = [
@@ -8353,12 +8364,10 @@ ${SPORT.bienvenueVous}</ul></section>
     // Résultats et Apprendre sont rangés sous « Joueur Plus », et ce que fait l'organisateur sous « Capitaine ».
     // Chaque choix ouvre la page, qui montre ce que le forfait ajoute.
     const plus = voirVitrinePlus(), capitaine = voirVitrineOrg();
+    barreOffres(plus, capitaine, v);
     return [
       { titre: 'Accueil', icone: 'accueil', actif: v === 'home', action: () => go('home') },
-      // « Découvrir Joueur Plus » et « Devenir Capitaine » (Francois, 8 décembre 2026) : des mots qui donnent le goût de cliquer ; chacun ouvre la page de son forfait.
-      // En orange, juste sous l'Accueil, en plus petit (Francois, 8 décembre 2026)
-      ...(plus ? [{ titre: `Découvrir ${NF('participant')}`, icone: 'compte', classe: 'ml-offre', actif: v === 'vitrinePlus', action: () => go('vitrinePlus') }] : []),
-      ...(capitaine ? [{ titre: `Devenir ${NF('organisateur')}`, icone: 'joueurs', classe: 'ml-offre', actif: v === 'vitrineOrg', action: () => go('vitrineOrg', { vtCle: '' }) }] : []),
+      // « Découvrir Joueur Plus » et « Devenir Capitaine » : dans la barre du haut, à droite (Francois, 9 décembre 2026), voir barreOffres()
       // Groupe : « Gérer mes joueurs » (écran players). L'ancien tableau du Groupe est retiré (demande de Francois, 6 décembre 2026).
       ...(!org ? [] : [{ titre: 'Groupe', icone: 'joueurs', actif: v === 'players', action: () => go('players', { pMode: 'banque' }) }]),
       ...(plus ? [] : pages),
