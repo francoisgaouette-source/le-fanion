@@ -22,18 +22,18 @@ font:600 17px/50px inherit;font-family:inherit;text-align:center;text-decoration
 #beta-porte a.b.sec,#beta-porte button.sec{background:#fff;color:${VERT};border:1.5px solid ${VERT}}
 #beta-porte input{box-sizing:border-box;width:100%;min-height:48px;border:1.5px solid #cfc6b5;border-radius:10px;padding:0 12px;font:600 18px inherit;font-family:inherit;text-transform:uppercase;letter-spacing:.06em}
 #beta-porte .err{color:#a1281e;margin:8px 0 0}#beta-porte p{margin:8px 0}
-#beta-pastille{position:fixed;top:calc(16px + env(safe-area-inset-top));left:58%;transform:translateX(-50%);z-index:2147483000;background:#fff;color:${VERT};
-border:2px solid #fff;border-radius:99px;padding:9px 22px;font:800 17px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:.06em;
+#beta-pastille{position:fixed;top:calc(14px + env(safe-area-inset-top));left:330px;transform:none;z-index:2147483000;background:#fff;color:${VERT};
+border:2px solid #fff;border-radius:99px;padding:7px 16px;font:800 15px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:.06em;
 box-shadow:0 2px 10px rgba(0,0,0,.3);cursor:pointer;white-space:nowrap}
-@media (max-width:700px){#beta-pastille{left:50%;top:calc(8px + env(safe-area-inset-top));padding:6px 14px;font-size:14px}}
-#beta-menu{position:fixed;top:calc(66px + env(safe-area-inset-top));left:58%;transform:translateX(-50%);z-index:2147483001;width:min(320px,calc(100vw - 24px));background:#fff;color:#1d1b18;
+@media (max-width:700px){#beta-pastille{left:50%;transform:translateX(-50%);top:calc(8px + env(safe-area-inset-top));padding:6px 14px;font-size:14px}}
+#beta-menu{position:fixed;top:calc(60px + env(safe-area-inset-top));left:330px;transform:none;z-index:2147483001;width:min(320px,calc(100vw - 24px));background:#fff;color:#1d1b18;
 border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:10px;font:15px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 #beta-menu .t{margin:4px 8px 6px;font-weight:800;color:${VERT};letter-spacing:.04em;text-transform:uppercase;font-size:12px}
 #beta-menu button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:10px;padding:9px 10px;cursor:pointer;font:inherit;color:inherit}
 #beta-menu button:hover{background:#f2eadb}#beta-menu button[aria-pressed="true"]{background:#e3eedf}
 #beta-menu b{display:block}#beta-menu small{color:#6b665e}#beta-menu hr{border:0;border-top:1px solid #eee5d6;margin:6px 4px}
 #beta-menu .n{margin:6px 8px 4px;font-size:12px;color:#6b665e}
-@media (max-width:700px){#beta-menu{left:50%;top:calc(50px + env(safe-area-inset-top))}}`;
+@media (max-width:700px){#beta-menu{left:50%;transform:translateX(-50%);top:calc(50px + env(safe-area-inset-top))}}`;
   const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
