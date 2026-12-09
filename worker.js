@@ -488,14 +488,37 @@ function liensDe(p) {
   while ((m = re.exec(p.html))) { try { out.push({ u: new URL(m[2].replace(/&amp;/g, '&'), p.url).href, txt: (m[0] + ' ' + m[3]).replace(/<[^>]+>/g, ' ') }); } catch (e) { } }
   return out;
 }
+// Page « carte de pointage » du site (9 décembre 2026) : la carte y est souvent un tableau dans la page (ex. Golf Chicoutimi)
+// ou une image au nom sans mot-clé (ex. sites Wix) : on garde alors le texte de la page et ses grandes images
+const estPageCarte = (p) => { try { const c = new URL(p.url).pathname; return /carte|pointage|score/i.test(c) && !/cadeau|gift/i.test(c); } catch (e) { return false; } };
+const texteDe = html => html.replace(/<(script|style|noscript|svg)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<\/(td|th)>/gi, ' | ').replace(/<\/(tr|p|div|li|h\d)>|<br\s*\/?>/gi, '\n')
+  .replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/&amp;/g, '&').replace(/[ \t]+/g, ' ').replace(/\s*\n[\s\n]*/g, '\n').trim();
+const TABLEAU_CARTE = /(trou|hole)s?[\s|:#]*1[\s|]+2[\s|]+3[\s|]+4[\s|]+5/i;
+function imagesCarte(p) {
+  const out = new Map();
+  for (const m of p.html.matchAll(/<img\b[^>]*>/gi)) {
+    const tag = m[0], src = (tag.match(/\b(?:data-src|src)\s*=\s*["']([^"']+)["']/i) || [])[1]; if (!src) continue;
+    let u; try { u = new URL(src.replace(/&amp;/g, '&'), p.url).href; } catch (e) { continue; }
+    if (/logo|favicon|icon|avatar|sprite|facebook|instagram|commandit|partenaire|sponsor|cadeau|gift|warning/i.test(u + ' ' + tag)) continue;
+    const wix = u.match(/^(https:\/\/static\.wixstatic\.com\/media\/[^/]+?\.(?:png|jpe?g|webp))\/v1\/[^/]+\/w_(\d+),h_(\d+)/i);
+    if (wix) { const t = Number(wix[2]) * Number(wix[3]); if (Math.max(Number(wix[2]), Number(wix[3])) >= 250) out.set(wix[1], Math.max(out.get(wix[1]) || 0, t)); continue; }
+    const w = Number((tag.match(/\bwidth\s*=\s*["']?(\d+)/i) || [])[1] || 0), h = Number((tag.match(/\bheight\s*=\s*["']?(\d+)/i) || [])[1] || 0);
+    if (/\.(png|jpe?g|webp)(\?|$)/i.test(u) && !/-\d{2,3}x\d{2,3}\.(png|jpe?g|webp)/i.test(u) && (!w || w >= 250)) out.set(u, w * (h || w) || 1);
+  }
+  return [...out.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0]).slice(0, 2);
+}
+// Ce que Samuel peut lire sur le site du club, dans l'ordre : textes de pages « carte » (peu coûteux), fichiers nommés « carte… », grandes images des pages « carte »
 async function fichiersCarte(site) {
   if (!site) return [];
   const accueil = await pageDe(site); if (!accueil) return [];
   const hote = new URL(accueil.url).hostname.replace(/^www\./, '');
-  const fichiers = new Map(), pages = [];
-  const trier = (p) => { for (const l of liensDe(p)) {
+  const fichiers = new Map(), pages = [], textes = [], images = new Map();
+  const trier = (p) => {
+    if (estPageCarte(p)) { const t = texteDe(p.html); if (TABLEAU_CARTE.test(t) && textes.length < 2) textes.push({ page: p.url, texte: t.slice(0, 30000) });
+      for (const u of imagesCarte(p)) images.set(u, 1); }
+    for (const l of liensDe(p)) {
     const fichier = /\.(pdf|png|jpe?g|webp)(\?|$)/i.test(l.u);
-    if (fichier && (MOT_CARTE.test(l.u) || MOT_CARTE.test(l.txt))) fichiers.set(l.u, 1);
+    if (fichier && (MOT_CARTE.test(l.u) || MOT_CARTE.test(l.txt)) && !/cadeau|gift/i.test(l.u)) fichiers.set(l.u, 1);
     else if (!fichier && l.u.includes(hote) && !pages.includes(l.u)) { let chemin = ''; try { chemin = new URL(l.u).pathname; } catch (e) { }
       const rang = /carte|pointage|score/i.test(chemin) ? 0 : /parcours|course|terrain/i.test(chemin) ? 1 : /tarif|golf|trou/i.test(chemin) ? 2 : -1;
       if (rang >= 0 && pages.length < 40) pages.push(l.u), rangs.set(l.u, rang); }
@@ -503,15 +526,19 @@ async function fichiersCarte(site) {
   const rangs = new Map();
   trier(accueil);
   pages.sort((a, b) => rangs.get(a) - rangs.get(b));
-  if (fichiers.size < 1) for (const u of pages.slice(0, 5)) { const p = await pageDe(u); if (p) trier(p); if (fichiers.size) break; }
+  const assez = () => fichiers.size || textes.length || images.size;
+  if (!assez()) for (const u of pages.slice(0, 5)) { const p = await pageDe(u); if (p) trier(p); if (assez()) break; }
   // Les plus récents d'abord (une année plus grande dans l'adresse), les grandes images avant les vignettes (-300x200)
   const an = u => Math.max(0, ...(u.match(/20\d\d/g) || []).map(Number));
-  return [...fichiers.keys()].filter(u => !/-\d{2,4}x\d{2,4}\.(png|jpe?g|webp)/i.test(u) || fichiers.size === 1).sort((a, b) => an(b) - an(a)).slice(0, 2);
+  const nommes = [...fichiers.keys()].filter(u => !/-\d{2,4}x\d{2,4}\.(png|jpe?g|webp)/i.test(u) || fichiers.size === 1).sort((a, b) => an(b) - an(a)).slice(0, 2);
+  return [...textes, ...nommes, ...[...images.keys()].filter(u => !fichiers.has(u)).slice(0, 2)].slice(0, 4);
 }
 // Samuel lit une carte de pointage (image ou PDF) : rien d'inventé, null si illisible
 async function lireCarte(env, fichier, qui) {
-  const type = await typeCarte(fichier); if (!type) return null;
-  const bloc = type === 'pdf' ? { type: 'document', source: { type: 'url', url: fichier } } : { type: 'image', source: { type: 'url', url: fichier } };
+  let bloc;
+  if (typeof fichier === 'object') bloc = { type: 'text', text: `Texte de la page ${fichier.page} du site du club :\n${fichier.texte}` };
+  else { const type = await typeCarte(fichier); if (!type) return null;
+    bloc = type === 'pdf' ? { type: 'document', source: { type: 'url', url: fichier } } : { type: 'image', source: { type: 'url', url: fichier } }; }
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST', headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
     body: JSON.stringify({ model: env.TERRAINS_MODEL_CARTE || 'claude-sonnet-5-5', max_tokens: 3000, system: TERRAINS_SYS,
@@ -558,6 +585,14 @@ function completer(a, b) {
   }
   return ok;
 }
+// Le site du club inscrit sur sa fiche Chronogolf, quand le répertoire n'en a pas (9 décembre 2026)
+async function siteChronogolf(page) {
+  const r = await fetch(page, { headers: { ...UA_BOT, Accept: 'text/html' }, redirect: 'follow', signal: AbortSignal.timeout(12000), cf: { cacheTtl: 86400 } });
+  if (!r.ok) return null;
+  const m = (await r.text()).match(/"website"\s*:\s*"(https?:\/\/[^"]+)"/);
+  const u = m ? m[1].replace(/\\\//g, '/') : null;
+  return u && !/chronogolf|lightspeed|facebook\.com|instagram\.com/i.test(u) ? u : null;
+}
 async function preparerClub(env, { nom, ville, site }) {
   const qui = `${nom}${ville ? ' (' + ville + ', Québec)' : ''}`;
   const carte = { le: Date.now(), parcours: [], sources: [] };
@@ -565,6 +600,7 @@ async function preparerClub(env, { nom, ville, site }) {
   const ch = await carteChronogolf(nom, ville).catch(e => { note = 'Chronogolf ne répond pas (' + e.message + ').'; return null; });
   if (ch && ch.parcours.length) { carte.parcours = ch.parcours; carte.chronogolf = ch.club; carte.sources.push('chronogolf'); }
   const incomplets = () => !carte.parcours.length || carte.parcours.some(p => manquesParcours(p).some(x => x !== 'verges'));
+  if (!site && incomplets() && ch && ch.club && ch.club.page) { site = await siteChronogolf(ch.club.page).catch(() => null); if (site) carte.site = site; }
   if (incomplets() && site && env.ANTHROPIC_API_KEY) {
     const fichiers = await fichiersCarte(site).catch(() => []);
     for (const f of fichiers) {
@@ -575,7 +611,8 @@ async function preparerClub(env, { nom, ville, site }) {
       let utile = false;
       if (!carte.parcours.length) { carte.parcours = lu.parcours; utile = true; }
       else for (const p of carte.parcours) for (const q of lu.parcours) if (completer(p, q)) utile = true;
-      if (utile) { carte.fichier = { url: f, type: /\.pdf(\?|$)/i.test(f) ? 'pdf' : 'image', vue: await carteVue(env, f) }; carte.sources.push('site'); }
+      if (utile) { carte.fichier = typeof f === 'object' ? { url: f.page, type: 'page', vue: f.page } : { url: f, type: /\.pdf(\?|$)/i.test(f) ? 'pdf' : 'image', vue: await carteVue(env, f) };
+        if (!carte.sources.includes('site')) carte.sources.push('site'); }
       if (!incomplets()) break;
     }
   }
