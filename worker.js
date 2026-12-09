@@ -413,6 +413,193 @@ Réponds par : {"name":"…","city":"…","holes":[{"par":4,"si":7}, … 18 trou
   return { name: String(data.name || nom).slice(0, 90), city: String(data.city || ville || '').slice(0, 60), holes, tees, carte, cartePage: page, confiance: ['haute', 'moyenne', 'basse'].includes(data.confiance) ? data.confiance : 'basse', notes: String(data.notes || '').slice(0, 600), alertes, sources: urls.slice(0, 6) };
 }
 
+// ---------- Préparation des cartes de pointage du répertoire (9 décembre 2026, demande de Francois) ----------
+// 1. Chronogolf (site de réservation de beaucoup de clubs du Québec) : sa recherche publique donne la carte complète
+//    (normale, verges, handicap, évaluation et slope par tertre). Gratuit, exact, sans IA.
+// 2. Le site du club : on cherche le fichier de la carte (image ou PDF) et Samuel le lit (Sonnet, vision), pour compléter
+//    ce qui manque (souvent les handicaps des trous) ou faire toute la carte.
+// La recherche web générale (carteClub) reste un geste de la console, club par club : elle coûte plus cher.
+const UA_BOT = { 'User-Agent': 'Mozilla/5.0 (compatible; FanionBot/1.0; +https://lefanion.ai)' };
+const CHRONO = 'https://www.chronogolf.ca/marketplace';
+const normNom = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’]/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
+const MOTS_VIDES = /\b(club|de|du|des|la|le|les|golf|et|country|cc|g|l|d|inc|the|st|ste|saint|sainte)\b/g;
+const coeurNom = s => normNom(String(s || '').replace(/\(.*?\)/g, ' ')).replace(MOTS_VIDES, ' ').replace(/\s+/g, ' ').trim();
+const motsDe = s => s.split(' ').filter(w => w.length > 2);
+async function jsonDe(u) {
+  const r = await fetch(u, { headers: { ...UA_BOT, Accept: 'application/json' }, signal: AbortSignal.timeout(15000), cf: { cacheTtl: 3600 } });
+  if (!r.ok) throw new Error('Chronogolf ' + r.status); return r.json();
+}
+// Le club Chronogolf qui correspond : le nom doit avoir un mot en commun, la ville départage;
+// un seul mot en commun ne suffit pas sans la même ville (ex. « Baie-Comeau » n'est pas « Baie-Saint-Paul »)
+async function clubChronogolf(nom, ville) {
+  const c = coeurNom(nom), v = normNom(String(ville || '').replace(/\(.*?\)/g, ' '));
+  const qs = [...new Set([c || normNom(nom), v.split(' ').slice(0, 3).join(' '), [...motsDe(c)].sort((a, b) => b.length - a.length)[0]].filter(q => q && q.length > 2))];
+  const vus = new Map();
+  for (const q of qs) for (const x of await jsonDe(`${CHRONO}/clubs/search?q=${encodeURIComponent(q)}`).catch(() => [])) if (x && x.province && x.province.code === 'QC') vus.set(x.id, x);
+  let meilleur = null, max = 0;
+  for (const x of vus.values()) {
+    const a = coeurNom(x.name), com = motsDe(c).filter(w => motsDe(a).includes(w)).length, vx = normNom(x.city);
+    const memeVille = !!(v && vx && (v.includes(vx) || vx.includes(v.split(' ')[0])));
+    let s = a === c ? 6 : (c && (a.includes(c) || c.includes(a)) && a) ? 4 : com * 2;
+    if (!s || (com < 2 && a !== c && !(c && a && (a.includes(c) || c.includes(a))) && !memeVille)) continue;
+    if (memeVille) s += 2;
+    if (s > max) { max = s; meilleur = x; }
+  }
+  return max >= 4 ? meilleur : null;
+}
+const entier = v => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.round(n) : null; };
+const decimal = v => { const n = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) && n > 0 ? Math.round(n * 10) / 10 : null; };
+// Un parcours au format de la banque : holes [{par, si}], tees [{name, rating, slope, yards:[…]}]
+function parcoursDeChronogolf(co, sc) {
+  const boites = (sc.tee_boxes || []).filter(t => Array.isArray(t.holes) && t.holes.length);
+  if (!boites.length) return null;
+  const n = co.holes || boites[0].holes.length;
+  // Normale et handicap : le tertre qui en donne le plus (souvent le blanc ou le bleu)
+  const ref = [...boites].sort((a, b) => b.holes.filter(h => h.handicap).length - a.holes.filter(h => h.handicap).length)[0];
+  const trous = [...ref.holes].sort((a, b) => a.hole_number - b.hole_number).slice(0, n);
+  const holes = trous.map(h => ({ par: entier(h.par), si: entier(h.handicap) }));
+  const tees = boites.slice(0, 10).map(t => { const hs = [...t.holes].sort((a, b) => a.hole_number - b.hole_number).slice(0, n);
+    return { name: String(t.name || t.color || 'Tertre').slice(0, 30), rating: decimal(t.rating), slope: entier(t.slope), yards: hs.map(h => entier(h.yards)) }; });
+  return { nom: String(co.name || '').slice(0, 60), trous: n, holes, tees };
+}
+async function carteChronogolf(nom, ville) {
+  const club = await clubChronogolf(nom, ville);
+  if (!club) return null;
+  const courses = await jsonDe(`${CHRONO}/clubs/${club.id}/courses`).catch(() => []);
+  const parcours = [];
+  for (const co of (courses || []).slice(0, 6)) {
+    if (!co.scorecard_id) continue;
+    const sc = await jsonDe(`${CHRONO}/scorecards/${co.scorecard_id}`).catch(() => null);
+    const p = sc && parcoursDeChronogolf(co, sc); if (p) parcours.push(p);
+  }
+  return { club: { id: club.id, nom: club.name, ville: club.city, page: club.slug ? 'https://www.chronogolf.ca/fr/club/' + club.slug : '' }, parcours };
+}
+// Fichiers de carte de pointage sur le site du club : l'accueil, puis les pages « parcours », « carte », « tarifs »…
+const MOT_CARTE = /carte[-_ ]?(de[-_ ]?)?pointage|scorecard|score[-_ ]?card|pointage|carte[-_ ]?du[-_ ]?parcours|carte[-_]golf/i;
+async function pageDe(u) {
+  try {
+    const r = await fetch(u, { headers: { ...UA_BOT, Accept: 'text/html' }, redirect: 'follow', signal: AbortSignal.timeout(12000), cf: { cacheTtl: 86400 } });
+    const t = r.headers.get('content-type') || ''; if (!r.ok || !/html/i.test(t)) { try { r.body && r.body.cancel(); } catch (e) { } return null; }
+    return { url: r.url || u, html: (await r.text()).slice(0, 900000) };
+  } catch (e) { return null; }
+}
+function liensDe(p) {
+  const out = []; const re = /<(a|img|iframe|embed|object)\b[^>]*?(?:href|src|data)\s*=\s*["']([^"'#]+)["'][^>]*>([\s\S]{0,200}?)(?=<\/a>|<)/gi; let m;
+  while ((m = re.exec(p.html))) { try { out.push({ u: new URL(m[2].replace(/&amp;/g, '&'), p.url).href, txt: (m[0] + ' ' + m[3]).replace(/<[^>]+>/g, ' ') }); } catch (e) { } }
+  return out;
+}
+async function fichiersCarte(site) {
+  if (!site) return [];
+  const accueil = await pageDe(site); if (!accueil) return [];
+  const hote = new URL(accueil.url).hostname.replace(/^www\./, '');
+  const fichiers = new Map(), pages = [];
+  const trier = (p) => { for (const l of liensDe(p)) {
+    const fichier = /\.(pdf|png|jpe?g|webp)(\?|$)/i.test(l.u);
+    if (fichier && (MOT_CARTE.test(l.u) || MOT_CARTE.test(l.txt))) fichiers.set(l.u, 1);
+    else if (!fichier && l.u.includes(hote) && !pages.includes(l.u)) { let chemin = ''; try { chemin = new URL(l.u).pathname; } catch (e) { }
+      const rang = /carte|pointage|score/i.test(chemin) ? 0 : /parcours|course|terrain/i.test(chemin) ? 1 : /tarif|golf|trou/i.test(chemin) ? 2 : -1;
+      if (rang >= 0 && pages.length < 40) pages.push(l.u), rangs.set(l.u, rang); }
+  } };
+  const rangs = new Map();
+  trier(accueil);
+  pages.sort((a, b) => rangs.get(a) - rangs.get(b));
+  if (fichiers.size < 1) for (const u of pages.slice(0, 5)) { const p = await pageDe(u); if (p) trier(p); if (fichiers.size) break; }
+  // Les plus récents d'abord (une année plus grande dans l'adresse), les grandes images avant les vignettes (-300x200)
+  const an = u => Math.max(0, ...(u.match(/20\d\d/g) || []).map(Number));
+  return [...fichiers.keys()].filter(u => !/-\d{2,4}x\d{2,4}\.(png|jpe?g|webp)/i.test(u) || fichiers.size === 1).sort((a, b) => an(b) - an(a)).slice(0, 2);
+}
+// Samuel lit une carte de pointage (image ou PDF) : rien d'inventé, null si illisible
+async function lireCarte(env, fichier, qui) {
+  const type = await typeCarte(fichier); if (!type) return null;
+  const bloc = type === 'pdf' ? { type: 'document', source: { type: 'url', url: fichier } } : { type: 'image', source: { type: 'url', url: fichier } };
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST', headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+    body: JSON.stringify({ model: env.TERRAINS_MODEL_CARTE || 'claude-sonnet-5-5', max_tokens: 3000, system: TERRAINS_SYS,
+      messages: [{ role: 'user', content: [bloc, { type: 'text', text: `Voici (peut-être) la carte de pointage de ${qui}. Lis-la exactement. Pour chaque parcours (souvent un seul, de 9 ou 18 trous) : la normale (par) et le handicap (HCP, stroke index; ligne des hommes si deux lignes) de chaque trou dans l'ordre, et pour chaque tertre (couleur) son évaluation (rating), son slope et la distance de chaque trou en verges (si en mètres, mets "metres": true). N'invente rien : null pour ce qui n'est pas écrit. Si ce n'est pas une carte de pointage de golf, réponds {"parcours":[]}. "meme_club" : false si le nom écrit sur la carte est clairement celui d'un autre club.
+Réponds par : {"meme_club":true,"parcours":[{"nom":"…","holes":[{"par":4,"si":7}],"tees":[{"name":"Bleu","rating":71.2,"slope":128,"yards":[380,…],"metres":false}]}]}` }] }]
+    })
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((d.error && d.error.message) || 'API ' + r.status);
+  const texte = (d.content || []).filter(c => c.type === 'text').map(c => c.text).join(''), m = texte.match(/\{[\s\S]*\}/);
+  let data; try { data = m ? JSON.parse(m[0]) : null; } catch (e) { data = null; }
+  const u = d.usage || {};
+  const parcours = (data && data.meme_club !== false && Array.isArray(data.parcours) ? data.parcours : []).slice(0, 4).map(p => {
+    const holes = (Array.isArray(p.holes) ? p.holes : []).slice(0, 18).map(h => ({ par: entier(h && h.par), si: entier(h && h.si) }));
+    const k = p.metres ? 1.0936 : 1;
+    const tees = (Array.isArray(p.tees) ? p.tees : []).filter(t => t && t.name).slice(0, 10).map(t => ({ name: String(t.name).slice(0, 30), rating: decimal(t.rating), slope: entier(t.slope),
+      yards: holes.map((_, i) => { const y = entier(Array.isArray(t.yards) ? t.yards[i] : null); return y ? Math.round(y * (t.metres ? 1.0936 : k)) : null; }) }));
+    return { nom: String(p.nom || '').slice(0, 60), trous: holes.length, holes, tees };
+  }).filter(p => p.trous === 9 || p.trous === 18);
+  return { parcours, jetons: { entree: u.input_tokens || 0, sortie: u.output_tokens || 0 } };
+}
+// Qualité d'un parcours : ce qui manque, en mots simples
+function manquesParcours(p) {
+  const m = [], n = p.holes.length;
+  if (p.holes.some(h => !h.par || h.par < 3 || h.par > 6)) m.push('normales');
+  const si = p.holes.map(h => h.si);
+  if (si.some(x => !x || x < 1 || x > 18) || new Set(si).size !== n) m.push('handicaps des trous');
+  const bons = p.tees.filter(t => t.rating >= 50 && t.rating <= 90 && t.slope >= 55 && t.slope <= 155);
+  if (!bons.length) m.push('évaluation et slope');
+  if (!p.tees.some(t => (t.yards || []).every(y => y > 0))) m.push('verges');
+  return m;
+}
+// Compléter un parcours avec un autre (même nombre de trous, mêmes normales) : handicaps, tertres manquants, verges
+function completer(a, b) {
+  if (!b || a.holes.length !== b.holes.length || a.holes.some((h, i) => h.par && b.holes[i].par && h.par !== b.holes[i].par)) return false;
+  let ok = false;
+  const siB = b.holes.map(h => h.si);
+  if (manquesParcours(a).includes('handicaps des trous') && !manquesParcours(b).includes('handicaps des trous')) { a.holes = a.holes.map((h, i) => ({ par: h.par || b.holes[i].par, si: siB[i] })); ok = true; }
+  for (const t of b.tees) {
+    const x = a.tees.find(y => normNom(y.name) === normNom(t.name));
+    if (!x) { a.tees.push(t); ok = true; continue; }
+    if (!x.rating && t.rating) { x.rating = t.rating; ok = true; } if (!x.slope && t.slope) { x.slope = t.slope; ok = true; }
+    if ((x.yards || []).some(y => !y) && (t.yards || []).every(y => y)) { x.yards = t.yards; ok = true; }
+  }
+  return ok;
+}
+async function preparerClub(env, { nom, ville, site }) {
+  const qui = `${nom}${ville ? ' (' + ville + ', Québec)' : ''}`;
+  const carte = { le: Date.now(), parcours: [], sources: [] };
+  let jetons = { entree: 0, sortie: 0 }, note = '';
+  const ch = await carteChronogolf(nom, ville).catch(e => { note = 'Chronogolf ne répond pas (' + e.message + ').'; return null; });
+  if (ch && ch.parcours.length) { carte.parcours = ch.parcours; carte.chronogolf = ch.club; carte.sources.push('chronogolf'); }
+  const incomplets = () => !carte.parcours.length || carte.parcours.some(p => manquesParcours(p).some(x => x !== 'verges'));
+  if (incomplets() && site && env.ANTHROPIC_API_KEY) {
+    const fichiers = await fichiersCarte(site).catch(() => []);
+    for (const f of fichiers) {
+      const lu = await lireCarte(env, f, qui).catch(e => { note = 'Lecture de la carte du club impossible (' + e.message + ').'; return null; });
+      if (!lu) continue;
+      jetons.entree += lu.jetons.entree; jetons.sortie += lu.jetons.sortie;
+      if (!lu.parcours.length) continue;
+      let utile = false;
+      if (!carte.parcours.length) { carte.parcours = lu.parcours; utile = true; }
+      else for (const p of carte.parcours) for (const q of lu.parcours) if (completer(p, q)) utile = true;
+      if (utile) { carte.fichier = { url: f, type: /\.pdf(\?|$)/i.test(f) ? 'pdf' : 'image', vue: await carteVue(env, f) }; carte.sources.push('site'); }
+      if (!incomplets()) break;
+    }
+  }
+  const manques = carte.parcours.map(p => manquesParcours(p));
+  const etat = !carte.parcours.length ? 'introuvable' : manques.some(m => !m.filter(x => x !== 'verges').length) ? 'complete' : 'partielle';
+  // Sonnet : 3 $ US par million de jetons en entrée, 15 $ en sortie
+  const cout = Math.round((jetons.entree * 3 + jetons.sortie * 15) / 1e6 * 10000) / 10000;
+  return { carte: carte.parcours.length ? carte : null, prep: { etat, le: Date.now(), manque: [...new Set(manques.flat())], note: note.slice(0, 300), cout } };
+}
+// La base (tâche de chaque minute) réveille le Worker avec sa clé interne; le Worker lit le club suivant et écrit le résultat
+async function rpcFanion(fn, args) {
+  const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
+  const d = await r.json().catch(() => null); if (!r.ok) throw new Error((d && d.message) || 'base ' + r.status); return d;
+}
+async function preparerSuivant(env, cle) {
+  const club = await rpcFanion('terrains_prep_suivant', { p_cle: cle });
+  if (!club) return { fait: 0 };
+  let out;
+  try { out = await preparerClub(env, club); }
+  catch (e) { out = { carte: null, prep: { etat: 'erreur', le: Date.now(), note: String(e.message || e).slice(0, 300) } }; }
+  await rpcFanion('terrains_prep_ecrire', { p_cle: cle, p_id: club.id, p_carte: out.carte, p_prep: out.prep });
+  return { fait: 1, id: club.id, etat: out.prep.etat };
+}
+
 // Fiche d'un terrain approuvé : un petit descriptif et une photo du parcours, avec leur source. Rien ne s'affiche
 // avant que l'équipe du Fanion accepte (app : Terrains).
 async function ficheClub(env, { nom, ville, site }) {
@@ -518,6 +705,13 @@ export default {
       if (ctx) ctx.waitUntil(cache.put(ck, res.clone()));
       return res;
     }
+    // Préparation en arrière-plan : seulement la base du Fanion (tâche de chaque minute), avec sa clé interne
+    if (url.pathname === '/api/terrains/preparer' && req.method === 'POST') {
+      const cle = req.headers.get('x-cle') || '';
+      if (cle.length < 40) return json({ error: 'Clé requise.' }, 401, origin);
+      try { return json(await preparerSuivant(env, cle), 200, origin); }
+      catch (e) { return json({ error: String(e.message || e).slice(0, 200) }, /cle/.test(e.message) ? 401 : 502, origin); }
+    }
     if (url.pathname === '/api/terrains' && req.method === 'POST') {
       if (!env.ANTHROPIC_API_KEY) return json({ error: 'La recherche de terrains n’est pas encore configurée.' }, 503, origin);
       const tk = (req.headers.get('Authorization') || '').replace(/^Bearer /, '');
@@ -529,6 +723,13 @@ export default {
       const cle = data.action === 'region' ? 'region:' + data.region.toLowerCase() : (data.action === 'fiche' ? 'fiche:' : 'carte:') + [data.nom, data.parcours, data.ville, data.region].map(x => String(x || '').trim().toLowerCase()).join('|');
       if (data.action === 'region' && data.region.length < 2) return json({ error: 'Région manquante.' }, 400, origin);
       if (['carte', 'fiche'].includes(data.action) && String(data.nom || '').trim().length < 3) return json({ error: 'Nom du club manquant.' }, 400, origin);
+      if (data.action === 'preparer') {
+        if (!who.console) return json({ error: 'Réservé à l’équipe.' }, 403, origin);
+        if (String(data.nom || '').trim().length < 3) return json({ error: 'Nom du club manquant.' }, 400, origin);
+        if (tooMany('terrains:' + who.sub, 250)) return json({ error: 'Beaucoup de recherches d’un coup : réessayez dans quelques minutes.' }, 429, origin);
+        try { return json(await preparerClub(env, { nom: String(data.nom).slice(0, 90), ville: String(data.ville || '').slice(0, 60), site: siteValide(String(data.site || '')) }), 200, origin); }
+        catch (e) { return json({ error: 'Préparation impossible (' + e.message + ').' }, 502, origin); }
+      }
       if (!['region', 'carte', 'fiche'].includes(data.action)) return json({ error: 'Action inconnue.' }, 400, origin);
       // La fiche (photo et descriptif) : l'équipe du Fanion et, depuis le 3 décembre 2026, les organisateurs (bouton
       // « Samuel : description » ; la proposition attend l'approbation de l'équipe dans l'app)
