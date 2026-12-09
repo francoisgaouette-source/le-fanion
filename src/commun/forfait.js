@@ -94,6 +94,7 @@
         <span class="vt-tete"><b>${esc(x.t)}</b><span class="vt-cadenas">${CADENAS}${NF('participant')}</span></span><small>${esc(x.d)}</small>${court ? '' : `<span class="vt-shot" aria-hidden="true">${x.mk()}</span>`}</button>`;
     return `<section class="card vitrine"><h2>${ici ? esc(ici.t) + ` vient avec le forfait ${NF('participant')}` : view === 'vitrinePlus' ? `Ce que le forfait ${NF('participant')} ajoute` : `Avec le forfait ${NF('participant')}, tu aurais aussi`}</h2>
       <p class="note">Ton compte est gratuit : tu réponds aux invitations et tu joues tes parties. Voici tout ce que le forfait ${NF('participant')} ajoute${prix ? ` (${esc(prix)}, plus taxes)` : ''}.</p>
+      ${court ? '' : boutonDemo('participant')}
       ${ici && !court ? `<div class="vt-focus"><div class="vt-shot" aria-hidden="true">${ici.mk()}</div><p>${esc(ici.d)}</p></div>` : ''}
       <div class="vt-grille">${V.filter(x => !(ici && x === ici && !court)).map(carte).join('')}</div>
       <div class="row">${mail}${court ? '' : '<button class="btn ghost" type="button" data-go="home">Retour à l’accueil</button>'}</div>
@@ -106,11 +107,61 @@
     $('#barTitle').textContent = NF('organisateur');
     return `<section class="card vitrine"><h2>Ce que le forfait ${esc(NF('organisateur'))} ajoute</h2>
       <p class="note">${org && org.id !== meId() ? `Ici, c’est ${esc(org.name)} qui organise. ` : ''}Avec le forfait ${NF('organisateur')}${prix ? ` (${esc(prix)}, plus taxes)` : ''}, tu organises tes propres parties, et tes joueurs actifs ont le ${NF('participant')} sans payer.</p>
+      ${boutonDemo('organisateur')}
       <div class="vt-grille vt-org">${V.map(x => `<div class="vt-carte${S.vtCle === x.cle ? ' ici' : ''}" data-vt-cle="${esc(x.cle)}"><span class="vt-tete"><b>${esc(x.t)}</b><span class="vt-cadenas">${CADENAS}${NF('organisateur')}</span></span><small>${esc(x.d)}</small>
         ${SPORT.apercus && SPORT.apercus[x.cle] ? `<span class="vt-shot" aria-hidden="true">${SPORT.apercus[x.cle]()}</span>` : ''}</div>`).join('')}</div>
       <div class="row"><a class="btn" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait ' + NF('organisateur'))}">Prendre le forfait ${NF('organisateur')}</a><button class="btn ghost" type="button" data-go="home">Retour à l’accueil</button></div>
       <p class="note vt-note">${esc((SPORT.offre.note || '').replace(/^Plus taxes\. /, ''))}</p></section>`;
   }
+  // ---------------- La démo d'une minute (demande de Francois, 8 décembre 2026) ----------------
+  // Sur la page de chaque forfait, « Voir la démo » : chaque fonction du forfait défile en grand (son aperçu dessiné, son
+  // titre, sa phrase), environ 7 secondes chacune, puis le prix et « Prendre le forfait ». Toucher l'image met en pause ;
+  // ‹ › pour reculer ou avancer ; Échap ou ✕ pour fermer. Rien n'est enregistré ni envoyé.
+  function boutonDemo(k) { return `<button class="btn vt-demo-btn" type="button" data-vt-demo="${k}"><span aria-hidden="true">▶</span> Voir la démo (1 minute)</button>`; }
+  function diapos(k) {
+    const vit = SPORT.vitrine || {}, prix = prixForfait(NF(k));
+    const V = k === 'organisateur' ? (vit.organisateur || []).map(x => ({ t: x.t, d: x.d, shot: SPORT.apercus && SPORT.apercus[x.cle] ? SPORT.apercus[x.cle]() : '' }))
+      : (vit.participant || []).map(x => ({ t: x.t, d: x.d, shot: x.mk ? x.mk() : '' }));
+    const intro = k === 'organisateur' ? `Tu organises tes parties de A à Z. Tes joueurs actifs ont le ${NF('participant')} sans payer.` : 'Tu réponds et tu joues déjà. Voici tout ce que tu aurais de plus.';
+    return [{ intro: true, t: `${NF(k)} en une minute`, d: intro }, ...V, { fin: true, t: `Le forfait ${NF(k)}`, d: prix ? `${prix}, plus taxes. Au mois, annulable en tout temps.` : '' }];
+  }
+  function ouvrirDemo(k) {
+    fermerDemo();
+    const D = diapos(k), duree = Math.round(Math.min(8000, Math.max(5000, 56000 / Math.max(1, D.length - 2))));
+    const el = document.createElement('div'); el.className = 'vt-demo'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', `Démo du forfait ${NF(k)}`);
+    el.innerHTML = `<div class="vd-barres">${D.map(() => '<span><i></i></span>').join('')}</div>
+      <button class="vd-fermer" type="button" aria-label="Fermer la démo">✕</button>
+      <div class="vd-scene"></div>
+      <div class="vd-nav"><button class="vd-prec" type="button" aria-label="Précédent">‹</button><button class="vd-pause" type="button">Pause</button><button class="vd-suiv" type="button" aria-label="Suivant">›</button></div>`;
+    document.body.appendChild(el); document.body.classList.add('vd-ouverte');
+    let i = 0, t = null, enPause = false, reste = duree, debut = 0;
+    const scene = el.querySelector('.vd-scene'), barres = [...el.querySelectorAll('.vd-barres i')];
+    const montrer = () => {
+      const x = D[i];
+      scene.innerHTML = x.intro ? `<div class="vd-diapo vd-intro"><span class="vt-cadenas">${CADENAS}${esc(NF(k))}</span><h2>${esc(x.t)}</h2><p>${esc(x.d)}</p></div>`
+        : x.fin ? `<div class="vd-diapo vd-fin"><h2>${esc(x.t)}</h2><p>${esc(x.d)}</p><a class="btn" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait ' + NF(k))}">Prendre le forfait ${esc(NF(k))}</a><button class="btn ghost" type="button" data-vd-revoir>Revoir la démo</button></div>`
+        : `<div class="vd-diapo"><small>${i} / ${D.length - 2}</small><h2>${esc(x.t)}</h2><p>${esc(x.d)}</p>${x.shot ? `<div class="vd-shot" aria-hidden="true">${x.shot}</div>` : ''}</div>`;
+      barres.forEach((b, j) => { b.style.animation = 'none'; b.style.width = j < i ? '100%' : '0'; });
+      const b = barres[i]; void b.offsetWidth; b.style.width = ''; b.style.animation = `vdBarre ${duree}ms linear forwards`;
+      enPause = false; const bp = el.querySelector('.vd-pause'); bp.textContent = 'Pause'; bp.hidden = i >= D.length - 1; reste = duree; planifier();
+      const r = scene.querySelector('[data-vd-revoir]'); if (r) r.onclick = () => { i = 0; montrer(); };
+    };
+    const planifier = () => { clearTimeout(t); debut = Date.now(); if (i < D.length - 1) t = setTimeout(() => { i++; montrer(); }, reste); else { barres[i].style.animation = 'none'; barres[i].style.width = '100%'; } };
+    const pause = () => { if (i >= D.length - 1) return; enPause = !enPause; const b = barres[i];
+      if (enPause) { clearTimeout(t); reste -= Date.now() - debut; b.style.animationPlayState = 'paused'; } else { b.style.animationPlayState = 'running'; planifier(); }
+      el.querySelector('.vd-pause').textContent = enPause ? 'Reprendre' : 'Pause'; };
+    el.querySelector('.vd-fermer').onclick = fermerDemo;
+    el.querySelector('.vd-prec').onclick = () => { i = Math.max(0, i - 1); montrer(); };
+    el.querySelector('.vd-suiv').onclick = () => { i = Math.min(D.length - 1, i + 1); montrer(); };
+    el.querySelector('.vd-pause').onclick = pause;
+    scene.onclick = e => { if (!e.target.closest('a, button')) pause(); };
+    el._touche = e => { if (e.key === 'Escape') fermerDemo(); else if (e.key === 'ArrowRight') el.querySelector('.vd-suiv').click(); else if (e.key === 'ArrowLeft') el.querySelector('.vd-prec').click(); else if (e.key === ' ') { e.preventDefault(); pause(); } };
+    document.addEventListener('keydown', el._touche);
+    el._arret = () => clearTimeout(t);
+    montrer();
+  }
+  function fermerDemo() { const el = document.querySelector('.vt-demo'); if (!el) return; el._arret && el._arret(); document.removeEventListener('keydown', el._touche); el.remove(); document.body.classList.remove('vd-ouverte'); }
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-vt-demo]'); if (b) { e.preventDefault(); ouvrirDemo(b.dataset.vtDemo); } });
   // Au menu (Francois, 8 décembre 2026) : « Joueur Plus » pour le compte gratuit, « Capitaine » pour qui n'organise pas ;
   // chacun montre ce que le forfait ajoute.
   const voirVitrinePlus = () => !!(SPORT.vitrine && SPORT.offre) && !Store.needLogin && !S.sansCompte && !aParticipant();

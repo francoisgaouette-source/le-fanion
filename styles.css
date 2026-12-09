@@ -2172,6 +2172,35 @@ body.ui-v2.connecte .rg-cadre #rgCommuns .card { padding: 16px 18px; }
 .r19-argent span.plus { color: #1f6b2b; } .r19-argent span.moins { color: #a1281e; }
 .r19-samuel { margin: 0 0 12px; font-style: italic; }
 .r19-btns { gap: 10px; flex-wrap: wrap; } .r19-btns .btn { flex: 1 1 200px; }
-/* « Devenir Capitaine » / « Découvrir Joueur Plus » : en bas du menu, au-dessus de Réglages, en orange (Francois, 8 décembre 2026) */
-.menu-lateral button.ml-offre { background: var(--orange); color: #fff; border-radius: 12px; margin: 0 0 8px; opacity: 1; }
+/* « Devenir Capitaine » / « Découvrir Joueur Plus » : sous l'Accueil, en orange et en petit (Francois, 8 décembre 2026) */
+.menu-lateral button.ml-offre { background: var(--orange); color: #fff; border-radius: 10px; margin: 2px 6px 4px; opacity: 1; min-height: 32px; font-size: 13.5px; padding: 0 10px; width: auto; }
+.menu-lateral button.ml-offre svg { width: 16px; height: 16px; }
 .menu-lateral button.ml-offre:hover, .menu-lateral button.ml-offre.actif { background: var(--orange-fonce); color: #fff; }
+/* La démo d'une minute des forfaits (Francois, 8 décembre 2026) */
+.vt-demo-btn { display: inline-flex; align-items: center; gap: 8px; margin: 4px 0 14px; }
+body.vd-ouverte { overflow: hidden; }
+.vt-demo { position: fixed; inset: 0; z-index: 9000; background: #0c1f15; color: #faf3e6; display: flex; flex-direction: column; padding: 14px clamp(12px, 4vw, 48px) 18px; animation: vdOuvre .25s ease-out; }
+.vd-barres { display: flex; gap: 5px; margin-right: 48px; }
+.vd-barres span { flex: 1; height: 4px; border-radius: 4px; background: rgba(250, 243, 230, .22); overflow: hidden; }
+.vd-barres i { display: block; height: 100%; width: 0; background: var(--orange); }
+@keyframes vdBarre { from { width: 0; } to { width: 100%; } }
+@keyframes vdOuvre { from { opacity: 0; } to { opacity: 1; } }
+@keyframes vdEntre { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes vdZoom { from { transform: scale(.94); } to { transform: scale(1.02); } }
+.vd-fermer { position: absolute; top: 6px; right: 12px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(250, 243, 230, .12); color: inherit; font-size: 18px; cursor: pointer; }
+.vd-scene { flex: 1; display: grid; place-items: center; overflow: auto; cursor: pointer; }
+.vd-diapo { width: min(760px, 100%); text-align: center; animation: vdEntre .45s ease-out; }
+.vd-diapo small { color: var(--orange); font-weight: 800; letter-spacing: .08em; }
+.vd-diapo h2 { color: #fff; font-size: clamp(26px, 4vw, 40px); margin: 6px 0 8px; }
+.vd-diapo p { font-size: clamp(16px, 2vw, 19px); opacity: .85; margin: 0 auto 18px; max-width: 560px; }
+.vd-shot { background: var(--bg, #faf3e6); color: var(--ink, #10231a); border-radius: 18px; padding: 16px; text-align: left; box-shadow: 0 20px 60px rgba(0, 0, 0, .45); animation: vdZoom 7s ease-out forwards; transform-origin: center top; pointer-events: none; }
+.vd-intro .vt-cadenas, .vd-fin .vt-cadenas { display: inline-flex; }
+.vd-intro h2 { font-size: clamp(32px, 6vw, 56px); }
+.vd-fin { display: grid; justify-items: center; gap: 10px; }
+.vd-fin .btn { min-width: 260px; }
+.vd-fin .btn.ghost { color: #faf3e6; border-color: rgba(250, 243, 230, .4); background: transparent; }
+.vd-nav { display: flex; justify-content: center; gap: 10px; padding-top: 10px; }
+.vd-nav button { min-width: 48px; height: 44px; border-radius: 22px; border: 1px solid rgba(250, 243, 230, .35); background: transparent; color: inherit; font-size: 16px; padding: 0 16px; cursor: pointer; }
+.vd-nav .vd-prec, .vd-nav .vd-suiv { font-size: 22px; }
+.vd-shot > * { zoom: 1.45; }
+@media (max-width: 700px) { .vd-shot > * { zoom: 1.1; } .vd-shot { padding: 10px; } }
