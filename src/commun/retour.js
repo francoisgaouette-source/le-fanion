@@ -31,8 +31,14 @@
     const nv = R.nouveautes.find(n => new Date(n.cree).getTime() > depuis);
     if (nv) return { k: 'nouveaute', n: nv };
     if (R.sondage) return { k: 'sondage' };
+    // « Recommanderiez-vous… » : seulement quand la personne s'est vraiment servie de l'app (Francois, 9 décembre 2026) :
+    // au moins 3 semaines depuis sa première visite, l'app ouverte au moins 6 jours différents, et ce que le sport demande
+    // en plus (SPORT.assezUtilise : au golf, au moins 2 parties terminées)
+    const auj = new Date().toISOString().slice(0, 10), jours = ls.get('fanion.joursUtilises', []) || [];
+    if (!jours.includes(auj)) { jours.push(auj); ls.set('fanion.joursUtilises', jours.slice(-60)); }
+    if (Date.now() - cree < 21 * JOUR || jours.length < 6 || (SPORT.assezUtilise && !SPORT.assezUtilise())) return null;
     const dernier = Math.max(new Date(R.sondageDernier || 0).getTime(), Number(vu.sondage || 0));
-    if (Date.now() - cree >= 10 * JOUR && Date.now() - dernier >= 90 * JOUR && Date.now() - Number(vu.sondagePlusTard || 0) >= 14 * JOUR) return { k: 'sondage' };
+    if (Date.now() - dernier >= 90 * JOUR && Date.now() - Number(vu.sondagePlusTard || 0) >= 14 * JOUR) return { k: 'sondage' };
     return null;
   }
   function retourCarte() {

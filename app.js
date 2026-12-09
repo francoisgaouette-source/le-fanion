@@ -29,6 +29,8 @@
     // Réglages en sections, comme la maquette (6 décembre 2026) : sur ordinateur, un menu à gauche et une section à la fois
     reglagesMenu: [['profil', 'Profil'], ['forfait', 'Mon forfait'], ['factures', 'Factures et paiements'], ['beta', 'Testeur bêta'], ['deconnexion', 'Se déconnecter']],   // « Se déconnecter » au menu (Francois, 7 décembre 2026)
     vuesGratuites: ['home', 'game', 'offre', 'join', 'compte', 'login'],
+    // Le sondage « Recommanderiez-vous… » attend au moins 2 parties terminées (retour.js)
+    assezUtilise: () => (S.historyList || []).filter(g => g.status === 'terminée').length >= 2,
     // Les prix du 6 décembre 2026 (décision de Francois) : ce que l'app affiche. Ils remplacent les forfaits à la saison
     // ci-dessus, qui servent encore au nombre de joueurs actifs jusqu'au paiement au mois (Stripe, compte commun).
     offre: {
@@ -1840,8 +1842,14 @@ ${SPORT.bienvenueVous}</ul></section>
     const nv = R.nouveautes.find(n => new Date(n.cree).getTime() > depuis);
     if (nv) return { k: 'nouveaute', n: nv };
     if (R.sondage) return { k: 'sondage' };
+    // « Recommanderiez-vous… » : seulement quand la personne s'est vraiment servie de l'app (Francois, 9 décembre 2026) :
+    // au moins 3 semaines depuis sa première visite, l'app ouverte au moins 6 jours différents, et ce que le sport demande
+    // en plus (SPORT.assezUtilise : au golf, au moins 2 parties terminées)
+    const auj = new Date().toISOString().slice(0, 10), jours = ls.get('fanion.joursUtilises', []) || [];
+    if (!jours.includes(auj)) { jours.push(auj); ls.set('fanion.joursUtilises', jours.slice(-60)); }
+    if (Date.now() - cree < 21 * JOUR || jours.length < 6 || (SPORT.assezUtilise && !SPORT.assezUtilise())) return null;
     const dernier = Math.max(new Date(R.sondageDernier || 0).getTime(), Number(vu.sondage || 0));
-    if (Date.now() - cree >= 10 * JOUR && Date.now() - dernier >= 90 * JOUR && Date.now() - Number(vu.sondagePlusTard || 0) >= 14 * JOUR) return { k: 'sondage' };
+    if (Date.now() - dernier >= 90 * JOUR && Date.now() - Number(vu.sondagePlusTard || 0) >= 14 * JOUR) return { k: 'sondage' };
     return null;
   }
   function retourCarte() {
