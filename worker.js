@@ -256,6 +256,31 @@ async function caddie(env, messages, app = APPS.fanion) {
   return (d.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n').trim();
 }
 
+// Laboratoire, « Analyse de mon élan » (demande de Francois, 9 décembre 2026) : 4 images clés de l'élan (adresse, sommet,
+// impact, fin), prises dans la vidéo sur le téléphone du joueur ; la vidéo elle-même n'est jamais envoyée. Samuel les commente.
+// Rien n'est gardé ici : ni les images, ni la réponse. Au plus 8 analyses par heure et par compte.
+const ELAN_MODEL = 'claude-opus-5-5';
+const ELAN_SYSTEM = `Tu es Samuel, le caddie de l'app Le Fanion : souriant, encourageant et concret. Tu regardes 4 images clés de l'élan de golf d'un joueur amateur, dans l'ordre : adresse, sommet de la montée, impact, fin de l'élan.
+Tu parles français québécois simple, tu tutoies. Réponds en 150 à 250 mots, sans tableau :
+1. Une phrase sur ce qui va bien.
+2. Les 2 ou 3 choses les plus importantes à travailler, dans l'ordre, chacune en une ou deux phrases : ce que tu vois sur l'image (nomme l'image), pourquoi ça compte, et un exercice simple pour le corriger.
+3. Une phrase d'encouragement.
+Ne commente que ce qui se voit vraiment. Si une image est floue, mal cadrée ou ne montre pas un élan de golf, dis-le simplement et explique comment filmer (de face ou de côté, à hauteur des mains, tout le corps et le bâton dans l'image). Pas de diagnostic médical : en cas de douleur, conseille de voir un professionnel.`;
+async function analyseElan(env, images, note) {
+  const noms = ['Adresse', 'Sommet', 'Impact', 'Fin'], content = [];
+  images.forEach((d, i) => { content.push({ type: 'text', text: `Image ${i + 1} : ${noms[i] || 'Image'}` }); content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: d } }); });
+  content.push({ type: 'text', text: note ? `Ce que le joueur dit de son élan : ${note}` : 'Analyse mon élan.' });
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'anthropic-beta': 'server-side-fallback-2026-07-01', 'content-type': 'application/json' },
+    body: JSON.stringify({ model: env.ELAN_MODEL || ELAN_MODEL, max_tokens: 16000, output_config: { effort: 'medium' }, fallbacks: 'default', system: ELAN_SYSTEM, messages: [{ role: 'user', content }] })
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((d.error && d.error.message) || 'API ' + r.status);
+  if (d.stop_reason === 'refusal') throw new Error('Samuel ne peut pas analyser ces images. Essaie avec une autre vidéo.');
+  return (d.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n').trim();
+}
+const RATE_ELAN = new Map();
 
 // --- Avis des joueurs publiés sur fanion.ai : seulement ceux approuvés (approved: true, ajouté dans la console) et consentis (ok: true) ---
 async function avisPublies() {
@@ -544,6 +569,19 @@ export default {
         if (ctx && q) ctx.waitUntil(fetch(JOURNAL_CADDIE, { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, body: JSON.stringify({ question: (app.id === 'fanion' ? '' : '[' + app.nom + '] ') + String(q.content || '').slice(0, 2000 - (app.id === 'fanion' ? 0 : app.nom.length + 3)), reponse: text.slice(0, 4000) }) }).catch(() => {}));
         return json({ text }, 200, origin);
       } catch (e) { return json({ error: e.message }, 502, origin); }
+    }
+    if (url.pathname === '/api/elan' && req.method === 'POST') {
+      if (!env.ANTHROPIC_API_KEY) return json({ error: 'Samuel n’est pas encore configuré.' }, 503, origin);
+      const tk = (req.headers.get('Authorization') || '').replace(/^Bearer /, '');
+      let who; try { who = await verifyToken(tk); } catch (e) { return json({ error: 'Connexion requise.' }, 401, origin); }
+      const uid = who.user_id || who.sub, now = Date.now(), r = (RATE_ELAN.get(uid) || []).filter(t => now - t < 3600e3);
+      if (r.length >= 8) return json({ error: 'Beaucoup d’analyses d’un coup : réessaie dans une heure.' }, 429, origin);
+      let data; try { data = await req.json(); } catch (e) { return json({ error: 'requête invalide' }, 400, origin); }
+      const images = Array.isArray(data.images) ? data.images.filter(x => typeof x === 'string' && /^[A-Za-z0-9+/=]+$/.test(x) && x.length < 1.5e6).slice(0, 4) : [];
+      if (images.length < 2) return json({ error: 'Choisis au moins deux images de ton élan.' }, 400, origin);
+      r.push(now); RATE_ELAN.set(uid, r);
+      try { return json({ text: await analyseElan(env, images, String(data.note || '').slice(0, 500)) }, 200, origin); }
+      catch (e) { return json({ error: e.message }, 502, origin); }
     }
     const ready = !!(env.TWILIO_ACCOUNT_SID && env.TWILIO_AUTH_TOKEN && env.TWILIO_FROM);
     if (url.pathname === '/api/sms/status') return json({ ready }, 200, origin);

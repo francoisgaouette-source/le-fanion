@@ -236,8 +236,8 @@
     if (!out.length) out.push(['Ton jeu est régulier d’une normale à l’autre. Continue avec une leçon de petit jeu : c’est là qu’on gagne le plus de coups.', LECON('Les coups d’approche')]);
     return out;
   }
-  function vLabo() {
-    $('#barTitle').textContent = 'Laboratoire';
+  // L'onglet « Mes parties » du Laboratoire (laboratoire.js)
+  function laboParties() {
     if (S.laboList == null) {
       if (!S.laboChargement) { S.laboChargement = true; Store.listGames().then(l => { S.laboList = l; S.laboChargement = false; if (S.view === 'labo') render(); }).catch(() => { S.laboList = []; S.laboChargement = false; if (S.view === 'labo') render(); }); }
       return '<p class="note">Chargement des parties…</p>';
@@ -289,13 +289,12 @@
   document.addEventListener('submit', e => { if (e.target && e.target.id === 'acadQ') { e.preventDefault(); const i = $('#acadQIn'), v = i.value.trim(); if (v) openCaddie('Académie : ' + v); i.value = ''; } });
 
   // ---------- Apprendre : l'onglet du téléphone et de l'iPad, qui mène aux quatre écrans ----------
-  // Apprendre (Francois, 8 décembre 2026) : Académie, Règles, Histoire du golf et Laboratoire, dans cet ordre.
+  // Apprendre (Francois, 8 décembre 2026) : Académie, Règles et Histoire du golf, dans cet ordre. Le Laboratoire est une section à lui (9 décembre 2026).
   // L'Étiquette reste dans le code, mais n'est pas affichée ici.
   const APPRENDRE = [
     { vue: 'academie', icone: 'academie', titre: 'Académie', texte: 'Des leçons courtes, un exercice chacune, et tes questions à ' + MARQUE.personnage + '.' },
     { vue: 'regles', icone: 'regles', titre: 'Règles', texte: 'Les 20 règles les plus utilisées, avec une animation chacune.' },
     { vue: 'histoire', icone: 'regles', titre: 'Histoire du golf', texte: 'Des links d’Écosse au système de handicap mondial : les grandes dates, et la place du Canada.' },
-    { vue: 'labo', icone: 'labo', titre: 'Laboratoire', texte: 'L’analyse de tes parties, et ce qui vaut la peine d’être travaillé.' },
   ];
   function vApprendre() {
     $('#barTitle').textContent = 'Apprendre';

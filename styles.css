@@ -2204,3 +2204,36 @@ body.vd-ouverte { overflow: hidden; }
 .vd-nav .vd-prec, .vd-nav .vd-suiv { font-size: 22px; }
 .vd-shot > * { zoom: 1.45; }
 @media (max-width: 700px) { .vd-shot > * { zoom: 1.1; } .vd-shot { padding: 10px; } }
+/* Laboratoire, une section à lui : Mes parties, Mon élan, Mes notes (Francois, 9 décembre 2026) */
+.labo-onglets { display: flex; gap: 6px; margin: 0 0 14px; padding: 4px; background: var(--douce); border-radius: 999px; width: max-content; max-width: 100%; overflow-x: auto; }
+.labo-onglets button { border: 0; background: transparent; padding: 8px 16px; border-radius: 999px; font: inherit; font-weight: 700; color: inherit; cursor: pointer; white-space: nowrap; }
+.labo-onglets button.actif { background: var(--surface, #fff); box-shadow: 0 1px 4px rgba(0, 0, 0, .12); color: var(--marque); }
+.elan .elan-choisir { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; margin-bottom: 12px; }
+.elan-cadre { position: relative; background: #000; border-radius: 14px; overflow: hidden; max-width: 560px; margin: 0 auto; }
+.elan-cadre video { display: block; width: 100%; max-height: 62vh; object-fit: contain; }
+.elan-cadre canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.elan-cadre canvas.actif { pointer-events: auto; cursor: crosshair; touch-action: none; }
+.elan-pos { width: 100%; max-width: 560px; display: block; margin: 10px auto 4px; accent-color: var(--orange); }
+.elan-ctrl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; margin: 8px 0; }
+.elan-ctrl .btn.actif { background: var(--orange); color: #fff; border-color: var(--orange); }
+.elan-vitesse { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; }
+.elan-cles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 6px 0 12px; }
+@media (max-width: 520px) { .elan-cles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.elan-cle { display: grid; gap: 2px; justify-items: center; padding: 6px; border: 2px dashed var(--line); border-radius: 12px; background: transparent; font: inherit; cursor: pointer; }
+.elan-cle.prise { border-style: solid; border-color: var(--marque); }
+.elan-cle img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 8px; background: #000; }
+.elan-vide { display: grid; place-items: center; width: 100%; aspect-ratio: 3 / 4; border-radius: 8px; background: var(--douce); font-size: 26px; opacity: .7; }
+.elan-cle small { opacity: .7; font-size: 12px; }
+.elan-note { display: grid; gap: 4px; margin-bottom: 10px; }
+.elan-reponse .elan-texte { line-height: 1.55; margin-bottom: 10px; }
+.notes-form textarea, .elan-note textarea { width: 100%; }
+.notes-etiq { display: grid; gap: 4px; margin: 8px 0; }
+.notes-sugg, .notes-filtre, .note-etiqs { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.notes-filtre .chip.actif { background: var(--marque); color: #fff; border-color: var(--marque); }
+.notes-tete { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.notes-tete h2 small { font-size: 14px; opacity: .6; }
+.notes-tete input { max-width: 220px; }
+.note-carte { border-top: 1px solid var(--line); padding: 12px 0; }
+.note-quand { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--orange); }
+.note-texte { margin: 6px 0; line-height: 1.5; }
+.note-actions { gap: 12px; align-items: center; }
