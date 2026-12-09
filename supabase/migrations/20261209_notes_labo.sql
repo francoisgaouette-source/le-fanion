@@ -7,6 +7,9 @@ create table if not exists public.notes_labo (
   uid text not null default public.moi(),
   texte text not null default '' check (char_length(texte) <= 5000),
   etiquettes text[] not null default '{}' check (cardinality(etiquettes) <= 12),
+  -- Le carnet de terrain : une note peut viser un terrain, et un trou de ce terrain ; elle s'affiche pendant la partie
+  terrain text not null default '' check (char_length(terrain) <= 120),
+  trou smallint check (trou between 1 and 27),
   cree_le timestamptz not null default now(),
   modifie_le timestamptz not null default now()
 );

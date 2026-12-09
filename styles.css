@@ -2237,3 +2237,23 @@ body.vd-ouverte { overflow: hidden; }
 .note-quand { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--orange); }
 .note-texte { margin: 6px 0; line-height: 1.5; }
 .note-actions { gap: 12px; align-items: center; }
+/* Laboratoire : tempo, comparaison et carnet de terrain (Francois, 9 décembre 2026) */
+.elan-tempo .labo-chiffres { margin-bottom: 8px; }
+.elan-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.elan-duo .elan-cadre video { max-height: 52vh; }
+.elan-qui { display: flex; gap: 8px; align-items: baseline; font-size: 13px; margin-bottom: 4px; }
+.elan-qui .linkbtn { font-size: 12px; cursor: pointer; }
+.elan-paires { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 8px 0 14px; }
+@media (min-width: 900px) { .elan-paires { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.elan-paires figure { margin: 0; }
+.elan-paires figure > div { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.elan-paires img, .elan-paires .elan-vide { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 8px; background: var(--douce); }
+.elan-paires .elan-vide { font-size: 12px; padding: 6px; text-align: center; opacity: .8; }
+.elan-paires figcaption { font-size: 12px; text-align: center; margin-top: 4px; font-weight: 700; }
+.notes-lieu { display: grid; grid-template-columns: 1fr 140px; gap: 8px; margin: 8px 0; }
+.notes-lieu label { display: grid; gap: 4px; }
+@media (max-width: 520px) { .notes-lieu { grid-template-columns: 1fr; } }
+.note-lieu { color: var(--marque); }
+.carnet-trou { margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: #fff6d6; border: 1px solid #f0d77a; color: #3a2f00; }
+.carnet-trou p { margin: 4px 0; line-height: 1.45; }
+.carnet-trou.vide { background: transparent; border: 0; padding: 0; margin: 4px 0; text-align: right; }
