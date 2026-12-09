@@ -2789,6 +2789,15 @@ ${SPORT.bienvenueVous}</ul></section>
   });
   // ==== src/golf/partie.js ====
   // ---------------- Partie ----------------
+  // Verges du trou pour les tertres joués dans la partie (cartes préparées dans la console depuis le 9 décembre 2026).
+  // Rien si la carte du terrain n'a pas de verges.
+  function vergesTrou(g, h) {
+    const tees = ((g.course || {}).tees || []).filter(t => Array.isArray(t.yards) && t.yards[h - 1] > 0);
+    if (!tees.length) return '';
+    const joues = [...new Set((g.players || []).map(p => p.tee).filter(Boolean))];
+    const l = (joues.length ? tees.filter(t => joues.includes(t.name)) : tees.slice(0, 1)).slice(0, 3);
+    return l.map(t => `${t.yards[h - 1]} v${l.length > 1 || joues.length ? ' (' + esc(t.name) + ')' : ''}`).join(' · ');
+  }
   // L'en-tête d'une partie, comme la page d'une ronde : le lieu et la date bien visibles (Francois, 8 décembre 2026)
   function partieTete(g) {
     if (!g || !g.course) return '';
@@ -2909,7 +2918,7 @@ ${SPORT.bienvenueVous}</ul></section>
         ${savedBand(g)}
         <div class="hole-top">
           <div class="hole-no">${h}</div>
-          <div class="hole-meta">Normale <b>${hi.par}</b> · Handicap <b>${hi.si}</b>${meta.map(m => ` · <b>${m}</b>`).join('')}</div>
+          <div class="hole-meta">Normale <b>${hi.par}</b> · Handicap <b>${hi.si}</b>${vergesTrou(g, h) ? ` · <b>${vergesTrou(g, h)}</b>` : ''}${meta.map(m => ` · <b>${m}</b>`).join('')}</div>
           <div class="hole-nav"><button data-nav="-1" aria-label="Trou précédent">‹</button><button data-nav="1" aria-label="Trou suivant">›</button></div>
         </div>
         ${carnetTrou(g, h)}
@@ -3471,7 +3480,7 @@ ${SPORT.bienvenueVous}</ul></section>
       <h3>${esc(c.name)}</h3><p class="note">${esc([c.city, c.region].filter(Boolean).join(' · ') || 'Québec')}</p>
       ${c.descriptif ? `<p class="terr-desc">${esc(c.descriptif)}</p>` : ''}
       <div class="terr-chiffres"><span><b>${n || '–'}</b> trous</span><span><b>${par || '–'}</b> normale</span><span><b>${tees.length || '–'}</b> tertre${tees.length > 1 ? 's' : ''}</span></div>
-      ${tees.length ? `<div class="terr-tertres">${tees.map(x => `<span class="chip alt">${esc(x.name)}${x.rating ? ` · ${esc(String(x.rating).replace('.', ','))}/${esc(x.slope || '')}` : ''}</span>`).join('')}</div>` : ''}
+      ${tees.length ? `<div class="terr-tertres">${tees.map(x => `<span class="chip alt">${esc(x.name)}${x.rating ? ` · ${esc(String(x.rating).replace('.', ','))}/${esc(x.slope || '')}` : ''}${Array.isArray(x.yards) && x.yards.every(y => y > 0) ? ` · ${x.yards.reduce((s, y) => s + y, 0).toLocaleString('fr-CA')} v` : ''}</span>`).join('')}</div>` : ''}
       <div class="row">${lien ? `<a class="btn small" href="${esc(lien)}" target="_blank" rel="noopener">Site du club</a>` : ''}<button class="btn ghost small" data-close type="button">Fermer</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
   }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-fiche-terrain]'); if (!b) return; const c = S.courses.find(x => x.id === b.dataset.ficheTerrain); if (c) ficheTerrainSheet(c); });
@@ -4394,7 +4403,7 @@ ${SPORT.bienvenueVous}</ul></section>
     return `${presenceHtml(g)}
       <section class="hole-card" aria-live="polite">
         ${savedBand(g)}
-        <div class="hole-top"><div class="hole-no">${h}</div><div class="hole-meta">Normale <b>${hi.par}</b> · Handicap <b>${hi.si}</b> · <b>${esc(fname)}</b>${f === 'wolf' ? ` · Loup : <b>${esc(g.players[wolfNow].name.split(' ')[0])}</b>` : ''}${f === 'sixes' ? ` · <b>${sixT[0].map(i => esc(g.players[i].name.split(' ')[0])).join(' + ')}</b> contre <b>${sixT[1].map(i => esc(g.players[i].name.split(' ')[0])).join(' + ')}</b>` : ''}</div>
+        <div class="hole-top"><div class="hole-no">${h}</div><div class="hole-meta">Normale <b>${hi.par}</b> · Handicap <b>${hi.si}</b>${vergesTrou(g, h) ? ` · <b>${vergesTrou(g, h)}</b>` : ''} · <b>${esc(fname)}</b>${f === 'wolf' ? ` · Loup : <b>${esc(g.players[wolfNow].name.split(' ')[0])}</b>` : ''}${f === 'sixes' ? ` · <b>${sixT[0].map(i => esc(g.players[i].name.split(' ')[0])).join(' + ')}</b> contre <b>${sixT[1].map(i => esc(g.players[i].name.split(' ')[0])).join(' + ')}</b>` : ''}</div>
           <div class="hole-nav"><button data-nav="-1" aria-label="Trou précédent">‹</button><button data-nav="1" aria-label="Trou suivant">›</button></div></div>
         ${carnetTrou(g, h)}
         ${respActions(g, owner, false)}
