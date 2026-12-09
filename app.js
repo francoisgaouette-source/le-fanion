@@ -808,7 +808,8 @@
     // Le titre de l'écran en haut de la page (ordinateur ; SPORT.titreEcran, Le Fanion, maquette du 6 décembre 2026)
     if (SPORT.titreEcran && !fermee && !['game', 'quatuors', 'login', 'compTv', 'offre', 'join', 'vitrineOrg', 'vitrinePlus', 'forfaits'].includes(S.view)) {
       const t = S.view === 'home' ? 'Accueil' : ($('#barTitle').textContent || '').trim(), h = v.querySelector('h1, h2');
-      if (t && !(h && h.textContent.trim() === t)) v.insertAdjacentHTML('afterbegin', `<h2 class="titre-ecran">${esc(t)}</h2>`);
+      // Une page qui a déjà son grand titre (.mr-tete, .banque-tete) n'en reçoit pas un deuxième (échelle des titres, 9 décembre 2026)
+      if (t && !(h && h.textContent.trim() === t) && !v.querySelector('.mr-tete h1, .banque-tete h2')) v.insertAdjacentHTML('afterbegin', `<h2 class="titre-ecran">${esc(t)}</h2>`);
     }
     document.body.classList.toggle('view-home', S.view === 'home');
     if (fermee) commonNav(v); else bind[S.view] && bind[S.view](v);
@@ -7482,13 +7483,13 @@ ${SPORT.bienvenueVous}</ul></section>
 
   function vVoyages() {
     $('#barTitle').textContent = 'Voyages';
-    return '<section class="card"><h2>Voyages</h2><p class="note">Bientôt : un voyage de golf sur plusieurs jours, un terrain par jour et un classement qui additionne les rondes.</p></section>';
+    return '<section class="card"><h2>Ça s’en vient</h2><p class="note">Bientôt : un voyage de golf sur plusieurs jours, un terrain par jour et un classement qui additionne les rondes.</p></section>';
     if (S.voyages == null) { Store.listVoyages().then(l => { S.voyages = l; if (S.view === 'voyages') render(); }).catch(() => { S.voyages = []; render(); }); return '<p class="note">Chargement…</p>'; }
     if (S.historyList == null && !S.voyCharge) { S.voyCharge = true; Store.listGames().then(l => { S.historyList = l; S.voyCharge = false; if (S.view === 'voyages') render(); }).catch(() => { S.voyCharge = false; }); }
     if (S.voyageEdit) return formVoyage(S.voyageEdit);
     const orga = canOrganize(), l = S.voyages;
     return `${orga ? `<section class="card banque-tete"><div><h2>Voyages</h2><p class="note">Un voyage de golf sur plusieurs jours : les joueurs, un terrain par jour, et un classement qui additionne les rondes.</p></div>
-        <button class="btn" type="button" data-voy="nouveau" aria-label="Ajouter un voyage">Ajouter</button></section>` : '<section class="card"><h2>Voyages</h2></section>'}
+        <button class="btn" type="button" data-voy="nouveau" aria-label="Ajouter un voyage">Ajouter</button></section>` : ''}
       ${l.length ? l.slice().sort((a, b) => ((a.jours[0] || {}).date || '').localeCompare((b.jours[0] || {}).date || '')).map(v => ficheVoyage(v, orga)).join('')
         : `<section class="card"><p class="note">Aucun voyage pour l’instant.${orga ? ' Touchez « Ajouter » pour en créer un.' : ''}</p></section>`}`;
   }
@@ -7660,7 +7661,7 @@ ${SPORT.bienvenueVous}</ul></section>
     $('#barTitle').textContent = 'Profil';
     if (!S.profil) { if (!S.profilCharge) { S.profilCharge = true; chargerProfil().finally(() => { S.profilCharge = false; }); } return '<p class="note">Chargement…</p>'; }
     const P = S.profil;
-    if (!P.recs.length) return `<section class="card"><h2>Profil</h2><p class="note">Votre profil apparaît quand un organisateur vous a ajouté à ses joueurs et que vous êtes connecté à votre compte avec ce cellulaire.</p></section>`;
+    if (!P.recs.length) return `<section class="card"><h2>Pas encore de profil</h2><p class="note">Votre profil apparaît quand un organisateur vous a ajouté à ses joueurs et que vous êtes connecté à votre compte avec ce cellulaire.</p></section>`;
     const f = S.profilForm || (S.profilForm = { nom: P.recs[0].name || '', photo: premier(P.recs, 'photo'), index: String(premier(P.recs, 'index')).replace('.', ','), tertre: premier(P.recs, 'tertreDefaut'), terrain: premier(P.recs, 'terrainPrincipal'), golfCanada: premier(P.recs, 'golfCanada') });
     // Les tertres du terrain principal (sinon de tous les terrains connus)
     const tp = (S.courses || []).find(c => c.name === f.terrain), tees = tp && (tp.tees || []).length ? tp.tees.map(t => t.name) : tertresConnus(); if (f.tertre && !tees.includes(f.tertre)) tees.unshift(f.tertre);
