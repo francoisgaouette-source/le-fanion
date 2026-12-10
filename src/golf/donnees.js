@@ -41,18 +41,24 @@
     cachedGame(id) { return ls.get('fanion.parties', {})[id] || null; },
     async getGame(id) {
       if (this.mode === 'cloud') {
-        try { const r = ok(await this.sb.from('parties').select('data').eq('id', id).maybeSingle()); if (r) { const g = fromDb(r.data); return this.pending(id) || g; } return this.pending(id) || null; }
+        try { const r = ok(await this.sb.from('parties').select('data').eq('id', id).maybeSingle()); if (r) { const g = fromDb(r.data); this.vueServeur(g); return this.pending(id) || g; } return this.pending(id) || null; }
         catch (e) { const c = this.cachedGame(id); if (c) return c; throw e; }
       }
       return ls.get('pelland.games', {})[id] || null;
     },
     pending(id) { const q = ls.get('fanion.file', {}); return q[id] ? q[id] : null; },
+    // La dernière version de chaque carte lue dans la base de données : le point de départ de nos changements (corrections.js)
+    _serveur: {},
+    vueServeur(g) { if (g && g.id) this._serveur[g.id] = JSON.stringify(g); },
     async saveGame(g) {
+      try { noterCorrections(this.mode === 'cloud' ? this.cachedGame(g.id) : ls.get('pelland.games', {})[g.id], g); } catch (e) { }
+      g.appareil = APPAREIL_ID();
       g.updatedAt = Date.now(); if (!g.groupId) g.groupId = this.gid;
       if (this.mode === 'cloud') {
         if (!g.ownerUid) g.ownerUid = this.uid;
         this.cacheGame(g);
-        const q = ls.get('fanion.file', {}); q[g.id] = g; ls.set('fanion.file', q);
+        const q = ls.get('fanion.file', {}); if (!q[g.id] && this._serveur[g.id]) { const b = ls.get('fanion.depart', {}); b[g.id] = JSON.parse(this._serveur[g.id]); ls.set('fanion.depart', b); }
+        q[g.id] = g; ls.set('fanion.file', q);
         this._emit(g);
         // hors ligne : la partie reste dans la file et part au retour du réseau ; on n'attend pas plus de 5 s
         const p = this.flush(); await Promise.race([p, new Promise(r => setTimeout(r, navigator.onLine ? 5000 : 0))]); return;
@@ -67,22 +73,46 @@
         const q = ls.get('fanion.file', {});
         for (const id of Object.keys(q)) {
           const g = q[id];
-          const r = await this.sb.rpc('partie_enregistrer', { p_id: g.id, p_group: g.groupId, p_owner: g.ownerUid || '', p_data: toDb(g) });
+          const r = await this.envoyerPartie(g);
+          if (r.fusion) continue;
           const now = ls.get('fanion.file', {});
           if (!r.error || /appartient|row-level|violates/i.test(r.error.message || '')) {
             if (now[id] && now[id].updatedAt === g.updatedAt) { delete now[id]; ls.set('fanion.file', now); }
+            if (!r.error) { this.vueServeur(g); const b = ls.get('fanion.depart', {}); if (now[id]) b[id] = JSON.parse(JSON.stringify(g)); else delete b[id]; ls.set('fanion.depart', b); }
             if (r.error) toast('Non enregistré : ' + r.error.message);
           } else if (!/fetch|network|Failed/i.test(r.error.message || '')) { toast('Non enregistré : ' + r.error.message); delete now[id]; ls.set('fanion.file', now); }
           else break;
         }
       } catch (e) { /* réseau : on réessaiera */ } finally { this._flushing = false; }
     },
+    // Envoie une carte. Si quelqu'un d'autre l'a changée depuis notre point de départ, rien n'est écrasé : on fusionne
+    // et la carte fusionnée repart (au prochain passage, ci-dessous). Sinon, l'enregistrement habituel.
+    async envoyerPartie(g) {
+      const base = ls.get('fanion.depart', {})[g.id], simple = () => this.sb.rpc('partie_enregistrer', { p_id: g.id, p_group: g.groupId, p_owner: g.ownerUid || '', p_data: toDb(g) });
+      if (!base || !base.updatedAt) return simple();
+      const u = await this.sb.from('parties').update({ data: toDb(g), ...(g.ownerUid ? { owner_uid: g.ownerUid } : {}) }).eq('id', g.id).eq('data->>updatedAt', String(base.updatedAt)).select('id');
+      if (u.error || (u.data || []).length) return u;
+      const s = await this.sb.from('parties').select('data').eq('id', g.id).maybeSingle();
+      if (s.error) return s;
+      const eux = s.data && fromDb(s.data.data);
+      if (!eux || eux.appareil === g.appareil || !eux.updatedAt) return simple();   // carte effacée, ou notre propre envoi dont la réponse s'est perdue
+      const { g: fus, conflits, joueurs } = fusionnerCartes(base, eux, g);
+      fus.id = g.id; fus.groupId = g.groupId; fus.updatedAt = Date.now(); fus.appareil = g.appareil;
+      const q = ls.get('fanion.file', {}), b = ls.get('fanion.depart', {});
+      if (q[g.id] && q[g.id].updatedAt !== g.updatedAt) return { fusion: true };   // un nouveau score vient d'arriver : on refera la fusion avec lui
+      q[g.id] = fus; ls.set('fanion.file', q); b[g.id] = eux; ls.set('fanion.depart', b); this.vueServeur(eux);
+      if (conflits.length) { const t = ls.get('fanion.conflits', {}) || {}; t[g.id] = (t[g.id] || []).concat(conflits); ls.set('fanion.conflits', t); }
+      this.cacheGame(fus); this._emit(fus); S.undo = [];
+      toast(joueurs ? 'Les joueurs de cette carte ont été changés ailleurs : vérifiez vos derniers scores.' : conflits.length ? 'Quelqu’un d’autre a corrigé la même carte : regardez les scores à confirmer.' : 'Vos changements et ceux d’un autre joueur ont été réunis.');
+      setTimeout(() => this.flush(), 50);
+      return { fusion: true };
+    },
     watchGame(id, cb) {
       (this._subs[id] = this._subs[id] || []).push(cb);
       if (this.mode === 'cloud') {
         const c = this.cachedGame(id); if (c) cb(c);
         this.getGame(id).then(g => g && cb(g)).catch(e => toast('Lecture impossible : ' + e.message));
-        const off = this.watch('parties', 'id', id, r => { if (!this.pending(id)) { const g = fromDb(r.data); this.cacheGame(g); cb(g); } });
+        const off = this.watch('parties', 'id', id, r => { if (!this.pending(id)) { const g = fromDb(r.data); this.vueServeur(g); this.cacheGame(g); cb(g); } });
         return () => { off(); this._subs[id] = (this._subs[id] || []).filter(x => x !== cb); };
       }
       this.getGame(id).then(g => g && cb(g));
@@ -156,7 +186,7 @@
     async listGames() {
       if (this.mode === 'cloud') {
         let list = [];
-        try { list = (ok(await this.sb.from('parties').select('data').eq('group_id', this.gid).order('updated_at', { ascending: false }).limit(200)) || []).map(r => fromDb(r.data)); }
+        try { list = (ok(await this.sb.from('parties').select('data').eq('group_id', this.gid).order('updated_at', { ascending: false }).limit(200)) || []).map(r => fromDb(r.data)); list.forEach(g => { if (!this.pending(g.id)) this.vueServeur(g); }); }
         catch (e) { list = Object.values(ls.get('fanion.parties', {})).filter(g => g.groupId === this.gid); }
         const q = ls.get('fanion.file', {}); Object.values(q).filter(g => g.groupId === this.gid).forEach(g => { list = list.filter(x => x.id !== g.id).concat([g]); });
         return list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 200);

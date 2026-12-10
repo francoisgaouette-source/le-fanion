@@ -33,7 +33,9 @@
     const perdant = argent.length ? argent[argent.length - 1] : null;
     const samuel = !argent.length ? 'Belle ronde. La prochaine, on met un petit enjeu?'
       : perdant && perdant.v <= -30 ? `${pre(perdant.i)}, la revanche s’impose.` : beaux.length ? `${beaux.length > 1 ? 'Des oiselets' : 'Un oiselet'} : ça se raconte au 19e.` : 'Serré jusqu’à la fin. Ça mérite une revanche.';
-    return { gagnant, gagnantMoi, beaux, argent, samuel, pre, estMoi };
+    if (S.historyList == null && !S.bilanCharge) { S.bilanCharge = true; Store.listGames().then(l => { if (S.historyList == null) S.historyList = l; S.bilanCharge = false; if (S.view === 'game') render(); }).catch(() => { }); }
+    let perso = ''; try { perso = faitPersonnel(g, S.historyList || []); } catch (e) { }
+    return { gagnant, gagnantMoi, beaux, argent, samuel, pre, estMoi, decisif: texteDecisif(g), perso };
   }
   // acc (Accueil) : la carte « Ta dernière partie », avec ses propres boutons (data-acc-…) et « Voir la carte »
   function resumePartie(g, acc) {
@@ -44,6 +46,7 @@
       : `<button class="btn" data-partager-resume type="button">Partager le résumé</button><button class="btn ghost" data-revanche type="button">Proposer la revanche</button>`;
     return `<section class="card resume-19${acc ? ' r19-acc' : ''}"><span class="r19-etiq">${etiq}</span>
       ${r.gagnant ? `<h2>🏆 ${esc(r.gagnantMoi || r.gagnant)}</h2>` : ''}
+      ${r.decisif ? `<p class="r19-fait">🎯 ${esc(r.decisif)}</p>` : ''}${r.perso ? `<p class="r19-fait">⭐ ${esc(r.perso)}</p>` : ''}
       ${r.beaux.length ? `<ul class="r19-beaux">${r.beaux.slice(0, 3).map(x => `<li>⛳ ${esc(x)}</li>`).join('')}</ul>` : ''}
       ${r.argent.length ? `<div class="r19-argent">${r.argent.map(x => `<span class="${x.v > 0 ? 'plus' : 'moins'}"><b>${esc(r.estMoi(x.i) ? 'Toi' : r.pre(x.i))}</b> ${x.v > 0 ? '+' : '−'}${fmt$(Math.abs(x.v))}</span>`).join('')}</div>` : ''}
       <p class="r19-samuel"><b>Samuel :</b> « ${esc(r.samuel)} »</p>
@@ -51,7 +54,7 @@
   }
   function texteResume(g) {
     const r = resumeFaits(g), d = new Date(g.createdAt || Date.now()).toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' });
-    return [`⛳ ${g.course.name.replace(/^Club de golf /i, '')}, ${d}`, r.gagnant ? `🏆 ${r.gagnant}` : '', ...r.beaux.slice(0, 3),
+    return [`⛳ ${g.course.name.replace(/^Club de golf /i, '')}, ${d}`, r.gagnant ? `🏆 ${r.gagnant}` : '', r.decisif ? `🎯 ${texteDecisifPour(g)}` : '', ...r.beaux.slice(0, 3),
       r.argent.length ? '💰 ' + r.argent.map(x => `${r.pre(x.i)} ${x.v > 0 ? '+' : '−'}${fmt$(Math.abs(x.v))}`).join(', ') : '', `Samuel : « ${r.samuel} »`, 'Revanche?'].filter(Boolean).join('\n');
   }
   async function partagerResume(g) {
