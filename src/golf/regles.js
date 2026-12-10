@@ -111,27 +111,14 @@
   const animRegle = i => { if (ANIMS_REGLES[i]) animer(ANIMS_REGLES[i]); };
   // Le lecteur : une animation { titre, vue, fond, etapes } jouée toute seule (règles, jeux, formats de compétition)
   // apres : du HTML montré sous l'animation (ex. l'explication d'un jeu, demande de Francois, 3 décembre 2026)
-  // Un personnage à côté du texte de l'étape (Samuel, poses faites avec l'IA, 8 décembre 2026)
-  // e.perso : le nom d'un fichier personnages/samuel-<pose>.webp (lire, explique, adresse, elan, fin, content, posture-fer, prise,
-  // haut-elan, impact, fin-elan, approche, approche-fin, sable, sable-fin, reflechit, vise, respire, pouce, decu) ;
-  // Les règles montrent aussi Samuel en image fixe (r.perso dans REGLES_CANADA : te, cherche, rateau, marque, drapeau,
-  // laisse-tomber, mesure, sac). Prêts pour plus tard : marche, visage-sourire, visage-parle (le caddie qui parle).
-  // e.ensuite : [[pose, délai en ms], …] pour changer
-  // de pose pendant l'étape (ex. l'adresse, l'élan, la fin du coup, puis content quand la balle tombe)
-  const POSE = n => `<img class="an-perso" src="personnages/samuel-${n}.webp" alt="Samuel" width="400" height="600">`;
-  const perso = (e, texte) => {
-    if (!e.perso) return texte;
-    const suite = [[e.perso, 0], ...(e.ensuite || [])];
-    const imgs = suite.map(([n, d], i) => {
-      const fin = (suite[i + 1] || [])[1];
-      const anims = [i ? `an-perso-change .2s ease-out ${d}ms forwards` : 'an-perso-entre .45s ease-out both'].concat(fin != null ? [`an-perso-sort .12s linear ${fin}ms forwards`] : []);
-      return POSE(n).replace('class="an-perso"', `class="an-perso${i ? ' an-perso-ensuite' : ''}" style="animation:${anims.join(', ')}"`);
-    });
-    return `<div class="an-avec-perso"><div class="an-perso-boite">${imgs.join('')}</div>${texte}</div>`;
-  };
+  // Samuel est DANS l'image et fait l'action (décision de Francois, 10 décembre 2026) : chaque étape le place dans son dessin
+  // (AS_GESTE, apprendre.js). Plus de vignette à côté du texte. Les poses : personnages/samuel-<pose>.webp.
+  // Les règles montrent aussi Samuel en image fixe (r.perso dans REGLES_CANADA).
   function animer(a, apres) {
     if (!a) return;
     let k = 0, lecture = true, minuterie = null;
+    // Les poses de Samuel se chargent tout de suite, pour qu'il ne clignote pas en changeant de geste
+    new Set(a.etapes.flatMap(e => e.svg.match(/personnages\/[\w-]+\.webp/g) || [])).forEach(u => { new Image().src = u; });
     const duree = j => Math.max(3500, 1800 + a.etapes[j].texte.length * 45);   // le temps de lire l'étape
     const arreter = () => { clearTimeout(minuterie); minuterie = null; };
     const programmer = sh => {
@@ -142,9 +129,9 @@
       const fin = k >= a.etapes.length - 1;
       if (fin) lecture = false;
       sh.innerHTML = `<h3>${esc(a.titre)}</h3>
-        <figure class="an-cadre"><svg viewBox="${a.vue}" role="img" aria-label="${esc(a.titre)} : étape ${k + 1} sur ${a.etapes.length}">${a.fond}${(a.seul ? [a.etapes[k]] : a.etapes.slice(0, k + 1)).map((e, j, l) => `<g class="an-couche${j === l.length - 1 ? ' an-active' : ''}">${e.svg}</g>`).join('')}</svg>
+        <figure class="an-cadre${a.seul ? ' an-seul' : ''}"><svg viewBox="${a.vue}" role="img" aria-label="${esc(a.titre)} : étape ${k + 1} sur ${a.etapes.length}">${a.fond}${(a.seul ? [a.etapes[k]] : a.etapes.slice(0, k + 1)).map((e, j, l) => `<g class="an-couche${j === l.length - 1 ? ' an-active' : ''}">${e.svg}</g>`).join('')}</svg>
           <div class="an-progres" aria-hidden="true">${a.etapes.map((e, j) => `<span class="${j < k ? 'fait' : j === k ? (lecture ? 'en-cours' : 'fait') : ''}" style="--d:${duree(j)}ms"></span>`).join('')}</div></figure>
-        ${perso(a.etapes[k], `<p class="an-texte" aria-live="polite"><b>${k + 1}.</b> ${esc(a.etapes[k].texte)}</p>`)}
+        <p class="an-texte" aria-live="polite"><b>${k + 1}.</b> ${esc(a.etapes[k].texte)}</p>
         <div class="row an-boutons">${fin ? '<button class="btn small" type="button" data-an="revoir">↺ Revoir</button>' : `<button class="btn small" type="button" data-an="pause">${lecture ? '❚❚ Pause' : '▶ Lecture'}</button>`}<button class="btn ghost small" type="button" data-close>Fermer</button></div>${apres || ''}`;
       const bt = sh.querySelector('[data-an]');
       bt.onclick = () => { if (bt.dataset.an === 'revoir') { k = 0; lecture = true; } else lecture = !lecture; draw(sh); };
