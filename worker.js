@@ -299,20 +299,42 @@ async function claudeWeb(env, { model, system, prompt, search = 6, fetchMax = 0,
   const tools = [{ type: 'web_search_20250305', name: 'web_search', max_uses: search, ...(auQc ? { user_location: { type: 'approximate', region: 'Quebec', country: 'CA', timezone: 'America/Toronto' } } : {}) }];
   if (fetchMax) tools.push({ type: 'web_fetch_20250910', name: 'web_fetch', max_uses: fetchMax, max_content_tokens: 15000 });
   const messages = [{ role: 'user', content: prompt }];
+  let relance = false, vus = [];
   for (let tour = 0; tour < 8; tour++) {
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST', headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({ model, max_tokens: maxTokens, system, messages, tools })
+      body: JSON.stringify({ model, max_tokens: maxTokens, system, messages, tools, ...(relance ? { tool_choice: { type: 'none' } } : {}) })
     });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error((d.error && d.error.message) || 'API ' + r.status);
     if (d.stop_reason === 'pause_turn') { messages.push({ role: 'assistant', content: d.content }); continue; }
     const text = (d.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
     const urls = [...new Set((d.content || []).flatMap(c => c.type === 'web_search_tool_result' && Array.isArray(c.content) ? c.content.map(x => x.url) : c.type === 'web_fetch_tool_result' && c.content && c.content.url ? [c.content.url] : []).filter(Boolean))];
-    const m = text.match(/\{[\s\S]*\}/); if (!m) throw new Error('réponse illisible');
-    return { data: JSON.parse(m[0]), urls };
+    const m = text.match(/\{[\s\S]*\}/);
+    let data = null;
+    try { if (m) data = JSON.parse(m[0]); } catch (e) { }
+    if (!data) data = clubsSauves(text);
+    if (data) return { data, urls: [...new Set([...vus, ...urls])] };
+    // Samuel a répondu en phrases (ex. Laval, 9 décembre 2026) : on lui redemande une fois le JSON, sans nouvelle recherche
+    if (d.stop_reason !== 'end_turn' || relance) throw new Error(d.stop_reason === 'max_tokens' ? 'réponse coupée' : 'réponse illisible');
+    relance = true; vus = urls;
+    messages.push({ role: 'assistant', content: d.content }, { role: 'user', content: 'Donne maintenant ta réponse finale : seulement l’objet JSON demandé, avec ce que tu as trouvé, sans aucun texte autour.' });
   }
   throw new Error('recherche trop longue');
+}
+// Réponse coupée ou JSON abîmé (longue liste de clubs, ex. Montérégie) : on garde les clubs complets
+function clubsSauves(text) {
+  const debut = text.search(/"clubs"\s*:\s*\[/); if (debut < 0) return null;
+  const clubs = []; let niveau = 0, i0 = -1, chaine = false;
+  for (let i = text.indexOf('[', debut) + 1; i < text.length; i++) {
+    const c = text[i];
+    if (chaine) { if (c.charCodeAt(0) === 92) i++; else if (c === '"') chaine = false; continue; }
+    if (c === '"') chaine = true;
+    else if (c === '{') { if (!niveau++) i0 = i; }
+    else if (c === '}') { if (!--niveau) { try { clubs.push(JSON.parse(text.slice(i0, i + 1))); } catch (e) { } } }
+    else if (c === ']' && !niveau) break;
+  }
+  return clubs.length ? { clubs } : null;
 }
 const TERRAINS_SYS = 'Tu es un recherchiste golf pour une app québécoise. Tu cherches sur le web et tu réponds UNIQUEMENT par un objet JSON valide, sans texte autour. Tu n’inventes jamais une donnée : ce que tu ne trouves pas reste null et tu le dis dans "notes".';
 // Accès d'un club : public, semi-privé ou privé ('' si on ne sait pas)
@@ -345,12 +367,13 @@ async function clubsRegion(env, region) {
   await chargerSourcesGolf();
   const auQc = REGIONS_QC.includes(region);
   const { data, urls } = await claudeWeb(env, {
-    model: env.TERRAINS_MODEL_LISTE || 'claude-sonnet-5-5', system: TERRAINS_SYS, search: 15, fetchMax: 6, maxTokens: 16000, auQc,
+    model: env.TERRAINS_MODEL_LISTE || 'claude-sonnet-5-5', system: TERRAINS_SYS, search: 15, fetchMax: 6, maxTokens: 32000, auQc,
     prompt: `Dresse la liste COMPLÈTE des clubs et terrains de golf (publics, semi-privés et privés) ${auQc ? `situés dans la région administrative « ${region} » du Québec (bonnes sources : les sites des clubs, ${SOURCES_GOLF_QC})` : `dans la région « ${region} » (n’importe quel pays : cherche aussi dans la langue locale; bonnes sources : les sites des clubs, ${SOURCES_GOLF_MONDE})`}.
 Méthode : ${auQc ? `parcours la région MRC par MRC et ville par ville (fais plusieurs recherches, par exemple « golf » + le nom de chaque MRC ou grande ville), ouvre les répertoires de clubs et compare avec ce que tu connais déjà. Une région comme la Montérégie compte près d’une centaine de clubs, les Laurentides une cinquantaine : ne t’arrête pas aux premiers résultats.` : `fais plusieurs recherches par ville ou par secteur, et ouvre les répertoires de clubs.`}
 ${auQc ? `Très important : seulement les clubs physiquement situés dans la région administrative « ${region} ». ${region === 'Montréal' ? 'Montréal = l’île de Montréal seulement (pas Laval, ni la Rive-Sud, ni les Laurentides). ' : region === 'Laval' ? 'Laval = l’île Jésus seulement. ' : ''}Pour chaque club, donne dans "region" sa région administrative telle que tu la vérifies (une de : ${REGIONS_QC.join(', ')}). La ville est la municipalité actuelle (ex. Saint-Luc fait partie de Saint-Jean-sur-Richelieu).` : ''}
 Pour chaque club, donne ses parcours (un club peut en avoir plusieurs : « Le Champêtre », « Parcours bleu »…). Un même club une seule fois. Ignore les terrains d’exercice et de mini-golf.
 "acces" : "public" (tout le monde peut réserver), "semi_prive" (des membres, mais aussi des parties ouvertes au public) ou "prive" (membres et leurs invités seulement); null si tu ne sais pas. "adresse" : l’adresse civique complète si tu l’as vue, sinon null. "site" : l’adresse du site officiel du club si tu l’as vue, sinon null.
+Écris le JSON le plus court possible : une ligne par club, sans indentation; saute les champs inconnus et "parcours" quand il n’y a qu’un seul parcours de 18 trous.
 Réponds par : {"clubs":[{"nom":"Club de golf …","ville":"…","region":"…","adresse":"…","site":"https://…","acces":"public","parcours":[{"nom":"…","trous":18}]}]}`
   });
   const clubs = (Array.isArray(data.clubs) ? data.clubs : []).filter(c => c && c.nom).slice(0, 150).map(c => ({
