@@ -16,7 +16,7 @@
         if (fin) this._final(fin.trim(), continuous);
       };
       r.onerror = e => {
-        if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { this.setWake(false); setReply('Micro refusé. Autorisez le micro pour Safari dans Réglages.'); }
+        if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { this.setWake(false); setReply('Micro refusé. Autorise le micro pour Safari dans Réglages.'); }
       };
       r.onend = () => {
         this.listening = false; updateMic();
@@ -35,15 +35,15 @@
       } else setHeard('(ignoré) ' + text);
     },
     ptt() {
-      if (!this.supported) return setReply('La reconnaissance vocale n\'est pas offerte ici. Ouvrez l\'app dans Safari, ou utilisez le micro du clavier.');
+      if (!this.supported) return setReply('La reconnaissance vocale n\'est pas offerte ici. Ouvre l\'app dans Safari, ou utilise le micro du clavier.');
       if (this.listening && !this.wake) { this.stop(); return; }
       const wasWake = this.wake; if (wasWake) this.setWake(false);
       speechSynthesis.cancel();
-      try { this.rec = this._make(false); this.rec.start(); this.listening = true; updateMic(); setHeard('J\'écoute…'); } catch (e) { setReply('Micro occupé, réessayez.'); }
+      try { this.rec = this._make(false); this.rec.start(); this.listening = true; updateMic(); setHeard('J\'écoute…'); } catch (e) { setReply('Micro occupé, réessaie.'); }
     },
     stop() { try { this.rec && this.rec.stop(); } catch (e) { } this.listening = false; updateMic(); },
     setWake(on) {
-      if (on && !this.supported) { setReply('Écoute continue indisponible ici. Ouvrez l\'app dans Safari.'); on = false; }
+      if (on && !this.supported) { setReply('Écoute continue indisponible ici. Ouvre l\'app dans Safari.'); on = false; }
       this.wake = on; $('#wakeBtn').setAttribute('aria-pressed', on);
       if (on) { this._startWake(); this.keepAwake(true); setHeard('Écoute continue : dites « Pelland » puis la commande.'); }
       else { this.armedUntil = 0; this.stop(); this.keepAwake(false); }

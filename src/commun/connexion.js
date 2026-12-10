@@ -32,23 +32,23 @@
     if (!Store.uid && !lienInvite() && MODULE.essai) return MODULE.essai();
     // Pas encore connecté, avec un lien d'invité : le compte (le même pour toutes les apps de L'Établi)
     if (!Store.uid) return hero + `<section class="card"><h2>Connexion</h2>
-        <p class="note">Votre compte : votre cellulaire et votre mot de passe. Philippe s’en occupe. Un seul compte pour toutes les apps de L’Établi.</p>
-        <p class="note"><b>Invité par texto ?</b> Utilisez le cellulaire où vous avez reçu l’invitation : vous retrouverez ${SG() ? 'vos invitations' : 'votre groupe'}.</p>
+        <p class="note">Ton compte : ton cellulaire et ton mot de passe. Philippe s’en occupe. Un seul compte pour toutes les apps de L’Établi.</p>
+        <p class="note"><b>Invité par texto ?</b> Utilise le cellulaire où tu as reçu l’invitation : tu retrouveras ${SG() ? 'tes invitations' : 'ton groupe'}.</p>
         <button class="btn" id="haiGo" type="button">Continuer</button>
         <p class="note" id="loginMsg">${esc(S.loginMsg || Store.error || '')}</p></section>`;
     // Connecté, mais ce cellulaire n'est inscrit dans aucun groupe : invitation à demander, ou nouveau groupe
     const nom = Store.nom || '';
-    return hero + `${refQ ? `<div class="ref-hello">${refGroup ? `Recommandé par <b>${esc(refGroup.name)}</b>. ` : ''}${SG() ? 'Organisez vos parties' : 'Créez votre groupe'} : c’est gratuit pour ${SPORT.gratuitPour}, et vos joueurs reçoivent l’invitation par texto.</div>` : ''}
+    return hero + `${refQ ? `<div class="ref-hello">${refGroup ? `Recommandé par <b>${esc(refGroup.name)}</b>. ` : ''}${SG() ? 'Organise tes parties' : 'Crée ton groupe'} : c’est gratuit pour ${SPORT.gratuitPour}, et tes joueurs reçoivent l’invitation par texto.</div>` : ''}
       <section class="card"><h2>${nom ? 'Bienvenue, ' + esc(nom.split(' ')[0]) + ' !' : 'Bienvenue !'}</h2>
-        <p class="note">Votre cellulaire${Store.e164 ? ' (' + esc(fmtPhone(Store.e164.slice(2))) + ')' : ''} ${SG() ? 'n’a encore reçu aucune invitation.' : 'n’est inscrit dans aucun groupe pour l’instant.'}</p>
-        <p class="note"><b>Invité par un organisateur ?</b> Demandez-lui de vérifier votre cellulaire dans Joueurs, puis rouvrez le lien de son texto.</p>
+        <p class="note">Ton cellulaire${Store.e164 ? ' (' + esc(fmtPhone(Store.e164.slice(2))) + ')' : ''} ${SG() ? 'n’a encore reçu aucune invitation.' : 'n’est inscrit dans aucun groupe pour l’instant.'}</p>
+        <p class="note"><b>Invité par un organisateur ?</b> Demande-lui de vérifier ton cellulaire dans Joueurs, puis rouvre le lien de son texto.</p>
       </section>
       <section class="card"><h2>${SG() ? 'Organiser mes parties' : 'Créer un groupe'}</h2>
         ${SG() ? '' : '<label>Nom du groupe<input id="ngName" type="text" placeholder="ex. Les lève-tôt du samedi"></label>'}
-        <label>Votre prénom et nom<input id="ngMe" type="text" autocapitalize="words" value="${esc(nom)}"></label>
+        <label>Ton prénom et nom<input id="ngMe" type="text" autocapitalize="words" value="${esc(nom)}"></label>
         <button class="btn" id="ngCreate" type="button">${SG() ? 'Commencer' : 'Créer le groupe'}</button>
         <p class="note" id="acMsg"></p>
-        <p class="note">${SG() ? 'Ajoutez ensuite vos joueurs dans Mes joueurs' : 'Vous en serez le propriétaire. Ajoutez ensuite vos joueurs dans Joueurs'} : ils reçoivent l’invitation par texto. ${SPORT.ouvert ? SPORT.ouvert.court : 'Gratuit jusqu’à 4 joueurs.'}</p>
+        <p class="note">${SG() ? 'Ajoute ensuite tes joueurs dans Mes joueurs' : 'Tu en seras le propriétaire. Ajoute ensuite tes joueurs dans Joueurs'} : ils reçoivent l’invitation par texto. ${SPORT.ouvert ? SPORT.ouvert.court : 'Gratuit jusqu’à 4 joueurs.'}</p>
       </section>
       <p class="note" style="text-align:center"><button class="linkbtn" id="haiOut" type="button">Changer de compte</button></p>`;
   }

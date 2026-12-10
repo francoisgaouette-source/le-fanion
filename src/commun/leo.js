@@ -29,16 +29,16 @@
     let texte, bouton = null, action = null;
     if (live) { texte = `${live} partie${live > 1 ? 's' : ''} en cours${SG() ? '' : ' dans le groupe'}.`; bouton = 'Suivre en direct'; action = () => go('live'); }
     else if (compAuj) { texte = `Une compétition se joue aujourd’hui. Bonne chance !`; bouton = 'Voir le classement'; action = () => go('live', { histTab: 'comps' }); }
-    else if (canOrganize() && nbJ < 4) { texte = `Il vous faut au moins 4 joueurs pour ${SPORT.gratuitPour}. On les invite ?`; bouton = 'Inviter des joueurs'; action = () => go('players', { pMode: 'banque' }); }
+    else if (canOrganize() && nbJ < 4) { texte = `Il te faut au moins 4 joueurs pour ${SPORT.gratuitPour}. On les invite ?`; bouton = 'Inviter des joueurs'; action = () => go('players', { pMode: 'banque' }); }
     else if (canOrganize()) { texte = SPORT.leoProchaine; bouton = SPORT.leoBouton; action = () => go(SPORT.vueDates); }
-    else texte = 'Tout est en ordre. Touchez mon visage si vous avez une question.';
+    else texte = 'Tout est en ordre. Touche mon visage si tu as une question.';
     return { titre: `${salut}${nom ? ', ' + nom : ''} !`, texte, bouton, action, duree: 9000 };
   }
   function leoVisiteJoueur() {
     if (!window.CaddieGuide) return;
     CaddieGuide.ouvrir({
       etapes: SPORT.visiteJoueur(firstName(ls.get('pelland.me', ''))),
-      fin: { titre: 'On commence par votre profil ?', texte: 'Une minute : votre photo, votre index et votre tertre par défaut. J’active aussi vos notifications pour les invitations et les rappels. Une question ? Touchez mon visage en bas à droite.', bouton: 'Bâtir mon profil',
+      fin: { titre: 'On commence par ton profil ?', texte: 'Une minute : ta photo, ton index et ton tertre par défaut. J’active aussi tes notifications pour les invitations et les rappels. Une question ? Touche mon visage en bas à droite.', bouton: 'Bâtir mon profil',
         // Le geste du joueur permet de demander la permission des notifications (comme l'ancien bouton « Entrer »)
         action: () => { try { if (Push.supported() && !Push.needsInstall() && Push.perm() !== 'denied') Push.enable().catch(() => { }); } catch (e) { } go('profil'); } },
     });
@@ -48,7 +48,7 @@
     const nom = firstName(ls.get('pelland.me', ''));
     CaddieGuide.ouvrir({
       etapes: SPORT.visite(nom),
-      fin: { titre: 'Une question ? Je suis dans le coin.', texte: 'Touchez mon visage en bas à droite, n’importe quand. On commence par inviter vos joueurs ?', bouton: (S.players || []).length < 4 ? 'Inviter des joueurs' : 'C’est parti', action: () => { if ((S.players || []).length < 4) go('players', { pMode: 'banque' }); } },
+      fin: { titre: 'Une question ? Je suis dans le coin.', texte: 'Touche mon visage en bas à droite, n’importe quand. On commence par inviter tes joueurs ?', bouton: (S.players || []).length < 4 ? 'Inviter des joueurs' : 'C’est parti', action: () => { if ((S.players || []).length < 4) go('players', { pMode: 'banque' }); } },
     });
   }
   // Texto : les joueurs de la partie sont cochés ; on peut ajouter des joueurs d'une autre partie (ou du groupe)

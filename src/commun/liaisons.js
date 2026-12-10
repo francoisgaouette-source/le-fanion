@@ -21,7 +21,7 @@
       v.querySelectorAll('[data-dispo]').forEach(b => b.onclick = () => { const dt = +b.dataset.dispo, a = S.offreSel; const i = a.indexOf(dt); if (i >= 0) a.splice(i, 1); else a.push(dt); render(); });
       const cn = $('#dispoCancel'); if (cn) cn.onclick = () => { history.replaceState(null, '', location.pathname); go('home'); };
       const sv = $('#dispoSave'); if (sv) sv.onclick = async () => {
-        const me = ls.get('pelland.me', '') || ''; if (!me) return toast('Connectez-vous d’abord.');
+        const me = ls.get('pelland.me', '') || ''; if (!me) return toast('Connecte-toi d’abord.');
         const rep = { name: me, dates: S.offreSel.slice().sort(), at: Date.now() };
         try { await Store.saveOffre({ id: S.offre.id, ['rep_' + presKey(me)]: rep }, true); S.offre['rep_' + presKey(me)] = rep; render(); }
         catch (e) { toast('Enregistrement impossible : ' + e.message); }
@@ -39,7 +39,7 @@
       });
       const co = $('#claimOwner'); if (co) co.onclick = async () => {
         const me = S.players.find(p => L.norm(p.name) === L.norm(ls.get('pelland.me', '') || ''));
-        if (!me) return toast('Connectez-vous d’abord.');
+        if (!me) return toast('Connecte-toi d’abord.');
         const gr = { ...curGroup(), owner: me.id };
         try { await Store.saveGroup(gr); S.groups = await Store.listGroups(); render(); } catch (e) { toast('Impossible : ' + e.message); }
       };
@@ -47,10 +47,10 @@
         const n = $('#newPlayer').value.trim(); if (!n) return;
         if (S.players.some(p => L.norm(p.name) === L.norm(n))) return toast(`${n} est déjà dans la liste.`);
         const near = duplicateMap(S.players.concat([{ id: '__new', name: n }]))['__new'];
-        if (near && S.confirmAdd !== n) { S.confirmAdd = n; return toast(`Ressemble à ${near.join(', ')}. Touchez Ajouter de nouveau pour confirmer.`); }
+        if (near && S.confirmAdd !== n) { S.confirmAdd = n; return toast(`Ressemble à ${near.join(', ')}. Touche Ajouter de nouveau pour confirmer.`); }
         S.confirmAdd = null;
         if (roomLeft() <= 0) return limitSheet();
-        if ((S.bank || S.players).length >= BANQUE_MAX) return toast(SG() ? `Votre liste est pleine (${BANQUE_MAX}).` : `La banque de joueurs est pleine (${BANQUE_MAX}).`);
+        if ((S.bank || S.players).length >= BANQUE_MAX) return toast(SG() ? `Ta liste est pleine (${BANQUE_MAX}).` : `La banque de joueurs est pleine (${BANQUE_MAX}).`);
         try { const np = await Store.savePlayer(n, (S.bank || S.players).length); const ph = $('#newPhone').value.trim(); if (ph) await Store.setPhone(np, ph); S.players = await Store.listPlayers(); S.bank = await Store.listBank().catch(() => S.bank); render(); if (ph) inviteText(n, ph, np.id); else setTimeout(() => $('#newPlayer') && $('#newPlayer').focus(), 50); }
         catch (e) { toast('Ajout impossible : ' + e.message); }
       };
@@ -63,7 +63,7 @@
       v.querySelectorAll('[data-membre]').forEach(b => b.onclick = async () => {
         if (roomLeft() <= 0) return limitSheet(S.players.length + 1);
         b.disabled = true; const p = (S.bank || []).find(x => x.id === b.dataset.membre);
-        try { await Store.setMembre(b.dataset.membre, true); S.players = await Store.listPlayers(); S.bank = await Store.listBank().catch(() => S.bank); toast(`${p ? p.name : 'Le joueur'} ${SG() ? 'est dans vos joueurs' : 'est dans le groupe'}.`); render(); }
+        try { await Store.setMembre(b.dataset.membre, true); S.players = await Store.listPlayers(); S.bank = await Store.listBank().catch(() => S.bank); toast(`${p ? p.name : 'Le joueur'} ${SG() ? 'est dans tes joueurs' : 'est dans le groupe'}.`); render(); }
         catch (e) { b.disabled = false; toast('Impossible : ' + e.message); }
       });
       v.querySelectorAll('[data-bankdel]').forEach(b => b.onclick = async () => {
@@ -77,13 +77,13 @@
       if (canOrganize() && !S.retiredPlAt) { S.retiredPlAt = 1; Store.retiredPlayers().then(l => { S.retiredPl = l; if (l.length && S.view === 'players') render(); }).catch(() => { }); }
       v.querySelectorAll('[data-remettre]').forEach(b => b.onclick = async () => {
         const x = S.retiredPl[+b.dataset.remettre]; if (!x) return;
-        if (roomLeft() <= 0) return toast(`${SG() ? 'Votre liste est complète' : 'Le groupe est complet'} (${S.players.length} / ${planOf().max}).`);
+        if (roomLeft() <= 0) return toast(`${SG() ? 'Ta liste est complète' : 'Le groupe est complet'} (${S.players.length} / ${planOf().max}).`);
         b.disabled = true;
         try {
           const np = await Store.savePlayer(x.name, S.players.length);
           if (x.phone && x.phone.length >= 10) { try { await Store.setPhone(np, x.phone); } catch (e) { } }
           S.retiredPl = S.retiredPl.filter(y => y !== x); await Store.setRetiredPlayers(S.retiredPl);
-          S.players = await Store.listPlayers(); S.bank = await Store.listBank().catch(() => S.bank); toast(`${x.name} est de retour ${SG() ? 'dans vos joueurs' : 'dans le groupe'}.`); render();
+          S.players = await Store.listPlayers(); S.bank = await Store.listBank().catch(() => S.bank); toast(`${x.name} est de retour ${SG() ? 'dans tes joueurs' : 'dans le groupe'}.`); render();
           if (x.phone) inviteText(x.name, x.phone, np && np.id);
         } catch (e) { b.disabled = false; toast('Impossible : ' + e.message); }
       });
@@ -94,10 +94,10 @@
       v.querySelectorAll('[data-phone]').forEach(b => b.onclick = () => {
         const pl = S.players.find(x => x.id === b.dataset.phone);
         openSheet(`<h3>Téléphone de ${esc(pl.name)}</h3>
-          <p class="note">${pl.phone ? `Numéro actuel : <b style="font-size:20px">${esc(fmtPhone(pl.phone))}</b>` : pl.authEmail ? `Numéro actuel : se termine par <b>${esc(pl.phoneHint || '')}</b>. Entrez le numéro complet une fois ci-dessous et touchez Enregistrer : il s’affichera ensuite.` : 'Aucun numéro pour l’instant.'}</p>
+          <p class="note">${pl.phone ? `Numéro actuel : <b style="font-size:20px">${esc(fmtPhone(pl.phone))}</b>` : pl.authEmail ? `Numéro actuel : se termine par <b>${esc(pl.phoneHint || '')}</b>. Entre le numéro complet une fois ci-dessous et touche Enregistrer : il s’affichera ensuite.` : 'Aucun numéro pour l’instant.'}</p>
           <label>${pl.authEmail ? 'Nouveau numéro' : 'Numéro'}<input id="phIn" type="tel" inputmode="tel" placeholder="450 555-1234" value="${esc(pl.phone ? fmtPhone(pl.phone) : '')}"></label>
           <p class="note">Ce numéro sert à se connecter. Il est visible seulement par ${SG() ? 'les joueurs de l’organisateur' : 'les joueurs du groupe'}.</p>
-          ${Store.phonesBlocked ? '<div class="warn">La base a refusé d’enregistrer ce numéro. Réessayez, ou écrivez à ' + MARQUE.courriel + '.</div>' : ''}
+          ${Store.phonesBlocked ? '<div class="warn">La base a refusé d’enregistrer ce numéro. Réessaie, ou écris à ' + MARQUE.courriel + '.</div>' : ''}
           <div class="row"><button class="btn small" id="phSave" type="button">Enregistrer</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
           sh.querySelector('[data-close]').onclick = closeSheet;
           sh.querySelector('#phSave').onclick = async () => {
@@ -116,8 +116,8 @@
           sh.querySelector('[data-close]').onclick = closeSheet;
           sh.querySelector('#rnSave').onclick = async () => {
             const nm = sh.querySelector('#rnIn').value.trim().replace(/\s+/g, ' ');
-            if (!nm) return toast('Entrez un nom.');
-            if (S.players.some(x => x.id !== pl.id && L.norm(x.name) === L.norm(nm))) return toast(SG() ? 'Ce nom est déjà dans vos joueurs.' : 'Ce nom est déjà dans le groupe.');
+            if (!nm) return toast('Entre un nom.');
+            if (S.players.some(x => x.id !== pl.id && L.norm(x.name) === L.norm(nm))) return toast(SG() ? 'Ce nom est déjà dans tes joueurs.' : 'Ce nom est déjà dans le groupe.');
             try { const self = pl.id === meId(); await Store.renamePlayer(pl.id, nm); if (self) ls.set('pelland.me', nm); closeSheet(); S.players = await Store.listPlayers(); S.bank = await Store.listBank().catch(() => S.bank); toast('Nom modifié.'); render(); }
             catch (e) { toast('Impossible : ' + e.message); }
           };
@@ -138,7 +138,7 @@
         if (bloques.length) { S.players = await Store.listPlayers(); S.bank = await Store.listBank().catch(() => S.bank); S.sel = []; S.confirmBulk = false; S.selMode = false; render();
           return toast(`${ok} passé${ok > 1 ? 's' : ''} dans la réserve. Ne peuvent pas passer dans la réserve, car invités à une partie pas encore jouée : ${bloques.join(', ')}.`); }
         S.players = await Store.listPlayers(); S.bank = await Store.listBank().catch(() => S.bank); S.sel = []; S.confirmBulk = false; S.selMode = false;
-        toast(ok === ids.length ? `${ok} joueur${ok > 1 ? 's' : ''} retiré${ok > 1 ? 's' : ''}.` : `${ok} sur ${ids.length} retirés : réessayez pour les autres.`); render();
+        toast(ok === ids.length ? `${ok} joueur${ok > 1 ? 's' : ''} retiré${ok > 1 ? 's' : ''}.` : `${ok} sur ${ids.length} retirés : réessaie pour les autres.`); render();
       };
       v.querySelectorAll('[data-canceldel]').forEach(b => b.onclick = () => { S.confirmDel = null; render(); });
       v.querySelectorAll('[data-delp]').forEach(b => b.onclick = async () => {

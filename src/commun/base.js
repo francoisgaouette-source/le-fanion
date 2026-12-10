@@ -105,7 +105,7 @@
       let g = player.groupId || 'pelland';
       if (this.mode === 'cloud') {
         try { g = ok(await this.sb.rpc('relier_joueur', { p_joueur: player.id })) || g; }
-        catch (e) { throw Object.assign(new Error('Votre cellulaire n’est pas celui inscrit pour ' + player.name + '. Demandez à l’organisateur de le vérifier dans Joueurs.'), { code: 'local/nolink' }); }
+        catch (e) { throw Object.assign(new Error('Ton cellulaire n’est pas celui inscrit pour ' + player.name + '. Demande à l’organisateur de le vérifier dans Joueurs.'), { code: 'local/nolink' }); }
       }
       this.setGroup(g); if (player.name) ls.set('pelland.me', player.name);
     },
@@ -176,16 +176,16 @@
     async createGroup(groupName, name, ref) {
       // Sans groupe : le coin de l'organisateur porte un nom caché, tiré de son prénom
       if (SG() && !String(groupName || '').trim() && String(name || '').trim()) groupName = 'Les joueurs de ' + String(name).trim().split(' ')[0];
-      if (!String(groupName || '').trim()) throw new Error('Donnez un nom au groupe.');
-      if (!String(name || '').trim()) throw new Error('Entrez votre prénom et nom.');
+      if (!String(groupName || '').trim()) throw new Error('Donne un nom au groupe.');
+      if (!String(name || '').trim()) throw new Error('Entre ton prénom et nom.');
       const pid = slug(name) + '-' + Math.random().toString(36).slice(2, 6);
       const gr = { id: slug(groupName) + '-' + Math.random().toString(36).slice(2, 6), name: groupName.trim(), owner: pid, createdAt: Date.now(), nPlayers: 1 };
       const rc = String(ref || this.refCode() || '').replace(/[^a-z0-9_-]/gi, '').slice(0, 60); if (rc) gr.ref = rc;
       if (this.mode === 'cloud') {
-        if (!this.uid || !this.e164) throw new Error('Votre compte L’Établi doit avoir un cellulaire confirmé. Ouvrez « Mon compte » chez Philippe.');
+        if (!this.uid || !this.e164) throw new Error('Ton compte L’Établi doit avoir un cellulaire confirmé. Ouvre « Mon compte » chez Philippe.');
         // Forfait Gratuit : un seul groupe gratuit par compte (vérifié par la base)
         const gratuit = await this.groupeGratuit();
-        if (gratuit) throw Object.assign(new Error(SG() ? 'Vous organisez déjà vos parties avec le forfait Gratuit.' : `Avec le forfait Gratuit, vous avez droit à un groupe de 4 joueurs : vous avez déjà « ${gratuit.name} ». Passez ce groupe au forfait Groupe pour en créer un autre.`), { code: 'local/gratuit' });
+        if (gratuit) throw Object.assign(new Error(SG() ? 'Tu organises déjà tes parties avec le forfait Gratuit.' : `Avec le forfait Gratuit, tu as droit à un groupe de 4 joueurs : tu as déjà « ${gratuit.name} ». Passe ce groupe au forfait Groupe pour en créer un autre.`), { code: 'local/gratuit' });
         try { await this.sb.from('gratuits').delete().eq('uid', this.uid); } catch (e) { }
         const { id, owner, nPlayers, ...gdata } = gr;
         ok(await this.sb.rpc('creer_groupe', { p_groupe: gr.id, p_joueur: pid, p_donnees_groupe: gdata,
@@ -251,7 +251,7 @@
       const p = { id: slug(name) + '-' + Math.random().toString(36).slice(2, 6), name: name.trim(), groupId: this.gid, membre: !!membre, createdAt: Date.now(), updatedAt: Date.now() };
       if (this.mode === 'cloud') {
         const r = await this.sb.from('joueurs').insert({ id: p.id, group_id: this.gid, data: p });
-        if (r.error) throw /64|500|maximum/i.test(r.error.message) ? new Error(SG() ? `Votre liste est pleine (${BANQUE_MAX} joueurs).` : 'La banque du groupe est pleine (64 joueurs).') : /row-level|violates/i.test(r.error.message) ? new Error(SG() ? 'Seul l’organisateur ajoute des joueurs.' : 'Seul le propriétaire du groupe ajoute des joueurs.') : new Error(r.error.message);
+        if (r.error) throw /64|500|maximum/i.test(r.error.message) ? new Error(SG() ? `Ta liste est pleine (${BANQUE_MAX} joueurs).` : 'La banque du groupe est pleine (64 joueurs).') : /row-level|violates/i.test(r.error.message) ? new Error(SG() ? 'Seul l’organisateur ajoute des joueurs.' : 'Seul le propriétaire du groupe ajoute des joueurs.') : new Error(r.error.message);
         return p;
       }
       const list = ls.get('pelland.players', []); list.push(p); ls.set('pelland.players', list); return p;

@@ -57,10 +57,10 @@
     const inclus = f === 'payant' && p.forfait !== 'participant' && p.id !== meId();
     // Un seul organisateur par groupe (Francois, 7 décembre 2026) : un joueur qui a son propre forfait Organisateur
     // l'a pour son groupe à lui. Ici, c'est un joueur : on le dit clairement, avec une autre pastille.
-    if (f === 'organisateur' && p.id !== ownerId() && !(p.id === meId() && modeBeta())) return ` <span class="pl-st fp-autre" title="${esc(`Il a son propre forfait ${NF('organisateur')}, pour son groupe à lui. Ici, dans votre groupe, c’est un joueur.`)}">${NF('organisateur')} d’un autre groupe</span>`;
-    const t = { organisateur: [NF('organisateur'), 'Forfait ' + NF('organisateur')], payant: [NF('participant'), inclus ? `Forfait ${NF('participant')}, inclus par votre forfait ${NF('organisateur')}` : 'Forfait ' + NF('participant')], gratuit: [NF('gratuit'), 'Compte gratuit : il répond aux invitations et joue ses parties'] }[f];
+    if (f === 'organisateur' && p.id !== ownerId() && !(p.id === meId() && modeBeta())) return ` <span class="pl-st fp-autre" title="${esc(`Il a son propre forfait ${NF('organisateur')}, pour son groupe à lui. Ici, dans ton groupe, c’est un joueur.`)}">${NF('organisateur')} d’un autre groupe</span>`;
+    const t = { organisateur: [NF('organisateur'), 'Forfait ' + NF('organisateur')], payant: [NF('participant'), inclus ? `Forfait ${NF('participant')}, inclus par ton forfait ${NF('organisateur')}` : 'Forfait ' + NF('participant')], gratuit: [NF('gratuit'), 'Compte gratuit : il répond aux invitations et joue ses parties'] }[f];
     // Forfait Participant offert par l'organisateur : « Inclus par vous » plutôt que « Payant » (demande de Francois, 7 décembre 2026)
-    if (inclus) return ` <span class="pl-st fp-${f}" title="${esc(t[1])}">${meId() === ownerId() ? 'Inclus par vous' : 'Inclus par l’organisateur'}</span>`;
+    if (inclus) return ` <span class="pl-st fp-${f}" title="${esc(t[1])}">${meId() === ownerId() ? 'Inclus par toi' : 'Inclus par l’organisateur'}</span>`;
     return ` <span class="pl-st fp-${f}" title="${esc(t[1])}">${t[0]}</span>`;
   }
   // Compte gratuit qui reçoit une communication (invitation, rappel, relance) : on l'invite à prendre le forfait Participant
@@ -78,8 +78,8 @@
     const o = SPORT.offre, org = ownsAGroup(), ligne = k => o.lignes.find(x => x.nom === k) || {};
     const mail = `<a class="btn${court ? ' ghost small' : ''}" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent(org ? 'Forfait ' + NF('organisateur') : 'Forfait ' + NF('participant'))}">Nous écrire</a>`;
     const texte = org
-      ? `Votre forfait ${NF('organisateur')} n’est pas encore actif. Il donne les rondes, les invitations, les quatuors, les paris et votre Groupe, et vos joueurs actifs ont tout le reste sans payer : ${ligne(NF('organisateur')).prix}, plus taxes.`
-      : `Votre compte gratuit sert à répondre aux invitations et à jouer vos parties. Le profil, les résultats et l’argent, les paris, Samuel et Apprendre viennent avec le forfait ${NF('participant')}, ${ligne(NF('participant')).prix}, plus taxes. Si votre organisateur a le forfait ${NF('organisateur')}, vous l’avez sans payer.`;
+      ? `Ton forfait ${NF('organisateur')} n’est pas encore actif. Il donne les rondes, les invitations, les quatuors, les paris et ton Groupe, et tes joueurs actifs ont tout le reste sans payer : ${ligne(NF('organisateur')).prix}, plus taxes.`
+      : `Ton compte gratuit sert à répondre aux invitations et à jouer tes parties. Le profil, les résultats et l’argent, les paris, Samuel et Apprendre viennent avec le forfait ${NF('participant')}, ${ligne(NF('participant')).prix}, plus taxes. Si ton organisateur a le forfait ${NF('organisateur')}, tu l’as sans payer.`;
     return `<section class="card verrou"><h2>${org ? 'Organiser avec ' + esc(MARQUE.nom) : `Avec le forfait ${NF('participant')}`}</h2><p class="note">${esc(texte)}</p>
       <p class="note">${esc(o.note.replace(/^Plus taxes\. /, ''))}</p><div class="row">${mail}${court ? '' : '<button class="btn ghost" type="button" data-go="home">Retour à l’accueil</button>'}</div></section>`;
   }
@@ -171,7 +171,7 @@
   // des forfaits qu'on n'a pas encore (Joueur Plus et Capitaine pour le Joueur ; Capitaine pour le Joueur Plus).
   function voirForfaits() { return voirVitrinePlus() || voirVitrineOrg(); }
   function vForfaits() {
-    $('#barTitle').textContent = 'Ce que vous manquez';
+    $('#barTitle').textContent = 'Ce que tu manques';
     const vit = SPORT.vitrine || {}, blocs = [];
     const bloc = (k, V, phrase) => { const prix = prixForfait(NF(k));
       return `<div class="fo-bloc"><div class="fo-tete"><h3><span class="vt-cadenas">${CADENAS}${esc(NF(k))}</span></h3>${prix ? `<span class="fo-prix">${esc(prix)}, plus taxes</span>` : ''}</div>
@@ -180,7 +180,7 @@
         <a class="btn" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait ' + NF(k))}">Prendre le forfait ${esc(NF(k))}</a></div>`; };
     if (voirVitrinePlus()) blocs.push(bloc('participant', vit.participant || [], `Pour jouer et suivre tout ton golf.`));
     if (voirVitrineOrg()) blocs.push(bloc('organisateur', vit.organisateur || [], `Pour organiser tes parties. Tes joueurs actifs ont le ${esc(NF('participant'))} sans payer.`));
-    return `<section class="card vitrine forfaits"><h2>Ce que vous manquez avec votre forfait ${aParticipant() ? esc(NF('participant')) : 'gratuit'}</h2>
+    return `<section class="card vitrine forfaits"><h2>Ce que tu manques avec ton forfait ${aParticipant() ? esc(NF('participant')) : 'gratuit'}</h2>
       <p class="note">${aParticipant() ? `Tu as le forfait ${esc(NF('participant'))}.` : `Ton compte ${esc(NF('gratuit'))} est gratuit : tu réponds aux invitations et tu joues tes parties.`} Voici, en résumé, tout ce que les autres forfaits ajoutent.</p>
       <div class="fo-grille">${blocs.join('')}</div>
       <p class="note vt-note">${esc((SPORT.offre && SPORT.offre.note) || '')}</p></section>`;
@@ -219,9 +219,9 @@
     const moiOrg = me && org && me.id === org.id;
     return `<div class="grp-info${compact ? ' compact' : ''}">
       <div class="grp-info-k">Rôles dans ce groupe</div>
-      ${moiOrg ? `<div class="who-line"><b>Vous êtes</b>${tagO}</div>`
+      ${moiOrg ? `<div class="who-line"><b>Tu es</b>${tagO}</div>`
         : `<div class="who-line"><b>${org ? esc(org.name) : 'Aucun organisateur'}</b>${org ? tagO : ''}</div>
-      ${me ? `<div class="who-line me-line"><b>Vous êtes</b><span class="role-tag part">Participant</span><button class="linkbtn" data-welcome type="button">Ce que je peux faire</button></div>` : ''}`}
+      ${me ? `<div class="who-line me-line"><b>Tu es</b><span class="role-tag part">Participant</span><button class="linkbtn" data-welcome type="button">Ce que je peux faire</button></div>` : ''}`}
       ${over ? `<div class="plan-line"><small class="over">${n} / ${pl.max} joueurs : forfait dépassé</small>${buy}</div>` : ''}
     </div>`;
   }
@@ -230,9 +230,9 @@
   const hasAccepted = p => !!(p && (p.acct || p.authEmail));
   function pickOrganizerSheet() {
     const cur = (curGroup().organizers || [])[0] || ownerId();
-    openSheet(`<h3>${SG() ? 'Mon aide' : 'Organisateur du groupe'}</h3><p class="note">${SG() ? `Votre aide peut inviter vos joueurs, former les ${SPORT.quatuors} et créer les parties. Vous gardez le forfait.` : `Il prépare les parties : dates offertes, ${SPORT.quatuors}, nouvelles parties. Le propriétaire garde le forfait.`}</p>
-      <div class="pick-list">${(S.players || []).map(p => { const ok = p.id === ownerId() || hasAccepted(p); return `<button class="btn ${p.id === cur ? '' : 'ghost'} small ${ok ? '' : 'pick-off'}" ${ok ? `data-orgpick="${esc(p.id)}"` : 'disabled'} type="button">${esc(p.name)}${p.id === ownerId() ? (SG() ? ' · vous (aucun aide)' : ' · propriétaire') : ''}${p.id === cur ? ' ✓' : ''}${ok ? '' : '<small>Invitation pas encore acceptée</small>'}</button>`; }).join('')}</div>
-      <p class="note">Seuls les joueurs qui ont accepté leur invitation (compte créé) peuvent être ${SG() ? 'votre aide' : 'organisateurs'}.</p>
+    openSheet(`<h3>${SG() ? 'Mon aide' : 'Organisateur du groupe'}</h3><p class="note">${SG() ? `Ton aide peut inviter tes joueurs, former les ${SPORT.quatuors} et créer les parties. Tu gardes le forfait.` : `Il prépare les parties : dates offertes, ${SPORT.quatuors}, nouvelles parties. Le propriétaire garde le forfait.`}</p>
+      <div class="pick-list">${(S.players || []).map(p => { const ok = p.id === ownerId() || hasAccepted(p); return `<button class="btn ${p.id === cur ? '' : 'ghost'} small ${ok ? '' : 'pick-off'}" ${ok ? `data-orgpick="${esc(p.id)}"` : 'disabled'} type="button">${esc(p.name)}${p.id === ownerId() ? (SG() ? ' · toi (aucun aide)' : ' · propriétaire') : ''}${p.id === cur ? ' ✓' : ''}${ok ? '' : '<small>Invitation pas encore acceptée</small>'}</button>`; }).join('')}</div>
+      <p class="note">Seuls les joueurs qui ont accepté leur invitation (compte créé) peuvent être ${SG() ? 'ton aide' : 'organisateurs'}.</p>
       <div class="sheet-actions"><button class="btn ghost" data-close type="button">Fermer</button></div>`, sh => {
       sh.querySelector('[data-close]').onclick = closeSheet;
       sh.querySelectorAll('[data-orgpick]').forEach(b => b.onclick = async () => {
@@ -251,9 +251,9 @@
     const pl = planOf(), own = (S.players || []).find(p => p.id === ownerId()), meOwner = !!meId() && meId() === ownerId();
     const left = Math.max(0, roomLeft());
     if (SPORT.forfaits) return limitSheetForfaits(wanted);
-    openSheet(`<h3>${pl.paid ? (SG() ? 'Votre liste est complète' : 'Le groupe est complet') : 'Passez au forfait Groupe'}</h3>
-      <p>${pl.paid ? `Le forfait ${pl.name} permet ${pl.max} joueurs.` : `Le forfait Gratuit permet ${pl.max} joueurs, pour essayer avec ${SPORT.gratuitPour}.`}${wanted ? ` Vous voulez en ajouter ${wanted}, il reste ${left} place${left > 1 ? 's' : ''}.` : ''}</p>
-      ${pl.paid ? '<p class="note">Pour une ligue de plus de 16 joueurs, écrivez à ' + MARQUE.courriel + '.</p>'
+    openSheet(`<h3>${pl.paid ? (SG() ? 'Ta liste est complète' : 'Le groupe est complet') : 'Passe au forfait Groupe'}</h3>
+      <p>${pl.paid ? `Le forfait ${pl.name} permet ${pl.max} joueurs.` : `Le forfait Gratuit permet ${pl.max} joueurs, pour essayer avec ${SPORT.gratuitPour}.`}${wanted ? ` Tu veux en ajouter ${wanted}, il reste ${left} place${left > 1 ? 's' : ''}.` : ''}</p>
+      ${pl.paid ? '<p class="note">Pour une ligue de plus de 16 joueurs, écris à ' + MARQUE.courriel + '.</p>'
         : `<ul class="info-list"><li>Jusqu’à 16 joueurs</li><li>Dates offertes, disponibilités et ${SPORT.quatuors}</li><li>49 $ + taxes pour la saison, au prix fondateur</li></ul>
       ${meOwner ? '' : `<p class="note">${SG() ? 'Seul l’organisateur' : 'Seul le propriétaire du groupe'}${own ? ', ' + esc(own.name) + ',' : ''} peut changer de forfait.</p>`}`}
       <div class="sheet-actions">${!pl.paid && meOwner ? `<a class="btn" href="${buyUrl()}" target="_blank" rel="noopener">Passer au forfait Groupe</a>` : ''}<button class="btn ghost" data-close type="button">${!pl.paid && meOwner ? 'Plus tard' : 'Compris'}</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
@@ -263,22 +263,22 @@
   // pour en activer un autre (sauf un joueur invité à une partie pas encore jouée).
   function limitSheetForfaits(wanted) {
     const pl = planOf(), own = (S.players || []).find(p => p.id === ownerId()), meOwner = !!meId() && meId() === ownerId(), suiv = forfaitSuivant(pl), left = Math.max(0, roomLeft());
-    if (SPORT.offre) return openSheet(`<h3>Votre liste est complète</h3>
-      <p>${pl.paid ? `${pl.ouvert ? 'Vous pouvez avoir' : 'Votre forfait permet'} ${pl.max} joueurs actifs` : `Le compte gratuit permet ${pl.max} joueurs actifs, pour essayer`}${left ? ` : il reste ${left} place${left > 1 ? 's' : ''}` : ''}. Les autres restent inactifs dans la réserve : échangez-les autant que vous voulez.</p>
+    if (SPORT.offre) return openSheet(`<h3>Ta liste est complète</h3>
+      <p>${pl.paid ? `${pl.ouvert ? 'Tu peux avoir' : 'Ton forfait permet'} ${pl.max} joueurs actifs` : `Le compte gratuit permet ${pl.max} joueurs actifs, pour essayer`}${left ? ` : il reste ${left} place${left > 1 ? 's' : ''}` : ''}. Les autres restent inactifs dans la réserve : échange-les autant que tu veux.</p>
       ${SPORT.ouvert ? '' : offreListe()}
       ${SPORT.ouvert || meOwner ? '' : `<p class="note">Seul l’organisateur${own ? ', ' + esc(own.name) + ',' : ''} peut changer de forfait.</p>`}
       <div class="sheet-actions">${meOwner && !SPORT.ouvert ? `<a class="btn" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait Organisateur')}">Nous écrire</a>` : ''}<button class="btn ghost" data-close type="button">${meOwner ? 'Plus tard' : 'Compris'}</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
-    openSheet(`<h3>Votre liste est complète</h3>
-      <p>Le forfait ${pl.name} permet ${pl.max} joueurs actifs${left ? ` : il reste ${left} place${left > 1 ? 's' : ''}` : ''}. Les autres restent inactifs dans la réserve : échangez-les autant que vous voulez.</p>
+    openSheet(`<h3>Ta liste est complète</h3>
+      <p>Le forfait ${pl.name} permet ${pl.max} joueurs actifs${left ? ` : il reste ${left} place${left > 1 ? 's' : ''}` : ''}. Les autres restent inactifs dans la réserve : échange-les autant que tu veux.</p>
       ${forfaitsListe()}
-      ${!suiv ? `<p class="note">Pour plus de ${pl.max} joueurs actifs, écrivez à ${MARQUE.courriel}.</p>` : meOwner ? '' : `<p class="note">Seul l’organisateur${own ? ', ' + esc(own.name) + ',' : ''} peut changer de forfait.</p>`}
+      ${!suiv ? `<p class="note">Pour plus de ${pl.max} joueurs actifs, écris à ${MARQUE.courriel}.</p>` : meOwner ? '' : `<p class="note">Seul l’organisateur${own ? ', ' + esc(own.name) + ',' : ''} peut changer de forfait.</p>`}
       <div class="sheet-actions">${suiv && meOwner ? `<a class="btn" href="${buyUrl(suiv.plan)}" target="_blank" rel="noopener">Passer au forfait ${suiv.nom}</a>` : ''}<button class="btn ghost" data-close type="button">${suiv && meOwner ? 'Plus tard' : 'Compris'}</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
   }
   // Deuxième groupe avec le forfait Gratuit : même offre que pour un 5e joueur
   function deuxiemeGroupeSheet(g) {
     const url = MARQUE.site + '/achat.html?groupe=' + encodeURIComponent(g.id) + '&nom=' + encodeURIComponent(g.name || '');
-    openSheet(`<h3>Passez au forfait Groupe</h3>
-      <p>Le forfait Gratuit permet un groupe de 4 joueurs, pour essayer avec ${SPORT.gratuitPour}. Vous avez déjà « ${esc(g.name)} » : pour créer un deuxième groupe, passez-le au forfait Groupe.</p>
+    openSheet(`<h3>Passe au forfait Groupe</h3>
+      <p>Le forfait Gratuit permet un groupe de 4 joueurs, pour essayer avec ${SPORT.gratuitPour}. Tu as déjà « ${esc(g.name)} » : pour créer un deuxième groupe, passe-le au forfait Groupe.</p>
       <ul class="info-list"><li>Jusqu’à 16 joueurs</li><li>Dates offertes, disponibilités et ${SPORT.quatuors}</li>${SG() ? '' : '<li>Un autre groupe gratuit possible</li>'}<li>49 $ + taxes pour la saison, au prix fondateur</li></ul>
       <div class="sheet-actions"><a class="btn" href="${url}" target="_blank" rel="noopener">Passer au forfait Groupe</a><button class="btn ghost" data-close type="button">Plus tard</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
   }

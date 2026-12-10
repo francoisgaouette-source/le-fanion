@@ -26,7 +26,7 @@
   // Vérifie un pointage. Rend { ok, gagnant: 0|1, message } ; un pointage inhabituel reste permis (ok: false + message)
   function verifierPointage(r, a, b) {
     a = Number(a); b = Number(b);
-    if (!Number.isInteger(a) || !Number.isInteger(b) || a < 0 || b < 0) return { ok: false, gagnant: -1, message: 'Entrez deux nombres entiers.' };
+    if (!Number.isInteger(a) || !Number.isInteger(b) || a < 0 || b < 0) return { ok: false, gagnant: -1, message: 'Entre deux nombres entiers.' };
     if (a === b) return { ok: false, gagnant: -1, message: 'Il faut un gagnant : le pointage est égal.' };
     const g = a > b ? 0 : 1, hi = Math.max(a, b), lo = Math.min(a, b);
     let ok;
