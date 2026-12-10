@@ -9,10 +9,11 @@
   const LABO_ONGLETS = [['parties', 'Mes parties'], ['elan', 'Mon élan'], ['notes', 'Mes notes']];
   function vLabo() {
     $('#barTitle').textContent = 'Laboratoire';
-    const t = LABO_ONGLETS.some(x => x[0] === S.laboTab) ? S.laboTab : 'parties';
+    const onglets = expAUneOuverte() ? [...LABO_ONGLETS, ['experiences', 'Expériences']] : LABO_ONGLETS;   // golf/experiences.js
+    const t = onglets.some(x => x[0] === S.laboTab) ? S.laboTab : 'parties';
     return mrTete('Laboratoire', 'Tes parties, ton élan et tes notes.', '')
-      + `<div class="labo-onglets" role="tablist">${LABO_ONGLETS.map(([k, n]) => `<button type="button" role="tab" aria-selected="${k === t}" class="${k === t ? 'actif' : ''}" data-labo-tab="${k}">${esc(n)}</button>`).join('')}</div>`
-      + (t === 'elan' ? laboElan() : t === 'notes' ? laboNotes() : laboParties());
+      + `<div class="labo-onglets" role="tablist">${onglets.map(([k, n]) => `<button type="button" role="tab" aria-selected="${k === t}" class="${k === t ? 'actif' : ''}" data-labo-tab="${k}">${esc(n)}</button>`).join('')}</div>`
+      + (t === 'elan' ? laboElan() : t === 'notes' ? laboNotes() : t === 'experiences' ? laboExperiences() : laboParties());
   }
 
   // ---------------- Mon élan ----------------

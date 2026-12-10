@@ -123,3 +123,8 @@ Le tronc commun ne doit appeler aucune fonction d'un module directement : seulem
 - Le site de L'Échange (lechange.ai) est à part, dans `site-lechange/` : une page qui suit le gabarit commun des
   sites de L'Établi. Il se publie avec `npx wrangler deploy -c wrangler.lechange-site.jsonc` (www renvoie vers
   lechange.ai). Il manque encore le prix du forfait Groupe et les pages Confidentialité et Conditions.
+
+## Laboratoire : les expériences
+
+`golf/experiences-moteur.js` : les calculs (aucun écran), essayés par `node outils/tests-experiences.js`. `golf/experiences.js` : l'écran.
+Chaque expérience a son interrupteur dans `EXPERIENCES` : « beta » (bêta seulement), « oui » (tous les joueurs) ou « non ».
