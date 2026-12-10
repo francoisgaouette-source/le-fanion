@@ -114,7 +114,7 @@
     etapeOffre: 'Vos joueurs répondent par texto ; l’app forme les quatuors.',
     etapePartie: 'Choisissez le terrain et le jeu ; l’app compte tout, en direct.',
     // Samuel
-    ecrans: { home: 'Accueil', players: 'Groupe', quatuors: 'Ronde', listes: 'Pari', live: 'Résultats', comps: 'Compétition', jeux: 'Jeux et conditions', apprendre: 'Apprendre', histoire: 'Histoire du golf', regles: 'Règles', compte: 'Réglages' },
+    ecrans: { home: 'Accueil', players: 'Groupe', quatuors: 'Ronde', listes: 'Pari', live: 'Résultats', comps: 'Compétition', jeux: 'Jeux et conditions', apprendre: 'Apprendre', histoire: 'L’univers du golf', regles: 'Règles', compte: 'Réglages' },
     questionsLeo: ['Comment créer une ronde ?', 'Comment marche la press ?', 'Combien coûtent les forfaits ?'],
     leoAccueil: 'Posez-moi vos questions sur l’app, les règles des jeux ou les forfaits.',
     visite: nom => [
@@ -6393,12 +6393,12 @@ ${SPORT.bienvenueVous}</ul></section>
   document.addEventListener('submit', e => { if (e.target && e.target.id === 'acadQ') { e.preventDefault(); const i = $('#acadQIn'), v = i.value.trim(); if (v) openCaddie('Académie : ' + v); i.value = ''; } });
 
   // ---------- Apprendre : l'onglet du téléphone et de l'iPad, qui mène aux quatre écrans ----------
-  // Apprendre (Francois, 8 décembre 2026) : Académie, Règles et Histoire du golf, dans cet ordre. Le Laboratoire est une section à lui (9 décembre 2026).
+  // Apprendre (Francois, 8 décembre 2026) : Académie, Règles et L’univers du golf, dans cet ordre. Le Laboratoire est une section à lui (9 décembre 2026).
   // L'Étiquette reste dans le code, mais n'est pas affichée ici.
   const APPRENDRE = [
     { vue: 'academie', icone: 'academie', titre: 'Académie', texte: 'Des leçons courtes, un exercice chacune, et tes questions à ' + MARQUE.personnage + '.' },
     { vue: 'regles', icone: 'regles', titre: 'Règles', texte: 'Les 20 règles les plus utilisées, avec une animation chacune.' },
-    { vue: 'histoire', icone: 'histoire', titre: 'Histoire du golf', texte: 'Des links d’Écosse au système de handicap mondial : les grandes dates, et la place du Canada.' },
+    { vue: 'histoire', icone: 'histoire', titre: 'L’univers du golf', texte: 'Des links d’Écosse au système de handicap mondial : les grandes dates, et la place du Canada.' },
   ];
   function vApprendre() {
     $('#barTitle').textContent = 'Apprendre';
@@ -6425,8 +6425,8 @@ ${SPORT.bienvenueVous}</ul></section>
     ['2020', 'Le système de handicap mondial', 'Un seul système pour toute la planète : votre index se calcule de la même façon partout. C’est lui que Le Fanion utilise.'],
   ];
   function vHistoire() {
-    $('#barTitle').textContent = 'Histoire du golf';
-    return mrTete('Histoire du golf', 'Les grandes dates, des links d’Écosse jusqu’à aujourd’hui.', '')
+    $('#barTitle').textContent = 'L’univers du golf';
+    return mrTete('L’univers du golf', 'Les grandes dates, des links d’Écosse jusqu’à aujourd’hui.', '')
       + `<div class="list histoire">${HISTOIRE_GOLF.map(([an, titre, texte]) => `<div class="item"><span class="histoire-an">${esc(an)}</span><div><b>${esc(titre)}</b><span>${esc(texte)}</span></div></div>`).join('')}</div>`;
   }
   // ==== src/golf/animations-samuel.js ====
@@ -9133,7 +9133,7 @@ ${SPORT.bienvenueVous}</ul></section>
       { titre: 'Pari', icone: 'enjeux', actif: v === 'listes' || v === 'argent', action: () => go('listes') },
       { titre: 'Résultats', icone: 'stats', actif: ['live', 'history'].includes(v) && hist === 'tout', action: () => go('live', { histTab: 'tout' }) },
       // Plus d'« Apprendre » ici (Francois, 10 décembre 2026) : ses écrans ont chacun leur entrée. Le téléphone et l'iPad gardent l'onglet Apprendre.
-      { titre: 'Histoire du golf', icone: 'histoire', actif: v === 'histoire', action: () => go('histoire') },
+      { titre: 'L’univers du golf', icone: 'histoire', actif: v === 'histoire', action: () => go('histoire') },
       { titre: 'Étiquette', icone: 'etiquette', actif: v === 'etiquette', action: () => go('etiquette') },
       { titre: 'Règles', icone: 'regles', actif: v === 'regles', action: () => go('regles') },
       { titre: 'Académie', icone: 'academie', actif: v === 'academie', action: () => go('academie') },

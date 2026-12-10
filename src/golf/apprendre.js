@@ -285,12 +285,12 @@
   document.addEventListener('submit', e => { if (e.target && e.target.id === 'acadQ') { e.preventDefault(); const i = $('#acadQIn'), v = i.value.trim(); if (v) openCaddie('Académie : ' + v); i.value = ''; } });
 
   // ---------- Apprendre : l'onglet du téléphone et de l'iPad, qui mène aux quatre écrans ----------
-  // Apprendre (Francois, 8 décembre 2026) : Académie, Règles et Histoire du golf, dans cet ordre. Le Laboratoire est une section à lui (9 décembre 2026).
+  // Apprendre (Francois, 8 décembre 2026) : Académie, Règles et L’univers du golf, dans cet ordre. Le Laboratoire est une section à lui (9 décembre 2026).
   // L'Étiquette reste dans le code, mais n'est pas affichée ici.
   const APPRENDRE = [
     { vue: 'academie', icone: 'academie', titre: 'Académie', texte: 'Des leçons courtes, un exercice chacune, et tes questions à ' + MARQUE.personnage + '.' },
     { vue: 'regles', icone: 'regles', titre: 'Règles', texte: 'Les 20 règles les plus utilisées, avec une animation chacune.' },
-    { vue: 'histoire', icone: 'histoire', titre: 'Histoire du golf', texte: 'Des links d’Écosse au système de handicap mondial : les grandes dates, et la place du Canada.' },
+    { vue: 'histoire', icone: 'histoire', titre: 'L’univers du golf', texte: 'Des links d’Écosse au système de handicap mondial : les grandes dates, et la place du Canada.' },
   ];
   function vApprendre() {
     $('#barTitle').textContent = 'Apprendre';
@@ -317,7 +317,7 @@
     ['2020', 'Le système de handicap mondial', 'Un seul système pour toute la planète : votre index se calcule de la même façon partout. C’est lui que Le Fanion utilise.'],
   ];
   function vHistoire() {
-    $('#barTitle').textContent = 'Histoire du golf';
-    return mrTete('Histoire du golf', 'Les grandes dates, des links d’Écosse jusqu’à aujourd’hui.', '')
+    $('#barTitle').textContent = 'L’univers du golf';
+    return mrTete('L’univers du golf', 'Les grandes dates, des links d’Écosse jusqu’à aujourd’hui.', '')
       + `<div class="list histoire">${HISTOIRE_GOLF.map(([an, titre, texte]) => `<div class="item"><span class="histoire-an">${esc(an)}</span><div><b>${esc(titre)}</b><span>${esc(texte)}</span></div></div>`).join('')}</div>`;
   }
