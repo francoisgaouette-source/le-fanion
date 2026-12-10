@@ -51,11 +51,8 @@
       // Les nouveautés de l'app elle-même, dont les animations (demande de Francois, 3 décembre 2026)
       ...[['2026-12-01', 'Nouvelles animations', 'Chaque jeu expliqué en animation', 'jeux', 'parties'],
         ['2026-12-01', 'Nouvelles animations', 'Les formats de compétition en animation', 'comps', 'trophee'],
-        ['2026-12-02', 'Nouveau', 'Étiquette : la bienséance au golf', 'etiquette', 'etiquette'],
-        ['2026-12-02', 'Nouveau', 'Académie : des leçons courtes, avec un exercice', 'academie', 'academie'],
         ['2026-12-02', 'Nouveaux jeux', 'Snake, Junk et Bingo Bango Bongo (avec animation)', 'jeux', 'parties'],
-        ['2026-12-03', 'Nouveau', 'Profil : ton index, ton tertre et l’argent des parties', 'profil', 'joueurs'],
-        ['2026-12-04', 'Nouvelles animations', 'Académie : le roulé de 40 pieds et le grain du vert', 'academie', 'academie']]
+        ['2026-12-03', 'Nouveau', 'Profil : ton index, ton tertre et l’argent des parties', 'profil', 'joueurs']]
         .map(([d, quoi, nom, go, ic]) => ({ t: new Date(d + 'T08:00').getTime(), quoi, nom, go, ic })),
       // Les parties terminées de la période, avec leur fait le plus marquant (oiselets, aigles, résultat)
       ...parties.filter(g => g.status === 'terminée').map(g => ({ t: g.finishedAt || g.createdAt || 0, quoi: 'Partie terminée', nom: court(g.course.name) + ' · ' + g.players.map(p => String(p.name || '').split(' ')[0]).join(', '), partie: g.id, ic: 'parties' })),

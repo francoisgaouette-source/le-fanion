@@ -42,110 +42,18 @@
   const BRINS = (y, debout = false) => `<path d="${Array.from({ length: 18 }, (_, k) => `M${40 + k * 19} ${y}${debout ? 'l0 -13' : 'q6 -3 11 -12'}`).join('')}" class="an-brin"/>`;
 
   // ---------- Étiquette ----------
-  const ETIQUETTE = [
-    { titre: 'Silence pendant l’élan', texte: 'Quand quelqu’un s’apprête à frapper, on se tait, on ne bouge plus et on se place hors de sa vue : ni derrière lui, ni dans sa ligne.',
-    },
-    { titre: 'Crier « Fore ! »', texte: 'Si ta balle part vers d’autres golfeurs, crie « Fore ! » tout de suite, fort. Si tu l’entends, protège ta tête et baisse-toi : ne regarde pas en l’air.',
-    },
-    { titre: 'Garder le rythme', texte: 'Sois prêt quand c’est ton tour : choisis ton bâton en marchant, et note les scores au départ suivant, pas sur le vert. Si ton groupe ralentit celui de derrière, laisse-le passer.',
-    },
-    { titre: 'Attendre avant de frapper', texte: 'Ne frappe jamais tant que le groupe devant n’est pas hors de portée, même s’il te semble loin. Une balle de golf peut blesser gravement.',
-    },
-    { titre: 'Remettre les mottes', texte: 'Le morceau de gazon arraché par ton coup, tu le remets en place et tu appuies dessus. Si le club fournit du sable avec des graines, remplis le trou.',
-    },
-    { titre: 'Ratisser les fosses', texte: 'En sortant d’une fosse de sable, efface tes pas et la marque de ton coup avec le râteau, et laisse le râteau là où le club le demande.',
-    },
-    { titre: 'Réparer les marques sur le vert', texte: 'Ta balle laisse souvent un petit creux en arrivant sur le vert. Répare-le avec un relève-marque : on pousse les bords vers le centre, sans soulever, puis on tape avec le bâton.',
-    },
-    { titre: 'La ligne de roulé', texte: 'Sur le vert, ne marche pas entre la balle d’un autre joueur et le trou : tes pas laissent des traces. Contourne-la, et ne te place pas dans sa ligne quand il roule.',
-    },
-    { titre: 'Autour du vert', texte: 'Laisse ton sac ou ta voiturette du côté du prochain départ, jamais sur le vert. Le dernier à entrer sa balle replace le drapeau, et on quitte le vert tout de suite.',
-    },
-    { titre: 'La voiturette', texte: 'Suis les consignes du club : sentiers seulement, ou la règle du 90 degrés (on reste sur le sentier et on entre dans l’allée à angle droit, à la hauteur de sa balle). Jamais près des verts ni des départs.',
-    },
-    { titre: 'L’honneur', texte: 'Au départ, celui qui a eu le meilleur score au trou précédent joue en premier. Au premier trou, on s’entend entre nous. Entre amis, « prêt, on joue » est aussi correct pour aller plus vite.',
-    },
-    { titre: 'Tenue et téléphone', texte: 'Respecte le code vestimentaire du club (souvent : chandail à col, pas de jeans). Mets ton téléphone en silencieux, et garde les appels pour entre deux trous, loin des autres.',
-    },
-  ];
   function vEtiquette() {
     $('#barTitle').textContent = 'Étiquette';
     return `<div class="essai-sam regles-sam"><img class="essai-av" src="samuel.webp" alt="" width="56" height="56"><div>
-        <p><b>L’étiquette, c’est la façon de jouer qui rend la partie agréable pour tout le monde.</b> Ça ne coûte pas de coups, mais ça compte autant que les règles. Voici les ${ETIQUETTE.length} points à connaître.</p>
+        <p><b>Je prépare du nouveau contenu.</b> En attendant, pose-moi ta question.</p>
         <div class="chips regles-chips"><button class="chip alt" type="button" data-apprq="${esc('Étiquette : qu’est-ce qui se fait au golf quand on joue avec des inconnus ?')}">Jouer avec des inconnus</button><button class="chip alt" type="button" data-apprq="${esc('Étiquette : comment demander à un groupe lent de nous laisser passer ?')}">Un groupe lent devant</button></div>
-      </div></div>
-      <div class="regles-liste">${ETIQUETTE.map((x, i) => `<section class="card regle"><span class="regle-n">Étiquette ${i + 1}</span><h3>${esc(x.titre)}</h3><p>${esc(x.texte)}</p>
-        ${x.anim ? `<button class="btn small regle-anim" type="button" data-etiq-anim="${i}"><span aria-hidden="true">▶</span> Regarder l’animation</button>` : ''}
-        <div class="regle-liens"><button class="linkbtn" type="button" data-apprq="${esc('Étiquette : ' + x.titre.toLowerCase())}">Demander à ${esc(MARQUE.personnage)}</button></div></section>`).join('')}</div>`;
+      </div></div>`;
   }
 
   // ---------- Académie ----------
-  const ACADEMIE = [
-    { titre: 'Les coups d’approche', idee: 'Près du vert, fais rouler la balle le plus possible : c’est plus facile à doser que de la faire voler.',
-      points: ['Le coup roulé-levé (chip) : la balle vole un peu, puis roule. Prends un fer 8 ou 9.', 'Le coup lobé (pitch) : seulement s’il faut passer par-dessus un obstacle. Prends un cocheur.', 'Le poids sur le pied avant, les mains devant la balle.', 'Un mouvement de pendule, sans casser les poignets.'],
-      exercice: 'Près du vert de pratique, choisis une cible et fais rouler 10 balles avec un fer 8, puis 10 avec un cocheur. Compte combien finissent à moins d’un bâton du trou.',
-      anim: { seul: true, fond: AN_COTE(AS_VERT), etapes: [
-        { texte: 'Près du vert : le poids sur le pied avant, les mains devant la balle, et un petit élan de pendule.', svg: AS_GESTE([['approche', 0], ['approche-fin', 2.2]], 8) + AS_TIR('M72 212 Q132 128 190 190 L312 187', 2.2, 2.6, true) + AS_MOT(240, 50, 'Elle vole un peu,') + AS_MOT(240, 72, 'puis elle roule') },
-        { texte: 'Les poignets restent fermes, le bâton finit bas vers la cible : la balle roule jusqu’au trou.', svg: AS_GESTE([['approche', 0], ['approche-fin', 1], ['pouce', 4]], 8) + AS_TIR('M72 212 Q132 128 190 190 L316 187', 1, 2.6, true) + AS_MOT(240, 60, 'Le bâton finit bas') },
-        { texte: 'Le coup lobé, seulement s’il faut passer par-dessus un obstacle : prends un cocheur, la balle monte et s’arrête vite.', svg: `<ellipse cx="150" cy="208" rx="46" ry="10" class="an-sable"/>` + AS_GESTE([['approche', 0], ['approche-fin', 1.4], ['pouce', 4.4]], 8) + AS_TIR('M72 212 Q200 -10 292 188 L302 187', 1.4, 2.2) + AS_MOT(225, 40, 'Par-dessus la fosse') },
-      ] },
-    },
-    { titre: 'Sortir du sable', idee: 'Dans une fosse près du vert, on ne frappe pas la balle : on frappe le sable derrière elle.',
-      points: ['Enfonce un peu tes pieds dans le sable pour être stable.', 'Ouvre la face du cocheur de sable.', 'Vise le sable 3 à 5 cm derrière la balle.', 'Continue ton élan jusqu’au bout : le sable pousse la balle dehors.'],
-      exercice: 'Dans la fosse de pratique, trace une ligne dans le sable et essaie de toucher le sable juste sur la ligne, sans balle. Puis mets une balle 4 cm devant la ligne.',
-      anim: { seul: true, fond: AN_COTE(AS_VERT + `<ellipse cx="80" cy="211" rx="92" ry="17" class="an-sable"/>`), etapes: [
-        { texte: 'Enfonce un peu tes pieds dans le sable pour être stable, et ouvre la face du cocheur de sable.', svg: AS_GESTE([['sable', 0]], 8) + AS_MOT(250, 50, 'Pieds enfoncés,') + AS_MOT(250, 72, 'face ouverte') },
-        { texte: 'Vise le sable 3 à 5 cm derrière la balle, et continue ton élan jusqu’au bout : le sable pousse la balle dehors.', svg: AS_GESTE([['sable', 0], ['sable-fin', 2.4]], 8) + `<g><set attributeName="opacity" to="0" begin="2.4s"/><path d="M62 222 V200 M58 205 L62 199 L66 205" fill="none" stroke="#D9662F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="rotate(180 62 211)"/></g>` + AS_TIR('M106 173 Q200 20 300 188 L312 187', 2.4, 1.9) + AS_MOT(250, 50, 'On frappe le sable,') + AS_MOT(250, 72, 'pas la balle') },
-        { texte: 'Le sable sort, la balle aussi : elle se pose sur le vert, près du drapeau.', svg: AS_GESTE([['sable', 0], ['sable-fin', .8], ['pouce', 3]], 8) + AS_TIR('M106 173 Q200 20 300 188 L312 187', .8, 1.9) + AS_MOT(250, 60, 'Sortie !', '#2D562B', 2.7, 22) },
-      ] },
-    },
-    { titre: 'Les roulés : la vitesse d’abord', idee: 'Sur les longs roulés, la vitesse compte plus que la direction : vise à finir près du trou, pas dedans.',
-      points: ['Les yeux au-dessus de la balle, les épaules qui bougent comme un pendule.', 'La longueur de l’élan arrière décide de la distance ; frappe toujours à la même vitesse.', 'Sur un long roulé, imagine un cercle d’un mètre autour du trou : finis dedans.', 'Sur un court roulé, vise l’arrière du trou avec fermeté.'],
-      exercice: 'Place des balles à 3, 6 et 9 mètres. Roule-les toutes en essayant de les arrêter dans un cercle d’un mètre autour du trou. Recommence jusqu’à 8 sur 9.',
-    },
-    // Leçon reprise d'une animation faite avec ChatGPT (dépôt du 4 décembre 2026, « Un putt de 40 pieds »)
-    { cle: 'acad-roule-40-pieds', titre: 'Le roulé de 40 pieds', idee: 'À 40 pieds (environ 12 mètres), on ne vise pas le trou : on vise une petite zone autour, pour se laisser un deuxième roulé facile.',
-      points: ['Repère la pente d’abord, puis choisis une zone d’un mètre autour du trou.', 'Le dosage décide : même direction, une vitesse de trop et la balle traverse la zone.', 'Pense à la ligne et à la vitesse ensemble : la bonne ligne dépend de la vitesse choisie.', 'Le but : un deuxième roulé court, jamais un trois roulés.'],
-      exercice: 'Au vert de pratique, place 5 balles à environ 12 mètres du trou. Roule-les en visant la zone d’un mètre autour du trou. Recommence jusqu’à 4 sur 5 dans la zone.',
-      anim: { seul: true, fond: AN_VERT(AN_ZONE(290, 96, 34, 20)), etapes: [
-        { texte: 'À 40 pieds, ne vise pas le trou : choisis une petite zone autour de lui, et repère la pente.', svg: AN_EAU([[180, 66], [240, 62], [160, 108], [215, 122], [200, 170], [260, 160]]) + '<path d="M80 172 C 140 128, 220 102, 276 104" class="an-vol2"/>' + AS_GESTE([['lire', 0]], 13, 116, 181) + AS_MOT(225, 54, 'Zone cible') + AS_MOT(225, 212, '40 pieds (12 m)') },
-        { texte: 'Même direction, deux vitesses : la bonne finit dans la zone ; trop ferme, la balle la traverse et te laisse un long retour.', svg: AS_GESTE([['adresse', 0], ['elan', .5], ['fin', .9], ['adresse', 3.4], ['elan', 4], ['fin', 4.4]], 28, 150, 173) + AS_TIR('M80 172 C 140 128, 220 100, 344 80', .9, 2, true, 'an-vol-rouge') + AS_TIR('M80 172 C 140 128, 220 102, 276 104', 4.4, 2.4, true) + AS_MOT(340, 62, 'Trop ferme', '#B3261E', 2.2) + AS_MOT(250, 212, 'Bon dosage', '#2D562B', 5.6) },
-        { texte: 'Choisis ta ligne en pensant à la vitesse : le premier roulé finit près du trou, et le deuxième est facile.', svg: AS_GESTE([['adresse', 0], ['elan', 1], ['fin', 1.55], ['content', 4.6]], 28, 150, 173) + AS_TIR('M80 172 C 140 128, 220 102, 276 104', 1.55, 2.6, true) + AS_MOT(225, 212, 'Un court deuxième roulé', '#2D562B', 4.2) },
-      ] } },
-    { titre: 'Lire le vert', idee: 'Regarde la pente avant de rouler : la balle tourne vers le bas, surtout quand elle ralentit près du trou.',
-      points: ['Regarde la pente de derrière ta balle, puis de derrière le trou.', 'L’eau s’écoule vers le bas : regarde où elle irait.', 'La balle tourne surtout à la fin, quand elle ralentit.', 'Choisis un point de visée à côté du trou, et roule droit vers ce point.'],
-      exercice: 'Sur un vert en pente, roule une balle d’un côté du trou, puis de l’autre. Observe où elle tourne le plus.',
-    },
-    // Leçon reprise d'une animation faite avec ChatGPT (dépôt du 4 décembre 2026, « Le grain change ton dosage »)
-    { cle: 'acad-grain-du-vert', titre: 'Le grain du vert', idee: 'Quand les brins sont couchés, la balle roule plus loin dans leur sens et moins loin à contre-grain : le grain change ton dosage.',
-      points: ['Avec le grain, la balle roule plus loin ; à contre-grain, elle freine plus vite.', 'Regarde la même zone des deux côtés : claire et luisante, tu regardes dans le sens du grain ; plus foncée, à contre-grain.', 'Sur un vert de pâturin annuel (Poa annua), les brins poussent plutôt debout : le grain compte peu. Lis d’abord la pente et la vitesse.', 'Au printemps, les têtes de graines du pâturin peuvent rendre le roulement moins régulier.'],
-      exercice: 'Avant la ronde, sur une zone presque plane du vert de pratique, roule deux balles en sens opposés avec le même élan. L’écart entre les deux arrêts, c’est ton repère de dosage pour la journée.',
-      sources: [['USGA Green Section, « Grain on the Brain » (en anglais)', 'https://archive.lib.msu.edu/tic/usgamisc/ftg/grain-2018-12-21.pdf']],
-      anim: { seul: true, fond: AN_HERBE, etapes: [
-        { texte: 'Même vitesse de départ, terrain plat : avec le grain, la balle roule plus loin ; à contre-grain, elle s’arrête plus tôt.', svg: AT(90, 28, 'Avec le grain') + BRINS(68) + ROULE('M40 88 H364', 3) + AT(90, 128, 'À contre-grain') + BRINS(168) + ROULE('M364 190 H196', 2, 'an-vol') },
-        { texte: 'Regarde la même zone des deux côtés : claire et luisante, c’est le sens du grain ; plus foncée, c’est à contre-grain.', svg: `<rect x="30" y="24" width="340" height="70" rx="10" class="an-grain-clair"/><rect x="30" y="112" width="340" height="70" rx="10" class="an-grain-fonce"/>` + AT(200, 64, 'Clair et luisant : dans le sens du grain') + AT(200, 152, 'Plus foncé : à contre-grain', 'clair') + AT(200, 212, 'Compare toujours la même zone', 'petit') },
-        { texte: 'Sur le vert de pratique, roule deux balles en sens opposés avec le même élan : l’écart te donne ton repère de dosage.', svg: AT(90, 28, 'Avec le grain') + ROULE('M40 70 H340', 3) + `<line x1="340" y1="52" x2="340" y2="88" class="an-mesure-fine"/>` + AT(90, 128, 'À contre-grain') + ROULE('M364 160 H190', 2, 'an-vol') + `<line x1="190" y1="142" x2="190" y2="178" class="an-mesure-fine"/>` + AT(265, 212, 'L’écart : ton repère', 'gros') },
-        { texte: 'Sur le pâturin annuel (Poa annua), les brins sont plutôt debout : lis d’abord la pente et la vitesse.', svg: AT(90, 28, 'Brins couchés') + BRINS(74) + AT(110, 128, 'Pâturin : brins debout') + BRINS(178, true) + AT(200, 212, 'La pente d’abord', 'gros') },
-      ] } },
-    { titre: 'Jouer intelligemment', idee: 'Les meilleurs scores viennent de moins d’erreurs, pas de plus de coups brillants.',
-      points: ['Vise le centre du vert, pas le drapeau, surtout s’il est près d’un obstacle.', 'Après un mauvais coup, ressors la balle en jeu au plus simple : on évite le double boguey.', 'Choisis le bâton qui t’amène à une distance que tu aimes pour le coup suivant.', 'Sur une normale 5, trois bons coups valent mieux que deux coups risqués.'],
-      exercice: 'Pendant ta prochaine partie, note pour chaque trou si tu as visé le drapeau ou le centre du vert. Compare tes scores.',
-      anim: { seul: true, fond: AN_VERT(`<ellipse cx="338" cy="62" rx="36" ry="15" class="an-sable"/>`), etapes: [
-        { texte: 'Avant de frapper, regarde où est le danger : ici, le drapeau est tout près d’une fosse.', svg: AS_GESTE([['reflechit', 0]], 20, 165) + ACERC(322, 72, 46) + AS_MOT(322, 138, 'Danger', '#B3261E') },
-        { texte: 'Vise le centre du vert, pas le drapeau : même un coup un peu raté reste sur le vert.', svg: ACERC(215, 130, 34) + AS_GESTE([['posture-fer', 0], ['haut-elan', 1], ['impact', 1.8], ['fin-elan', 1.95]], 20, 165) + AS_TIR('M77 212 Q150 -10 215 130', 1.95, 1.6) + AS_MOT(240, 192, 'Le centre du vert') },
-      ] },
-    },
-    { titre: 'La routine et la tête', idee: 'Une même routine avant chaque coup calme les nerfs et rend le jeu régulier.',
-      points: ['Derrière la balle : choisis ta cible et le coup que tu veux.', 'Un ou deux élans d’essai, en sentant le rythme.', 'Place-toi, un regard vers la cible, et frappe sans attendre.', 'Après un mauvais coup, 10 secondes de frustration, puis on passe au suivant.'],
-      exercice: 'Pendant 9 trous, fais exactement la même routine avant chaque coup, même les roulés. Note comment tu te sens à la fin.',
-      anim: { seul: true, fond: AN_COTE(AN_DRAPEAU(352, 152, 52, 18)), etapes: [
-        { texte: 'Derrière la balle : choisis ta cible et le coup que tu veux.', svg: '<path d="M84 211 L350 153" class="an-vol2"/>' + AS_GESTE([['vise', 0]], 8) + AS_MOT(250, 60, 'Choisis ta cible') },
-        { texte: 'Une grande respiration, puis un ou deux élans d’essai en sentant le rythme.', svg: AS_PETITE(72, 212, 3) + AS_GESTE([['respire', 0], ['haut-elan', 2.4], ['fin-elan', 3.1]], 8) + AS_MOT(250, 60, 'Respire') + AS_MOT(250, 84, 'et un élan d’essai', '#22402a', 2.4) },
-        { texte: 'Place-toi, un regard vers la cible, et frappe sans attendre.', svg: AS_GESTE([['posture-fer', 0], ['haut-elan', 1], ['impact', 1.8], ['fin-elan', 1.95]], 8) + AS_TIR('M72 212 Q220 -60 350 152', 1.95, 1.6) + AS_MOT(250, 200, 'Frappe sans attendre') },
-        { texte: 'Après un mauvais coup : 10 secondes de frustration, puis on passe au suivant.', svg: AS_GESTE([['decu', 0], ['respire', 2.6]], 8) + AS_MOT(250, 80, '10 secondes,', '#B4481C', 0, 22) + AS_MOT(250, 108, 'puis au suivant', '#2D562B', 2.6, 22) },
-      ] },
-    },
-  ];
+  // Contenu retiré le 10 décembre 2026 (demande de Francois : on recommence). Copie : docs/contenu-retire-2026-12-10/
+  // Une leçon : { cle?, titre, idee, points, exercice, sources?, anim?, aApprouver? }
+  const ACADEMIE = [];
   // ---------- Animations à approuver (demande de Francois, 4 décembre 2026) ----------
   // Une leçon nouvelle porte une clé (cle) et aApprouver: true. Elle reste cachée tant que Francois ne l'a pas
   // approuvée dans la console de L'Établi (table « animations » du compte commun). La console montre l'aperçu :
@@ -177,7 +85,7 @@
     chargerApprobations();
     const vues = ACADEMIE.map((x, i) => [x, i]).filter(([x]) => leconVue(x));
     return `<div class="essai-sam regles-sam"><img class="essai-av" src="samuel.webp" alt="" width="56" height="56"><div>
-        <p><b>Bienvenue à l’Académie.</b> ${vues.length} leçons courtes, chacune avec un exercice à faire au terrain de pratique. Une question sur ton jeu ? Écris-la-moi.</p>
+        <p><b>Je prépare du nouveau contenu.</b> En attendant, une question sur ton jeu ? Écris-la-moi.</p>
         <form class="regles-q" id="acadQ"><label class="sr-only" for="acadQIn">Ta question à ${esc(MARQUE.personnage)}</label>
           <input id="acadQIn" type="text" autocomplete="off" placeholder="Ex. : je tranche mes coups de départ" enterkeyhint="send"><button class="btn small" type="submit">Envoyer</button></form>
         <div class="chips regles-chips">${['Je tranche mes coups de départ', 'Je fais trop de 3 roulés', 'Je frappe le sol avant la balle'].map(q => `<button class="chip alt" type="button" data-apprq="${esc('Académie : ' + q)}">${esc(q)}</button>`).join('')}</div>
@@ -229,7 +137,7 @@
     const r = moy(a.roules); if (r != null && a.roules.length >= 9 && r > 1.9) out.push([`Tu fais ${r.toFixed(1).replace('.', ',')} roulés par trou en moyenne. Travaille la vitesse des longs roulés pour éviter les 3 roulés.`, LECON('Les roulés : la vitesse d’abord')]);
     const al = moy(a.aller), re = moy(a.retour);
     if (a.aller.length >= 9 && a.retour.length >= 9 && Math.abs(al - re) >= 0.3) out.push([re > al ? 'Ton retour est moins bon que ton aller : la fatigue ou la concentration. Une routine stable aide à rester régulier jusqu’au bout.' : 'Ton aller est moins bon que ton retour : tu commences à froid. Quelques coups de pratique et des roulés avant de partir, ça aide.', LECON('La routine et la tête')]);
-    if (!out.length) out.push(['Ton jeu est régulier d’une normale à l’autre. Continue avec une leçon de petit jeu : c’est là qu’on gagne le plus de coups.', LECON('Les coups d’approche')]);
+    if (!out.length) out.push(['Ton jeu est régulier d’une normale à l’autre. Continue de travailler ton petit jeu : c’est là qu’on gagne le plus de coups.', LECON('Les coups d’approche')]);
     return out;
   }
   // L'onglet « Mes parties » du Laboratoire (laboratoire.js)
@@ -276,7 +184,6 @@
   document.addEventListener('click', e => {
     if (!e.target.closest) return;
     const q = e.target.closest('[data-apprq]'); if (q) { e.preventDefault(); openCaddie(q.dataset.apprq); return; }
-    const ea = e.target.closest('[data-etiq-anim]'); if (ea) { const x = ETIQUETTE[+ea.dataset.etiqAnim]; animApprendre(x.anim, x.titre); return; }
     const aa = e.target.closest('[data-acad-anim]'); if (aa) { const x = ACADEMIE[+aa.dataset.acadAnim]; animApprendre(x.anim, x.titre); return; }
     const le = e.target.closest('[data-acad-lecon]'); if (le) { const i = +le.dataset.acadLecon; go('academie'); setTimeout(() => { const c = document.querySelector(`.lecon[data-lecon="${i}"]`); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'start' }); c.classList.add('lecon-vue'); } }, 60); return; }
     if (e.target.closest('[data-labo-samuel]')) openCaddie(resumeLabo());
@@ -288,9 +195,9 @@
   // Apprendre (Francois, 8 décembre 2026) : Académie, Règles et L’univers du golf, dans cet ordre. Le Laboratoire est une section à lui (9 décembre 2026).
   // L'Étiquette reste dans le code, mais n'est pas affichée ici.
   const APPRENDRE = [
-    { vue: 'academie', icone: 'academie', titre: 'Académie', texte: 'Des leçons courtes, un exercice chacune, et tes questions à ' + MARQUE.personnage + '.' },
-    { vue: 'regles', icone: 'regles', titre: 'Règles', texte: 'Les 20 règles les plus utilisées, avec une animation chacune.' },
-    { vue: 'histoire', icone: 'histoire', titre: 'L’univers du golf', texte: 'Des links d’Écosse au système de handicap mondial : les grandes dates, et la place du Canada.' },
+    { vue: 'academie', icone: 'academie', titre: 'Académie', texte: 'Bientôt du nouveau contenu. Pose tes questions sur ton jeu à ' + MARQUE.personnage + '.' },
+    { vue: 'regles', icone: 'regles', titre: 'Règles', texte: 'Bientôt du nouveau contenu. Pose tes questions sur les règles à ' + MARQUE.personnage + '.' },
+    { vue: 'histoire', icone: 'histoire', titre: 'L’univers du golf', texte: 'Bientôt du nouveau contenu.' },
   ];
   function vApprendre() {
     $('#barTitle').textContent = 'Apprendre';
@@ -299,25 +206,8 @@
       + `<div class="mr-grille-app">${APPRENDRE.map(x => `<button type="button" class="mr-carte" data-apprendre="${x.vue}"><span class="mr-date mr-tuile-ico">${icone(x.icone)}</span><span class="mr-corps"><b>${esc(x.titre)}</b><span class="mr-h">${esc(x.texte)}</span></span></button>`).join('')}</div>`;
   }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-apprendre]'); if (b) go(b.dataset.apprendre); });
-  // L'histoire du golf : les grandes dates, une carte blanche chacune sur fond beige (comme les listes de joueurs)
-  const HISTOIRE_GOLF = [
-    ['XVe siècle', 'Les links d’Écosse', 'On joue sur les links, ces terres sablonneuses au bord de la mer, avec des bâtons de bois et des balles de bois.'],
-    ['1457', 'Le golf interdit', 'Le roi Jacques II d’Écosse interdit le golf : il détourne les hommes du tir à l’arc, utile pour la défense du royaume.'],
-    ['1744', 'Les premières règles écrites', 'À Édimbourg, les Gentlemen Golfers of Leith écrivent 13 règles pour leur concours. Ce sont les plus anciennes règles connues.'],
-    ['1754', 'St Andrews', 'Fondation de la Society of St Andrews Golfers, qui deviendra le Royal and Ancient Golf Club. Le R&A écrit encore aujourd’hui les règles du golf (avec l’USGA).'],
-    ['1764', 'Le parcours de 18 trous', 'St Andrews passe de 22 à 18 trous. Le 18 trous devient peu à peu la norme partout.'],
-    ['1848', 'La balle en gutta-percha', 'Une balle en gomme d’arbre remplace la « featherie », du cuir bourré de plumes. Moins chère et plus solide, elle ouvre le golf à beaucoup plus de joueurs.'],
-    ['1860', 'Le premier Omnium britannique', 'À Prestwick, en Écosse, le premier British Open est gagné par Willie Park père. C’est le plus vieux des tournois majeurs.'],
-    ['1873', 'Le golf arrive au Canada', 'Fondation du Royal Montreal Golf Club, le plus vieux club de golf d’Amérique du Nord.'],
-    ['1895', 'Golf Canada', 'Naissance de l’Association royale canadienne de golf, aujourd’hui Golf Canada. Elle gère le handicap et les règles au pays.'],
-    ['Vers 1900', 'La balle à noyau de caoutchouc', 'La balle Haskell, avec un noyau de fils de caoutchouc, va plus loin. Les balles d’aujourd’hui en descendent.'],
-    ['1904', 'Un Canadien champion olympique', 'Aux Jeux de Saint-Louis, George Lyon, de Toronto, gagne la médaille d’or. La même année a lieu le premier Omnium canadien.'],
-    ['1934', 'Le Masters', 'Premier Masters à Augusta, en Géorgie, sur le parcours dessiné avec Bobby Jones.'],
-    ['2016', 'Retour aux Jeux olympiques', 'À Rio, le golf revient aux Jeux, 112 ans après Saint-Louis.'],
-    ['2020', 'Le système de handicap mondial', 'Un seul système pour toute la planète : votre index se calcule de la même façon partout. C’est lui que Le Fanion utilise.'],
-  ];
+  // Contenu retiré le 10 décembre 2026 (demande de Francois : on recommence). Copie : docs/contenu-retire-2026-12-10/
   function vHistoire() {
     $('#barTitle').textContent = 'L’univers du golf';
-    return mrTete('L’univers du golf', 'Les grandes dates, des links d’Écosse jusqu’à aujourd’hui.', '')
-      + `<div class="list histoire">${HISTOIRE_GOLF.map(([an, titre, texte]) => `<div class="item"><span class="histoire-an">${esc(an)}</span><div><b>${esc(titre)}</b><span>${esc(texte)}</span></div></div>`).join('')}</div>`;
+    return `<div class="essai-sam regles-sam"><img class="essai-av" src="samuel.webp" alt="" width="56" height="56"><div><p><b>Je prépare du nouveau contenu.</b> Reviens bientôt.</p></div></div>`;
   }

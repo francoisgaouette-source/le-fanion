@@ -45,7 +45,7 @@
           mk: () => `<div class="mk"><div class="mk-f"><span>Pinegrove, samedi</span><b>84 · 2 oiselets</b></div><div class="mk-f"><span>Compétition d’été</span><b>3e sur 12</b></div><div class="mk-f"><span>Gains de la saison</span><b>+45 $</b></div></div>` },
         { cle: 'profil', vues: ['profil'], t: 'Ton profil', d: 'Ton handicap, tes statistiques et les souvenirs de tes parties.',
           mk: () => `<div class="mk"><div class="mk-row"><span class="mk-av">TOI</span><b>Handicap 14,2</b><span class="mk-pill ok">en baisse</span></div><div class="mk-f"><span>Normales cette saison</span><b>38 %</b></div></div>` },
-        { cle: 'apprendre', vues: ['apprendre', 'regles', 'etiquette', 'academie', 'histoire'], t: 'Apprendre', d: 'Les règles, l’étiquette et chaque jeu expliqués simplement.',
+        { cle: 'apprendre', vues: ['apprendre', 'regles', 'etiquette', 'academie', 'histoire'], t: 'Apprendre', d: 'Chaque jeu expliqué simplement, et tes questions sur les règles et l’étiquette à Samuel.',
           mk: () => `<div class="mk mk-jeu"><b>La game à Pelland</b><ul><li>Plus bas net du trou : 2 points</li><li>Skin, oiselet, press et reroll</li></ul></div>` },
         { cle: 'labo', vues: ['labo'], t: 'Laboratoire', d: 'L’analyse de tes parties, ton élan filmé et commenté par Samuel, et tes notes avec étiquettes.',
           mk: () => `<div class="mk"><div class="mk-row"><span class="mk-av">🎥</span><b>Mon élan : sommet</b><span class="mk-pill ok">Samuel</span></div><div class="mk-f"><span>« Garde le bras gauche plus droit au sommet »</span></div><div class="mk-f"><span>Note</span><b>#driver #tempo</b></div></div>` },
@@ -116,7 +116,7 @@
       { puce: 'Coup 1', titre: 'Les invitations', texte: 'On vous offre des dates : vous répondez Oui ou Non pour chacune, et vous choisissez votre tertre. Un texto vous avertit, et je vous rappelle la date butoir.' },
       { puce: 'Coup 2', titre: 'Votre partie', texte: 'Le jour venu, vous voyez votre foursome et votre heure de départ. La carte de pointage se remplit en direct sur votre téléphone.' },
       { puce: 'Coup 3', titre: 'Les résultats et l’argent', texte: 'À la fin, je calcule les gagnants et qui doit quoi à qui. Les faits saillants de vos parties sont sur l’accueil, le reste dans Résultats.' },
-      { puce: 'Coup 4', titre: 'Apprendre', texte: 'Les règles, l’étiquette et l’Académie, avec de courtes animations pour mieux jouer.' },
+      { puce: 'Coup 4', titre: 'Apprendre', texte: 'Posez-moi vos questions sur les règles, l’étiquette et votre jeu.' },
       { puce: 'Coup 5', titre: 'Votre profil', texte: 'Votre nom, une photo, votre index et votre tertre par défaut. Avec votre profil, l’organisateur prépare votre carte sans rien vous demander.' },
     ],
     // Textes

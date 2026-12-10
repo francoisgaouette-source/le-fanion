@@ -1,0 +1,356 @@
+[
+ {
+  "section": "Règles",
+  "titre": "Le coup de départ (règle 6.1)",
+  "description": "Retiré du Fanion le 10 décembre 2026 · règle 6.1",
+  "scenario": "Tu frappes de la zone de départ : entre les deux marques, jusqu’à deux longueurs de bâton derrière. Tu peux mettre ta balle sur un té. Hors de cette zone : pénalité générale, et tu rejoues de la bonne place.\n\nSource : https://www.randa.org/fr-FR/rog/the-rules-of-golf/rule-6\nImage de Samuel : te"
+ },
+ {
+  "section": "Règles",
+  "titre": "Qui joue en premier (règle 6.4)",
+  "description": "Retiré du Fanion le 10 décembre 2026 · règle 6.4",
+  "scenario": "Le plus loin du trou joue d’abord. En partie par coups, « prêt, on joue » est encouragé pour aller plus vite, sans pénalité.\n\nSource : https://www.randa.org/fr-FR/rog/the-rules-of-golf/rule-6"
+ },
+ {
+  "section": "Règles",
+  "titre": "Balle perdue (règle 18.2)",
+  "description": "Retiré du Fanion le 10 décembre 2026 · règle 18.2",
+  "scenario": "Tu as 3 minutes pour la chercher. Introuvable : 1 coup de pénalité, et tu rejoues de l’endroit de ton coup précédent.\n\nSource : https://www.randa.org/fr-FR/rog/the-rules-of-golf/rule-18\nImage de Samuel : cherche"
+ },
+ {
+  "section": "Règles",
+  "titre": "Hors limites (règle 18.2)",
+  "description": "Retiré du Fanion le 10 décembre 2026 · règle 18.2",
+  "scenario": "Au-delà des piquets ou de la ligne blancs, la balle est hors limites : 1 coup de pénalité, et tu rejoues de l’endroit de ton coup précédent.\n\nSource : https://www.randa.org/fr-FR/rog/the-rules-of-golf/rule-18"
+ },
+ {
+  "section": "Règles",
+  "titre": "L’option à 2 coups (règle locale) (règle locale E-5)",
+  "description": "Retiré du Fanion le 10 décembre 2026 · règle locale E-5",
+  "scenario": "Si ton club l’a adoptée, au lieu de revenir en arrière pour une balle perdue ou hors limites, tu te dégages près de l’endroit où elle est sortie, jusqu’au bord de l’allée, avec 2 coups de pénalité.\n\nSource : https://www.randa.org/fr-FR/rog/committee-procedures/sections/8"
+ },
+ {
+  "section": "Règles",
+  "titre": "Balle provisoire (règle 18.3)",
+  "description": "Retiré du Fanion le 10 décembre 2026 · règle 18.3",
+  "scenario": "Ta balle risque d’être perdue ou hors limites ? Annonce-le et joue une balle provisoire tout de suite. Si tu retrouves la première dans les 3 minutes, tu la joues et tu oublies la provisoire.\n\nSource : https://www.randa.org/fr-FR/rog/the-rules-of-golf/rule-18"
+ },
+ {
+  "section": "Règles",
+  "titre": "Zone à pénalité jaune (règle 17)",
+  "description": "Retiré du Fanion le 10 décembre 2026 · règle 17",
+  "scenario": "Tu peux jouer la balle comme elle est, sans pénalité. Sinon, 1 coup de pénalité : tu rejoues de ton coup précédent, ou tu laisses tomber une balle derrière la zone, sur la ligne qui part du drapeau.\n\nSource : https://www.randa.org/fr-FR/rog/the-rules-of-golf/rule-17"
+ },
+ {
+  "section": "Règles",
+  "titre": "Zone à pénalité rouge (règle 17)",
+  "description": "Retiré du Fanion le 10 décembre 2026 · règle 17",
+  "scenario": "Mêmes choix que pour le jaune, plus un dégagement de côté : à deux longueurs de bâton de l’endroit où la balle a franchi la bordure, pas plus près du trou, avec 1 coup de pénalité.\n\nSource : https://www.randa.org/fr-FR/rog/the-rules-of-golf/rule-17"
+ },
+ {
+  "section": "Règles",
+  "titre": "Balle injouable (règle 19)",
+  "description": "Retiré du Fanion le 10 décembre 2026 · règle 19",
+  "scenario": "Partout sauf dans une zone à pénalité, c’est toi qui décides. 1 coup de pénalité : coup précédent, en arrière sur la ligne du drapeau, ou deux longueurs de bâton de côté. Dans une fosse de sable, tu restes dans la fosse, ou tu en sors vers l’arrière avec 2 coups.\n\nSource : https://www.randa.org/fr-FR/rog/the-rules-of-golf/rule-19"
+ },
+ {
+  "section": "Règles",
+  "titre": "Dans une fosse de sable (règle 12.2)",
+  "description": "Retiré du Fanion le 10 décembre 2026 · règle 12.2",
+  "scenario": "Ne touche pas le sable avec ton bâton juste devant ou derrière la balle, pendant un élan d’essai ou ton élan arrière : pénalité générale. Tu peux enlever les feuilles et les cailloux.\n\nSource : https://www.randa.org/fr-FR/rog/the-rules-of-golf/rule-12\nImage de Samuel : rateau"
+ },
+ {
+  "section": "Règles",
+  "titre": "Sur le vert (règle 13.1)",
+  "description": "Retiré du Fanion le 10 décembre 2026 · règle 13.1",
+  "scenario": "Tu peux marquer, lever et nettoyer ta balle, et réparer presque tous les dommages : marques de balle, marques de souliers, vieux trous.\n\nSource : https://www.randa.org/fr-FR/rog/the-rules-of-golf/rule-13\nImage de Samuel : marque"
+ },
+ {
+  "section": "Règles",
+  "titre": "Le drapeau (règle 13.2)",
+  "description": "Retiré du Fanion le 10 décembre 2026 · règle 13.2",
+  "scenario": "Laisse-le dans le trou ou fais-le enlever, c’est ton choix. Aucune pénalité si ta balle frappe le drapeau laissé dans le trou.\n\nSource : https://www.randa.org/fr-FR/rog/the-rules-of-golf/rule-13\nImage de Samuel : drapeau"
+ },
+ {
+  "section": "Règles",
+  "titre": "Les détritus (règle 15.1)",
+  "description": "Retiré du Fanion le 10 décembre 2026 · règle 15.1",
+  "scenario": "Feuilles, branches, cailloux : tu peux les enlever partout sur le parcours. Si ta balle bouge en le faisant, ailleurs que sur le vert ou la zone de départ : 1 coup de pénalité, et tu la replaces.\n\nSource : https://www.randa.org/fr-FR/rog/the-rules-of-golf/rule-15"
+ },
+ {
+  "section": "Règles",
+  "titre": "Les obstructions qu’on peut déplacer (règle 15.2)",
+  "description": "Retiré du Fanion le 10 décembre 2026 · règle 15.2",
+  "scenario": "Râteau, bouteille, cône : tu les enlèves sans pénalité. Si ta balle bouge en le faisant, tu la replaces, sans pénalité.\n\nSource : https://www.randa.org/fr-FR/rog/the-rules-of-golf/rule-15"
+ },
+ {
+  "section": "Règles",
+  "titre": "Eau fortuite, terrain en réparation, sentier (règle 16.1)",
+  "description": "Retiré du Fanion le 10 décembre 2026 · règle 16.1",
+  "scenario": "Flaque d’eau, terrain en réparation, sentier de voiturette ou trou d’animal : dégagement gratuit, à une longueur de bâton du point de dégagement complet, pas plus près du trou.\n\nSource : https://www.randa.org/fr-FR/rog/the-rules-of-golf/rule-16"
+ },
+ {
+  "section": "Règles",
+  "titre": "Balle enfoncée (règle 16.3)",
+  "description": "Retiré du Fanion le 10 décembre 2026 · règle 16.3",
+  "scenario": "Ta balle est enfoncée dans sa propre marque, ailleurs que dans le sable ? Dégagement gratuit, juste derrière l’endroit où elle est, à une longueur de bâton au plus.\n\nSource : https://www.randa.org/fr-FR/rog/the-rules-of-golf/rule-16"
+ },
+ {
+  "section": "Règles",
+  "titre": "Comment se dégager (règle 14.3)",
+  "description": "Retiré du Fanion le 10 décembre 2026 · règle 14.3",
+  "scenario": "Tu laisses tomber la balle de la hauteur du genou, dans la zone de dégagement. Elle doit s’arrêter dans cette zone ; sinon, tu la laisses tomber une deuxième fois, puis tu la places.\n\nSource : https://www.randa.org/fr-FR/rog/the-rules-of-golf/rule-14\nImage de Samuel : laisse-tomber, mesure"
+ },
+ {
+  "section": "Règles",
+  "titre": "Si tu fais bouger ta balle (règle 9.4)",
+  "description": "Retiré du Fanion le 10 décembre 2026 · règle 9.4",
+  "scenario": "Ta balle au repos bouge parce que tu l’as touchée ou heurtée : 1 coup de pénalité, et tu la replaces. Pas de pénalité si c’est arrivé en la cherchant ou sur le vert.\n\nSource : https://www.randa.org/fr-FR/rog/the-rules-of-golf/rule-9"
+ },
+ {
+  "section": "Règles",
+  "titre": "Jouer la mauvaise balle (règle 6.3)",
+  "description": "Retiré du Fanion le 10 décembre 2026 · règle 6.3",
+  "scenario": "Pénalité générale, et tu dois finir le trou avec ta balle. Les coups joués avec la mauvaise balle ne comptent pas. Mets une marque sur la tienne pour la reconnaître.\n\nSource : https://www.randa.org/fr-FR/rog/the-rules-of-golf/rule-6"
+ },
+ {
+  "section": "Règles",
+  "titre": "Pas plus de 14 bâtons (règle 4.1)",
+  "description": "Retiré du Fanion le 10 décembre 2026 · règle 4.1",
+  "scenario": "Au maximum 14 bâtons dans ton sac. En partie par coups : 2 coups de pénalité par trou en trop, 4 coups au maximum.\n\nSource : https://www.randa.org/fr-FR/rog/the-rules-of-golf/rule-4\nImage de Samuel : sac"
+ },
+ {
+  "section": "Règles",
+  "titre": "Ce qui a changé dans les règles : 2019, La grande refonte",
+  "description": "Retiré du Fanion le 10 décembre 2026 · section « Ce qui a changé »",
+  "scenario": "- 3 minutes pour chercher une balle, au lieu de 5.\n- On laisse tomber la balle de la hauteur du genou, et non plus de l’épaule.\n- Le drapeau peut rester dans le trou pendant les coups roulés.\n- Sur le vert, on peut réparer presque tous les dommages, dont les marques de souliers.\n- Les « obstacles d’eau » deviennent des « zones à pénalité » : on peut y toucher le sol et y enlever les détritus.\n- Dans le sable, on peut enlever les détritus ; une balle injouable peut sortir de la fosse avec 2 coups.\n- Plus de pénalité si le bâton touche la balle deux fois par accident.\n- Nouvelle option locale (E-5) : balle perdue ou hors limites, 2 coups au lieu de revenir en arrière.\n- « Prêt, on joue » est encouragé pour accélérer le jeu.\n\nSources : https://www.usga.org/content/usga/home-page/rules-hub/rules-modernization/major-changes/major-changes.html · https://www.randa.org/articles/r-a-and-usga-announce-2023-rules-of-golf-update · https://www.randa.org/for-app-about-the-rules-of-golf"
+ },
+ {
+  "section": "Règles",
+  "titre": "Ce qui a changé dans les règles : 2023, L’édition en vigueur",
+  "description": "Retiré du Fanion le 10 décembre 2026 · section « Ce qui a changé »",
+  "scenario": "- Une règle 25 pour les joueurs ayant un handicap physique, qui s’applique partout.\n- Un bâton endommagé pendant la partie peut être réparé ou remplacé (sauf s’il a été abîmé par colère).\n- Dégagement en arrière sur la ligne : on laisse tomber sur la ligne, et la balle peut rouler jusqu’à une longueur de bâton.\n- Balle levée puis replacée, déplacée ensuite par le vent : on la remet à sa place, sans pénalité.\n- En partie par coups, c’est le comité qui s’assure du handicap inscrit sur la carte.\n\nSources : https://www.usga.org/content/usga/home-page/rules-hub/rules-modernization/major-changes/major-changes.html · https://www.randa.org/articles/r-a-and-usga-announce-2023-rules-of-golf-update · https://www.randa.org/for-app-about-the-rules-of-golf"
+ },
+ {
+  "section": "Règles",
+  "titre": "Ce qui a changé dans les règles : À venir, Ce qui est annoncé",
+  "description": "Retiré du Fanion le 10 décembre 2026 · section « Ce qui a changé »",
+  "scenario": "- D’ici là, le R&A et l’USGA publient des précisions chaque trimestre et de nouvelles règles locales types (par exemple en janvier 2026).\n- Prochaine édition des Règles de golf : le 1er janvier 2028. Les changements seront annoncés avant.\n- Équipement : les balles iront un peu moins loin, avec une nouvelle norme prévue pour tous les joueurs en janvier 2030.\n\nSources : https://www.usga.org/content/usga/home-page/rules-hub/rules-modernization/major-changes/major-changes.html · https://www.randa.org/articles/r-a-and-usga-announce-2023-rules-of-golf-update · https://www.randa.org/for-app-about-the-rules-of-golf"
+ },
+ {
+  "section": "Règles",
+  "titre": "Présentation : les règles en vigueur au Canada",
+  "description": "Retiré du Fanion le 10 décembre 2026 · textes d’introduction et sources",
+  "scenario": "Au Canada, on joue selon les Règles de golf du R&A et de l’USGA, adoptées par Golf Canada. L’édition en vigueur date de 2023. Voici les 20 règles qu’on utilise le plus, dans nos mots. La pénalité générale, c’est 2 coups en partie par coups (la perte du trou en partie par trous).\n\nLes textes officiels : nos résumés t’aident à comprendre ; en cas de doute, c’est le livre des règles qui compte. Il est protégé par le R&A et l’USGA : on n’en recopie pas le texte, on te donne le lien. Ton club peut aussi avoir des règles locales.\n\nLiens : https://www.golfcanada.ca/rules-of-golf/ · https://www.randa.org/fr-FR/rog/the-rules-of-golf\n\nQuestions proposées : Ma balle est dans l’eau · Balle perdue : que faire ? · Quand jouer une balle provisoire ? · Ma balle est injouable · Ce qui est permis dans le sable"
+ },
+ {
+  "section": "Étiquette",
+  "titre": "Silence pendant l’élan",
+  "description": "Retiré du Fanion le 10 décembre 2026 · étiquette 1",
+  "scenario": "Quand quelqu’un s’apprête à frapper, on se tait, on ne bouge plus et on se place hors de sa vue : ni derrière lui, ni dans sa ligne."
+ },
+ {
+  "section": "Étiquette",
+  "titre": "Crier « Fore ! »",
+  "description": "Retiré du Fanion le 10 décembre 2026 · étiquette 2",
+  "scenario": "Si ta balle part vers d’autres golfeurs, crie « Fore ! » tout de suite, fort. Si tu l’entends, protège ta tête et baisse-toi : ne regarde pas en l’air."
+ },
+ {
+  "section": "Étiquette",
+  "titre": "Garder le rythme",
+  "description": "Retiré du Fanion le 10 décembre 2026 · étiquette 3",
+  "scenario": "Sois prêt quand c’est ton tour : choisis ton bâton en marchant, et note les scores au départ suivant, pas sur le vert. Si ton groupe ralentit celui de derrière, laisse-le passer."
+ },
+ {
+  "section": "Étiquette",
+  "titre": "Attendre avant de frapper",
+  "description": "Retiré du Fanion le 10 décembre 2026 · étiquette 4",
+  "scenario": "Ne frappe jamais tant que le groupe devant n’est pas hors de portée, même s’il te semble loin. Une balle de golf peut blesser gravement."
+ },
+ {
+  "section": "Étiquette",
+  "titre": "Remettre les mottes",
+  "description": "Retiré du Fanion le 10 décembre 2026 · étiquette 5",
+  "scenario": "Le morceau de gazon arraché par ton coup, tu le remets en place et tu appuies dessus. Si le club fournit du sable avec des graines, remplis le trou."
+ },
+ {
+  "section": "Étiquette",
+  "titre": "Ratisser les fosses",
+  "description": "Retiré du Fanion le 10 décembre 2026 · étiquette 6",
+  "scenario": "En sortant d’une fosse de sable, efface tes pas et la marque de ton coup avec le râteau, et laisse le râteau là où le club le demande."
+ },
+ {
+  "section": "Étiquette",
+  "titre": "Réparer les marques sur le vert",
+  "description": "Retiré du Fanion le 10 décembre 2026 · étiquette 7",
+  "scenario": "Ta balle laisse souvent un petit creux en arrivant sur le vert. Répare-le avec un relève-marque : on pousse les bords vers le centre, sans soulever, puis on tape avec le bâton."
+ },
+ {
+  "section": "Étiquette",
+  "titre": "La ligne de roulé",
+  "description": "Retiré du Fanion le 10 décembre 2026 · étiquette 8",
+  "scenario": "Sur le vert, ne marche pas entre la balle d’un autre joueur et le trou : tes pas laissent des traces. Contourne-la, et ne te place pas dans sa ligne quand il roule."
+ },
+ {
+  "section": "Étiquette",
+  "titre": "Autour du vert",
+  "description": "Retiré du Fanion le 10 décembre 2026 · étiquette 9",
+  "scenario": "Laisse ton sac ou ta voiturette du côté du prochain départ, jamais sur le vert. Le dernier à entrer sa balle replace le drapeau, et on quitte le vert tout de suite."
+ },
+ {
+  "section": "Étiquette",
+  "titre": "La voiturette",
+  "description": "Retiré du Fanion le 10 décembre 2026 · étiquette 10",
+  "scenario": "Suis les consignes du club : sentiers seulement, ou la règle du 90 degrés (on reste sur le sentier et on entre dans l’allée à angle droit, à la hauteur de sa balle). Jamais près des verts ni des départs."
+ },
+ {
+  "section": "Étiquette",
+  "titre": "L’honneur",
+  "description": "Retiré du Fanion le 10 décembre 2026 · étiquette 11",
+  "scenario": "Au départ, celui qui a eu le meilleur score au trou précédent joue en premier. Au premier trou, on s’entend entre nous. Entre amis, « prêt, on joue » est aussi correct pour aller plus vite."
+ },
+ {
+  "section": "Étiquette",
+  "titre": "Tenue et téléphone",
+  "description": "Retiré du Fanion le 10 décembre 2026 · étiquette 12",
+  "scenario": "Respecte le code vestimentaire du club (souvent : chandail à col, pas de jeans). Mets ton téléphone en silencieux, et garde les appels pour entre deux trous, loin des autres."
+ },
+ {
+  "section": "Étiquette",
+  "titre": "Présentation : l’étiquette",
+  "description": "Retiré du Fanion le 10 décembre 2026 · texte d’introduction",
+  "scenario": "L’étiquette, c’est la façon de jouer qui rend la partie agréable pour tout le monde. Ça ne coûte pas de coups, mais ça compte autant que les règles.\n\nQuestions proposées : Jouer avec des inconnus · Un groupe lent devant"
+ },
+ {
+  "section": "Académie",
+  "titre": "Les coups d’approche",
+  "description": "Retiré du Fanion le 10 décembre 2026 · leçon 1",
+  "scenario": "Près du vert, fais rouler la balle le plus possible : c’est plus facile à doser que de la faire voler.\n\nPoints :\n- Le coup roulé-levé (chip) : la balle vole un peu, puis roule. Prends un fer 8 ou 9.\n- Le coup lobé (pitch) : seulement s’il faut passer par-dessus un obstacle. Prends un cocheur.\n- Le poids sur le pied avant, les mains devant la balle.\n- Un mouvement de pendule, sans casser les poignets.\n\nExercice : Près du vert de pratique, choisis une cible et fais rouler 10 balles avec un fer 8, puis 10 avec un cocheur. Compte combien finissent à moins d’un bâton du trou.\n\nÉtapes de l’animation :\n1. Près du vert : le poids sur le pied avant, les mains devant la balle, et un petit élan de pendule. [Samuel : approche, approche-fin] [Sur le dessin : Elle vole un peu, / puis elle roule]\n2. Les poignets restent fermes, le bâton finit bas vers la cible : la balle roule jusqu’au trou. [Samuel : approche, approche-fin, pouce] [Sur le dessin : Le bâton finit bas]\n3. Le coup lobé, seulement s’il faut passer par-dessus un obstacle : prends un cocheur, la balle monte et s’arrête vite. [Samuel : approche, approche-fin, pouce] [Sur le dessin : Par-dessus la fosse]"
+ },
+ {
+  "section": "Académie",
+  "titre": "Sortir du sable",
+  "description": "Retiré du Fanion le 10 décembre 2026 · leçon 2",
+  "scenario": "Dans une fosse près du vert, on ne frappe pas la balle : on frappe le sable derrière elle.\n\nPoints :\n- Enfonce un peu tes pieds dans le sable pour être stable.\n- Ouvre la face du cocheur de sable.\n- Vise le sable 3 à 5 cm derrière la balle.\n- Continue ton élan jusqu’au bout : le sable pousse la balle dehors.\n\nExercice : Dans la fosse de pratique, trace une ligne dans le sable et essaie de toucher le sable juste sur la ligne, sans balle. Puis mets une balle 4 cm devant la ligne.\n\nÉtapes de l’animation :\n1. Enfonce un peu tes pieds dans le sable pour être stable, et ouvre la face du cocheur de sable. [Samuel : sable] [Sur le dessin : Pieds enfoncés, / face ouverte]\n2. Vise le sable 3 à 5 cm derrière la balle, et continue ton élan jusqu’au bout : le sable pousse la balle dehors. [Samuel : sable, sable-fin] [Sur le dessin : On frappe le sable, / pas la balle]\n3. Le sable sort, la balle aussi : elle se pose sur le vert, près du drapeau. [Samuel : sable, sable-fin, pouce] [Sur le dessin : Sortie !]"
+ },
+ {
+  "section": "Académie",
+  "titre": "Les roulés : la vitesse d’abord",
+  "description": "Retiré du Fanion le 10 décembre 2026 · leçon 3",
+  "scenario": "Sur les longs roulés, la vitesse compte plus que la direction : vise à finir près du trou, pas dedans.\n\nPoints :\n- Les yeux au-dessus de la balle, les épaules qui bougent comme un pendule.\n- La longueur de l’élan arrière décide de la distance ; frappe toujours à la même vitesse.\n- Sur un long roulé, imagine un cercle d’un mètre autour du trou : finis dedans.\n- Sur un court roulé, vise l’arrière du trou avec fermeté.\n\nExercice : Place des balles à 3, 6 et 9 mètres. Roule-les toutes en essayant de les arrêter dans un cercle d’un mètre autour du trou. Recommence jusqu’à 8 sur 9."
+ },
+ {
+  "section": "Académie",
+  "titre": "Le roulé de 40 pieds",
+  "description": "Retiré du Fanion le 10 décembre 2026 · leçon 4 · clé acad-roule-40-pieds (animation refusée dans la console)",
+  "scenario": "À 40 pieds (environ 12 mètres), on ne vise pas le trou : on vise une petite zone autour, pour se laisser un deuxième roulé facile.\n\nPoints :\n- Repère la pente d’abord, puis choisis une zone d’un mètre autour du trou.\n- Le dosage décide : même direction, une vitesse de trop et la balle traverse la zone.\n- Pense à la ligne et à la vitesse ensemble : la bonne ligne dépend de la vitesse choisie.\n- Le but : un deuxième roulé court, jamais un trois roulés.\n\nExercice : Au vert de pratique, place 5 balles à environ 12 mètres du trou. Roule-les en visant la zone d’un mètre autour du trou. Recommence jusqu’à 4 sur 5 dans la zone.\n\nÉtapes de l’animation :\n1. À 40 pieds, ne vise pas le trou : choisis une petite zone autour de lui, et repère la pente. [Samuel : lire] [Sur le dessin : Zone cible / 40 pieds (12 m)]\n2. Même direction, deux vitesses : la bonne finit dans la zone ; trop ferme, la balle la traverse et te laisse un long retour. [Samuel : adresse, elan, fin] [Sur le dessin : Trop ferme / Bon dosage]\n3. Choisis ta ligne en pensant à la vitesse : le premier roulé finit près du trou, et le deuxième est facile. [Samuel : adresse, elan, fin, content] [Sur le dessin : Un court deuxième roulé]"
+ },
+ {
+  "section": "Académie",
+  "titre": "Lire le vert",
+  "description": "Retiré du Fanion le 10 décembre 2026 · leçon 5",
+  "scenario": "Regarde la pente avant de rouler : la balle tourne vers le bas, surtout quand elle ralentit près du trou.\n\nPoints :\n- Regarde la pente de derrière ta balle, puis de derrière le trou.\n- L’eau s’écoule vers le bas : regarde où elle irait.\n- La balle tourne surtout à la fin, quand elle ralentit.\n- Choisis un point de visée à côté du trou, et roule droit vers ce point.\n\nExercice : Sur un vert en pente, roule une balle d’un côté du trou, puis de l’autre. Observe où elle tourne le plus."
+ },
+ {
+  "section": "Académie",
+  "titre": "Le grain du vert",
+  "description": "Retiré du Fanion le 10 décembre 2026 · leçon 6 · clé acad-grain-du-vert (animation refusée dans la console)",
+  "scenario": "Quand les brins sont couchés, la balle roule plus loin dans leur sens et moins loin à contre-grain : le grain change ton dosage.\n\nPoints :\n- Avec le grain, la balle roule plus loin ; à contre-grain, elle freine plus vite.\n- Regarde la même zone des deux côtés : claire et luisante, tu regardes dans le sens du grain ; plus foncée, à contre-grain.\n- Sur un vert de pâturin annuel (Poa annua), les brins poussent plutôt debout : le grain compte peu. Lis d’abord la pente et la vitesse.\n- Au printemps, les têtes de graines du pâturin peuvent rendre le roulement moins régulier.\n\nExercice : Avant la ronde, sur une zone presque plane du vert de pratique, roule deux balles en sens opposés avec le même élan. L’écart entre les deux arrêts, c’est ton repère de dosage pour la journée.\n\nSources : USGA Green Section, « Grain on the Brain » (en anglais) https://archive.lib.msu.edu/tic/usgamisc/ftg/grain-2018-12-21.pdf\n\nÉtapes de l’animation :\n1. Même vitesse de départ, terrain plat : avec le grain, la balle roule plus loin ; à contre-grain, elle s’arrête plus tôt. [Sur le dessin : Avec le grain / À contre-grain]\n2. Regarde la même zone des deux côtés : claire et luisante, c’est le sens du grain ; plus foncée, c’est à contre-grain. [Sur le dessin : Clair et luisant : dans le sens du grain / Plus foncé : à contre-grain / Compare toujours la même zone]\n3. Sur le vert de pratique, roule deux balles en sens opposés avec le même élan : l’écart te donne ton repère de dosage. [Sur le dessin : Avec le grain / À contre-grain / L’écart : ton repère]\n4. Sur le pâturin annuel (Poa annua), les brins sont plutôt debout : lis d’abord la pente et la vitesse. [Sur le dessin : Brins couchés / Pâturin : brins debout / La pente d’abord]"
+ },
+ {
+  "section": "Académie",
+  "titre": "Jouer intelligemment",
+  "description": "Retiré du Fanion le 10 décembre 2026 · leçon 7",
+  "scenario": "Les meilleurs scores viennent de moins d’erreurs, pas de plus de coups brillants.\n\nPoints :\n- Vise le centre du vert, pas le drapeau, surtout s’il est près d’un obstacle.\n- Après un mauvais coup, ressors la balle en jeu au plus simple : on évite le double boguey.\n- Choisis le bâton qui t’amène à une distance que tu aimes pour le coup suivant.\n- Sur une normale 5, trois bons coups valent mieux que deux coups risqués.\n\nExercice : Pendant ta prochaine partie, note pour chaque trou si tu as visé le drapeau ou le centre du vert. Compare tes scores.\n\nÉtapes de l’animation :\n1. Avant de frapper, regarde où est le danger : ici, le drapeau est tout près d’une fosse. [Samuel : reflechit] [Sur le dessin : Danger]\n2. Vise le centre du vert, pas le drapeau : même un coup un peu raté reste sur le vert. [Samuel : posture-fer, haut-elan, impact, fin-elan] [Sur le dessin : Le centre du vert]"
+ },
+ {
+  "section": "Académie",
+  "titre": "La routine et la tête",
+  "description": "Retiré du Fanion le 10 décembre 2026 · leçon 8",
+  "scenario": "Une même routine avant chaque coup calme les nerfs et rend le jeu régulier.\n\nPoints :\n- Derrière la balle : choisis ta cible et le coup que tu veux.\n- Un ou deux élans d’essai, en sentant le rythme.\n- Place-toi, un regard vers la cible, et frappe sans attendre.\n- Après un mauvais coup, 10 secondes de frustration, puis on passe au suivant.\n\nExercice : Pendant 9 trous, fais exactement la même routine avant chaque coup, même les roulés. Note comment tu te sens à la fin.\n\nÉtapes de l’animation :\n1. Derrière la balle : choisis ta cible et le coup que tu veux. [Samuel : vise] [Sur le dessin : Choisis ta cible]\n2. Une grande respiration, puis un ou deux élans d’essai en sentant le rythme. [Samuel : respire, haut-elan, fin-elan] [Sur le dessin : Respire / et un élan d’essai]\n3. Place-toi, un regard vers la cible, et frappe sans attendre. [Samuel : posture-fer, haut-elan, impact, fin-elan] [Sur le dessin : Frappe sans attendre]\n4. Après un mauvais coup : 10 secondes de frustration, puis on passe au suivant. [Samuel : decu, respire] [Sur le dessin : 10 secondes, / puis au suivant]"
+ },
+ {
+  "section": null,
+  "titre": "L’univers du golf : Les links d’Écosse (XVe siècle)",
+  "description": "Retiré du Fanion le 10 décembre 2026 · grande date XVe siècle",
+  "scenario": "XVe siècle : On joue sur les links, ces terres sablonneuses au bord de la mer, avec des bâtons de bois et des balles de bois."
+ },
+ {
+  "section": null,
+  "titre": "L’univers du golf : Le golf interdit (1457)",
+  "description": "Retiré du Fanion le 10 décembre 2026 · grande date 1457",
+  "scenario": "1457 : Le roi Jacques II d’Écosse interdit le golf : il détourne les hommes du tir à l’arc, utile pour la défense du royaume."
+ },
+ {
+  "section": null,
+  "titre": "L’univers du golf : Les premières règles écrites (1744)",
+  "description": "Retiré du Fanion le 10 décembre 2026 · grande date 1744",
+  "scenario": "1744 : À Édimbourg, les Gentlemen Golfers of Leith écrivent 13 règles pour leur concours. Ce sont les plus anciennes règles connues."
+ },
+ {
+  "section": null,
+  "titre": "L’univers du golf : St Andrews (1754)",
+  "description": "Retiré du Fanion le 10 décembre 2026 · grande date 1754",
+  "scenario": "1754 : Fondation de la Society of St Andrews Golfers, qui deviendra le Royal and Ancient Golf Club. Le R&A écrit encore aujourd’hui les règles du golf (avec l’USGA)."
+ },
+ {
+  "section": null,
+  "titre": "L’univers du golf : Le parcours de 18 trous (1764)",
+  "description": "Retiré du Fanion le 10 décembre 2026 · grande date 1764",
+  "scenario": "1764 : St Andrews passe de 22 à 18 trous. Le 18 trous devient peu à peu la norme partout."
+ },
+ {
+  "section": null,
+  "titre": "L’univers du golf : La balle en gutta-percha (1848)",
+  "description": "Retiré du Fanion le 10 décembre 2026 · grande date 1848",
+  "scenario": "1848 : Une balle en gomme d’arbre remplace la « featherie », du cuir bourré de plumes. Moins chère et plus solide, elle ouvre le golf à beaucoup plus de joueurs."
+ },
+ {
+  "section": null,
+  "titre": "L’univers du golf : Le premier Omnium britannique (1860)",
+  "description": "Retiré du Fanion le 10 décembre 2026 · grande date 1860",
+  "scenario": "1860 : À Prestwick, en Écosse, le premier British Open est gagné par Willie Park père. C’est le plus vieux des tournois majeurs."
+ },
+ {
+  "section": null,
+  "titre": "L’univers du golf : Le golf arrive au Canada (1873)",
+  "description": "Retiré du Fanion le 10 décembre 2026 · grande date 1873",
+  "scenario": "1873 : Fondation du Royal Montreal Golf Club, le plus vieux club de golf d’Amérique du Nord."
+ },
+ {
+  "section": null,
+  "titre": "L’univers du golf : Golf Canada (1895)",
+  "description": "Retiré du Fanion le 10 décembre 2026 · grande date 1895",
+  "scenario": "1895 : Naissance de l’Association royale canadienne de golf, aujourd’hui Golf Canada. Elle gère le handicap et les règles au pays."
+ },
+ {
+  "section": null,
+  "titre": "L’univers du golf : La balle à noyau de caoutchouc (Vers 1900)",
+  "description": "Retiré du Fanion le 10 décembre 2026 · grande date Vers 1900",
+  "scenario": "Vers 1900 : La balle Haskell, avec un noyau de fils de caoutchouc, va plus loin. Les balles d’aujourd’hui en descendent."
+ },
+ {
+  "section": null,
+  "titre": "L’univers du golf : Un Canadien champion olympique (1904)",
+  "description": "Retiré du Fanion le 10 décembre 2026 · grande date 1904",
+  "scenario": "1904 : Aux Jeux de Saint-Louis, George Lyon, de Toronto, gagne la médaille d’or. La même année a lieu le premier Omnium canadien."
+ },
+ {
+  "section": null,
+  "titre": "L’univers du golf : Le Masters (1934)",
+  "description": "Retiré du Fanion le 10 décembre 2026 · grande date 1934",
+  "scenario": "1934 : Premier Masters à Augusta, en Géorgie, sur le parcours dessiné avec Bobby Jones."
+ },
+ {
+  "section": null,
+  "titre": "L’univers du golf : Retour aux Jeux olympiques (2016)",
+  "description": "Retiré du Fanion le 10 décembre 2026 · grande date 2016",
+  "scenario": "2016 : À Rio, le golf revient aux Jeux, 112 ans après Saint-Louis."
+ },
+ {
+  "section": null,
+  "titre": "L’univers du golf : Le système de handicap mondial (2020)",
+  "description": "Retiré du Fanion le 10 décembre 2026 · grande date 2020",
+  "scenario": "2020 : Un seul système pour toute la planète : votre index se calcule de la même façon partout. C’est lui que Le Fanion utilise."
+ }
+]

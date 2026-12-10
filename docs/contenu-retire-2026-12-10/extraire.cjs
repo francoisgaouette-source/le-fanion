@@ -1,0 +1,23 @@
+// Relit le contenu retiré (code/) et l'écrit en contenu.json et contenu.md. node docs/contenu-retire-2026-12-10/extraire.cjs
+const fs = require('fs'), path = require('path'), d = __dirname;
+const src = ['regles.js', 'apprendre.js', 'animations-samuel.js'].map(f => fs.readFileSync(path.join(d, 'code', f), 'utf8')).join('\n');
+const faux = { addEventListener() { } };
+const f = new Function('document', 'ls', 'ICONES', 'MARQUE', 'esc', src + '\nreturn { REGLES_CANADA, CHANGEMENTS, ETIQUETTE, ACADEMIE, HISTOIRE_GOLF, ANIMS_REGLES, lienRegle };');
+const x = f(faux, { get: (k, v) => v }, {}, { personnage: 'Samuel' }, s => s);
+const anim = a => !a ? '' : '\n\nÉtapes de l’animation :\n' + a.etapes.map((e, i) => {
+  const poses = [...new Set([...e.svg.matchAll(/samuel-([\w-]+)\.webp/g)].map(m => m[1]))], mots = [...e.svg.matchAll(/<text[^>]*>(?:<set[^>]*>)?([^<]+)<\/text>/g)].map(m => m[1]).filter(m => m !== '✓');
+  return `${i + 1}. ${e.texte}${poses.length ? ` [Samuel : ${poses.join(', ')}]` : ''}${mots.length ? ` [Sur le dessin : ${mots.join(' / ')}]` : ''}`;
+}).join('\n');
+const R = 'Retiré du Fanion le 10 décembre 2026', l = [], plus = (section, titre, det, scenario) => l.push({ section, titre, description: R + ' · ' + det, scenario });
+x.REGLES_CANADA.forEach((r, i) => { if (r.cle) return; // les deux animations en attente sont déjà dans la banque
+  plus('Règles', `${r.titre} (${r.n === 'E-5' ? 'règle locale E-5' : 'règle ' + r.n})`, r.n === 'E-5' ? 'règle locale E-5' : 'règle ' + r.n, r.texte + `\n\nSource : ${x.lienRegle(r.n)}` + (r.perso ? `\nImage de Samuel : ${[].concat(r.perso).join(', ')}` : '')); });
+x.CHANGEMENTS.forEach(c => plus('Règles', `Ce qui a changé dans les règles : ${c.quand}, ${c.titre}`, 'section « Ce qui a changé »', c.points.map(p => '- ' + p).join('\n') + '\n\nSources : https://www.usga.org/content/usga/home-page/rules-hub/rules-modernization/major-changes/major-changes.html · https://www.randa.org/articles/r-a-and-usga-announce-2023-rules-of-golf-update · https://www.randa.org/for-app-about-the-rules-of-golf'));
+plus('Règles', 'Présentation : les règles en vigueur au Canada', 'textes d’introduction et sources', 'Au Canada, on joue selon les Règles de golf du R&A et de l’USGA, adoptées par Golf Canada. L’édition en vigueur date de 2023. Voici les 20 règles qu’on utilise le plus, dans nos mots. La pénalité générale, c’est 2 coups en partie par coups (la perte du trou en partie par trous).\n\nLes textes officiels : nos résumés t’aident à comprendre ; en cas de doute, c’est le livre des règles qui compte. Il est protégé par le R&A et l’USGA : on n’en recopie pas le texte, on te donne le lien. Ton club peut aussi avoir des règles locales.\n\nLiens : https://www.golfcanada.ca/rules-of-golf/ · https://www.randa.org/fr-FR/rog/the-rules-of-golf\n\nQuestions proposées : Ma balle est dans l’eau · Balle perdue : que faire ? · Quand jouer une balle provisoire ? · Ma balle est injouable · Ce qui est permis dans le sable');
+x.ETIQUETTE.forEach((e, i) => plus('Étiquette', e.titre, 'étiquette ' + (i + 1), e.texte + anim(e.anim)));
+plus('Étiquette', 'Présentation : l’étiquette', 'texte d’introduction', 'L’étiquette, c’est la façon de jouer qui rend la partie agréable pour tout le monde. Ça ne coûte pas de coups, mais ça compte autant que les règles.\n\nQuestions proposées : Jouer avec des inconnus · Un groupe lent devant');
+x.ACADEMIE.forEach((a, i) => plus('Académie', a.titre, 'leçon ' + (i + 1) + (a.cle ? ' · clé ' + a.cle + ' (animation refusée dans la console)' : ''), a.idee + '\n\nPoints :\n' + a.points.map(p => '- ' + p).join('\n') + '\n\nExercice : ' + a.exercice + (a.sources ? '\n\nSources : ' + a.sources.map(s => s.join(' ')).join(' · ') : '') + anim(a.anim)));
+x.HISTOIRE_GOLF.forEach(([an, t, texte]) => plus(null, `L’univers du golf : ${t} (${an})`, 'grande date ' + an, an + ' : ' + texte));
+fs.writeFileSync(path.join(d, 'contenu.json'), JSON.stringify(l, null, 1) + '\n');
+fs.writeFileSync(path.join(d, 'contenu.md'), '# Contenu retiré du Fanion le 10 décembre 2026\n\nUne fiche par carte (Règles, Étiquette, Académie, L’univers du golf). Le code d’origine, avec les animations, est dans `code/`.\n\n' + l.map(i => `## ${i.titre}\n*${i.section || 'L’univers du golf'} · ${i.description}*\n\n${i.scenario}\n`).join('\n'));
+const n = {}; l.forEach(i => n[i.section || 'L’univers du golf'] = (n[i.section || 'L’univers du golf'] || 0) + 1);
+console.log(n, l.length, 'max', Math.max(...l.map(i => i.scenario.length)), 'titres uniques', new Set(l.map(i => i.titre)).size, 'source', x.REGLES_CANADA.length, x.CHANGEMENTS.length, x.ETIQUETTE.length, x.ACADEMIE.length, x.HISTOIRE_GOLF.length);
