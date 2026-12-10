@@ -2271,6 +2271,26 @@ body.vd-ouverte { overflow: hidden; }
   .bar-offre:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 }
 
+/* Bilan, saison, disponibilités, remplaçants, ligue du club (10 décembre 2026) */
+.r19-fait { margin: 0 0 8px; font-weight: 600; }
+.avp-tete { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; } .avp-tete img { border-radius: 50%; object-fit: cover; flex: none; }
+.avant-partie .r19-etiq { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--marque); } .avant-partie p { margin: 0 0 8px; }
+.avant-partie details, .corrections { margin-bottom: 10px; } .avant-partie summary, .corrections summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
+.avp-coups, .corrections ul { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 6px; } .corrections small { display: block; color: var(--muted); }
+.conflit { border: 2px solid var(--orange); } .conflit-l { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 8px 0; border-top: 1px solid var(--line); }
+.saison-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; } .saison-2 > .card { margin: 0 0 16px; }
+.saison-bilan { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; } .saison-bilan li { display: flex; gap: 12px; } .saison-bilan b { display: block; }
+.mr-tete-btns select { width: auto; min-height: 44px; }
+.dispo-grille { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px 8px; align-items: center; max-width: 520px; margin: 8px 0 4px; } .dispo-grille span { font-weight: 600; }
+.dispo-grille button { min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: inherit; font: inherit; font-size: 15px; cursor: pointer; }
+.dispo-grille button[aria-pressed="true"] { background: var(--marque); border-color: var(--marque); color: #fff; font-weight: 600; }
+.dispo-abs { display: flex; justify-content: space-between; gap: 10px; align-items: center; min-height: 44px; } .dispo-match, .remplace { border: 2px solid var(--orange); } .dispo-note { margin: 4px 0 0; }
+.choix-noms { display: grid; gap: 2px; max-height: 40vh; overflow: auto; margin: 4px 0 10px; }
+.ligue-tete { border-radius: 14px; border-bottom: 6px solid; padding: 22px; margin-bottom: 16px; } .ligue-tete small { font-weight: 700; } body.ui-v2 main .ligue-tete h2 { font: 800 30px/1.05 var(--titre); color: inherit; margin: 2px 0 6px; } .ligue-tete p { margin: 0; }
+.ligue-departs { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; margin: 8px 0 14px; } .ligue-dep { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.ligue-dep ul { list-style: none; margin: 6px 0 0; padding: 0; } .ligue-dep li { display: flex; align-items: center; gap: 10px; min-height: 46px; } .ligue-dep li > span { flex: 1; min-width: 0; } .ligue-dep input { width: 76px; min-height: 42px; margin: 0; text-align: center; }
+@media (max-width: 760px) { .saison-2 { grid-template-columns: 1fr; gap: 0; } }
+
 /* ---------------------------------------------------------------------------------------------
    Échelle des titres du Fanion (Francois, 9 décembre 2026 : « la même typographie, les mêmes règles pour les titres »).
    Trois polices seulement : Fraunces (titres), Barlow Condensed (titres de carte, chiffres, étiquettes), Barlow (texte).

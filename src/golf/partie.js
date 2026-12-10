@@ -126,7 +126,7 @@
     function leadHtml(t) { return t[0] === t[1] ? '<span>Égal</span>' : t[0] > t[1] ? `<span class="tc0">R ${t[0]}</span>` : `<span class="tc1">B ${t[1]}</span>`; }
 
     return `
-      ${presenceHtml(g)}
+      ${presenceHtml(g)}${avantPartie(g)}${conflitsHtml(g)}
       <section class="hole-card" aria-live="polite">
         ${savedBand(g)}
         <div class="hole-top">

@@ -37,11 +37,11 @@
     const ids = etiquettes().filter(x => /rempla/i.test(x.nom)).map(x => x.id), habituel = p => hab.includes(p.id) || (p.etiquettes || []).some(x => ids.includes(x));
     const l = (S.players || []).filter(p => p.membre !== false && !oui.has(L.norm(p.name)) && !partants.has(L.norm(p.name)) && L.norm(p.name) !== L.norm(monNomDans(o.groupId)))
       .sort((a, b) => habituel(b) - habituel(a) || (dispoLe(b, dt) === 'oui') - (dispoLe(a, dt) === 'oui') || a.name.localeCompare(b.name, 'fr'));
-    if (!l.length) return toast('Tous vos joueurs jouent déjà ce jour-là.');
+    if (!l.length) return toast('Tous tes joueurs jouent déjà ce jour-là.');
     const n = placesFoursomes(o, dt) || placesLibres(o, dt);
     openSheet(`<h3>Trouver un remplaçant</h3><p class="note">${esc(court(o.course))} · ${esc(fmtDate(dt, o))} · ${n} place${n > 1 ? 's' : ''}. Le premier qui dit Oui a la place.</p>
       <div class="choix-noms">${l.map(p => `<label class="org-coche"><input type="checkbox" data-rp="${esc(p.id)}" ${habituel(p) && dispoLe(p, dt) !== 'absent' ? 'checked' : ''}> ${esc(p.name)}${dispoLe(p, dt) === 'absent' ? ' · absent' : dispoLe(p, dt) === 'oui' ? ' · libre d’habitude' : ''}</label>`).join('')}</div>
-      <p class="note">Le Fanion garde vos choix pour la prochaine fois.</p><div class="row"><button class="btn" type="button" data-ok>Offrir la place</button><button class="btn ghost small" type="button" data-close>Annuler</button></div>`, sh => {
+      <p class="note">Le Fanion garde tes choix pour la prochaine fois.</p><div class="row"><button class="btn" type="button" data-ok>Offrir la place</button><button class="btn ghost small" type="button" data-close>Annuler</button></div>`, sh => {
       sh.querySelector('[data-close]').onclick = closeSheet;
       sh.querySelector('[data-ok]').onclick = async () => {
         const ch = [...sh.querySelectorAll('[data-rp]')].filter(x => x.checked).map(x => l.find(p => p.id === x.dataset.rp)); if (!ch.length) return toast('Choisis au moins un joueur.');
@@ -59,7 +59,7 @@
   function remplacantHtml(o, dt, orga) {
     if (o.comp || dt < Date.now() || !(o.foursomes || {})[dt] || !orga) return ''; const n = placesFoursomes(o, dt); if (!n) return '';
     const r = (o.remplace || {})[dt] || {}, pa = r.partants || [], no = r.noms || [];
-    return `<section class="card remplace"><h2>${n === 1 ? 'Une place à combler' : `${n} places à combler`}</h2><p class="note">${pa.length ? `${esc(listeFr(pa))} ne ${pa.length > 1 ? 'viennent' : 'vient'} plus. ` : ''}${no.length ? `Place offerte à ${esc(listeFr(no.map(prenomDe)))} : le premier qui dit Oui l’a.` : 'Offrez la place à vos remplaçants : le premier qui dit Oui l’a.'}</p>
+    return `<section class="card remplace"><h2>${n === 1 ? 'Une place à combler' : `${n} places à combler`}</h2><p class="note">${pa.length ? `${esc(listeFr(pa))} ne ${pa.length > 1 ? 'viennent' : 'vient'} plus. ` : ''}${no.length ? `Place offerte à ${esc(listeFr(no.map(prenomDe)))} : le premier qui dit Oui l’a.` : 'Offre la place à tes remplaçants : le premier qui dit Oui l’a.'}</p>
       <div class="row"><button class="btn small" type="button" data-remplacer="${esc(o.id)}|${dt}">${no.length ? 'Offrir à d’autres' : 'Trouver un remplaçant'}</button></div></section>`;
   }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-remplacer]'); if (!b) return; const [id, dt] = b.dataset.remplacer.split('|'), o = (S.offres || []).find(x => x.id === id); if (o) trouverRemplacant(o, +dt); });

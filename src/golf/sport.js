@@ -15,7 +15,7 @@
     titreEcran: true,
     // Réglages en sections, comme la maquette (6 décembre 2026) : sur ordinateur, un menu à gauche et une section à la fois
     reglagesMenu: [['profil', 'Profil'], ['forfait', 'Mon forfait'], ['factures', 'Factures et paiements'], ['beta', 'Testeur bêta'], ['deconnexion', 'Se déconnecter']],   // « Se déconnecter » au menu (Francois, 7 décembre 2026)
-    vuesGratuites: ['home', 'game', 'offre', 'join', 'compte', 'login'],
+    vuesGratuites: ['home', 'game', 'offre', 'join', 'compte', 'login', 'dispos', 'ligue'],
     // Le sondage « Recommanderiez-vous… » attend au moins 2 parties terminées (retour.js)
     assezUtilise: () => (S.historyList || []).filter(g => g.status === 'terminée').length >= 2,
     // Les prix du 6 décembre 2026 (décision de Francois) : ce que l'app affiche. Ils remplacent les forfaits à la saison

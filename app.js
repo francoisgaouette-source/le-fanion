@@ -31,7 +31,7 @@
     titreEcran: true,
     // Réglages en sections, comme la maquette (6 décembre 2026) : sur ordinateur, un menu à gauche et une section à la fois
     reglagesMenu: [['profil', 'Profil'], ['forfait', 'Mon forfait'], ['factures', 'Factures et paiements'], ['beta', 'Testeur bêta'], ['deconnexion', 'Se déconnecter']],   // « Se déconnecter » au menu (Francois, 7 décembre 2026)
-    vuesGratuites: ['home', 'game', 'offre', 'join', 'compte', 'login'],
+    vuesGratuites: ['home', 'game', 'offre', 'join', 'compte', 'login', 'dispos', 'ligue'],
     // Le sondage « Recommanderiez-vous… » attend au moins 2 parties terminées (retour.js)
     assezUtilise: () => (S.historyList || []).filter(g => g.status === 'terminée').length >= 2,
     // Les prix du 6 décembre 2026 (décision de Francois) : ce que l'app affiche. Ils remplacent les forfaits à la saison
@@ -555,18 +555,24 @@
     cachedGame(id) { return ls.get('fanion.parties', {})[id] || null; },
     async getGame(id) {
       if (this.mode === 'cloud') {
-        try { const r = ok(await this.sb.from('parties').select('data').eq('id', id).maybeSingle()); if (r) { const g = fromDb(r.data); return this.pending(id) || g; } return this.pending(id) || null; }
+        try { const r = ok(await this.sb.from('parties').select('data').eq('id', id).maybeSingle()); if (r) { const g = fromDb(r.data); this.vueServeur(g); return this.pending(id) || g; } return this.pending(id) || null; }
         catch (e) { const c = this.cachedGame(id); if (c) return c; throw e; }
       }
       return ls.get('pelland.games', {})[id] || null;
     },
     pending(id) { const q = ls.get('fanion.file', {}); return q[id] ? q[id] : null; },
+    // La dernière version de chaque carte lue dans la base de données : le point de départ de nos changements (corrections.js)
+    _serveur: {},
+    vueServeur(g) { if (g && g.id) this._serveur[g.id] = JSON.stringify(g); },
     async saveGame(g) {
+      try { noterCorrections(this.mode === 'cloud' ? this.cachedGame(g.id) : ls.get('pelland.games', {})[g.id], g); } catch (e) { }
+      g.appareil = APPAREIL_ID();
       g.updatedAt = Date.now(); if (!g.groupId) g.groupId = this.gid;
       if (this.mode === 'cloud') {
         if (!g.ownerUid) g.ownerUid = this.uid;
         this.cacheGame(g);
-        const q = ls.get('fanion.file', {}); q[g.id] = g; ls.set('fanion.file', q);
+        const q = ls.get('fanion.file', {}); if (!q[g.id] && this._serveur[g.id]) { const b = ls.get('fanion.depart', {}); b[g.id] = JSON.parse(this._serveur[g.id]); ls.set('fanion.depart', b); }
+        q[g.id] = g; ls.set('fanion.file', q);
         this._emit(g);
         // hors ligne : la partie reste dans la file et part au retour du réseau ; on n'attend pas plus de 5 s
         const p = this.flush(); await Promise.race([p, new Promise(r => setTimeout(r, navigator.onLine ? 5000 : 0))]); return;
@@ -581,22 +587,46 @@
         const q = ls.get('fanion.file', {});
         for (const id of Object.keys(q)) {
           const g = q[id];
-          const r = await this.sb.rpc('partie_enregistrer', { p_id: g.id, p_group: g.groupId, p_owner: g.ownerUid || '', p_data: toDb(g) });
+          const r = await this.envoyerPartie(g);
+          if (r.fusion) continue;
           const now = ls.get('fanion.file', {});
           if (!r.error || /appartient|row-level|violates/i.test(r.error.message || '')) {
             if (now[id] && now[id].updatedAt === g.updatedAt) { delete now[id]; ls.set('fanion.file', now); }
+            if (!r.error) { this.vueServeur(g); const b = ls.get('fanion.depart', {}); if (now[id]) b[id] = JSON.parse(JSON.stringify(g)); else delete b[id]; ls.set('fanion.depart', b); }
             if (r.error) toast('Non enregistré : ' + r.error.message);
           } else if (!/fetch|network|Failed/i.test(r.error.message || '')) { toast('Non enregistré : ' + r.error.message); delete now[id]; ls.set('fanion.file', now); }
           else break;
         }
       } catch (e) { /* réseau : on réessaiera */ } finally { this._flushing = false; }
     },
+    // Envoie une carte. Si quelqu'un d'autre l'a changée depuis notre point de départ, rien n'est écrasé : on fusionne
+    // et la carte fusionnée repart (au prochain passage, ci-dessous). Sinon, l'enregistrement habituel.
+    async envoyerPartie(g) {
+      const base = ls.get('fanion.depart', {})[g.id], simple = () => this.sb.rpc('partie_enregistrer', { p_id: g.id, p_group: g.groupId, p_owner: g.ownerUid || '', p_data: toDb(g) });
+      if (!base || !base.updatedAt) return simple();
+      const u = await this.sb.from('parties').update({ data: toDb(g), ...(g.ownerUid ? { owner_uid: g.ownerUid } : {}) }).eq('id', g.id).eq('data->>updatedAt', String(base.updatedAt)).select('id');
+      if (u.error || (u.data || []).length) return u;
+      const s = await this.sb.from('parties').select('data').eq('id', g.id).maybeSingle();
+      if (s.error) return s;
+      const eux = s.data && fromDb(s.data.data);
+      if (!eux || eux.appareil === g.appareil || !eux.updatedAt) return simple();   // carte effacée, ou notre propre envoi dont la réponse s'est perdue
+      const { g: fus, conflits, joueurs } = fusionnerCartes(base, eux, g);
+      fus.id = g.id; fus.groupId = g.groupId; fus.updatedAt = Date.now(); fus.appareil = g.appareil;
+      const q = ls.get('fanion.file', {}), b = ls.get('fanion.depart', {});
+      if (q[g.id] && q[g.id].updatedAt !== g.updatedAt) return { fusion: true };   // un nouveau score vient d'arriver : on refera la fusion avec lui
+      q[g.id] = fus; ls.set('fanion.file', q); b[g.id] = eux; ls.set('fanion.depart', b); this.vueServeur(eux);
+      if (conflits.length) { const t = ls.get('fanion.conflits', {}) || {}; t[g.id] = (t[g.id] || []).concat(conflits); ls.set('fanion.conflits', t); }
+      this.cacheGame(fus); this._emit(fus); S.undo = [];
+      toast(joueurs ? 'Les joueurs de cette carte ont été changés ailleurs : vérifiez vos derniers scores.' : conflits.length ? 'Quelqu’un d’autre a corrigé la même carte : regardez les scores à confirmer.' : 'Vos changements et ceux d’un autre joueur ont été réunis.');
+      setTimeout(() => this.flush(), 50);
+      return { fusion: true };
+    },
     watchGame(id, cb) {
       (this._subs[id] = this._subs[id] || []).push(cb);
       if (this.mode === 'cloud') {
         const c = this.cachedGame(id); if (c) cb(c);
         this.getGame(id).then(g => g && cb(g)).catch(e => toast('Lecture impossible : ' + e.message));
-        const off = this.watch('parties', 'id', id, r => { if (!this.pending(id)) { const g = fromDb(r.data); this.cacheGame(g); cb(g); } });
+        const off = this.watch('parties', 'id', id, r => { if (!this.pending(id)) { const g = fromDb(r.data); this.vueServeur(g); this.cacheGame(g); cb(g); } });
         return () => { off(); this._subs[id] = (this._subs[id] || []).filter(x => x !== cb); };
       }
       this.getGame(id).then(g => g && cb(g));
@@ -670,7 +700,7 @@
     async listGames() {
       if (this.mode === 'cloud') {
         let list = [];
-        try { list = (ok(await this.sb.from('parties').select('data').eq('group_id', this.gid).order('updated_at', { ascending: false }).limit(200)) || []).map(r => fromDb(r.data)); }
+        try { list = (ok(await this.sb.from('parties').select('data').eq('group_id', this.gid).order('updated_at', { ascending: false }).limit(200)) || []).map(r => fromDb(r.data)); list.forEach(g => { if (!this.pending(g.id)) this.vueServeur(g); }); }
         catch (e) { list = Object.values(ls.get('fanion.parties', {})).filter(g => g.groupId === this.gid); }
         const q = ls.get('fanion.file', {}); Object.values(q).filter(g => g.groupId === this.gid).forEach(g => { list = list.filter(x => x.id !== g.id).concat([g]); });
         return list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 200);
@@ -1135,7 +1165,7 @@ ${SPORT.bienvenueVous}</ul></section>
     return `${tete}${avert}<div class="acc-grille">
       <div class="acc-col acc-gauche">${Store.needLogin || charge ? '' : (() => { const d = derniereCarte(parties), act = prochaineAction({ enCours, jouees, aRepondre, aJouer });
         return d.recente && !enCours.length ? d.html + act : act + d.html; })()}${nouvelles}${faits}</div>
-      <div class="acc-col acc-droite">${Store.needLogin || charge ? '' : reponsesManquantes()}${attente}${sorties}${enjeux ? `<div class="acc-enjeux">${enjeux}</div>` : ''}</div>
+      <div class="acc-col acc-droite">${Store.needLogin || charge ? '' : reponsesManquantes()}${attente}${sorties}${carteEnvie()}${enjeux ? `<div class="acc-enjeux">${enjeux}</div>` : ''}</div>
     </div>
       ${retourCarte()}
       ${Store.mode === 'local' && Store.error ? `<div class="warn"><b>Pourquoi le mode local :</b> ${esc(Store.error)}</div>` : ''}`;
@@ -2837,7 +2867,9 @@ ${SPORT.bienvenueVous}</ul></section>
     const perdant = argent.length ? argent[argent.length - 1] : null;
     const samuel = !argent.length ? 'Belle ronde. La prochaine, on met un petit enjeu?'
       : perdant && perdant.v <= -30 ? `${pre(perdant.i)}, la revanche s’impose.` : beaux.length ? `${beaux.length > 1 ? 'Des oiselets' : 'Un oiselet'} : ça se raconte au 19e.` : 'Serré jusqu’à la fin. Ça mérite une revanche.';
-    return { gagnant, gagnantMoi, beaux, argent, samuel, pre, estMoi };
+    if (S.historyList == null && !S.bilanCharge) { S.bilanCharge = true; Store.listGames().then(l => { if (S.historyList == null) S.historyList = l; S.bilanCharge = false; if (S.view === 'game') render(); }).catch(() => { }); }
+    let perso = ''; try { perso = faitPersonnel(g, S.historyList || []); } catch (e) { }
+    return { gagnant, gagnantMoi, beaux, argent, samuel, pre, estMoi, decisif: texteDecisif(g), perso };
   }
   // acc (Accueil) : la carte « Ta dernière partie », avec ses propres boutons (data-acc-…) et « Voir la carte »
   function resumePartie(g, acc) {
@@ -2848,6 +2880,7 @@ ${SPORT.bienvenueVous}</ul></section>
       : `<button class="btn" data-partager-resume type="button">Partager le résumé</button><button class="btn ghost" data-revanche type="button">Proposer la revanche</button>`;
     return `<section class="card resume-19${acc ? ' r19-acc' : ''}"><span class="r19-etiq">${etiq}</span>
       ${r.gagnant ? `<h2>🏆 ${esc(r.gagnantMoi || r.gagnant)}</h2>` : ''}
+      ${r.decisif ? `<p class="r19-fait">🎯 ${esc(r.decisif)}</p>` : ''}${r.perso ? `<p class="r19-fait">⭐ ${esc(r.perso)}</p>` : ''}
       ${r.beaux.length ? `<ul class="r19-beaux">${r.beaux.slice(0, 3).map(x => `<li>⛳ ${esc(x)}</li>`).join('')}</ul>` : ''}
       ${r.argent.length ? `<div class="r19-argent">${r.argent.map(x => `<span class="${x.v > 0 ? 'plus' : 'moins'}"><b>${esc(r.estMoi(x.i) ? 'Toi' : r.pre(x.i))}</b> ${x.v > 0 ? '+' : '−'}${fmt$(Math.abs(x.v))}</span>`).join('')}</div>` : ''}
       <p class="r19-samuel"><b>Samuel :</b> « ${esc(r.samuel)} »</p>
@@ -2855,7 +2888,7 @@ ${SPORT.bienvenueVous}</ul></section>
   }
   function texteResume(g) {
     const r = resumeFaits(g), d = new Date(g.createdAt || Date.now()).toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' });
-    return [`⛳ ${g.course.name.replace(/^Club de golf /i, '')}, ${d}`, r.gagnant ? `🏆 ${r.gagnant}` : '', ...r.beaux.slice(0, 3),
+    return [`⛳ ${g.course.name.replace(/^Club de golf /i, '')}, ${d}`, r.gagnant ? `🏆 ${r.gagnant}` : '', r.decisif ? `🎯 ${texteDecisifPour(g)}` : '', ...r.beaux.slice(0, 3),
       r.argent.length ? '💰 ' + r.argent.map(x => `${r.pre(x.i)} ${x.v > 0 ? '+' : '−'}${fmt$(Math.abs(x.v))}`).join(', ') : '', `Samuel : « ${r.samuel} »`, 'Revanche?'].filter(Boolean).join('\n');
   }
   async function partagerResume(g) {
@@ -2927,7 +2960,7 @@ ${SPORT.bienvenueVous}</ul></section>
     function leadHtml(t) { return t[0] === t[1] ? '<span>Égal</span>' : t[0] > t[1] ? `<span class="tc0">R ${t[0]}</span>` : `<span class="tc1">B ${t[1]}</span>`; }
 
     return `
-      ${presenceHtml(g)}
+      ${presenceHtml(g)}${avantPartie(g)}${conflitsHtml(g)}
       <section class="hole-card" aria-live="polite">
         ${savedBand(g)}
         <div class="hole-top">
@@ -3028,7 +3061,7 @@ ${SPORT.bienvenueVous}</ul></section>
     const l = S.compList.slice(), par = k => l.filter(c => etatComp(c) === k);
     const avenir = par('avenir').sort((a, b) => (a.date || '').localeCompare(b.date || '')), encours = par('encours'), finies = par('fini').sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     const proch = avenir[0] || encours[0], prep = mesComps().filter(r => !(r.o.cartes || {})[r.dt]);   // les compétitions en préparation (invitations), comme les rondes
-    return mrTete('Compétition', !proch && prep[0] ? `En préparation : ${esc(titreOffre(prep[0].o))}, ${esc(fmtDate(prep[0].dt, prep[0].o))}.` : proch ? `Prochaine : ${esc(proch.name)}, ${esc(new Date(proch.date + 'T12:00').toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' }))}.` : 'Aucune compétition à venir pour l’instant.', canOrganize() ? '<button class="btn mr-creer" type="button" data-go-comporg>＋ Créer une compétition</button>' : '')
+    return mrTete('Compétition', !proch && prep[0] ? `En préparation : ${esc(titreOffre(prep[0].o))}, ${esc(fmtDate(prep[0].dt, prep[0].o))}.` : proch ? `Prochaine : ${esc(proch.name)}, ${esc(new Date(proch.date + 'T12:00').toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' }))}.` : 'Aucune compétition à venir pour l’instant.', '<button class="btn ghost mr-creer" type="button" data-ligue-ouvrir>La ligue du club</button>' + (canOrganize() ? '<button class="btn mr-creer" type="button" data-go-comporg>＋ Créer une compétition</button>' : ''))
       // La bande sombre, comme Ronde, Pari et Résultats (Francois, 8 décembre 2026)
       + sectionMoi(mesInvitations().filter(x => x.o.comp), { sous: 'Mes invitations aux compétitions', vide: 'Aucune invitation à une compétition. Quand un organisateur vous invite, elle apparaît ici.' })   // les réponses aux compétitions restent ici (Francois, 8 décembre 2026)
       + mrCols([
@@ -3052,7 +3085,7 @@ ${SPORT.bienvenueVous}</ul></section>
       const tt = g.players.map((p, i) => ({ i, ...L.totals(g, i) })).filter(t => t.played), b = tt.slice().sort((a, c) => a.net - c.net)[0]; if (b && b.i === k) victoires++;
       gains += gainsPartie(g)[k] || 0; });
     gains = Math.round(gains * 100) / 100;
-    return mrTete('Résultats', `${S.historyList.length} partie${S.historyList.length > 1 ? 's' : ''} · ${comps ? comps.length : '…'} compétition${comps && comps.length > 1 ? 's' : ''}`, '')
+    return mrTete('Résultats', `${S.historyList.length} partie${S.historyList.length > 1 ? 's' : ''} · ${comps ? comps.length : '…'} compétition${comps && comps.length > 1 ? 's' : ''}`, '<button class="btn mr-creer" type="button" data-saison="ouvrir">🏆 La saison</button>')
       + mrMoi('Mes résultats', [[jouees, `partie${jouees > 1 ? 's' : ''} jouée${jouees > 1 ? 's' : ''}`], [victoires, `victoire${victoires > 1 ? 's' : ''}`], [(gains > 0 ? '+' : gains < 0 ? '−' : '') + fmt$(Math.abs(gains)), 'au total', gains > 0]], '')
       + mrCols([
         // Deux colonnes seulement, Parties et Compétitions ; chaque carte porte l'étiquette En cours ou Terminée (Francois, 8 décembre 2026).
@@ -4414,7 +4447,7 @@ ${SPORT.bienvenueVous}</ul></section>
       return `<tr class="${hole === h ? 'cur' : ''} ${sub ? 'has-sub' : ''}"><th class="h"><button class="cell" data-hole="${hole}" style="font-size:19px">${hole}</button></th><td class="m">${ih.par}</td><td class="m">${ih.si}</td>${cells}</tr>${sub}`; };
     const sumRow = (label, from, to) => { let par = 0; for (let x = from; x <= to; x++) par += L.holeInfo(g, x, 0).par;
       return `<tr class="sum"><td colspan="2">${label}</td><td>${par}</td>${g.players.map((p, pi) => { let s = 0, any = false; for (let x = from; x <= to; x++) { const v = L.getScore(g, x, pi); if (v != null) { s += v; any = true; } } return `<td>${any ? s : ''}</td>`; }).join('')}</tr>`; };
-    return `${presenceHtml(g)}
+    return `${presenceHtml(g)}${avantPartie(g)}${conflitsHtml(g)}
       <section class="hole-card" aria-live="polite">
         ${savedBand(g)}
         <div class="hole-top"><div class="hole-no">${h}</div><div class="hole-meta">Normale <b>${hi.par}</b> · Handicap <b>${hi.si}</b>${vergesTrou(g, h) ? ` · <b>${vergesTrou(g, h)}</b>` : ''} · <b>${esc(fname)}</b>${f === 'wolf' ? ` · Loup : <b>${esc(g.players[wolfNow].name.split(' ')[0])}</b>` : ''}${f === 'sixes' ? ` · <b>${sixT[0].map(i => esc(g.players[i].name.split(' ')[0])).join(' + ')}</b> contre <b>${sixT[1].map(i => esc(g.players[i].name.split(' ')[0])).join(' + ')}</b>` : ''}</div>
@@ -6783,7 +6816,7 @@ ${SPORT.bienvenueVous}</ul></section>
     render();
   }
   function formulaireHtml(f) {
-    return `<section class="card org-form"><h2>Nouvelle invitation</h2>
+    return `<section class="card org-form"><h2>Nouvelle invitation</h2>${f.comp ? '' : '<button class="btn ghost small" type="button" data-resa>Coller le courriel de réservation</button>'}
       ${f.comp ? `<label>Format<select id="ofFmt">${FMT_COMP().map(x => `<option value="${x.f}" ${x.f === f.comp ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : ''}
       ${etiquettes().length ? `<label>Qui inviter<select id="ofEtiq"><option value="">Tous mes joueurs actifs (${invitesDe('').length})</option>${etiquettes().map(x => `<option value="${esc(x.id)}" ${f.etiquette === x.id ? 'selected' : ''}>${esc(x.nom)} (${invitesDe(x.id).length})</option>`).join('')}</select></label>` : ''}
       <label>Terrain<span class="org-terrain-l"><select id="ofCourse">${(() => { const pr = terrainPrincipal(); return [...S.courses].sort((a, b) => (b.name === pr) - (a.name === pr)).map(c => `<option value="${esc(c.name)}" ${c.name === f.course ? 'selected' : ''}>${esc(c.name)}${c.name === pr ? ' ★ principal' : ''}</option>`).join(''); })()}</select>
@@ -6793,7 +6826,8 @@ ${SPORT.bienvenueVous}</ul></section>
       ${f.comp ? `<div class="lbl">Période de la compétition</div>
       <div class="org-2"><label>Du<input type="date" id="ofDu" value="${esc(f.du || '')}"></label><label>Au<input type="date" id="ofAu" value="${esc(f.au || '')}"></label></div>
       <p class="note">Les joueurs jouent leurs matchs quand ils veulent pendant la période.</p>` : `<div class="lbl">Les parties (une par date)</div>
-      ${f.dates.map((d, i) => `<div class="org-dt"><div class="row" style="flex-wrap:nowrap"><input type="date" data-ofd="${i}" value="${esc(String(d || '').slice(0, 10))}" aria-label="Date" style="flex:1;min-width:0"><button class="x" type="button" data-ofdx="${i}" aria-label="Retirer cette date">×</button></div><label class="org-fin"><span>Premier départ</span><input type="time" data-ofdeb="${i}" value="${esc(String(d || '').slice(11, 16))}"></label><label class="org-fin"><span>Dernier départ</span><input type="time" data-offin="${i}" value="${esc((f.fins || [])[i] || '')}"></label></div>`).join('')}
+      ${f.dates.map((d, i) => `<div class="org-dt"><div class="row" style="flex-wrap:nowrap"><input type="date" data-ofd="${i}" value="${esc(String(d || '').slice(0, 10))}" aria-label="Date" style="flex:1;min-width:0"><button class="x" type="button" data-ofdx="${i}" aria-label="Retirer cette date">×</button></div><label class="org-fin"><span>Premier départ</span><input type="time" data-ofdeb="${i}" value="${esc(String(d || '').slice(11, 16))}"></label><label class="org-fin"><span>Dernier départ</span><input type="time" data-offin="${i}" value="${esc((f.fins || [])[i] || '')}"></label>${d ? dispoTexte(new Date(String(d).length > 11 ? d : String(d).slice(0, 10) + 'T00:00').getTime()) : ''}</div>`).join('')}
+      ${f.prix || f.annule ? `<p class="note">${esc(infosResa({ prix: f.prix, annule: f.annule ? new Date(f.annule).getTime() : 0 }).join(' · '))}</p>` : ''}
       <p class="note">« Dernier départ » (facultatif) donne la plage horaire des départs.</p>
       <button class="btn ghost small" type="button" data-of="date">+ Ajouter une date</button>`}
       <label>Foursomes réservés${f.comp ? '' : ' par date'}<input id="ofDeparts" type="number" inputmode="numeric" min="1" max="20" value="${esc(f.departs)}"></label>
@@ -6832,7 +6866,7 @@ ${SPORT.bienvenueVous}</ul></section>
     const et = etiquettes().find(x => x.id === f.etiquette), liste = invitesDe(et ? et.id : '');
     if (et && !liste.length) return toast(`Aucun joueur actif n’a l’étiquette « ${et.nom} ».`);
     const o = { id: Date.now().toString(36), course: f.course, place: '', dates, deadline, departs: f.departs, rappels: RAPPELS.filter(r => f.rappels.includes(r.k)).map(r => r.k), relanceH: f.relanceH, trous: f.trous || '18', ...(!f.comp && Object.keys(plages).length ? { plages } : {}), tertreChoix: 'joueur', tertres: teesDu(f.course),   // chaque joueur donne son tertre en répondant Oui ; l'organisateur décide dans Préparer
-      by: ls.get('pelland.me', '') || '', groupId: Store.gid, createdAt: Date.now(), invites: liste.map(p => p.name), ...(et ? { etiquette: { id: et.id, nom: et.nom } } : {}), ...(f.comp ? { comp: { format: f.comp }, periode: { du: f.du, au: f.au } } : {}) };
+      by: ls.get('pelland.me', '') || '', groupId: Store.gid, createdAt: Date.now(), invites: liste.map(p => p.name), ...(et ? { etiquette: { id: et.id, nom: et.nom } } : {}), ...(!f.comp && f.prix ? { prix: f.prix } : {}), ...(!f.comp && f.annule ? { annule: new Date(f.annule).getTime() } : {}), ...(f.comp ? { comp: { format: f.comp }, periode: { du: f.du, au: f.au } } : {}) };
     try {
       await Store.saveOffre(o); S.offres = [o].concat(S.offres || []); S.orgDraft = null; markStep('offre'); render();
       Push.notify({ title: (o.comp ? 'Nouvelle compétition – ' : 'Nouvelles parties – ') + court(o.course), body: `${o.dates.length > 1 ? o.dates.length + ' dates' : fmtDate(o.dates[0], o)}. Inscris-toi avant le ${fmtHeure(o.deadline)}.`, url: './?offre=' + o.id, tag: 'offre-' + o.id, playerIds: idsInvites(o) });
@@ -7096,7 +7130,7 @@ ${SPORT.bienvenueVous}</ul></section>
           ${(o.jeux || {})[dt] ? `<small>${esc(jeuTexte(o.jeux[dt]))}</small>` : ''}
           ${L.norm(monF.responsable) === L.norm(me) && !S.sansCompte ? `<button class="btn small" type="button" data-org-commencer="${dt}">Commencer la partie</button>` : ''}</div>` : ''}</div>`;
     };
-    return `<section class="card">${o.comp ? `<span class="regle-n">Compétition · ${esc(fmtName(o.comp.format))}</span>` : ''}<h2>${esc(court(o.course))}</h2><p class="org-etat org-${e.phase}">${esc(etatTexte(o))}</p>
+    return `<section class="card">${o.comp ? `<span class="regle-n">Compétition · ${esc(fmtName(o.comp.format))}</span>` : ''}<h2>${esc(court(o.course))}</h2>${infosResa(o).length ? `<p class="note">${esc(infosResa(o).join(' · '))}</p>` : ''}<p class="org-etat org-${e.phase}">${esc(etatTexte(o))}</p>
       ${o.tertreChoix !== 'joueur' && o.tertre ? `<p class="note">On joue du tertre <b>${esc(o.tertre)}</b>.</p>` : ''}
       ${S.sansCompte ? `<p class="note org-moi">Tu réponds comme <b>${esc(me)}</b>. <button class="linkbtn" type="button" data-oqui-changer>Ce n’est pas toi ?</button></p>` : ''}
       <p class="note">${e.ouvert ? 'Tu viens ? Réponds Oui ou Non pour chaque date. Tout le monde voit la liste en direct.' : 'Les inscriptions sont fermées. S’il reste de la place, tu peux encore répondre Oui.'}</p>
@@ -7123,6 +7157,15 @@ ${SPORT.bienvenueVous}</ul></section>
       catch (x) { toast('Enregistrement impossible : ' + x.message); }
       return;
     }
+    // Une place à prendre (foursomes formés, ou inscriptions fermées) : la base tranche, le premier arrivé l'a (remplacants.js)
+    if (ajout && (fs0 || !e.ouvert)) {
+      let x; try { x = await prendrePlace(o, dt, key, rep); } catch (err) { return toast('Enregistrement impossible : ' + err.message); }
+      if (!x) { toast('Désolé, quelqu’un a pris la place juste avant toi : c’est complet.'); Store.getOffre(o.id).then(y => { if (y) { S.offre = y; render(); } }).catch(() => { }); return; }
+      S.offre = x; S.offres = (S.offres || []).map(y => y.id === x.id ? x : y); render(); toast('C’est noté : tu as la place.');
+      remplacerDansCarte(x, dt, me).catch(() => { });
+      Push.notify({ title: `${me} s’ajoute – ${court(o.course)}`, body: fmtDate(dt, o), url: './?offre=' + o.id, tag: 'tard-' + o.id });
+      return;
+    }
     // Foursomes déjà formés : un Oui de dernière minute entre dans le premier foursome incomplet (ou un nouveau) ;
     // un Non retire le joueur de son foursome (s'il était responsable, le suivant le devient)
     if (fs0 && (ajout || retrait)) {
@@ -7130,10 +7173,11 @@ ${SPORT.bienvenueVous}</ul></section>
       if (ajout) { const g = l.find(x => x.joueurs.length < 4); if (g) g.joueurs.push(me); else l.push({ joueurs: [me], responsable: me }); }
       else { l.forEach(g => { g.joueurs = g.joueurs.filter(n => L.norm(n) !== L.norm(me)); if (L.norm(g.responsable || '') === L.norm(me)) g.responsable = g.joueurs[0] || ''; }); l = l.filter(g => g.joueurs.length); }
       patch.foursomes = { ...o.foursomes, [dt]: l };
+      if (retrait) { const r0 = (o.remplace || {})[dt] || {}; patch.remplace = { ...(o.remplace || {}), [dt]: { ...r0, partants: [...new Set([...(r0.partants || []), me])] } }; }
     }
     try { await Store.saveOffre(patch, true); Object.assign(S.offre, patch); render(); toast(ajout && !e.ouvert ? 'Tu es ajouté. L’organisateur est prévenu.' : oui ? 'C’est noté : tu viens.' : 'C’est noté : tu ne viens pas.'); }
     catch (x) { return toast('Enregistrement impossible : ' + x.message); }
-    if (!e.ouvert && (ajout || retrait)) Push.notify({ title: `${me} ${ajout ? 's’ajoute' : 'ne vient plus'} – ${court(o.course)}`, body: fmtDate(dt, o), url: './?offre=' + o.id, tag: 'tard-' + o.id });
+    if ((!e.ouvert || fs0) && (ajout || retrait)) Push.notify({ title: `${me} ${ajout ? 's’ajoute' : 'ne vient plus'} – ${court(o.course)}`, body: fmtDate(dt, o), url: './?offre=' + o.id, tag: 'tard-' + o.id });
   }
   // Le responsable commence la partie : Nouvelle partie déjà remplie (terrain, foursome, responsable, jeu, montants, jeux de plus)
   function commencerPartie(o, dt) {
@@ -7436,11 +7480,11 @@ ${SPORT.bienvenueVous}</ul></section>
     $('#barTitle').textContent = o.comp ? 'Compétition' : 'Ronde';
     // Plus d'onglets : une seule page, les invités puis les quatuors (avec le bouton « Former les quatuors », dont la fenêtre choisit aussi le jeu) ;
     // pour une compétition, les invités puis la compétition (Francois, 8 décembre 2026)
-    const corps = ongletInvites(o, dt, orga) + ongletQuatuors(o, dt, orga);   // la compétition a la même page que la ronde (Francois, 8 décembre 2026)
+    const corps = remplacantHtml(o, dt, orga) + ongletInvites(o, dt, orga) + ongletQuatuors(o, dt, orga);   // la compétition a la même page que la ronde (Francois, 8 décembre 2026)
     // La barre des rondes (Mes rondes, les dates, Créer une ronde) est retirée ; le titre dit où en est la ronde (Francois, 7 décembre 2026)
     const titre = (o.comp ? 'Compétition ' : 'Ronde ') + (et.k === 'fini' ? 'démarrée' : 'en préparation');
     return `<section class="ronde-tete"><div><h2>${titre}</h2>
-        <p class="ronde-infos"><span>📍 ${esc(court(o.course))}</span><span>📅 ${esc(fmtDate(dt, o))}</span><span>👥 ${nOui} confirmé${nOui > 1 ? 's' : ''}</span><span class="org-prep ${et.k === 'fini' ? 'fini' : ''}">${esc(et.t)}</span></p></div></section>
+        <p class="ronde-infos">${infosResa(o).map(x => `<span>💵 ${esc(x)}</span>`).join('').replace('💵 Annulation', '⏱ Annulation')}<span>📍 ${esc(court(o.course))}</span><span>📅 ${esc(fmtDate(dt, o))}</span><span>👥 ${nOui} confirmé${nOui > 1 ? 's' : ''}</span><span class="org-prep ${et.k === 'fini' ? 'fini' : ''}">${esc(et.t)}</span></p></div></section>
       ${corps}`;
   }
 
@@ -8139,6 +8183,676 @@ ${SPORT.bienvenueVous}</ul></section>
     lireListe(); const f = S.listeDraft, n = e.target.dataset.liJ;
     f.joueurs = e.target.checked ? [...f.joueurs.filter(x => L.norm(x) !== L.norm(n)), n] : f.joueurs.filter(x => L.norm(x) !== L.norm(n)); render();
   });
+  // ==== src/golf/bilan.js ====
+  // =====================================================================
+  // Le bilan d'une partie (Francois, 10 décembre 2026) : le trou décisif et un fait personnel dans « Le 19e trou »,
+  // et, avant le premier trou, Samuel qui explique le jeu et les coups reçus. Rien n'est enregistré : tout se calcule.
+  // =====================================================================
+  const normGang = n => L.norm(String(n || ''));
+  const prenomDe = n => String(n || '').trim().split(/\s+/)[0] || '';
+  const mesNoms = gid => [typeof monNomDans === 'function' ? monNomDans(gid) : '', ls.get('pelland.me', '')].filter(Boolean).map(normGang);
+  const moiDans = g => { const m = mesNoms(g.groupId); return (g.players || []).findIndex(p => m.includes(normGang(p.name))); };
+  const listeFr = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1];
+
+  // Les deux (ou plusieurs) camps d'une partie et leurs points, trou par trou. Pas de jeu : le net, moins il y en a mieux c'est.
+  function campsPartie(g) {
+    const n = (g.players || []).length, f = L.formatOf(g), sansJeu = g.custom && g.custom.id === 'sansjeu', [h0, h1] = L.holeRange(g);
+    const solo = g.players.map((_, i) => [i]), trous = [];
+    if (sansJeu || n < 2) {
+      for (let h = h0; h <= h1; h++) { const v = g.players.map((p, i) => { const s = L.getScore(g, h, i), x = L.holeInfo(g, h, i); return s == null ? null : -(s - L.strokesOnHole(p.strokes, x.si)); }); if (v.every(x => x != null)) trous.push({ h, v }); }
+      return { camps: solo, trous };
+    }
+    if (f === 'pelland' && n === 4) { for (let h = h0; h <= h1; h++) { const t = L.holeTotal(g, h); if (t) trous.push({ h, v: t.slice() }); } return { camps: L.getTeams(g), trous }; }
+    const equipes = (['bestball', 'match', 'nassau', 'vegas'].includes(f) || (f === 'perso' && (g.custom || {}).mode === 'equipes')) && (n === 4 || n === 2);
+    const camps = equipes ? L.getTeams(g) : solo, r = L.altHoles(g), fin = f === 'match' ? L.matchStatus(g).decidedAt : 0;
+    for (let h = h0; h <= h1 && !(fin && h > fin); h++) if (r[h] && r[h].pts) trous.push({ h, v: camps.map(c => r[h].pts[c[0]] || 0) });
+    return { camps, trous };
+  }
+  // Le camp gagnant et son avance après chaque trou (sur le meilleur des autres) ; null s'il n'y a pas de gagnant
+  function coursePartie(g) {
+    const { camps, trous } = campsPartie(g); if (trous.length < 3 || camps.length < 2) return null;
+    const cum = camps.map(() => 0), suite = trous.map(t => { t.v.forEach((x, i) => { cum[i] += x; }); return { h: t.h, cum: cum.slice() }; });
+    const max = Math.max(...cum), w = cum.indexOf(max); if (cum.filter(x => x === max).length > 1) return null;
+    return { camp: camps[w], suite: suite.map(x => ({ h: x.h, avance: x.cum[w] - Math.max(...x.cum.filter((_, i) => i !== w)) })) };
+  }
+  // Le trou décisif : celui où le gagnant prend les devants pour de bon ; mené du début à la fin : celui où il creuse le plus l'écart
+  function trouDecisif(g) {
+    const c = coursePartie(g); if (!c) return null;
+    let k = 0; c.suite.forEach((x, i) => { if (x.avance <= 0) k = i + 1; });
+    if (k > 0 && k < c.suite.length) return { h: c.suite[k].h, camp: c.camp, quoi: 'devant' };
+    let m = 0, gain = 0; c.suite.forEach((x, i) => { const d = x.avance - (i ? c.suite[i - 1].avance : 0); if (d > gain) { gain = d; m = i; } });
+    return gain > 0 ? { h: c.suite[m].h, camp: c.camp, quoi: 'ecart' } : null;
+  }
+  function texteDecisif(g, neutre) {
+    let d = null; try { d = trouDecisif(g); } catch (e) { } if (!d) return '';
+    const moi = neutre ? -1 : moiDans(g), noms = d.camp.map(i => i === moi ? 'toi' : prenomDe(g.players[i].name)), seulMoi = d.camp.length === 1 && d.camp[0] === moi;
+    const qui = seulMoi ? 'tu' : listeFr(noms), pl = d.camp.length > 1, avecMoi = pl && d.camp.includes(moi);
+    if (d.quoi === 'devant') return `Le trou décisif : le ${d.h}. ${seulMoi ? 'Tu prends' : avecMoi ? qui[0].toUpperCase() + qui.slice(1) + ' prenez' : qui + (pl ? ' prennent' : ' prend')} les devants pour de bon.`;
+    return `Le trou décisif : le ${d.h}. ${seulMoi ? 'Tu creuses' : avecMoi ? qui[0].toUpperCase() + qui.slice(1) + ' creusez' : qui + (pl ? ' creusent' : ' creuse')} l’écart.`;
+  }
+  const texteDecisifPour = g => texteDecisif(g, true);   // pour le texto : sans « toi »
+  // La somme des coups d'un joueur du trou a au trou b (null s'il manque un trou)
+  function sommeTrous(g, i, a, b) { let s = 0; for (let h = a; h <= b; h++) { const v = L.getScore(g, h, i); if (v == null) return null; s += v; } return s; }
+  function oiseletsDe(g, i) { let n = 0; const [a, b] = L.holeRange(g); for (let h = a; h <= b; h++) { const v = L.getScore(g, h, i); if (v != null && v < L.holeInfo(g, h, i).par) n++; } return n; }
+  const anneeDe = g => new Date(g.createdAt || g.finishedAt || 0).getFullYear();
+  // Le duel entre deux joueurs, au net, dans les parties où les deux ont joué les mêmes trous
+  function duel(parties, a, b) {
+    const d = { a: 0, b: 0, egal: 0, n: 0 };
+    parties.forEach(g => { const i = g.players.findIndex(p => normGang(p.name) === normGang(a)), j = g.players.findIndex(p => normGang(p.name) === normGang(b)); if (i < 0 || j < 0) return;
+      const x = L.totals(g, i), y = L.totals(g, j); if (x.played < 9 || x.played !== y.played) return; d.n++; if (x.net < y.net) d.a++; else if (y.net < x.net) d.b++; else d.egal++; });
+    return d;
+  }
+  // Un fait sur moi dans cette partie, comparé à mes parties de la même année
+  function faitPersonnel(g, parties) {
+    const i = moiDans(g); if (i < 0) return '';
+    const avant = (parties || []).filter(x => x.id !== g.id && x.status === 'terminée' && x.course && anneeDe(x) === anneeDe(g) && (x.createdAt || 0) < (g.createdAt || 0)).map(x => ({ g: x, i: moiDans(x) })).filter(x => x.i >= 0);
+    const t = L.totals(g, i), comp = avant.filter(x => L.totals(x.g, x.i).played === t.played);
+    const record = (val, f, sens = -1) => { if (val == null) return false; const l = avant.map(x => f(x.g, x.i)).filter(v => v != null); return l.length >= 2 && l.every(v => sens < 0 ? val < v : val > v); };
+    if (t.played >= 9 && comp.length >= 2 && comp.every(x => L.totals(x.g, x.i).netToPar > t.netToPar)) return `Ta meilleure ronde de la saison : ${t.gross} coups (${signeNet(t.netToPar)} au net).`;
+    const ret = sommeTrous(g, i, 10, 18), all = sommeTrous(g, i, 1, 9);
+    if (record(ret, (x, k) => sommeTrous(x, k, 10, 18))) return `Ton meilleur neuf de retour de la saison : ${ret}.`;
+    if (record(all, (x, k) => sommeTrous(x, k, 1, 9))) return `Ton meilleur neuf d’aller de la saison : ${all}.`;
+    const o = oiseletsDe(g, i); if (o && record(o, oiseletsDe, 1)) return `${o} oiselet${o > 1 ? 's' : ''} : ta meilleure récolte de la saison.`;
+    const saison = avant.map(x => x.g).concat([g]);
+    const r = g.players.map((p, j) => j).filter(j => j !== i).map(j => ({ nom: g.players[j].name, d: duel(saison, g.players[i].name, g.players[j].name) })).filter(x => x.d.n >= 2).sort((x, y) => y.d.n - x.d.n || Math.abs(x.d.a - x.d.b) - Math.abs(y.d.a - y.d.b))[0];
+    if (r) return r.d.a === r.d.b ? `Contre ${prenomDe(r.nom)} cette saison : vous êtes à ${r.d.a}–${r.d.b}.` : r.d.a > r.d.b ? `Contre ${prenomDe(r.nom)} cette saison, tu mènes ${r.d.a}–${r.d.b}.` : `Contre ${prenomDe(r.nom)} cette saison, tu tires de l’arrière ${r.d.a}–${r.d.b}.`;
+    return o ? `Tu as fait ${o} oiselet${o > 1 ? 's' : ''}.` : '';
+  }
+  const signeNet = n => n === 0 ? 'la normale' : (n > 0 ? '+' : '−') + Math.abs(n);
+
+  // ---------- Avant le premier trou : Samuel explique ----------
+  const BUT_JEU = {
+    pelland: 'Deux contre deux. À chaque trou, le plus bas score net donne 2 points à son équipe, et le plus haut en donne 2 aux autres.',
+    neuf: 'Chaque trou vaut 9 points, au net : 5 au meilleur, 3 au deuxième, 1 au troisième. Les égalités se partagent.',
+    bestball: 'Deux contre deux. À chaque trou, seul le meilleur score net de chaque équipe compte.',
+    match: 'Un trou à la fois : le plus bas score net gagne le trou. Celui qui gagne le plus de trous gagne le match.',
+    nassau: 'Trois paris en un : l’aller, le retour et le total. Le plus bas score net de chaque camp gagne le trou.',
+    vegas: 'Deux contre deux. Les deux scores nets de l’équipe forment un nombre (4 et 5 font 45) : le plus petit gagne l’écart. Un oiselet renverse le nombre des autres.',
+    wolf: 'À tour de rôle, un joueur est le loup : il choisit un partenaire, ou joue seul contre tous pour plus de points.',
+    sixes: 'Deux contre deux, mais on change de partenaire à chaque tiers de la partie.',
+    skins: 'À chaque trou, le meilleur score net, s’il est seul, gagne le skin. Une égalité le reporte au trou suivant.',
+  };
+  function coupsDe(g, i) { const [a, b] = L.holeRange(g), l = []; for (let h = a; h <= b; h++) { const k = L.strokesOnHole(g.players[i].strokes, g.course.holes[h - 1].si); if (k) l.push({ h, k }); } return l; }
+  function expliqueCoups(g, i, toi) {
+    const l = coupsDe(g, i), [a, b] = L.holeRange(g), n = b - a + 1, S1 = toi ? 'Tu' : prenomDe(g.players[i].name), r = toi ? 'reçois' : 'reçoit', rd = toi ? 'redonnes' : 'redonne';
+    if (!l.length) return `${S1} ne ${r} aucun coup : ${toi ? 'ton' : 'son'} score compte tel quel.`;
+    const plus = l.filter(x => x.k > 0), moins = l.filter(x => x.k < 0), p = [];
+    if (plus.length) {
+      const base = Math.min(...plus.map(x => x.k)), forts = plus.filter(x => x.k > base), c = k => k > 1 ? `${k} coups` : 'un coup';
+      const ou = plus.length === n ? 'à tous les trous' : plus.length > 9 ? `partout sauf ${listeFr(Array.from({ length: n }, (_, k) => a + k).filter(h => !plus.some(x => x.h === h)).map(h => 'au ' + h))}` : plus.length === 1 ? `au trou ${plus[0].h}` : `aux trous ${listeFr(plus.map(x => x.h))}`;
+      p.push(`${S1} ${r} ${c(base)} ${ou}${forts.length ? ` (${c(forts[0].k)} ${forts.length > 1 ? 'aux trous ' + listeFr(forts.map(x => x.h)) : 'au ' + forts[0].h})` : ''}.`);
+      const x = plus[0], brut = L.holeInfo(g, x.h, i).par + 1;
+      if (toi) p.push(`Par exemple, au ${x.h}, un ${brut} pour toi compte comme un ${brut - x.k}.`);
+    }
+    if (moins.length) p.push(`${S1} ${rd} un coup ${moins.length > 1 ? 'aux trous ' + listeFr(moins.map(x => x.h)) : 'au trou ' + moins[0].h}.`);
+    return p.join(' ');
+  }
+  // Ce que ça change : les trous où je reçois un coup et aucun adversaire
+  function avantageDe(g, i) {
+    const { camps } = campsPartie(g), mien = camps.find(c => c.includes(i)) || [i], autres = g.players.map((_, j) => j).filter(j => !mien.includes(j));
+    const bons = coupsDe(g, i).filter(x => x.k > 0 && autres.every(j => L.strokesOnHole(g.players[j].strokes, g.course.holes[x.h - 1].si) < x.k)).map(x => x.h);
+    return bons.length && bons.length <= 9 ? `Ta chance : ${bons.length > 1 ? 'les trous ' + listeFr(bons) : 'le trou ' + bons[0]}, où tu reçois un coup de plus que tes adversaires.` : '';
+  }
+  function avantPartie(g) {
+    if (!g || !g.course || g.status === 'terminée' || Object.values(g.scores || {}).some(r => (r || []).some(v => v != null))) return '';
+    if ((ls.get('fanion.compris', []) || []).includes(g.id)) return '';
+    const i = moiDans(g), f = L.formatOf(g), sansJeu = g.custom && g.custom.id === 'sansjeu';
+    let equipe = ''; if (i >= 0 && !sansJeu) { const { camps } = campsPartie(g), m = camps.find(c => c.includes(i)); if (m && m.length > 1) equipe = `Tu joues avec ${listeFr(m.filter(j => j !== i).map(j => prenomDe(g.players[j].name)))}, contre ${listeFr(g.players.map((_, j) => j).filter(j => !m.includes(j)).map(j => prenomDe(g.players[j].name)))}.`; }
+    const but = sansJeu ? 'Pas de jeu aujourd’hui : on compte les coups, au brut et au net.' : f === 'perso' ? persoLines(g.custom).join(' ') : BUT_JEU[f] || '';
+    const autres = g.players.map((_, j) => j).filter(j => j !== i);
+    return `<section class="card avant-partie"><div class="avp-tete"><img src="samuel.webp" alt="" width="44" height="44"><div><span class="r19-etiq">Avant le premier trou</span><h2>${esc(sansJeu ? 'On compte les coups' : gameName(g))}</h2></div></div>
+      <p>${esc(but)} ${esc(equipe)}</p>
+      ${i >= 0 ? `<p><b>Pour toi.</b> ${esc(expliqueCoups(g, i, true))} ${esc(avantageDe(g, i))}</p>` : ''}
+      <details${i < 0 ? ' open' : ''}><summary>Les coups de chacun</summary><ul class="avp-coups">${autres.map(j => `<li>${esc(expliqueCoups(g, j, false))}</li>`).join('')}</ul></details>
+      <div class="row"><button class="btn small" type="button" data-compris="${esc(g.id)}">Compris</button></div></section>`;
+  }
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-compris]'); if (!b) return; ls.set('fanion.compris', [b.dataset.compris].concat(ls.get('fanion.compris', []) || []).slice(0, 60)); render(); });
+  // ==== src/golf/corrections.js ====
+  // =====================================================================
+  // Deux personnes corrigent la même carte (Francois, 10 décembre 2026). Rien n'est remplacé en silence :
+  // - chaque score changé laisse une trace (g.corrections : qui, quand, avant, après), visible au bas de la carte ;
+  // - avant d'envoyer la carte, on vérifie que personne d'autre ne l'a changée depuis notre copie (donnees.js, flush).
+  //   Sinon les deux versions sont fusionnées trou par trou ; si les deux ont touché au même score, on demande lequel est bon.
+  // =====================================================================
+  const APPAREIL_ID = () => { let x = ls.get('fanion.appareil', ''); if (!x) { x = Math.random().toString(36).slice(2, 10); ls.set('fanion.appareil', x); } return x; };
+  const memesJoueurs = (a, b) => JSON.stringify((a.players || []).map(p => L.norm(p.name))) === JSON.stringify((b.players || []).map(p => L.norm(p.name)));
+  const cellulesDe = (...gs) => { const s = new Set(); gs.forEach(g => Object.keys((g && g.scores) || {}).forEach(h => ((g.scores[h]) || []).forEach((_, i) => s.add(h + ':' + i)))); return [...s].map(k => k.split(':').map(Number)); };
+  const caseDe = (g, h, i) => { const v = ((g.scores || {})[h] || [])[i]; return v == null ? null : v; };
+  // Les scores déjà inscrits qui viennent de changer : ajoutés à l'historique de la carte
+  function noterCorrections(avant, g) {
+    if (!avant || !memesJoueurs(avant, g)) return;
+    const qui = monNomDans(g.groupId) || '', at = Date.now();
+    const l = cellulesDe(avant, g).map(([h, i]) => ({ h, i, de: caseDe(avant, h, i), a: caseDe(g, h, i) })).filter(x => x.de != null && x.de !== x.a);
+    if (l.length) g.corrections = (g.corrections || []).concat(l.map(x => ({ at, qui, h: x.h, nom: g.players[x.i].name, de: x.de, a: x.a }))).slice(-80);
+  }
+  // Fusion : base (notre point de départ), leur version (dans la base de données), la nôtre. Rend { g, conflits }
+  function fusionnerCartes(base, eux, moi) {
+    const J = x => JSON.stringify(x === undefined ? null : x), copie = x => JSON.parse(JSON.stringify(x)), g = copie(eux), conflits = [];
+    Object.keys(moi).forEach(k => { if (!['scores', 'events', 'corrections', 'updatedAt', 'appareil'].includes(k) && J(moi[k]) !== J(base[k])) g[k] = copie(moi[k]); });
+    if (!memesJoueurs(eux, moi)) { g.players = copie(eux.players); g.teams = copie(eux.teams || null); return { g, conflits, joueurs: true }; }
+    g.scores = copie(eux.scores || {});
+    cellulesDe(base, eux, moi).forEach(([h, i]) => {
+      const b = caseDe(base, h, i), e = caseDe(eux, h, i), m = caseDe(moi, h, i); if (m === b || m === e) return;
+      if (e === b) { const r = g.scores[h] = (g.scores[h] || []).slice(); while (r.length < g.players.length) r.push(null); r[i] = m; }
+      else conflits.push({ h, i, eux: e, moi: m, qui: ((eux.corrections || []).slice().reverse().find(x => x.h === h) || {}).qui || '' });
+    });
+    g.events = copie(eux.events || {});
+    Object.keys(moi.events || {}).forEach(h => { const b = (base.events || {})[h] || {}, m = moi.events[h] || {}; Object.keys(m).forEach(k => { if (J(m[k]) !== J(b[k])) (g.events[h] = g.events[h] || {})[k] = copie(m[k]); }); });
+    const vus = new Set(); g.corrections = (eux.corrections || []).concat(moi.corrections || []).filter(x => { const k = [x.at, x.h, x.nom, x.a].join('|'); return !vus.has(k) && vus.add(k); }).sort((a, b) => a.at - b.at).slice(-80);
+    if (!g.corrections.length) delete g.corrections;
+    return { g, conflits };
+  }
+  // Quand les deux ont touché au même score : une question, et les deux réponses
+  function conflitsHtml(g) {
+    const l = (ls.get('fanion.conflits', {}) || {})[g.id] || []; if (!l.length) return '';
+    return `<section class="card conflit"><h2>Deux scores différents</h2><p class="note">Quelqu’un d’autre a corrigé la carte en même temps que toi. Lequel est le bon?</p>
+      ${l.map((c, k) => `<div class="conflit-l"><span><b>Trou ${c.h}</b> · ${esc((g.players[c.i] || {}).name || '')}</span><span class="row"><button class="btn small" type="button" data-conflit="${k}|moi">${c.moi == null ? 'Rien' : c.moi} (le tien)</button><button class="btn ghost small" type="button" data-conflit="${k}|eux">${c.eux == null ? 'Rien' : c.eux} (${esc(prenomDe(c.qui) || 'l’autre')})</button></span></div>`).join('')}</section>`;
+  }
+  function correctionsHtml(g) {
+    const l = (g.corrections || []).slice().reverse(); if (!l.length) return '';
+    return `<details class="card corrections"><summary>Historique des corrections (${l.length})</summary><ul>${l.map(c => `<li><b>Trou ${c.h}, ${esc(c.nom)}</b> : ${c.de} → ${c.a == null ? 'effacé' : c.a}<small>${esc(prenomDe(c.qui) || 'Quelqu’un')}, ${esc(new Date(c.at).toLocaleString('fr-CA', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}</small></li>`).join('')}</ul></details>`;
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-conflit]'); if (!b || !S.game) return;
+    const [k, quoi] = b.dataset.conflit.split('|'), t = ls.get('fanion.conflits', {}) || {}, l = t[S.game.id] || [], c = l[+k]; if (!c) return;
+    l.splice(+k, 1); if (l.length) t[S.game.id] = l; else delete t[S.game.id]; ls.set('fanion.conflits', t);
+    if (quoi === 'moi') { const ng = JSON.parse(JSON.stringify(S.game)), r = ng.scores[c.h] = (ng.scores[c.h] || []).slice(); while (r.length < ng.players.length) r.push(null); r[c.i] = c.moi; S.game = ng; Store.saveGame(ng); }
+    render();
+  });
+  // ==== src/golf/saison.js ====
+  // =====================================================================
+  // La saison de la gang (Francois, 10 décembre 2026) : une mini-coupe. Le classement additionne les meilleures rondes de
+  // 18 trous de chacun (cinq au départ, l'organisateur peut changer), au net par rapport à la normale. Plus les duels, les
+  // records et le bilan de fin de saison. Tout est calculé avec les parties ; seul le réglage est gardé (données du groupe).
+  // =====================================================================
+  Object.assign(Store, {
+    async lireGroupe(k, defaut) { if (this.mode === 'cloud') { const g = await this.gdata(); return g && g[k] != null ? g[k] : defaut; } return ls.get('fanion.groupe.' + k + '.' + this.gid, defaut); },
+    async ecrireGroupe(k, v) { if (this.mode === 'cloud') return this.setGdata(k, v); ls.set('fanion.groupe.' + k + '.' + this.gid, v); },
+  });
+  const partiesSaison = an => (S.historyList || []).filter(g => g.status === 'terminée' && g.course && (g.players || []).length && anneeDe(g) === an);
+  const deNom = n => { const p = prenomDe(n); return (/^[aeiouyhàâéèêëîïôùû]/i.test(p) ? "d’" : "de ") + p; };
+  const signeClass = n => n === 0 ? 'E' : (n > 0 ? '+' : '−') + Math.abs(n);
+  function classementSaison(parties, n) {
+    const b = {};
+    parties.forEach(g => g.players.forEach((p, i) => { const k = normGang(p.name); if (!k) return; const t = L.totals(g, i); if (t.played !== 18) return;
+      (b[k] = b[k] || { k, nom: p.name, r: [] }).r.push(t.netToPar); }));
+    return Object.values(b).map(x => { const m = x.r.slice().sort((p, q) => p - q).slice(0, n); return { ...x, compte: m.length, rondes: x.r.length, total: m.reduce((a, v) => a + v, 0), meilleures: m }; })
+      .sort((x, y) => y.compte - x.compte || x.total - y.total || y.rondes - x.rondes || x.nom.localeCompare(y.nom, 'fr'));
+  }
+  function duelsSaison(parties) {
+    const noms = {}, paires = {};
+    parties.forEach(g => g.players.forEach((p, i) => { noms[normGang(p.name)] = p.name; g.players.slice(i + 1).forEach(q => { const k = [normGang(p.name), normGang(q.name)].sort(); if (k[0] && k[1] && k[0] !== k[1]) paires[k.join('|')] = k; }); }));
+    return Object.values(paires).map(([a, b]) => ({ a: noms[a], b: noms[b], ka: a, kb: b, d: duel(parties, a, b) })).filter(x => x.d.n >= 2)
+      .map(x => x.d.b > x.d.a ? { a: x.b, b: x.a, ka: x.kb, kb: x.ka, d: { ...x.d, a: x.d.b, b: x.d.a } } : x).sort((x, y) => y.d.n - x.d.n || (x.d.a - x.d.b) - (y.d.a - y.d.b));
+  }
+  // Les records : le meilleur de toute la gang, et le mien à côté
+  function recordsSaison(parties) {
+    const R = [['Meilleure ronde (brut)', -1, (g, i) => { const t = L.totals(g, i); return t.played === 18 ? t.gross : null; }, v => v + ' coups'],
+      ['Meilleure ronde (net)', -1, (g, i) => { const t = L.totals(g, i); return t.played === 18 ? t.netToPar : null; }, signeClass],
+      ['Meilleur neuf d’aller', -1, (g, i) => sommeTrous(g, i, 1, 9), v => v + ' coups'], ['Meilleur neuf de retour', -1, (g, i) => sommeTrous(g, i, 10, 18), v => v + ' coups'],
+      ['Le plus d’oiselets en une ronde', 1, (g, i) => oiseletsDe(g, i) || null, v => v], ['Le plus gros gain', 1, (g, i) => { const v = Math.round(gainsPartie(g)[i] * 100) / 100; return v > 0 ? v : null; }, v => fmt$(v)]];
+    return R.map(([titre, sens, f, txt]) => { let m = null, moi = null;
+      parties.forEach(g => { const k = moiDans(g); g.players.forEach((p, i) => { const v = f(g, i); if (v == null) return; const mieux = x => !x || (sens < 0 ? v < x.v : v > x.v); if (mieux(m)) m = { v, nom: p.name }; if (i === k && mieux(moi)) moi = { v }; }); });
+      return m ? { titre, nom: m.nom, v: txt(m.v), moi: moi ? txt(moi.v) : '' } : null; }).filter(Boolean);
+  }
+  // Le bilan : la remontée de l'année, les beaux coups, la rivalité, le plus assidu
+  function bilanSaison(parties, n) {
+    const out = [], cl = classementSaison(parties, n); if (!parties.length) return out;
+    if (cl[0] && cl[0].compte) out.push(['🏆', 'En tête', `${cl[0].nom}, ${signeClass(cl[0].total)} au net sur ${cl[0].compte} ronde${cl[0].compte > 1 ? 's' : ''}.`]);
+    let rem = null;
+    parties.forEach(g => { if (g.custom && g.custom.id === 'sansjeu') return; let c = null; try { c = coursePartie(g); } catch (e) { } if (!c) return;
+      const pire = c.suite.reduce((a, x) => x.avance < a.avance ? x : a, c.suite[0]), val = pire.avance; if (val < 0 && (!rem || val < rem.p)) rem = { p: val, h: pire.h, qui: listeFr(c.camp.map(i => prenomDe(g.players[i].name))), g }; });
+    if (rem) out.push(['🚀', 'La plus grande remontée', `${rem.qui} : en arrière de ${String(Math.abs(Math.round(rem.p * 10) / 10)).replace('.', ',')} après le ${rem.h}, et la victoire à la fin (${court(rem.g.course.name)}).`]);
+    const coups = [];
+    parties.forEach(g => { const [a, b] = L.holeRange(g); for (let h = a; h <= b; h++) g.players.forEach((p, i) => { const v = L.getScore(g, h, i); if (v == null) return; const d = v - L.holeInfo(g, h, i).par; if (v === 1) coups.push([9, `Trou d’un coup ${deNom(p.name)} au ${h}, ${court(g.course.name)}`]); else if (d <= -2) coups.push([-d, `Aigle ${deNom(p.name)} au ${h}, ${court(g.course.name)}`]); }); });
+    coups.sort((a, b) => b[0] - a[0]).slice(0, 3).forEach(c => out.push(['⛳', 'Coup de l’année', c[1] + '.']));
+    const d = duelsSaison(parties).filter(x => x.d.n >= 3 && Math.abs(x.d.a - x.d.b) <= 1)[0]; if (d) out.push(['⚔️', 'La rivalité', `${prenomDe(d.a)} contre ${prenomDe(d.b)} : ${d.d.a}–${d.d.b} en ${d.d.n} parties.`]);
+    const pres = {}; parties.forEach(g => g.players.forEach(p => { if (p.name) pres[p.name] = (pres[p.name] || 0) + 1; }));
+    const as = Object.entries(pres).sort((a, b) => b[1] - a[1])[0]; if (as && as[1] > 1) out.push(['📅', 'Toujours là', `${as[0]}, ${as[1]} parties.`]);
+    return out;
+  }
+  function anneeSaison() {
+    const ans = [...new Set((S.historyList || []).filter(g => g.status === 'terminée').map(anneeDe))].filter(a => a > 2000).sort((a, b) => b - a);
+    return { ans, an: S.saisonAn && ans.includes(S.saisonAn) ? S.saisonAn : ans[0] || new Date().getFullYear() };
+  }
+  const ligneAr = (rang, nom, petit, val) => `<li>${rang ? `<span class="ar-rang">${rang}</span>` : ''}<span class="ar-nom">${nom}${petit ? `<small>${petit}</small>` : ''}</span><b>${val}</b></li>`;
+  const blocCarte = (t, corps) => `<section class="card"><h2>${t}</h2>${corps}</section>`;
+  function vSaison() {
+    $('#barTitle').textContent = 'La saison';
+    if (S.historyList == null) { Store.listGames().then(l => { S.historyList = l; if (S.view === 'saison') render(); }).catch(() => { S.historyList = []; render(); }); return '<p class="note">Chargement…</p>'; }
+    if (S.saison == null) { Store.lireGroupe('saison', {}).then(x => { S.saison = x || {}; if (S.view === 'saison') render(); }).catch(() => { S.saison = {}; render(); }); return '<p class="note">Chargement…</p>'; }
+    const { ans, an } = anneeSaison(), n = +S.saison.n || 5, nom = S.saison.nom || 'La Coupe de la gang', parties = partiesSaison(an), cl = classementSaison(parties, n), moi = mesNoms(Store.gid);
+    const du = duelsSaison(parties), miens = du.filter(x => moi.includes(x.ka) || moi.includes(x.kb)), rec = recordsSaison(parties), bi = bilanSaison(parties, n), monRang = cl.findIndex(x => moi.includes(x.k));
+    const ligneDuel = x => { const inv = moi.includes(x.kb), a = inv ? x.b : x.a, b = inv ? x.a : x.b, va = inv ? x.d.b : x.d.a, vb = inv ? x.d.a : x.d.b;
+      return ligneAr('', `${moi.includes(normGang(a)) ? 'Toi' : esc(a)} contre ${esc(b)}`, `${x.d.n} parties${x.d.egal ? `, ${x.d.egal} égalité${x.d.egal > 1 ? 's' : ''}` : ''}`, `${va}–${vb}`); };
+    return mrTete(nom, `Saison ${an} : les ${n} meilleures rondes de chacun, au net.`, `${ans.length > 1 ? `<select id="saisonAn" aria-label="Saison">${ans.map(a => `<option ${a === an ? 'selected' : ''}>${a}</option>`).join('')}</select>` : ''}<button class="btn ghost mr-creer" type="button" data-saison="resultats">‹ Résultats</button>${parties.length ? '<button class="btn mr-creer" type="button" data-saison="partager">Partager</button>' : ''}`)
+      + mrMoi('Ma saison', [[monRang >= 0 ? (monRang + 1) + (monRang ? 'e' : 'er') : '–', 'au classement', monRang === 0], [monRang >= 0 ? cl[monRang].rondes : 0, 'rondes de 18 trous']], '')
+      + blocCarte('Le classement', cl.length ? `<ol class="ar-liste">${cl.map((x, i) => ligneAr(i + 1, esc(x.nom), `${x.compte} / ${n} ronde${x.compte > 1 ? 's' : ''} : ${x.meilleures.map(signeClass).join(', ')}`, signeClass(x.total))).join('')}</ol><p class="note">Seules les rondes de 18 trous complètes comptent. D’abord ceux qui ont le plus de rondes comptées, puis le plus petit total net.</p>` : '<p class="note">Le classement commence à la première ronde de 18 trous terminée.</p>')
+      + `<div class="saison-2">${blocCarte('Les duels', du.length ? `<ul class="ar-liste">${(miens.length ? miens : du).slice(0, 6).map(ligneDuel).join('')}</ul><p class="note">Au net, quand les deux ont joué la même partie.</p>` : '<p class="note">Un duel commence quand deux joueurs ont fait deux parties ensemble.</p>')}
+        ${blocCarte('Les records', rec.length ? `<ul class="ar-liste">${rec.map(r => ligneAr('', esc(r.titre), esc(r.nom) + (r.moi !== '' ? ` · toi : ${esc(String(r.moi))}` : ''), esc(String(r.v)))).join('')}</ul>` : '<p class="note">Les records arrivent avec les premières rondes.</p>')}</div>`
+      + (bi.length ? blocCarte(an < new Date().getFullYear() || new Date().getMonth() >= 9 ? 'Le bilan de la saison' : 'La saison jusqu’ici', `<ul class="saison-bilan">${bi.map(([ic, t, x]) => `<li><span aria-hidden="true">${ic}</span><span><b>${esc(t)}</b>${esc(x)}</span></li>`).join('')}</ul>`) : '')
+      + (canOrganize() ? `<section class="card org-form"><h2>Réglages de la coupe</h2><div class="org-2"><label>Nom<input id="saisonNom" type="text" maxlength="40" value="${esc(nom)}"></label><label>Rondes comptées<input id="saisonN" type="number" min="1" max="20" inputmode="numeric" value="${n}"></label></div><div class="row"><button class="btn small" type="button" data-saison="regler">Enregistrer</button></div></section>` : '');
+  }
+  async function partagerTexte(titre, text) {
+    if (navigator.share) { try { await navigator.share({ title: titre, text }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    openSheet(`<h3>${esc(titre)}</h3><textarea id="ptTxt" rows="9">${esc(text)}</textarea><div class="row"><button class="btn small" id="ptCopie" type="button">Copier</button><button class="btn ghost small" data-close type="button">Fermer</button></div>`, sh => {
+      sh.querySelector('#ptCopie').onclick = async () => { try { await navigator.clipboard.writeText(sh.querySelector('#ptTxt').value); toast('Copié.'); } catch (e) { sh.querySelector('#ptTxt').select(); } };
+      sh.querySelector('[data-close]').onclick = closeSheet; });
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-saison]'); if (!b) return; const a = b.dataset.saison;
+    if (a === 'ouvrir') { go('saison', { saison: null }); return; }
+    if (a === 'resultats') { go('live', { histTab: 'tout' }); return; }
+    if (a === 'partager') { const n = +S.saison.n || 5, { an } = anneeSaison(), p = partiesSaison(an), cl = classementSaison(p, n), nom = S.saison.nom || 'La Coupe de la gang';
+      partagerTexte(nom, [`🏆 ${nom}, saison ${an}`, ...cl.slice(0, 8).map((x, i) => `${i + 1}. ${x.nom} : ${signeClass(x.total)} (${x.compte}/${n})`), '', ...bilanSaison(p, n).slice(1).map(([ic, t, x]) => `${ic} ${t} : ${x}`)].join('\n')); return; }
+    if (a === 'regler') { const v = { nom: ($('#saisonNom').value || '').trim().slice(0, 40), n: Math.max(1, Math.min(20, parseInt($('#saisonN').value, 10) || 5)) }; Store.ecrireGroupe('saison', v).then(() => { S.saison = v; render(); toast('C’est enregistré.'); }).catch(x => toast('Impossible : ' + x.message)); }
+  });
+  document.addEventListener('change', e => { if (e.target && e.target.id === 'saisonAn') { S.saisonAn = +e.target.value; render(); } });
+  // ==== src/golf/dispos.js ====
+  // =====================================================================
+  // Disponibilités habituelles et « J'ai le goût de jouer » (Francois, 10 décembre 2026)
+  // Rangés dans la fiche du joueur chez chacun de ses organisateurs (table joueurs, champ data) :
+  //   dispo : { sem: { '6m': 1, … } (jour 0 à 6, m ou a), absences: [{ du, au }] }
+  //   envie : { at, date: 'AAAA-MM-JJ', moment: 'm' | 'a' | 'j', min, max }
+  // Trois joueurs le même jour et au même moment : Le Fanion propose une partie. Chacun peut la lancer, pas seulement l'organisateur.
+  // =====================================================================
+  const JOURS_DISPO = [[1, 'Lundi'], [2, 'Mardi'], [3, 'Mercredi'], [4, 'Jeudi'], [5, 'Vendredi'], [6, 'Samedi'], [0, 'Dimanche']];
+  const isoJour = ms => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const motMoment = { m: 'le matin', a: 'l’après-midi', j: 'toute la journée' };
+  // Ce qu'on sait d'un joueur pour un moment : 'absent', 'oui' (libre d'habitude), 'non' (pas libre d'habitude), '' (rien dit)
+  function dispoLe(p, ms) {
+    const d = p && p.dispo; if (!d) return ''; const j = isoJour(ms), t = new Date(ms), s = d.sem || {};
+    if ((d.absences || []).some(a => a.du <= j && j <= (a.au || a.du))) return 'absent';
+    if (!Object.keys(s).length) return '';
+    if (!t.getHours()) return s[t.getDay() + 'm'] || s[t.getDay() + 'a'] ? 'oui' : 'non';
+    return s[t.getDay() + (t.getHours() < 12 ? 'm' : 'a')] ? 'oui' : 'non';
+  }
+  const nomsDispo = (ms, quoi) => (S.players || []).filter(p => p.membre !== false && dispoLe(p, ms) === quoi).map(p => p.name);
+  // Dans « Nouvelle invitation », sous chaque date : qui est libre d'habitude, qui est absent
+  function dispoTexte(ms) {
+    if (!(ms > 0)) return ''; const o = nomsDispo(ms, 'oui'), a = nomsDispo(ms, 'absent'); if (!o.length && !a.length) return '';
+    return `<p class="note dispo-note">${o.length ? `Libres d’habitude : ${esc(listeFr(o.map(prenomDe)))}.` : ''} ${a.length ? `Absents : ${esc(listeFr(a.map(prenomDe)))}.` : ''}</p>`;
+  }
+  const envieActive = p => p && p.envie && p.envie.date >= isoJour(Date.now()) ? p.envie : null;
+  const memeMoment = (a, b) => a.date === b.date && (a.moment === b.moment || a.moment === 'j' || b.moment === 'j');
+  // Les joueurs qui ont le goût de jouer en même temps que moi (sans moi)
+  function enviesCompatibles(mienne) { const me = meId(); return (S.players || []).filter(p => p.id !== me && p.membre !== false && envieActive(p) && memeMoment(envieActive(p), mienne)); }
+  const monEnvie = () => envieActive((S.players || []).find(p => p.id === meId())) || envieActive(((S.profil || {}).recs || [])[0]);
+  const jourTxt = x => new Date(x + 'T12:00').toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' });
+  const debutEnvie = v => new Date(`${v.date}T${v.moment === 'a' ? '13:00' : '08:00'}`).getTime();
+
+  function vDispos() {
+    $('#barTitle').textContent = 'J’ai le goût de jouer';
+    if (!S.profil) { if (!S.profilCharge) { S.profilCharge = true; chargerProfil().finally(() => { S.profilCharge = false; if (S.view === 'dispos') render(); }); } return '<p class="note">Chargement…</p>'; }
+    const rec = (S.profil.recs || [])[0]; if (!rec) return mrTete('J’ai le goût de jouer', 'Cette page s’ouvre quand un organisateur t’a ajouté à ses joueurs.', '');
+    const env = monEnvie(), d = rec.dispo || {}, sem = S.dispoSem || (S.dispoSem = { ...(d.sem || {}) }), abs = (d.absences || []).filter(a => (a.au || a.du) >= isoJour(Date.now()));
+    const sam = new Date(); sam.setDate(sam.getDate() + ((6 - sam.getDay() + 7) % 7 || 7));
+    const mots = v => `${jourTxt(v.date)}, ${motMoment[v.moment]}${v.min ? `, à ${v.min} minutes au plus` : ''}${v.max ? `, jusqu’à ${fmt$(v.max)}` : ''}`;
+    let match = '';
+    if (env) { const l = enviesCompatibles(env), tous = [env, ...l.map(envieActive)], min = Math.min(...tous.map(v => v.min || 999)), max = Math.min(...tous.map(v => v.max || 9999)), ms = debutEnvie(env);
+      const aussi = (S.players || []).filter(p => p.id !== meId() && p.membre !== false && !l.includes(p) && dispoLe(p, ms) === 'oui');
+      match = `<section class="card dispo-match"><h2>${l.length >= 2 ? `${l.length + 1} joueurs ont le goût de jouer` : l.length ? `${esc(prenomDe(l[0].name))} aussi a le goût de jouer` : 'Ton goût est annoncé'}</h2><p>${esc(mots(env))}</p>
+        ${l.length ? `<p class="org-noms">${esc(listeFr(['Toi', ...l.map(p => p.name)]))}</p>` : '<p class="note">Dès que deux amis ont le goût de jouer en même temps que toi, Le Fanion te propose une partie.</p>'}
+        ${l.length >= 2 ? `<p class="note">Pour tout le monde : ${[min < 999 ? `à ${min} minutes au plus` : '', max < 9999 ? `jusqu’à ${fmt$(max)}` : ''].filter(Boolean).join(', ') || 'aucune limite de route ni de prix'}.</p>` : ''}
+        ${aussi.length ? `<p class="note">Libres d’habitude à ce moment : ${esc(listeFr(aussi.map(p => prenomDe(p.name))))}.</p>` : ''}
+        <div class="row"><button class="btn${l.length >= 2 ? '' : ' ghost'}" type="button" data-envie="proposer">Proposer la partie</button><button class="btn ghost small" type="button" data-envie="retirer">Je n’ai plus le goût</button></div></section>`; }
+    const autres = (S.players || []).filter(p => p.id !== meId() && envieActive(p));
+    return mrTete('J’ai le goût de jouer', 'Dis quand : si vous êtes trois, Le Fanion propose la partie.', '<button class="btn ghost mr-creer" type="button" data-envie-retour>‹ Accueil</button>') + match
+      + `<section class="card org-form"><h2>${env ? 'Changer mon moment' : 'Quand as-tu le goût?'}</h2>
+        <div class="org-2"><label>Jour<input type="date" id="enDate" min="${isoJour(Date.now())}" value="${env ? env.date : isoJour(sam)}"></label><label>Moment<select id="enMoment">${[['m', 'Le matin'], ['a', 'L’après-midi'], ['j', 'Toute la journée']].map(([k, t]) => `<option value="${k}" ${env && env.moment === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
+        <div class="org-2"><label>Minutes de route, au plus<input type="number" id="enMin" inputmode="numeric" min="0" max="240" placeholder="ex. 40" value="${(env && env.min) || ''}"></label><label>Budget, au plus ($)<input type="number" id="enMax" inputmode="numeric" min="0" max="1000" placeholder="ex. 100" value="${(env && env.max) || ''}"></label></div>
+        <div class="row"><button class="btn" type="button" data-envie="dire">${env ? 'Enregistrer' : 'J’ai le goût de jouer'}</button></div></section>
+      ${autres.length ? `<section class="card"><h2>Ils ont le goût de jouer</h2><ul class="ar-liste">${autres.map(p => `<li><span class="ar-nom">${esc(p.name)}<small>${esc(mots(envieActive(p)))}</small></span>${env && memeMoment(env, envieActive(p)) ? '' : `<button class="btn ghost small" type="button" data-envie-avec="${esc(p.id)}">Moi aussi</button>`}</li>`).join('')}</ul></section>` : ''}
+      <section class="card org-form"><h2>Mes disponibilités habituelles</h2><p class="note">Ton organisateur les voit quand il prépare une ronde. Touche les moments où tu es libre d’habitude.</p>
+        <div class="dispo-grille">${JOURS_DISPO.map(([j, t]) => `<span>${t}</span>${['m', 'a'].map(k => `<button type="button" data-dispo="${j}${k}" aria-pressed="${!!sem[j + k]}" aria-label="${t}, ${motMoment[k]}">${k === 'm' ? 'Matin' : 'Après-midi'}</button>`).join('')}`).join('')}</div>
+        <div class="lbl">Mes absences</div>${abs.map(a => `<div class="dispo-abs"><span>Du ${esc(jourTxt(a.du))} au ${esc(jourTxt(a.au || a.du))}</span><button class="linkbtn" type="button" data-dispo-x="${esc(a.du)}|${esc(a.au || a.du)}">Retirer</button></div>`).join('')}
+        <div class="org-2"><label>Du<input type="date" id="abDu"></label><label>Au<input type="date" id="abAu"></label></div><div class="row"><button class="btn ghost small" type="button" data-envie="absence">Ajouter l’absence</button></div></section>`;
+  }
+  async function majMaFiche(patch) {
+    const recs = (S.profil || {}).recs || [];
+    for (const r of recs) { await Store.majJoueur(r.id, patch); Object.assign(r, patch); }
+    (S.players || []).forEach(p => { if (recs.some(r => r.id === p.id)) Object.assign(p, patch); });
+  }
+  async function direEnvie(env) {
+    await majMaFiche({ envie: env });
+    try { S.players = await Store.listPlayers(); } catch (e) { }
+    const l = enviesCompatibles(env);
+    if (l.length >= 2) Push.notify({ title: `${l.length + 1} joueurs ont le goût de jouer`, body: `${jourTxt(env.date)}, ${motMoment[env.moment]}. Propose la partie!`, url: './', tag: 'envie-' + env.date, playerIds: l.map(p => p.id) });
+    render(); window.scrollTo(0, 0); toast(l.length >= 2 ? `Vous êtes ${l.length + 1} : propose la partie!` : 'C’est annoncé.');
+  }
+  // Proposer la partie : une invitation de quatre places, pour les joueurs choisis seulement ; les premiers à dire Oui jouent
+  function proposerEnvie() {
+    const env = monEnvie(); if (!env) return; const l = enviesCompatibles(env), ms = debutEnvie(env);
+    const autres = (S.players || []).filter(p => p.id !== meId() && p.membre !== false && !l.includes(p) && dispoLe(p, ms) !== 'absent').sort((a, b) => (dispoLe(b, ms) === 'oui') - (dispoLe(a, ms) === 'oui') || a.name.localeCompare(b.name, 'fr'));
+    if (!(S.courses || []).length) return toast('Aucun terrain pour l’instant : demandes-en un par l’ampoule 💡.');
+    openSheet(`<h3>Proposer la partie</h3><label>Terrain<select id="epT">${S.courses.map(c => `<option value="${esc(c.name)}" ${c.name === terrainPrincipal() ? 'selected' : ''}>${esc(c.name)}${c.city ? ' · ' + esc(c.city) : ''}</option>`).join('')}</select></label>
+      <label>Heure<input type="time" id="epH" value="${env.moment === 'a' ? '13:00' : '08:00'}"></label><div class="lbl">Qui inviter</div>
+      <div class="choix-noms">${[...l.map(p => [p, true]), ...autres.map(p => [p, l.length < 3 && dispoLe(p, ms) === 'oui'])].map(([p, c]) => `<label class="org-coche"><input type="checkbox" data-ep="${esc(p.id)}" ${c ? 'checked' : ''}> ${esc(p.name)}${l.includes(p) ? ' · a le goût de jouer' : dispoLe(p, ms) === 'oui' ? ' · libre d’habitude' : ''}</label>`).join('')}</div>
+      <p class="note">Quatre places : les premiers à dire Oui jouent.</p><div class="row"><button class="btn" type="button" data-ok>Envoyer</button><button class="btn ghost small" type="button" data-close>Annuler</button></div>`, sh => {
+      sh.querySelector('[data-close]').onclick = closeSheet;
+      sh.querySelector('[data-ok]').onclick = async ev => {
+        const ch = [...sh.querySelectorAll('[data-ep]')].filter(x => x.checked).map(x => (S.players || []).find(p => p.id === x.dataset.ep)).filter(Boolean); if (!ch.length) return toast('Choisis au moins un joueur.');
+        const me = monNomDans(Store.gid), dt = new Date(`${env.date}T${sh.querySelector('#epH').value || '08:00'}`).getTime(); if (!(dt > Date.now())) return toast('Choisis une heure à venir.');
+        const course = sh.querySelector('#epT').value, veille = dt - 14 * 3600e3;
+        const o = { id: 'e' + Date.now().toString(36), course, place: '', dates: [dt], deadline: veille > Date.now() ? veille : dt, departs: 1, rappels: [], relanceH: 0, trous: '18', by: me, groupId: Store.gid, createdAt: Date.now(), initiative: meId() || true,
+          invites: [me, ...ch.map(p => p.name)], etiquette: { id: 'envie', nom: 'J’ai le goût de jouer' }, foursomes: { [dt]: [{ joueurs: [me], responsable: me }] }, ['rep_' + presKey(me)]: { name: me, dates: [dt], non: [], at: Date.now() } };
+        ev.target.disabled = true;
+        try { await Store.saveOffre(o); S.offres = [o].concat(S.offres || []); closeSheet(); await majMaFiche({ envie: null });
+          Push.notify({ title: `${prenomDe(me)} a le goût de jouer`, body: `${court(course)}, ${fmtDate(dt, o)}. Les premiers à dire Oui jouent.`, url: './?offre=' + o.id, tag: 'offre-' + o.id, playerIds: ch.map(p => p.id) });
+          const nums = ch.map(p => p.phone).filter(Boolean); if (nums.length) openSms(nums, `J’ai le goût de jouer : ${court(course)}, ${fmtDate(dt, o)}. Quatre places, les premiers à dire Oui jouent : ${lienOffre(o)}`);
+          go('offre', { offreId: o.id });
+        } catch (x) { ev.target.disabled = false; toast('Impossible : ' + x.message); }
+      };
+    });
+  }
+  // Sur l'Accueil
+  function carteEnvie() {
+    if (Store.needLogin || S.sansCompte || !meId()) return ''; const l = (S.players || []).filter(p => p.id !== meId() && envieActive(p));
+    return `<section class="card acc-carte acc-envie"><h2>J’ai le goût de jouer</h2><p class="note">${l.length ? `${esc(listeFr(l.slice(0, 4).map(p => prenomDe(p.name))))} ${l.length > 1 ? 'ont' : 'a'} le goût de jouer.` : 'Dis quand tu veux jouer : à trois, Le Fanion propose la partie.'}</p><button class="btn ghost small" type="button" data-envie-ouvrir>${l.length ? 'Voir' : 'Dire quand'}</button></section>`;
+  }
+  document.addEventListener('click', e => {
+    if (!e.target.closest) return;
+    if (e.target.closest('[data-envie-ouvrir]')) { go('dispos', { profil: null, dispoSem: null }); return; }
+    if (S.view !== 'dispos') return; const err = x => toast('Impossible d’enregistrer : ' + (x.message || x));
+    if (e.target.closest('[data-envie-retour]')) { go('home'); return; }
+    const b = e.target.closest('[data-envie]'); if (b) { const a = b.dataset.envie;
+      if (a === 'dire') { const date = $('#enDate').value; if (!date || date < isoJour(Date.now())) return toast('Choisis un jour à venir.'); direEnvie({ at: Date.now(), date, moment: $('#enMoment').value, min: Math.max(0, +$('#enMin').value || 0), max: Math.max(0, +$('#enMax').value || 0) }).catch(err); }
+      else if (a === 'retirer') majMaFiche({ envie: null }).then(render).catch(err);
+      else if (a === 'proposer') proposerEnvie();
+      else if (a === 'absence') { const du = $('#abDu').value, au = $('#abAu').value || du; if (!du || au < du) return toast('Choisis le début et la fin de l’absence.'); const d = S.profil.recs[0].dispo || {}; majMaFiche({ dispo: { sem: { ...(S.dispoSem || d.sem || {}) }, absences: [...(d.absences || []), { du, au }].filter(x => (x.au || x.du) >= isoJour(Date.now())) } }).then(() => { render(); toast('Absence notée.'); }).catch(err); }
+      return; }
+    const av = e.target.closest('[data-envie-avec]'); if (av) { const v = envieActive((S.players || []).find(p => p.id === av.dataset.envieAvec)); if (v) direEnvie({ at: Date.now(), date: v.date, moment: v.moment, min: 0, max: 0 }).catch(err); return; }
+    const di = e.target.closest('[data-dispo]'); if (di) { const k = di.dataset.dispo, s = S.dispoSem; if (s[k]) delete s[k]; else s[k] = 1; di.setAttribute('aria-pressed', String(!!s[k])); clearTimeout(vDispos.t);
+      const r = S.profil.recs[0]; vDispos.t = setTimeout(() => majMaFiche({ dispo: { ...(r.dispo || {}), sem: { ...s } } }).then(() => toast('Disponibilités enregistrées.')).catch(err), 800); return; }
+    const x = e.target.closest('[data-dispo-x]'); if (x) { const [du, au] = x.dataset.dispoX.split('|'), d = S.profil.recs[0].dispo || {}; majMaFiche({ dispo: { ...d, absences: (d.absences || []).filter(y => !(y.du === du && (y.au || y.du) === au)) } }).then(render).catch(err); }
+  });
+  // ==== src/golf/remplacants.js ====
+  // =====================================================================
+  // Remplacer un joueur (Francois, 10 décembre 2026) : la place est offerte aux remplaçants ; le premier qui confirme l'a.
+  // La base tranche (fonction offre_prendre_place, une réponse à la fois) : si deux répondent en même temps, un seul est
+  // confirmé et l'autre voit que c'est complet. Le foursome se met à jour, et la carte aussi si elle est déjà créée.
+  // o.remplace[dt] = { at, partants: [noms], noms: [remplaçants avisés] }
+  // =====================================================================
+  const placesFoursomes = (o, dt) => ((o.foursomes || {})[dt] || []).reduce((t, g) => t + Math.max(0, 4 - g.joueurs.length), 0);
+  // Rend l'invitation à jour si la place est à moi, ou null si c'est complet
+  async function prendrePlace(o, dt, cle, rep) {
+    if (Store.mode === 'cloud') {
+      const r = await Store.sb.rpc('offre_prendre_place', { p_id: o.id, p_dt: String(dt), p_cle: cle, p_rep: rep });
+      if (r.error) throw r.error;
+      return r.data && r.data.ok ? { ...r.data.offre, id: o.id, groupId: o.groupId } : null;
+    }
+    const x = (await Store.getOffre(o.id)) || o, fs = ((x.foursomes || {})[dt] || []).map(g => ({ ...g, joueurs: g.joueurs.slice() }));
+    if (fs.length) { const g = fs.find(y => y.joueurs.length < 4); if (!g) return null; g.joueurs.push(rep.name); if (!g.responsable) g.responsable = rep.name; }
+    else if (placesLibres(x, dt) <= 0) return null;
+    const patch = { id: x.id, groupId: x.groupId, [cle]: rep, ...(fs.length ? { foursomes: { ...x.foursomes, [dt]: fs } } : {}) };
+    await Store.saveOffre(patch, true); return { ...x, ...patch };
+  }
+  // La carte déjà créée (aucun score encore) : le remplaçant prend la place d'un partant
+  async function remplacerDansCarte(o, dt, nom) {
+    const ids = [].concat(((o.cartes || {})[dt] || {}).ids || []), partants = (((o.remplace || {})[dt] || {}).partants || []).map(x => L.norm(x)); if (!ids.length || !partants.length) return;
+    for (const id of ids) {
+      const g = await Store.getGame(id).catch(() => null); if (!g || g.status === 'terminée' || Object.values(g.scores || {}).some(r => (r || []).some(v => v != null))) continue;
+      if (g.players.some(p => L.norm(p.name) === L.norm(nom))) return;
+      const i = g.players.findIndex(p => partants.includes(L.norm(p.name))); if (i < 0) continue;
+      const fj = (S.players || []).find(p => L.norm(p.name) === L.norm(nom)), h = fj ? hcpJoueur(fj) : '', idx = h ? parseFloat(String(h).replace(',', '.')) : g.players[i].index;
+      const voulu = tertreDe(o, nom), tee = voulu && (g.course.tees || []).some(t => t.name === voulu) ? voulu : g.players[i].tee;
+      g.players = L.buildPlayers(g.course, g.players.map((p, k) => ({ name: k === i ? nom : p.name, index: k === i ? idx : p.index, tee: k === i ? tee : p.tee })), g.mode);
+      await Store.saveGame(g); return;
+    }
+  }
+  // Les remplaçants habituels : l'étiquette « Remplaçants » et ceux choisis la dernière fois, puis ceux qui sont libres d'habitude
+  function trouverRemplacant(o, dt) {
+    const oui = new Set(inscrits(o, dt).map(x => L.norm(x))), hab = ls.get('fanion.remplacants.' + Store.gid, []) || [], partants = new Set((((o.remplace || {})[dt] || {}).partants || []).map(x => L.norm(x)));
+    const ids = etiquettes().filter(x => /rempla/i.test(x.nom)).map(x => x.id), habituel = p => hab.includes(p.id) || (p.etiquettes || []).some(x => ids.includes(x));
+    const l = (S.players || []).filter(p => p.membre !== false && !oui.has(L.norm(p.name)) && !partants.has(L.norm(p.name)) && L.norm(p.name) !== L.norm(monNomDans(o.groupId)))
+      .sort((a, b) => habituel(b) - habituel(a) || (dispoLe(b, dt) === 'oui') - (dispoLe(a, dt) === 'oui') || a.name.localeCompare(b.name, 'fr'));
+    if (!l.length) return toast('Tous tes joueurs jouent déjà ce jour-là.');
+    const n = placesFoursomes(o, dt) || placesLibres(o, dt);
+    openSheet(`<h3>Trouver un remplaçant</h3><p class="note">${esc(court(o.course))} · ${esc(fmtDate(dt, o))} · ${n} place${n > 1 ? 's' : ''}. Le premier qui dit Oui a la place.</p>
+      <div class="choix-noms">${l.map(p => `<label class="org-coche"><input type="checkbox" data-rp="${esc(p.id)}" ${habituel(p) && dispoLe(p, dt) !== 'absent' ? 'checked' : ''}> ${esc(p.name)}${dispoLe(p, dt) === 'absent' ? ' · absent' : dispoLe(p, dt) === 'oui' ? ' · libre d’habitude' : ''}</label>`).join('')}</div>
+      <p class="note">Le Fanion garde tes choix pour la prochaine fois.</p><div class="row"><button class="btn" type="button" data-ok>Offrir la place</button><button class="btn ghost small" type="button" data-close>Annuler</button></div>`, sh => {
+      sh.querySelector('[data-close]').onclick = closeSheet;
+      sh.querySelector('[data-ok]').onclick = async () => {
+        const ch = [...sh.querySelectorAll('[data-rp]')].filter(x => x.checked).map(x => l.find(p => p.id === x.dataset.rp)); if (!ch.length) return toast('Choisis au moins un joueur.');
+        const av = (o.remplace || {})[dt] || {}, remplace = { ...(o.remplace || {}), [dt]: { ...av, at: Date.now(), noms: [...new Set([...(av.noms || []), ...ch.map(p => p.name)])] } };
+        // Une invitation envoyée à une étiquette doit s'ouvrir aussi aux remplaçants
+        const patch = { id: o.id, groupId: o.groupId, remplace, ...(o.etiquette && o.invites ? { invites: [...new Set([...o.invites, ...ch.map(p => p.name)])] } : {}) };
+        try { await Store.saveOffre(patch, true); Object.assign(o, patch); } catch (e) { return toast('Impossible : ' + e.message); }
+        ls.set('fanion.remplacants.' + Store.gid, ch.map(p => p.id)); closeSheet(); render();
+        Push.notify({ title: 'Une place se libère – ' + court(o.course), body: `${fmtDate(dt, o)}. Le premier qui dit Oui l’a.`, url: './?offre=' + o.id, tag: 'place-' + o.id, playerIds: ch.map(p => p.id) });
+        openSms(ch.map(p => p.phone).filter(Boolean), `Une place se libère : ${court(o.course)}, ${fmtDate(dt, o)}. Le premier qui dit Oui l’a : ${lienOffre(o)}`);
+      };
+    });
+  }
+  // Sur la page de la ronde : la place à combler
+  function remplacantHtml(o, dt, orga) {
+    if (o.comp || dt < Date.now() || !(o.foursomes || {})[dt] || !orga) return ''; const n = placesFoursomes(o, dt); if (!n) return '';
+    const r = (o.remplace || {})[dt] || {}, pa = r.partants || [], no = r.noms || [];
+    return `<section class="card remplace"><h2>${n === 1 ? 'Une place à combler' : `${n} places à combler`}</h2><p class="note">${pa.length ? `${esc(listeFr(pa))} ne ${pa.length > 1 ? 'viennent' : 'vient'} plus. ` : ''}${no.length ? `Place offerte à ${esc(listeFr(no.map(prenomDe)))} : le premier qui dit Oui l’a.` : 'Offre la place à tes remplaçants : le premier qui dit Oui l’a.'}</p>
+      <div class="row"><button class="btn small" type="button" data-remplacer="${esc(o.id)}|${dt}">${no.length ? 'Offrir à d’autres' : 'Trouver un remplaçant'}</button></div></section>`;
+  }
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-remplacer]'); if (!b) return; const [id, dt] = b.dataset.remplacer.split('|'), o = (S.offres || []).find(x => x.id === id); if (o) trouverRemplacant(o, +dt); });
+  // ==== src/golf/reservation.js ====
+  // =====================================================================
+  // Coller le courriel de réservation (Francois, 10 décembre 2026) : on colle la confirmation du club ; l'app en tire le terrain,
+  // la date, les heures de départ, le prix et la limite d'annulation. L'organisateur vérifie, puis l'invitation est remplie.
+  // Tout se lit dans l'app : le courriel n'est envoyé nulle part.
+  // =====================================================================
+  const MOIS_LUS = { janv: 1, jan: 1, fevr: 2, fev: 2, feb: 2, mars: 3, mar: 3, avril: 4, avr: 4, apr: 4, mai: 5, may: 5, juin: 6, jun: 6, juil: 7, jul: 7, aout: 8, aug: 8, sept: 9, sep: 9, oct: 10, nov: 11, dec: 12 };
+  const sansAccent = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[  ]/g, ' ').toLowerCase().replace(/[’`]/g, "'");
+  // Toutes les dates d'un texte : [{ iso, pos }]. Sans année : la prochaine fois que ce jour arrive.
+  function datesLues(texte, auj) {
+    const t = sansAccent(texte), out = [], a0 = new Date(auj), mois = 'janvier|janv|january|jan|fevrier|fevr|fev|february|feb|mars|march|mar|avril|avr|april|apr|mai|may|juin|june|jun|juillet|juil|july|jul|aout|august|aug|septembre|september|sept|sep|octobre|october|oct|novembre|november|nov|decembre|december|dec';
+    const noMois = m => MOIS_LUS[Object.keys(MOIS_LUS).filter(x => m.startsWith(x)).sort((x, y) => y.length - x.length)[0]];
+    const ajout = (a, m, j, pos) => {
+      if (!(m >= 1 && m <= 12 && j >= 1 && j <= 31)) return; let an = a;
+      if (!an) { an = a0.getFullYear(); if (new Date(an, m - 1, j, 23, 59) < a0) an++; }
+      if (new Date(an, m - 1, j).getMonth() !== m - 1) return; out.push({ iso: `${an}-${String(m).padStart(2, '0')}-${String(j).padStart(2, '0')}`, pos });
+    };
+    [
+      [/\b(20\d\d)[-\/.](\d{1,2})[-\/.](\d{1,2})\b/g, x => [+x[1], +x[2], +x[3]]],
+      [/\b(\d{1,2})[-\/](\d{1,2})[-\/](20\d\d)\b/g, x => +x[2] > 12 ? [+x[3], +x[1], +x[2]] : [+x[3], +x[2], +x[1]]],   // jour/mois/année, sauf si c'est impossible
+      [new RegExp(`\\b(\\d{1,2})(?:er|st|nd|rd|th)?\\s+(?:de\\s+)?(${mois})\\b\\.?,?(?:\\s+(20\\d\\d))?`, 'g'), x => [+x[3] || 0, noMois(x[2]), +x[1]]],
+      [new RegExp(`\\b(${mois})\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?(?!\\d|\\s*[:h])(?:,?\\s+(20\\d\\d))?`, 'g'), x => [+x[3] || 0, noMois(x[1]), +x[2]]],
+    ].forEach(([e, f]) => { let r; while ((r = e.exec(t))) ajout(...f(r), r.index); });
+    return out.sort((x, y) => x.pos - y.pos);
+  }
+  // Toutes les heures : « 8 h 12 », « 8h », « 13:40 », « 8:12 AM »
+  function heuresLues(texte) {
+    const t = sansAccent(texte), out = [], e = /(?:^|[^\d:.,$-])(\d{1,2})(?:\s*:\s*(\d\d)(?::\d\d)?\s*(a\.?m\b|p\.?m\b)?|\s*h(?:eures?)?\s*(\d\d)?(?![a-z\d])|\s?(a\.?m\b|p\.?m\b))/g; let r;
+    while ((r = e.exec(t))) {
+      let h = +r[1]; const m = +(r[2] || r[4] || 0), ap = (r[3] || r[5] || '')[0]; if (ap === 'p' && h < 12) h += 12; if (ap === 'a' && h === 12) h = 0;
+      if (h <= 23 && m <= 59) out.push({ h: `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`, pos: r.index });
+    }
+    return out;
+  }
+  function lireReservation(texte, courses, maintenant) {
+    const auj = maintenant || Date.now(), t = sansAccent(texte);
+    // Le bout de phrase qui parle d'annulation ne sert qu'à l'annulation ; celui qui dit quand le courriel est parti ne sert à rien
+    const bouts = String(texte || '').split(/\n|(?<=[.;!?])\s+(?=[A-ZÉÀ])/), dAnn = b => /annul|cancel|rembours|refund/.test(sansAccent(b)), dEnvoi = b => /^\s*(envoye|sent|received|recu le|reserve le|booked on|commande le|date de reservation|booking date)\b/.test(sansAccent(b));
+    const ann = bouts.filter(dAnn).join(' '), corps = bouts.filter(b => !dAnn(b) && !dEnvoi(b)).join('\n'), c0 = sansAccent(corps);
+    const dates = datesLues(corps, auj), date = (dates.find(d => d.iso >= isoJour(auj)) || dates[0] || {}).iso || '';
+    let hs = heuresLues(corps).filter(x => x.h >= '05:00' && x.h <= '20:30');
+    const pres = hs.filter(x => /depart|tee|start|heure/.test(c0.slice(Math.max(0, x.pos - 45), x.pos + 1)) && !/arriv/.test(c0.slice(Math.max(0, x.pos - 30), x.pos + 1))); if (pres.length) hs = pres;
+    const heures = [...new Set(hs.map(x => x.h))].sort();
+    // Terrain : celui de la liste dont les mots propres sont dans le courriel
+    const vides = ['club', 'golf', 'les', 'des', 'centre', 'activites', 'footgolf', 'course'];
+    const note = c => { const m = sansAccent(c.name).split(/[^a-z0-9]+/).filter(x => x.length > 2 && !vides.includes(x)), ok = m.filter(x => t.includes(x)).length; return m.length && ok / m.length >= .6 ? ok / m.length + m.length / 100 : 0; };
+    const ter = (courses || []).map(c => ({ c, n: note(c) })).filter(x => x.n).sort((a, b) => b.n - a.n)[0];
+    const nomLu = ter ? '' : (String(texte).match(/(?:[Cc]lub de golf|[Gg]olf [Cc]lub|[Gg]olf)\s+[A-ZÉÈÀ][\wÀ-ÿ'’-]*(?:[ -][A-ZÉÈÀ0-9][\wÀ-ÿ'’-]*){0,3}/) || String(texte).match(/(?:[A-ZÉÈÀ][\wÀ-ÿ'’-]* ){1,3}Golf(?: Club| Course)?/) || [''])[0];
+    const prix = [], ep = /(\d{1,4}(?:[.,]\d{2})?)[ \t]*\$|\$[ \t]*(\d{1,4}(?:[.,]\d{2})?)/g; let r;
+    while ((r = ep.exec(t))) { const v = parseFloat(String(r[1] || r[2]).replace(',', '.')); if (v > 0) prix.push({ v, par: /^[^\d$]{0,12}(par (joueur|personne|golfeur)|chacun|\/\s*(joueur|pers|player)|per (player|person|golfer)|each)/.test(t.slice(r.index + r[0].length).split('\n')[0]) || /(par|per) (joueur|personne|player|person)[^\n$]{0,6}$/.test(t.slice(Math.max(0, r.index - 24), r.index)) }); }
+    const nj = t.match(/\b(\d{1,2})\s*(?:joueurs?|golfeurs?|players?|golfers?|personnes?)\b/) || t.match(/(?:joueurs|golfeurs|players|golfers|personnes)\s*:?\s*(\d{1,2})\b/);
+    const n = nj ? +nj[1] : 0, pp = prix.find(p => p.par), tot = prix.length ? Math.max(...prix.map(p => p.v)) : 0;
+    // Annulation : « 24 heures avant », ou une date
+    let annule = ''; const av = sansAccent(ann).match(/(\d{1,3})\s*(h\b|heures?|hours?|jours?|days?)/);
+    if (av && date) { const ms = new Date(`${date}T${heures[0] || '08:00'}`).getTime() - +av[1] * (/^(j|d)/.test(av[2]) ? 864e5 : 3600e3); annule = isoJour(ms) + 'T' + new Date(ms).toTimeString().slice(0, 5); }
+    else if (ann) { const d = datesLues(ann, auj)[0], h = heuresLues(ann)[0]; if (d) annule = `${d.iso}T${h ? h.h : '17:00'}`; }
+    return { course: ter ? ter.c.name : '', nomLu, date, heure: heures[0] || '', fin: heures.length > 1 ? heures[heures.length - 1] : '', departs: Math.max(1, heures.length > 1 ? heures.length : Math.ceil((n || 4) / 4)),
+      prix: pp ? pp.v : tot && n > 1 && tot > 150 ? Math.round(tot / n * 100) / 100 : tot || '', annule };
+  }
+  function reservationSheet() {
+    lireFormulaire();
+    openSheet(`<h3>Coller le courriel de réservation</h3><p class="note">Copie le courriel de confirmation du club et colle-le ici. Il reste dans ton appareil.</p><textarea id="resaTxt" rows="9" aria-label="Le courriel du club"></textarea><div class="row"><button class="btn" type="button" data-lire>Lire le courriel</button><button class="btn ghost small" type="button" data-close>Annuler</button></div>`, sh => {
+      sh.querySelector('[data-close]').onclick = closeSheet;
+      sh.querySelector('[data-lire]').onclick = () => { const txt = sh.querySelector('#resaTxt').value; if (txt.trim().length < 10) return toast('Colle d’abord le courriel.'); verifierReservation(lireReservation(txt, S.courses)); };
+    });
+  }
+  function verifierReservation(r) {
+    const manque = [!r.course && 'le terrain', !r.date && 'la date', !r.heure && 'l’heure'].filter(Boolean);
+    openSheet(`<h3>Vérifie avant de continuer</h3>${manque.length ? `<p class="note"><b>Je n’ai pas trouvé ${esc(listeFr(manque))}.</b>${!r.course && r.nomLu ? ` Le courriel parle de « ${esc(r.nomLu)} », qui n’est pas dans ta liste.` : ''}</p>` : '<p class="note">Voici ce que j’ai trouvé.</p>'}
+      <div class="org-form"><label>Terrain<select id="rvT"><option value="">Choisir</option>${(S.courses || []).map(c => `<option value="${esc(c.name)}" ${c.name === r.course ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
+      <label>Date<input type="date" id="rvD" value="${esc(r.date)}"></label><div class="org-2"><label>Premier départ<input type="time" id="rvH" value="${esc(r.heure)}"></label><label>Dernier départ<input type="time" id="rvF" value="${esc(r.fin)}"></label></div>
+      <div class="org-2"><label>Foursomes réservés<input type="number" id="rvN" min="1" max="20" inputmode="numeric" value="${r.departs}"></label><label>Prix par joueur ($)<input type="number" id="rvP" min="0" step="0.01" inputmode="decimal" value="${esc(String(r.prix))}"></label></div>
+      <label>Annulation possible jusqu’au<input type="datetime-local" id="rvA" value="${esc(r.annule)}"></label></div>
+      <div class="row"><button class="btn" type="button" data-ok>Remplir l’invitation</button><button class="btn ghost small" type="button" data-close>Annuler</button></div>`, sh => {
+      const v = s => sh.querySelector(s).value; sh.querySelector('[data-close]').onclick = closeSheet;
+      sh.querySelector('[data-ok]').onclick = () => {
+        const f = S.orgDraft; if (!f) return closeSheet(); if (!v('#rvT') || !v('#rvD') || !v('#rvH')) return toast('Il faut le terrain, la date et l’heure.');
+        Object.assign(f, { course: v('#rvT'), dates: [v('#rvD') + 'T' + v('#rvH')], fins: [v('#rvF') > v('#rvH') ? v('#rvF') : ''], departs: Math.max(1, Math.min(20, +v('#rvN') || 1)), prix: Math.max(0, parseFloat(v('#rvP')) || 0), annule: v('#rvA') });
+        // La date butoir : avant la limite d'annulation s'il y en a une, sinon avant la partie
+        const jeu = new Date(f.dates[0]).getTime(), lim = f.annule ? Math.min(jeu, new Date(f.annule).getTime()) : jeu, dl = new Date(f.deadline + 'T' + f.heure).getTime();
+        if (!(dl < lim)) { const b = Math.max(lim - 12 * 3600e3, Math.min(Date.now() + 3600e3, jeu - 3600e3)); f.deadline = isoJour(b); f.heure = new Date(b).toTimeString().slice(0, 5); }
+        closeSheet(); render(); toast('L’invitation est remplie. Vérifie, puis envoie-la.');
+      };
+    });
+  }
+  // Le prix et la limite d'annulation, sur l'invitation et sur la page de la ronde
+  const infosResa = o => [o.prix ? `${fmt$(o.prix)} par joueur` : '', o.annule > Date.now() ? `Annulation jusqu’au ${new Date(o.annule).toLocaleString('fr-CA', { weekday: 'short', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })}` : ''].filter(Boolean);
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-resa]') && S.orgDraft) { e.preventDefault(); reservationSheet(); } });
+  // ==== src/golf/ligue.js ====
+  // =====================================================================
+  // La ligue du club (Francois, 10 décembre 2026) : pour un pro de club. Une page aux couleurs du club, des joueurs importés
+  // d'une liste, des soirées avec leurs départs, un absent remplacé même après la publication, et le classement validé à la
+  // fin de la soirée. Quatre soirées d'essai. Rangé dans les données du groupe (clé « ligue ») :
+  //   { nom, club, coul1, coul2, jeton, net, joueurs: [{ id, nom, h, remp }], soirees: [{ id, date, etat, departs: [{ h, j: [ids] }], scores: { id: n } }], public }
+  // etat : 'prevu' → 'publie' → 'valide'. `public` : ce que montre la page du club (ligue.html), sans handicap, avec le prénom
+  // et l'initiale seulement ; lue par la fonction ligue_publique(jeton).
+  // =====================================================================
+  const SOIREES_ESSAI = 4, pointsRang = i => Math.max(1, 10 - i);   // 10 au premier, 9, 8… et 1 point de présence
+  const couleurOk = (c, d) => /^#[0-9a-f]{6}$/i.test(c || '') ? c : d;
+  const encreSur = c => { const [r, g, b] = [1, 3, 5].map(k => parseInt(c.slice(k, k + 2), 16)); return r * .299 + g * .587 + b * .114 > 150 ? '#1c241c' : '#ffffff'; };
+  const jLigue = id => (S.ligue.joueurs || []).find(j => j.id === id) || { nom: '?' };
+  const idsSoiree = s => s.departs.flatMap(d => d.j);
+  const netLigue = (l, so, id) => { const b = +so.scores[id]; return l.net ? b - Math.round((+jLigue(id).h || 0) / 2) : b; };
+  // Les points d'une soirée, au score (net ou brut) : les égalités se partagent ; les remplaçants n'en reçoivent pas
+  function pointsSoiree(l, so) {
+    const reg = idsSoiree(so).filter(id => +(so.scores || {})[id] > 0 && !jLigue(id).remp).map(id => ({ id, n: netLigue(l, so, id) })).sort((a, b) => a.n - b.n), pts = {};
+    for (let i = 0; i < reg.length;) {
+      let k = i, s = 0; while (k + 1 < reg.length && reg[k + 1].n === reg[i].n) k++;
+      for (let x = i; x <= k; x++) s += pointsRang(x);
+      for (let x = i; x <= k; x++) pts[reg[x].id] = Math.round(s / (k - i + 1) * 10) / 10;
+      i = k + 1;
+    }
+    return pts;
+  }
+  function classementLigue(l) {
+    const t = {}; (l.joueurs || []).filter(j => !j.remp).forEach(j => { t[j.id] = { id: j.id, nom: j.nom, pts: 0, n: 0 }; });
+    (l.soirees || []).filter(s => s.etat === 'valide').forEach(s => Object.entries(pointsSoiree(l, s)).forEach(([id, p]) => { if (t[id]) { t[id].pts = Math.round((t[id].pts + p) * 10) / 10; t[id].n++; } }));
+    return Object.values(t).sort((a, b) => b.pts - a.pts || b.n - a.n || a.nom.localeCompare(b.nom, 'fr'));
+  }
+  const nomCourt = n => { const m = String(n || '').trim().split(/\s+/); return m.length > 1 ? `${m[0]} ${m[m.length - 1][0].toUpperCase()}.` : m[0] || ''; };
+  const ptsLigue = p => String(p).replace('.', ',');
+  function publicLigue(l) {
+    return { nom: l.nom, club: l.club, coul1: l.coul1, coul2: l.coul2, classement: classementLigue(l).map(x => ({ nom: nomCourt(x.nom), pts: x.pts, n: x.n })),
+      soirees: (l.soirees || []).filter(s => s.etat !== 'prevu').map(s => ({ date: s.date, etat: s.etat, departs: s.departs.map(d => ({ h: d.h, noms: d.j.map(id => nomCourt(jLigue(id).nom)) })),
+        resultats: s.etat !== 'valide' ? [] : Object.entries(pointsSoiree(l, s)).sort((a, b) => b[1] - a[1]).map(([id, x]) => ({ nom: nomCourt(jLigue(id).nom), score: netLigue(l, s, id), pts: x })) })) };
+  }
+  async function sauverLigue(msg) {
+    const l = S.ligue; l.public = publicLigue(l); render();
+    try { await Store.ecrireGroupe('ligue', l); if (msg) toast(msg); } catch (e) { toast('Impossible d’enregistrer : ' + e.message); }
+  }
+  // Une ligne par joueur : « Jean Tremblay, 14,2 » ou « Jean Tremblay;14.2 » (copié d'un tableur)
+  function joueursColles(txt) {
+    return String(txt || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean).map(x => { const m = x.match(/^(.*?)(?:[\t;,]+\s*|\s+)(\d{1,2}(?:[.,]\d)?)\s*$/); return m ? { nom: m[1], h: +m[2].replace(',', '.') } : { nom: x.replace(/[\t;,].*$/, ''), h: 0 }; })
+      .map(j => ({ nom: j.nom.replace(/[\t;,]+/g, ' ').trim().slice(0, 50), h: Math.min(54, j.h) })).filter(j => j.nom && !/^(nom|name|joueur)/i.test(j.nom));
+  }
+  const idLigue = () => Math.random().toString(36).slice(2, 9);
+  const heurePlus = (h, m) => { const [a, b] = h.split(':').map(Number), t = a * 60 + b + m; return `${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
+  // Des groupes de quatre ; le reste réparti en groupes de trois plutôt qu'un joueur seul
+  function departsLigue(ids, h, pas) {
+    const nb = Math.ceil(ids.length / 4), base = Math.floor(ids.length / nb), plus = ids.length % nb; let k = 0;
+    return Array.from({ length: nb }, (_, i) => { const t = base + (i < plus ? 1 : 0), j = ids.slice(k, k + t); k += t; return { h: heurePlus(h, i * pas), j }; });
+  }
+  function vLigue() {
+    $('#barTitle').textContent = 'La ligue du club';
+    if (S.ligue === undefined) { Store.lireGroupe('ligue', null).then(l => { S.ligue = l; if (S.view === 'ligue') render(); }).catch(() => { S.ligue = null; render(); }); return '<p class="note">Chargement…</p>'; }
+    const l = S.ligue, org = canOrganize(), retour = '<button class="btn ghost mr-creer" type="button" data-ligue="retour">‹ Compétition</button>';
+    if (!l) return mrTete('La ligue du club', 'Une ligue du soir aux couleurs de ton club : les départs, les remplaçants et le classement.', retour)
+      + (org ? `<section class="card org-form"><h2>Créer la ligue</h2><p class="note">L’essai comprend ${SOIREES_ESSAI} soirées.</p><label>Nom de la ligue<input id="lgNom" type="text" maxlength="50" placeholder="ex. Ligue du mardi"></label><label>Nom du club<input id="lgClub" type="text" maxlength="60" placeholder="ex. Club de golf Saint-Césaire"></label>
+        <div class="org-2"><label>Couleur principale<input id="lgC1" type="color" value="#14503c"></label><label>Couleur d’accent<input id="lgC2" type="color" value="#e0a030"></label></div><label class="org-coche"><input type="checkbox" id="lgNet" checked> Classement au net (la moitié du handicap, pour 9 trous)</label>
+        <div class="row"><button class="btn" type="button" data-ligue="creer">Créer la ligue</button></div></section>` : '<section class="card"><p class="note">Ton organisateur n’a pas de ligue pour l’instant.</p></section>');
+    const c1 = couleurOk(l.coul1, '#14503c'), c2 = couleurOk(l.coul2, '#e0a030'), cl = classementLigue(l), so = l.soirees || [], sel = so.find(x => x.id === S.ligueSoir), moi = mesNoms(Store.gid), reg = l.joueurs.filter(j => !j.remp);
+    const tete = `<section class="ligue-tete" style="background:${c1};color:${encreSur(c1)};border-color:${c2}"><small>${esc(l.club)}</small><h2>${esc(l.nom)}</h2><p>${so.filter(x => x.etat === 'valide').length} / ${SOIREES_ESSAI} soirées jouées · ${reg.length} joueurs</p></section>`;
+    if (sel && (org || sel.etat !== 'prevu')) return mrTete('La ligue du club', '', '<button class="btn ghost mr-creer" type="button" data-ligue="liste">‹ La ligue</button>') + tete + soireeHtml(l, sel, org);
+    return mrTete('La ligue du club', '', retour + (org ? '<button class="btn mr-creer" type="button" data-ligue="partager">Partager la page</button>' : '')) + tete
+      + blocCarte('Les soirées', (so.length ? `<ul class="ar-liste">${so.map(s => `<li><span class="ar-nom">${esc(jourTxt(s.date))}<small>${s.etat === 'valide' ? 'Classement validé' : s.etat === 'publie' ? 'Départs publiés' : 'En préparation'} · ${idsSoiree(s).length} joueurs</small></span>${org || s.etat !== 'prevu' ? `<button class="btn ghost small" type="button" data-ligue-soir="${s.id}">Ouvrir</button>` : ''}</li>`).join('')}</ul>` : '<p class="note">Aucune soirée pour l’instant.</p>')
+        + (!org ? '' : so.length >= SOIREES_ESSAI ? `<p class="note"><b>Les ${SOIREES_ESSAI} soirées d’essai sont créées.</b> Pour continuer la saison, écris-nous avec l’ampoule 💡.</p>` : reg.length < 2 ? '<p class="note">Importe d’abord tes joueurs, plus bas.</p>'
+          : `<div class="org-form"><div class="org-2"><label>Date<input id="lgDate" type="date" min="${isoJour(Date.now())}"></label><label>Premier départ<input id="lgH" type="time" value="17:00"></label></div><div class="org-2"><label>Minutes entre les départs<input id="lgInt" type="number" min="5" max="20" inputmode="numeric" value="9"></label><label>Former les groupes<select id="lgTri"><option value="hasard">Au hasard</option><option value="rang">Selon le classement</option></select></label></div><div class="row"><button class="btn small" type="button" data-ligue="soiree">Préparer la soirée</button></div></div>`))
+      + blocCarte('Le classement', cl.length ? `<ol class="ar-liste">${cl.map((x, i) => ligneAr(i + 1, esc(x.nom) + (moi.includes(normGang(x.nom)) ? ' (toi)' : ''), `${x.n} soirée${x.n > 1 ? 's' : ''}`, ptsLigue(x.pts))).join('')}</ol><p class="note">Chaque soirée : 10 points au premier, 9 au deuxième, jusqu’à 1 point. Les égalités se partagent.</p>` : '<p class="note">Aucun joueur pour l’instant.</p>')
+      + (org ? `<section class="card org-form"><h2>Les joueurs</h2><p class="note">Colle ta liste, un joueur par ligne : le nom, puis son handicap. Tu peux la copier d’un tableur.</p><textarea id="lgListe" rows="6" aria-label="Liste des joueurs" placeholder="Jean Tremblay, 14&#10;Luc Gagnon, 9,5"></textarea><div class="row"><button class="btn small" type="button" data-ligue="importer">Importer</button></div>
+        ${l.joueurs.length ? `<details><summary>${l.joueurs.length} joueur${l.joueurs.length > 1 ? 's' : ''} dans la liste</summary><ul class="ar-liste">${l.joueurs.map(j => `<li><span class="ar-nom">${esc(j.nom)}<small>${j.remp ? 'Remplaçant · ' : ''}handicap ${ptsLigue(j.h)}</small></span><button class="linkbtn" type="button" data-ligue-joueur="${j.id}">Retirer</button></li>`).join('')}</ul></details>` : ''}</section>` : '');
+  }
+  function soireeHtml(l, s, org) {
+    const pts = s.etat === 'valide' ? pointsSoiree(l, s) : {}, sc = s.scores || {}, tous = idsSoiree(s), saisie = org && s.etat === 'publie';
+    const joueur = id => { const j = jLigue(id); return `<li><span>${esc(j.nom)}${j.remp ? ' <small>remplaçant</small>' : ''}</span>${saisie ? `<input type="number" inputmode="numeric" min="18" max="120" data-ligue-score="${id}" value="${sc[id] || ''}" aria-label="Score de ${esc(j.nom)}">` : s.etat === 'valide' && sc[id] ? `<b>${sc[id]}${l.net ? ` (${netLigue(l, s, id)} net)` : ''}${pts[id] ? ` · ${ptsLigue(pts[id])} pts` : ''}</b>` : ''}${org && s.etat !== 'valide' ? `<button class="linkbtn" type="button" data-ligue-absent="${id}">Absent</button>` : ''}</li>`; };
+    return `<section class="card"><h2>${esc(jourTxt(s.date))}</h2><p class="note">${s.etat === 'prevu' ? 'En préparation : les joueurs ne voient pas encore les départs.' : s.etat === 'publie' ? (org ? 'Les départs sont publiés. Entre les scores (9 trous, au brut), puis valide le classement.' : 'Les départs sont publiés.') : 'Le classement de cette soirée est validé.'}</p>
+      <div class="ligue-departs">${s.departs.map(d => `<div class="ligue-dep"><b>${esc(d.h)}</b><ul>${d.j.map(joueur).join('')}</ul></div>`).join('')}</div>
+      ${!org ? '' : `<div class="row">${s.etat === 'prevu' ? '<button class="btn" type="button" data-ligue="publier">Publier les départs</button><button class="btn ghost small" type="button" data-ligue="supprimer">Supprimer</button>' : s.etat === 'publie' ? `<button class="btn" type="button" data-ligue="valider">Valider le classement (${tous.filter(id => sc[id] > 0).length} / ${tous.length})</button>` : '<button class="btn ghost small" type="button" data-ligue="rouvrir">Corriger les scores</button>'}</div>`}</section>`;
+  }
+  // Un absent : un autre joueur de la ligue, un remplaçant (nouveau nom), ou personne
+  function absentSheet(s, id) {
+    const l = S.ligue, pris = new Set(idsSoiree(s)), libres = l.joueurs.filter(j => !pris.has(j.id));
+    openSheet(`<h3>${esc(jLigue(id).nom)} est absent</h3><p class="note">Qui prend sa place?</p>${libres.length ? `<div class="row">${libres.map(j => `<button class="btn ghost small" type="button" data-rempl="${j.id}">${esc(j.nom)}</button>`).join('')}</div>` : ''}
+      <div class="org-form"><div class="org-2"><label>Un autre remplaçant<input id="lgR" type="text" maxlength="50" placeholder="Son nom"></label><label>Handicap<input id="lgRh" type="number" min="0" max="54" step="0.1" inputmode="decimal"></label></div></div>
+      <div class="row"><button class="btn small" type="button" data-nouveau>Remplacer</button><button class="btn ghost small" type="button" data-personne>Laisser la place vide</button><button class="btn ghost small" type="button" data-close>Annuler</button></div>`, sh => {
+      const mettre = n => { s.departs.forEach(d => { d.j = d.j.flatMap(x => x === id ? (n ? [n] : []) : [x]); }); s.departs = s.departs.filter(d => d.j.length); if (s.scores) delete s.scores[id]; closeSheet(); sauverLigue(s.etat === 'publie' ? 'C’est changé, et la page de la ligue aussi.' : 'C’est changé.'); };
+      sh.querySelectorAll('[data-rempl]').forEach(b => { b.onclick = () => mettre(b.dataset.rempl); });
+      sh.querySelector('[data-nouveau]').onclick = () => { const nom = sh.querySelector('#lgR').value.trim(); if (!nom) return toast('Écris le nom du remplaçant.'); const j = { id: idLigue(), nom, h: Math.max(0, +sh.querySelector('#lgRh').value || 0), remp: true }; l.joueurs.push(j); mettre(j.id); };
+      sh.querySelector('[data-personne]').onclick = () => mettre(''); sh.querySelector('[data-close]').onclick = closeSheet;
+    });
+  }
+  function lireScoresLigue(s) { s.scores = s.scores || {}; document.querySelectorAll('[data-ligue-score]').forEach(i => { const v = parseInt(i.value, 10); if (v > 0) s.scores[i.dataset.ligueScore] = v; else delete s.scores[i.dataset.ligueScore]; }); }
+  document.addEventListener('change', e => {
+    if (S.view !== 'ligue' || !e.target.dataset || !e.target.dataset.ligueScore) return; const s = S.ligue.soirees.find(x => x.id === S.ligueSoir); if (!s) return; lireScoresLigue(s);
+    const b = document.querySelector('[data-ligue="valider"]'), t = idsSoiree(s); if (b) b.textContent = `Valider le classement (${t.filter(id => s.scores[id] > 0).length} / ${t.length})`;
+    clearTimeout(vLigue.t); vLigue.t = setTimeout(() => Store.ecrireGroupe('ligue', S.ligue).catch(() => toast('Score pas enregistré : vérifie ta connexion.')), 700);
+  });
+  document.addEventListener('click', e => {
+    if (!e.target.closest) return;
+    if (e.target.closest('[data-ligue-ouvrir]')) { go('ligue', { ligue: undefined, ligueSoir: null }); return; }
+    if (S.view !== 'ligue') return;
+    const l = S.ligue, s = l && (l.soirees || []).find(x => x.id === S.ligueSoir);
+    const so = e.target.closest('[data-ligue-soir]'); if (so) { S.ligueSoir = so.dataset.ligueSoir; render(); window.scrollTo(0, 0); return; }
+    const ab = e.target.closest('[data-ligue-absent]'); if (ab && s) { lireScoresLigue(s); absentSheet(s, ab.dataset.ligueAbsent); return; }
+    const jo = e.target.closest('[data-ligue-joueur]'); if (jo) { const id = jo.dataset.ligueJoueur; if (l.soirees.some(x => idsSoiree(x).includes(id))) return toast('Ce joueur est dans une soirée : marque-le absent plutôt.'); l.joueurs = l.joueurs.filter(j => j.id !== id); sauverLigue('Joueur retiré.'); return; }
+    const b = e.target.closest('[data-ligue]'); if (!b) return; const a = b.dataset.ligue;
+    if (a === 'retour') { go('live', { histTab: 'comps' }); return; }
+    if (a === 'liste') { S.ligueSoir = null; render(); return; }
+    if (!canOrganize()) return;
+    if (a === 'creer') {
+      const nom = $('#lgNom').value.trim(), club = $('#lgClub').value.trim(); if (!nom || !club) return toast('Écris le nom de la ligue et du club.');
+      const h = crypto.getRandomValues(new Uint8Array(12));
+      S.ligue = { nom, club, coul1: couleurOk($('#lgC1').value, '#14503c'), coul2: couleurOk($('#lgC2').value, '#e0a030'), net: $('#lgNet').checked, jeton: [...h].map(x => x.toString(16).padStart(2, '0')).join(''), joueurs: [], soirees: [], creeLe: Date.now() }; sauverLigue('La ligue est créée. Importe tes joueurs.');
+    } else if (a === 'importer') {
+      const n = joueursColles($('#lgListe').value); if (!n.length) return toast('Colle d’abord ta liste de joueurs.'); let aj = 0, maj = 0;
+      n.forEach(x => { const d = l.joueurs.find(j => normGang(j.nom) === normGang(x.nom)); if (d) { d.h = x.h; d.remp = false; maj++; } else { l.joueurs.push({ id: idLigue(), ...x }); aj++; } });
+      sauverLigue(`${aj} joueur${aj > 1 ? 's' : ''} ajouté${aj > 1 ? 's' : ''}${maj ? `, ${maj} mis à jour` : ''}.`);
+    } else if (a === 'soiree') {
+      const date = $('#lgDate').value; if (!date) return toast('Choisis la date.'); if (l.soirees.length >= SOIREES_ESSAI) return;
+      const cl = classementLigue(l).map(x => x.id), ids = $('#lgTri').value === 'rang' ? cl : cl.map(id => [Math.random(), id]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+      const x = { id: idLigue(), date, etat: 'prevu', departs: departsLigue(ids, $('#lgH').value || '17:00', Math.max(5, Math.min(20, +$('#lgInt').value || 9))), scores: {} };
+      l.soirees.push(x); l.soirees.sort((p, q) => p.date.localeCompare(q.date)); S.ligueSoir = x.id; sauverLigue('La soirée est prête. Vérifie, puis publie.');
+    } else if (a === 'publier' && s) { s.etat = 'publie'; sauverLigue('Les départs sont publiés.'); Push.notify({ title: l.nom, body: `Les départs du ${jourTxt(s.date)} sont publiés.`, url: './', tag: 'ligue-' + s.id }); }
+    else if (a === 'supprimer' && s) { l.soirees = l.soirees.filter(x => x !== s); S.ligueSoir = null; sauverLigue('Soirée supprimée.'); }
+    else if (a === 'valider' && s) {
+      lireScoresLigue(s); const t = idsSoiree(s), n = t.filter(id => s.scores[id] > 0).length; if (!n) return toast('Entre au moins un score.');
+      const f = () => { s.etat = 'valide'; sauverLigue('Le classement est validé.'); };
+      if (n === t.length) return f();
+      openSheet(`<h3>Il manque ${t.length - n} score${t.length - n > 1 ? 's' : ''}</h3><p class="note">Ceux qui n’ont pas de score ne reçoivent pas de points ce soir.</p><div class="row"><button class="btn" data-ok type="button">Valider quand même</button><button class="btn ghost small" data-close type="button">Revenir</button></div>`, sh => { sh.querySelector('[data-ok]').onclick = () => { closeSheet(); f(); }; sh.querySelector('[data-close]').onclick = closeSheet; });
+    } else if (a === 'rouvrir' && s) { s.etat = 'publie'; sauverLigue(); }
+    else if (a === 'partager') partagerTexte(l.nom, `${l.nom} – ${l.club}\nLes départs, les résultats et le classement : ${new URL('ligue.html?l=' + l.jeton, location.href).href}`);
+  });
   // ==== src/golf/souvenirs.js ====
   // =====================================================================
   // Photos et notes d'une partie (demande de Francois, 5 décembre 2026) : pendant la partie, une photo avec sa légende
@@ -8306,14 +9020,14 @@ ${SPORT.bienvenueVous}</ul></section>
   // Accueil, Groupe (mes joueurs, organisateur), Ronde, Enjeux, Résultats, Apprendre, Réglages.
   // Plus de rôle « propriétaire » à l'écran : l'organisateur (canOrganize) et les participants.
   const VUES_RONDE = ['quatuors', 'setup', 'game', 'join', 'offre', 'jeux', 'jeuEdit'];
-  const VUES_RESULTATS = ['live', 'history', 'comps', 'compOrg', 'comp', 'compEdit'];
+  const VUES_RESULTATS = ['live', 'history', 'saison', 'ligue', 'comps', 'compOrg', 'comp', 'compEdit'];
   // Une compétition en préparation s'ouvre avec la page d'une ronde : le menu Compétition reste allumé (Francois, 8 décembre 2026)
   const compOuverte = () => S.view === 'quatuors' && ((S.orgDraft && S.orgDraft.comp) || (S.rondeSel && (S.offres || []).some(o => o.comp && o.id === String(S.rondeSel).split('|')[0])));
   const VUES_APPRENDRE = ['apprendre', 'regles', 'etiquette', 'academie', 'histoire'];
   // Ronde : la partie ouverte s'il y en a une ; sinon l'organisateur organise, le participant voit les parties en cours
   const allerRonde = () => S.game && S.game.id ? openGame(S.game.id) : go('quatuors', { rondeSel: null, rondeTab: null, orgDraft: null });   // l'accueil de Ronde
   const ONGLETS_GOLF = [
-    { texte: 'Accueil', vue: 'home', icone: 'accueil', vues: ['home', 'voyages'] },
+    { texte: 'Accueil', vue: 'home', icone: 'accueil', vues: ['home', 'voyages', 'dispos'] },
     { texte: 'Groupe', vue: 'players', icone: 'joueurs', vues: ['players'], visible: () => canOrganize(), action: () => go('players', { pMode: 'banque' }), racine: v => v === 'players' },
     { texte: 'Ronde', vue: 'quatuors', icone: 'parties', vues: VUES_RONDE, action: allerRonde, racine: v => v === 'quatuors', visible: () => !voirVitrinePlus() },
     { texte: 'Pari', vue: 'listes', icone: 'enjeux', vues: ['listes', 'argent'], visible: () => !voirVitrinePlus() },   // Argent est dans Paris (Francois, 6 décembre 2026)
@@ -8421,7 +9135,7 @@ ${SPORT.bienvenueVous}</ul></section>
     // s'ouvrait par le bouton « Profil » de l'en-tête avant le menu commun (brief UI v2, 6 décembre 2026)
     // Profil = mon profil de golfeur, directement dans Réglages (Francois, 7 décembre 2026) ; la carte commune « Mon profil » est cachée (styles.css)
     reglagesPropres: () => { const b = $('#barTitle'), t = b && b.textContent, h = vProfil(); if (b) b.textContent = t; return `<div class="pf-reglages">${h}</div>`; },
-    vues: { home: vHome, jeux: vJeux, jeuEdit: vJeuEdit, quatuors: vQuatuors, setup: vSetup, game: () => (S.game && S.game.status === 'terminée' ? partieTete(S.game) + resumePartie(S.game) : '') + vGame() + souvenirsHtml(S.game) + faireConnaitreAuBesoin(S.game), join: vJoin, history: vHistory, live: vHistory, comps: vComps, compOrg: vCompOrg, compEdit: vCompEdit, comp: vComp, compTv: vCompTv, regles: vRegles, etiquette: vEtiquette, academie: vAcademie, labo: vLabo, apprendre: vApprendre, histoire: vHistoire, offre: vOffreGolf, voyages: vVoyages, profil: vProfil, argent: vArgent, listes: vListes, vitrineOrg: vVitrineOrg, vitrinePlus: vVitrinePlus, forfaits: vForfaits },
+    vues: { home: vHome, jeux: vJeux, jeuEdit: vJeuEdit, quatuors: vQuatuors, setup: vSetup, game: () => (S.game && S.game.status === 'terminée' ? partieTete(S.game) + resumePartie(S.game) : '') + vGame() + (S.game ? correctionsHtml(S.game) : '') + souvenirsHtml(S.game) + faireConnaitreAuBesoin(S.game), join: vJoin, history: vHistory, live: vHistory, comps: vComps, compOrg: vCompOrg, compEdit: vCompEdit, comp: vComp, compTv: vCompTv, regles: vRegles, etiquette: vEtiquette, academie: vAcademie, labo: vLabo, apprendre: vApprendre, histoire: vHistoire, offre: vOffreGolf, voyages: vVoyages, saison: vSaison, dispos: vDispos, ligue: vLigue, profil: vProfil, argent: vArgent, listes: vListes, vitrineOrg: vVitrineOrg, vitrinePlus: vVitrinePlus, forfaits: vForfaits },
     // Première visite sans compte : une phrase devient une partie, des invitations et une carte de pointage (essai.js)
     essai: essaiGolf,
     // L'app selon l'appareil (appareil.js) : onglets, liste des parties (iPad paysage), détails de la partie (ordinateur)
@@ -8461,6 +9175,9 @@ ${SPORT.bienvenueVous}</ul></section>
       else if (S.view === 'compTv') go('comp');
       else if (S.view === 'comp' && S.compMatch) { S.compMatch = null; render(); }
       else if (S.view === 'comp') go('comps');
+      else if (S.view === 'ligue' && S.ligueSoir) { S.ligueSoir = null; render(); }
+      else if (S.view === 'ligue') go('live', { histTab: 'comps' });
+      else if (S.view === 'saison') go('live', { histTab: 'tout' });
       else if (S.view === 'compEdit') { if (S.compDraft && S.compDraft.id) openComp(S.compDraft.id); else go('comps'); }
       else return false;
       return true;

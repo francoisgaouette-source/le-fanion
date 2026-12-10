@@ -22,7 +22,7 @@ begin
         pris := true;
       end if;
     end loop;
-    if not pris and n < places then
+    if not pris and n < places and (select sum(jsonb_array_length(coalesce(x->'joueurs', '[]'))) from jsonb_array_elements(fs) x) < places then
       fs := fs || jsonb_build_array(jsonb_build_object('joueurs', jsonb_build_array(nom), 'responsable', nom)); pris := true;
     end if;
     if not pris then return jsonb_build_object('ok', false); end if;

@@ -8,6 +8,7 @@
     async ecrireGroupe(k, v) { if (this.mode === 'cloud') return this.setGdata(k, v); ls.set('fanion.groupe.' + k + '.' + this.gid, v); },
   });
   const partiesSaison = an => (S.historyList || []).filter(g => g.status === 'terminée' && g.course && (g.players || []).length && anneeDe(g) === an);
+  const deNom = n => { const p = prenomDe(n); return (/^[aeiouyhàâéèêëîïôùû]/i.test(p) ? "d’" : "de ") + p; };
   const signeClass = n => n === 0 ? 'E' : (n > 0 ? '+' : '−') + Math.abs(n);
   function classementSaison(parties, n) {
     const b = {};
@@ -41,7 +42,7 @@
       const pire = c.suite.reduce((a, x) => x.avance < a.avance ? x : a, c.suite[0]), val = pire.avance; if (val < 0 && (!rem || val < rem.p)) rem = { p: val, h: pire.h, qui: listeFr(c.camp.map(i => prenomDe(g.players[i].name))), g }; });
     if (rem) out.push(['🚀', 'La plus grande remontée', `${rem.qui} : en arrière de ${String(Math.abs(Math.round(rem.p * 10) / 10)).replace('.', ',')} après le ${rem.h}, et la victoire à la fin (${court(rem.g.course.name)}).`]);
     const coups = [];
-    parties.forEach(g => { const [a, b] = L.holeRange(g); for (let h = a; h <= b; h++) g.players.forEach((p, i) => { const v = L.getScore(g, h, i); if (v == null) return; const d = v - L.holeInfo(g, h, i).par; if (v === 1) coups.push([9, `Trou d’un coup de ${prenomDe(p.name)} au ${h}, ${court(g.course.name)}`]); else if (d <= -2) coups.push([-d, `Aigle de ${prenomDe(p.name)} au ${h}, ${court(g.course.name)}`]); }); });
+    parties.forEach(g => { const [a, b] = L.holeRange(g); for (let h = a; h <= b; h++) g.players.forEach((p, i) => { const v = L.getScore(g, h, i); if (v == null) return; const d = v - L.holeInfo(g, h, i).par; if (v === 1) coups.push([9, `Trou d’un coup ${deNom(p.name)} au ${h}, ${court(g.course.name)}`]); else if (d <= -2) coups.push([-d, `Aigle ${deNom(p.name)} au ${h}, ${court(g.course.name)}`]); }); });
     coups.sort((a, b) => b[0] - a[0]).slice(0, 3).forEach(c => out.push(['⛳', 'Coup de l’année', c[1] + '.']));
     const d = duelsSaison(parties).filter(x => x.d.n >= 3 && Math.abs(x.d.a - x.d.b) <= 1)[0]; if (d) out.push(['⚔️', 'La rivalité', `${prenomDe(d.a)} contre ${prenomDe(d.b)} : ${d.d.a}–${d.d.b} en ${d.d.n} parties.`]);
     const pres = {}; parties.forEach(g => g.players.forEach(p => { if (p.name) pres[p.name] = (pres[p.name] || 0) + 1; }));

@@ -33,7 +33,7 @@
   function vDispos() {
     $('#barTitle').textContent = 'J’ai le goût de jouer';
     if (!S.profil) { if (!S.profilCharge) { S.profilCharge = true; chargerProfil().finally(() => { S.profilCharge = false; if (S.view === 'dispos') render(); }); } return '<p class="note">Chargement…</p>'; }
-    const rec = (S.profil.recs || [])[0]; if (!rec) return mrTete('J’ai le goût de jouer', 'Cette page s’ouvre quand un organisateur vous a ajouté à ses joueurs.', '');
+    const rec = (S.profil.recs || [])[0]; if (!rec) return mrTete('J’ai le goût de jouer', 'Cette page s’ouvre quand un organisateur t’a ajouté à ses joueurs.', '');
     const env = monEnvie(), d = rec.dispo || {}, sem = S.dispoSem || (S.dispoSem = { ...(d.sem || {}) }), abs = (d.absences || []).filter(a => (a.au || a.du) >= isoJour(Date.now()));
     const sam = new Date(); sam.setDate(sam.getDate() + ((6 - sam.getDay() + 7) % 7 || 7));
     const mots = v => `${jourTxt(v.date)}, ${motMoment[v.moment]}${v.min ? `, à ${v.min} minutes au plus` : ''}${v.max ? `, jusqu’à ${fmt$(v.max)}` : ''}`;
@@ -73,7 +73,7 @@
   function proposerEnvie() {
     const env = monEnvie(); if (!env) return; const l = enviesCompatibles(env), ms = debutEnvie(env);
     const autres = (S.players || []).filter(p => p.id !== meId() && p.membre !== false && !l.includes(p) && dispoLe(p, ms) !== 'absent').sort((a, b) => (dispoLe(b, ms) === 'oui') - (dispoLe(a, ms) === 'oui') || a.name.localeCompare(b.name, 'fr'));
-    if (!(S.courses || []).length) return toast('Aucun terrain pour l’instant : demandez-en un par l’ampoule 💡.');
+    if (!(S.courses || []).length) return toast('Aucun terrain pour l’instant : demandes-en un par l’ampoule 💡.');
     openSheet(`<h3>Proposer la partie</h3><label>Terrain<select id="epT">${S.courses.map(c => `<option value="${esc(c.name)}" ${c.name === terrainPrincipal() ? 'selected' : ''}>${esc(c.name)}${c.city ? ' · ' + esc(c.city) : ''}</option>`).join('')}</select></label>
       <label>Heure<input type="time" id="epH" value="${env.moment === 'a' ? '13:00' : '08:00'}"></label><div class="lbl">Qui inviter</div>
       <div class="choix-noms">${[...l.map(p => [p, true]), ...autres.map(p => [p, l.length < 3 && dispoLe(p, ms) === 'oui'])].map(([p, c]) => `<label class="org-coche"><input type="checkbox" data-ep="${esc(p.id)}" ${c ? 'checked' : ''}> ${esc(p.name)}${l.includes(p) ? ' · a le goût de jouer' : dispoLe(p, ms) === 'oui' ? ' · libre d’habitude' : ''}</label>`).join('')}</div>
