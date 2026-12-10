@@ -300,6 +300,7 @@ async function claudeWeb(env, { model, system, prompt, search = 6, fetchMax = 0,
   if (fetchMax) tools.push({ type: 'web_fetch_20250910', name: 'web_fetch', max_uses: fetchMax, max_content_tokens: 15000 });
   const messages = [{ role: 'user', content: prompt }];
   let relance = false, vus = [];
+  const jetons = { entree: 0, sortie: 0, recherches: 0 };
   for (let tour = 0; tour < 8; tour++) {
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST', headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
@@ -307,6 +308,7 @@ async function claudeWeb(env, { model, system, prompt, search = 6, fetchMax = 0,
     });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error((d.error && d.error.message) || 'API ' + r.status);
+    const us = d.usage || {}; jetons.entree += (us.input_tokens || 0) + (us.cache_creation_input_tokens || 0) + (us.cache_read_input_tokens || 0); jetons.sortie += us.output_tokens || 0; jetons.recherches += (us.server_tool_use && us.server_tool_use.web_search_requests) || 0;
     if (d.stop_reason === 'pause_turn') { messages.push({ role: 'assistant', content: d.content }); continue; }
     const text = (d.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
     const urls = [...new Set((d.content || []).flatMap(c => c.type === 'web_search_tool_result' && Array.isArray(c.content) ? c.content.map(x => x.url) : c.type === 'web_fetch_tool_result' && c.content && c.content.url ? [c.content.url] : []).filter(Boolean))];
@@ -314,7 +316,7 @@ async function claudeWeb(env, { model, system, prompt, search = 6, fetchMax = 0,
     let data = null;
     try { if (m) data = JSON.parse(m[0]); } catch (e) { }
     if (!data) data = clubsSauves(text);
-    if (data) return { data, urls: [...new Set([...vus, ...urls])] };
+    if (data) return { data, urls: [...new Set([...vus, ...urls])], jetons };
     // Samuel a répondu en phrases (ex. Laval, 9 décembre 2026) : on lui redemande une fois le JSON, sans nouvelle recherche
     if (d.stop_reason !== 'end_turn' || relance) throw new Error(d.stop_reason === 'max_tokens' ? 'réponse coupée' : 'réponse illisible');
     relance = true; vus = urls;
@@ -563,6 +565,17 @@ async function fichiersCarte(site) {
   const nommes = [...fichiers.keys()].filter(u => !/-\d{2,4}x\d{2,4}\.(png|jpe?g|webp)/i.test(u) || fichiers.size === 1).sort((a, b) => an(b) - an(a)).slice(0, 2);
   return [...textes, ...nommes, ...[...images.keys()].filter(u => !fichiers.has(u)).slice(0, 2)].slice(0, 4);
 }
+// Les parcours écrits par Samuel, remis au format de la banque (9 ou 18 trous, distances en verges)
+function parcoursLus(data) {
+  const parcours = (data && data.meme_club !== false && Array.isArray(data.parcours) ? data.parcours : []).slice(0, 4).map(p => {
+    const holes = (Array.isArray(p.holes) ? p.holes : []).slice(0, 18).map(h => ({ par: entier(h && h.par), si: entier(h && h.si) }));
+    const k = p.metres ? 1.0936 : 1;
+    const tees = (Array.isArray(p.tees) ? p.tees : []).filter(t => t && t.name).slice(0, 10).map(t => ({ name: String(t.name).slice(0, 30), rating: decimal(t.rating), slope: entier(t.slope),
+      yards: holes.map((_, i) => { const y = entier(Array.isArray(t.yards) ? t.yards[i] : null); return y ? Math.round(y * (t.metres ? 1.0936 : k)) : null; }) }));
+    return { nom: String(p.nom || '').slice(0, 60), trous: holes.length, holes, tees };
+  }).filter(p => p.trous === 9 || p.trous === 18);
+  return parcours;
+}
 // Samuel lit une carte de pointage (image ou PDF) : rien d'inventé, null si illisible
 async function lireCarte(env, fichier, qui) {
   let bloc;
@@ -581,13 +594,7 @@ Réponds par : {"meme_club":true,"parcours":[{"nom":"…","holes":[{"par":4,"si"
   const texte = (d.content || []).filter(c => c.type === 'text').map(c => c.text).join(''), m = texte.match(/\{[\s\S]*\}/);
   let data; try { data = m ? JSON.parse(m[0]) : null; } catch (e) { data = null; }
   const u = d.usage || {};
-  const parcours = (data && data.meme_club !== false && Array.isArray(data.parcours) ? data.parcours : []).slice(0, 4).map(p => {
-    const holes = (Array.isArray(p.holes) ? p.holes : []).slice(0, 18).map(h => ({ par: entier(h && h.par), si: entier(h && h.si) }));
-    const k = p.metres ? 1.0936 : 1;
-    const tees = (Array.isArray(p.tees) ? p.tees : []).filter(t => t && t.name).slice(0, 10).map(t => ({ name: String(t.name).slice(0, 30), rating: decimal(t.rating), slope: entier(t.slope),
-      yards: holes.map((_, i) => { const y = entier(Array.isArray(t.yards) ? t.yards[i] : null); return y ? Math.round(y * (t.metres ? 1.0936 : k)) : null; }) }));
-    return { nom: String(p.nom || '').slice(0, 60), trous: holes.length, holes, tees };
-  }).filter(p => p.trous === 9 || p.trous === 18);
+  const parcours = parcoursLus(data);
   return { parcours, jetons: { entree: u.input_tokens || 0, sortie: u.output_tokens || 0 } };
 }
 // Qualité d'un parcours : ce qui manque, en mots simples
@@ -652,6 +659,32 @@ async function preparerClub(env, { nom, ville, site }) {
   const cout = Math.round((jetons.entree * 3 + jetons.sortie * 15) / 1e6 * 10000) / 10000;
   return { carte: carte.parcours.length ? carte : null, prep: { etat, le: Date.now(), manque: [...new Set(manques.flat())], note: note.slice(0, 300), cout } };
 }
+// L'équipe a vu la fiche et demande des corrections (Contenu › Terrains, 10 décembre 2026) : Samuel reprend la fiche avec la note,
+// cherche sur le web au besoin et rend la carte au complet. Ce qu'il ne peut pas vérifier reste comme avant.
+async function corrigerClub(env, club) {
+  await chargerSourcesGolf();
+  const avant = club.carte && Array.isArray(club.carte.parcours) ? club.carte : { parcours: [], sources: [] };
+  const fiche = { nom: club.nom, ville: club.ville, site: club.site, adresse: club.adresse, descriptif: club.descriptif };
+  const { data, jetons } = await claudeWeb(env, {
+    model: env.TERRAINS_MODEL_CARTE || 'claude-sonnet-5-5', system: TERRAINS_SYS, search: 5, fetchMax: 5, maxTokens: 10000, auQc: true,
+    prompt: `Voici la fiche d'un terrain de golf du Québec : ${JSON.stringify(fiche)}
+Sa carte de pointage actuelle : ${JSON.stringify(avant.parcours)}
+L'équipe de l'app l'a regardée et demande ces corrections : « ${String(club.note).slice(0, 1500)} »
+Fais ces corrections. Cherche sur le web si tu as besoin de chiffres : ${club.site ? `le site du club (${club.site}), puis ` : ''}${SOURCES_GOLF_QC}, bluegolf, golfingrecord.com. Ne change que ce qui est demandé ou clairement faux; garde tout le reste tel quel, y compris "yards". N'invente rien : null pour ce que tu ne trouves pas.
+Réponds par : {"fiche":{"nom":"…","ville":"…","site":"…","adresse":"…","descriptif":"…"},"parcours":[{"nom":"…","holes":[{"par":4,"si":7}],"tees":[{"name":"Bleu","rating":71.2,"slope":128,"yards":[380]}]}],"notes":"en une ou deux phrases simples : ce que tu as corrigé, d'où viennent les chiffres, ce que tu n'as pas trouvé"}
+"fiche" : seulement les champs que l'équipe demande de changer, sinon {}. "parcours" : tous les parcours au complet (9 ou 18 trous chacun), corrigés ou non.`
+  });
+  const lus = parcoursLus({ parcours: data.parcours });
+  const parcours = lus.length ? lus : avant.parcours;
+  const manques = parcours.map(p => manquesParcours(p));
+  const etat = !parcours.length ? 'introuvable' : manques.some(m => !m.filter(x => x !== 'verges').length) ? 'complete' : 'partielle';
+  const cout = Math.round(((jetons.entree * 3 + jetons.sortie * 15) / 1e6 + jetons.recherches * 0.01) * 10000) / 10000;
+  const f = data.fiche && typeof data.fiche === 'object' ? data.fiche : {}, change = {};
+  for (const k of ['nom', 'ville', 'adresse', 'descriptif']) if (typeof f[k] === 'string' && f[k].trim().length > 1) change[k] = f[k].trim().slice(0, k === 'descriptif' ? 400 : 160);
+  if (siteValide(f.site)) change.site = siteValide(f.site);
+  return { carte: parcours.length ? { ...avant, le: Date.now(), parcours, sources: [...new Set([...(avant.sources || []), ...(lus.length ? ['correction'] : [])])] } : null,
+    prep: { etat, le: Date.now(), manque: [...new Set(manques.flat())], note: String(data.notes || '').slice(0, 300), cout, fiche: change } };
+}
 // La base (tâche de chaque minute) réveille le Worker avec sa clé interne; le Worker lit le club suivant et écrit le résultat
 async function rpcFanion(fn, args) {
   const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
@@ -661,7 +694,7 @@ async function preparerSuivant(env, cle) {
   const club = await rpcFanion('terrains_prep_suivant', { p_cle: cle });
   if (!club) return { fait: 0 };
   let out;
-  try { out = await preparerClub(env, club); }
+  try { out = club.note ? await corrigerClub(env, club) : await preparerClub(env, club); }
   catch (e) { out = { carte: null, prep: { etat: 'erreur', le: Date.now(), note: String(e.message || e).slice(0, 300) } }; }
   await rpcFanion('terrains_prep_ecrire', { p_cle: cle, p_id: club.id, p_carte: out.carte, p_prep: out.prep });
   return { fait: 1, id: club.id, etat: out.prep.etat };
