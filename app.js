@@ -6189,7 +6189,7 @@ ${SPORT.bienvenueVous}</ul></section>
 
   // ---------- Académie ----------
   const ACADEMIE = [
-    { titre: 'Les coups d’approche', niveau: 'Intermédiaire', idee: 'Près du vert, fais rouler la balle le plus possible : c’est plus facile à doser que de la faire voler.',
+    { titre: 'Les coups d’approche', idee: 'Près du vert, fais rouler la balle le plus possible : c’est plus facile à doser que de la faire voler.',
       points: ['Le coup roulé-levé (chip) : la balle vole un peu, puis roule. Prends un fer 8 ou 9.', 'Le coup lobé (pitch) : seulement s’il faut passer par-dessus un obstacle. Prends un cocheur.', 'Le poids sur le pied avant, les mains devant la balle.', 'Un mouvement de pendule, sans casser les poignets.'],
       exercice: 'Près du vert de pratique, choisis une cible et fais rouler 10 balles avec un fer 8, puis 10 avec un cocheur. Compte combien finissent à moins d’un bâton du trou.',
       anim: { seul: true, fond: AN_COTE(AS_VERT), etapes: [
@@ -6198,7 +6198,7 @@ ${SPORT.bienvenueVous}</ul></section>
         { texte: 'Le coup lobé, seulement s’il faut passer par-dessus un obstacle : prends un cocheur, la balle monte et s’arrête vite.', svg: `<ellipse cx="150" cy="208" rx="46" ry="10" class="an-sable"/>` + AS_GESTE([['approche', 0], ['approche-fin', 1.4], ['pouce', 4.4]], 8) + AS_TIR('M72 212 Q200 -10 292 188 L302 187', 1.4, 2.2) + AS_MOT(225, 40, 'Par-dessus la fosse') },
       ] },
     },
-    { titre: 'Sortir du sable', niveau: 'Intermédiaire', idee: 'Dans une fosse près du vert, on ne frappe pas la balle : on frappe le sable derrière elle.',
+    { titre: 'Sortir du sable', idee: 'Dans une fosse près du vert, on ne frappe pas la balle : on frappe le sable derrière elle.',
       points: ['Enfonce un peu tes pieds dans le sable pour être stable.', 'Ouvre la face du cocheur de sable.', 'Vise le sable 3 à 5 cm derrière la balle.', 'Continue ton élan jusqu’au bout : le sable pousse la balle dehors.'],
       exercice: 'Dans la fosse de pratique, trace une ligne dans le sable et essaie de toucher le sable juste sur la ligne, sans balle. Puis mets une balle 4 cm devant la ligne.',
       anim: { seul: true, fond: AN_COTE(AS_VERT + `<ellipse cx="80" cy="211" rx="92" ry="17" class="an-sable"/>`), etapes: [
@@ -6207,12 +6207,12 @@ ${SPORT.bienvenueVous}</ul></section>
         { texte: 'Le sable sort, la balle aussi : elle se pose sur le vert, près du drapeau.', svg: AS_GESTE([['sable', 0], ['sable-fin', .8], ['pouce', 3]], 8) + AS_TIR('M106 173 Q200 20 300 188 L312 187', .8, 1.9) + AS_MOT(250, 60, 'Sortie !', '#2D562B', 2.7, 22) },
       ] },
     },
-    { titre: 'Les roulés : la vitesse d’abord', niveau: 'Tous', idee: 'Sur les longs roulés, la vitesse compte plus que la direction : vise à finir près du trou, pas dedans.',
+    { titre: 'Les roulés : la vitesse d’abord', idee: 'Sur les longs roulés, la vitesse compte plus que la direction : vise à finir près du trou, pas dedans.',
       points: ['Les yeux au-dessus de la balle, les épaules qui bougent comme un pendule.', 'La longueur de l’élan arrière décide de la distance ; frappe toujours à la même vitesse.', 'Sur un long roulé, imagine un cercle d’un mètre autour du trou : finis dedans.', 'Sur un court roulé, vise l’arrière du trou avec fermeté.'],
       exercice: 'Place des balles à 3, 6 et 9 mètres. Roule-les toutes en essayant de les arrêter dans un cercle d’un mètre autour du trou. Recommence jusqu’à 8 sur 9.',
     },
     // Leçon reprise d'une animation faite avec ChatGPT (dépôt du 4 décembre 2026, « Un putt de 40 pieds »)
-    { cle: 'acad-roule-40-pieds', titre: 'Le roulé de 40 pieds', niveau: 'Intermédiaire', idee: 'À 40 pieds (environ 12 mètres), on ne vise pas le trou : on vise une petite zone autour, pour se laisser un deuxième roulé facile.',
+    { cle: 'acad-roule-40-pieds', titre: 'Le roulé de 40 pieds', idee: 'À 40 pieds (environ 12 mètres), on ne vise pas le trou : on vise une petite zone autour, pour se laisser un deuxième roulé facile.',
       points: ['Repère la pente d’abord, puis choisis une zone d’un mètre autour du trou.', 'Le dosage décide : même direction, une vitesse de trop et la balle traverse la zone.', 'Pense à la ligne et à la vitesse ensemble : la bonne ligne dépend de la vitesse choisie.', 'Le but : un deuxième roulé court, jamais un trois roulés.'],
       exercice: 'Au vert de pratique, place 5 balles à environ 12 mètres du trou. Roule-les en visant la zone d’un mètre autour du trou. Recommence jusqu’à 4 sur 5 dans la zone.',
       anim: { seul: true, fond: AN_VERT(AN_ZONE(290, 96, 34, 20)), etapes: [
@@ -6220,12 +6220,12 @@ ${SPORT.bienvenueVous}</ul></section>
         { texte: 'Même direction, deux vitesses : la bonne finit dans la zone ; trop ferme, la balle la traverse et te laisse un long retour.', svg: AS_GESTE([['adresse', 0], ['elan', .5], ['fin', .9], ['adresse', 3.4], ['elan', 4], ['fin', 4.4]], 28, 150, 173) + AS_TIR('M80 172 C 140 128, 220 100, 344 80', .9, 2, true, 'an-vol-rouge') + AS_TIR('M80 172 C 140 128, 220 102, 276 104', 4.4, 2.4, true) + AS_MOT(340, 62, 'Trop ferme', '#B3261E', 2.2) + AS_MOT(250, 212, 'Bon dosage', '#2D562B', 5.6) },
         { texte: 'Choisis ta ligne en pensant à la vitesse : le premier roulé finit près du trou, et le deuxième est facile.', svg: AS_GESTE([['adresse', 0], ['elan', 1], ['fin', 1.55], ['content', 4.6]], 28, 150, 173) + AS_TIR('M80 172 C 140 128, 220 102, 276 104', 1.55, 2.6, true) + AS_MOT(225, 212, 'Un court deuxième roulé', '#2D562B', 4.2) },
       ] } },
-    { titre: 'Lire le vert', niveau: 'Intermédiaire', idee: 'Regarde la pente avant de rouler : la balle tourne vers le bas, surtout quand elle ralentit près du trou.',
+    { titre: 'Lire le vert', idee: 'Regarde la pente avant de rouler : la balle tourne vers le bas, surtout quand elle ralentit près du trou.',
       points: ['Regarde la pente de derrière ta balle, puis de derrière le trou.', 'L’eau s’écoule vers le bas : regarde où elle irait.', 'La balle tourne surtout à la fin, quand elle ralentit.', 'Choisis un point de visée à côté du trou, et roule droit vers ce point.'],
       exercice: 'Sur un vert en pente, roule une balle d’un côté du trou, puis de l’autre. Observe où elle tourne le plus.',
     },
     // Leçon reprise d'une animation faite avec ChatGPT (dépôt du 4 décembre 2026, « Le grain change ton dosage »)
-    { cle: 'acad-grain-du-vert', titre: 'Le grain du vert', niveau: 'Intermédiaire', idee: 'Quand les brins sont couchés, la balle roule plus loin dans leur sens et moins loin à contre-grain : le grain change ton dosage.',
+    { cle: 'acad-grain-du-vert', titre: 'Le grain du vert', idee: 'Quand les brins sont couchés, la balle roule plus loin dans leur sens et moins loin à contre-grain : le grain change ton dosage.',
       points: ['Avec le grain, la balle roule plus loin ; à contre-grain, elle freine plus vite.', 'Regarde la même zone des deux côtés : claire et luisante, tu regardes dans le sens du grain ; plus foncée, à contre-grain.', 'Sur un vert de pâturin annuel (Poa annua), les brins poussent plutôt debout : le grain compte peu. Lis d’abord la pente et la vitesse.', 'Au printemps, les têtes de graines du pâturin peuvent rendre le roulement moins régulier.'],
       exercice: 'Avant la ronde, sur une zone presque plane du vert de pratique, roule deux balles en sens opposés avec le même élan. L’écart entre les deux arrêts, c’est ton repère de dosage pour la journée.',
       sources: [['USGA Green Section, « Grain on the Brain » (en anglais)', 'https://archive.lib.msu.edu/tic/usgamisc/ftg/grain-2018-12-21.pdf']],
@@ -6235,7 +6235,7 @@ ${SPORT.bienvenueVous}</ul></section>
         { texte: 'Sur le vert de pratique, roule deux balles en sens opposés avec le même élan : l’écart te donne ton repère de dosage.', svg: AT(90, 28, 'Avec le grain') + ROULE('M40 70 H340', 3) + `<line x1="340" y1="52" x2="340" y2="88" class="an-mesure-fine"/>` + AT(90, 128, 'À contre-grain') + ROULE('M364 160 H190', 2, 'an-vol') + `<line x1="190" y1="142" x2="190" y2="178" class="an-mesure-fine"/>` + AT(265, 212, 'L’écart : ton repère', 'gros') },
         { texte: 'Sur le pâturin annuel (Poa annua), les brins sont plutôt debout : lis d’abord la pente et la vitesse.', svg: AT(90, 28, 'Brins couchés') + BRINS(74) + AT(110, 128, 'Pâturin : brins debout') + BRINS(178, true) + AT(200, 212, 'La pente d’abord', 'gros') },
       ] } },
-    { titre: 'Jouer intelligemment', niveau: 'Tous', idee: 'Les meilleurs scores viennent de moins d’erreurs, pas de plus de coups brillants.',
+    { titre: 'Jouer intelligemment', idee: 'Les meilleurs scores viennent de moins d’erreurs, pas de plus de coups brillants.',
       points: ['Vise le centre du vert, pas le drapeau, surtout s’il est près d’un obstacle.', 'Après un mauvais coup, ressors la balle en jeu au plus simple : on évite le double boguey.', 'Choisis le bâton qui t’amène à une distance que tu aimes pour le coup suivant.', 'Sur une normale 5, trois bons coups valent mieux que deux coups risqués.'],
       exercice: 'Pendant ta prochaine partie, note pour chaque trou si tu as visé le drapeau ou le centre du vert. Compare tes scores.',
       anim: { seul: true, fond: AN_VERT(`<ellipse cx="338" cy="62" rx="36" ry="15" class="an-sable"/>`), etapes: [
@@ -6243,7 +6243,7 @@ ${SPORT.bienvenueVous}</ul></section>
         { texte: 'Vise le centre du vert, pas le drapeau : même un coup un peu raté reste sur le vert.', svg: ACERC(215, 130, 34) + AS_GESTE([['posture-fer', 0], ['haut-elan', 1], ['impact', 1.8], ['fin-elan', 1.95]], 20, 165) + AS_TIR('M77 212 Q150 -10 215 130', 1.95, 1.6) + AS_MOT(240, 192, 'Le centre du vert') },
       ] },
     },
-    { titre: 'La routine et la tête', niveau: 'Tous', idee: 'Une même routine avant chaque coup calme les nerfs et rend le jeu régulier.',
+    { titre: 'La routine et la tête', idee: 'Une même routine avant chaque coup calme les nerfs et rend le jeu régulier.',
       points: ['Derrière la balle : choisis ta cible et le coup que tu veux.', 'Un ou deux élans d’essai, en sentant le rythme.', 'Place-toi, un regard vers la cible, et frappe sans attendre.', 'Après un mauvais coup, 10 secondes de frustration, puis on passe au suivant.'],
       exercice: 'Pendant 9 trous, fais exactement la même routine avant chaque coup, même les roulés. Note comment tu te sens à la fin.',
       anim: { seul: true, fond: AN_COTE(AN_DRAPEAU(352, 152, 52, 18)), etapes: [
@@ -6290,7 +6290,7 @@ ${SPORT.bienvenueVous}</ul></section>
           <input id="acadQIn" type="text" autocomplete="off" placeholder="Ex. : je tranche mes coups de départ" enterkeyhint="send"><button class="btn small" type="submit">Envoyer</button></form>
         <div class="chips regles-chips">${['Je tranche mes coups de départ', 'Je fais trop de 3 roulés', 'Je frappe le sol avant la balle'].map(q => `<button class="chip alt" type="button" data-apprq="${esc('Académie : ' + q)}">${esc(q)}</button>`).join('')}</div>
       </div></div>
-      <div class="regles-liste">${vues.map(([x, i], n) => `<section class="card regle lecon" data-lecon="${i}"><span class="regle-n">Leçon ${n + 1} · ${esc(x.niveau)}</span><h3>${esc(x.titre)}</h3><p><b>${esc(x.idee)}</b></p>
+      <div class="regles-liste">${vues.map(([x, i], n) => `<section class="card regle lecon" data-lecon="${i}"><span class="regle-n">Leçon ${n + 1}</span><h3>${esc(x.titre)}</h3><p><b>${esc(x.idee)}</b></p>
         <ul class="lecon-points">${x.points.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
         <p class="lecon-ex"><b>Exercice.</b> ${esc(x.exercice)}</p>
         ${x.sources ? `<p class="note">Source : ${x.sources.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ')}</p>` : ''}
