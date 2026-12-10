@@ -1188,6 +1188,10 @@ body.essai main { max-width: 1040px; }
 @media (max-width: 699px) {
   body.connecte { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
   body.connecte .onglets-bas { display: grid !important; grid-template-columns: repeat(var(--n, 5), 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  /* Samuel et sa bulle se posent au-dessus du menu du bas, jamais dessus (Francois, 10 décembre 2026) */
+  body.connecte .cd-lanceur { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+  body.connecte:has(.saisir-score, .ronde-suivante) .cd-lanceur { bottom: calc(138px + env(safe-area-inset-bottom, 0px)); }
+  body.connecte.avec-leo { padding-bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
   .onglets-bas button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 58px; border: 0; background: none; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; padding: 0; }
   .onglets-bas .actif { color: var(--orange-fonce); }
   /* L'ampoule, le point d'interrogation et le rond du compte restent en haut à droite, même sur une tâche */
