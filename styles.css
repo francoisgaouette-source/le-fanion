@@ -2313,3 +2313,5 @@ body.ui-v2 .jeu h3, body.ui-v2 .detail h3, body.ui-v2 .np-fs h3, body.ui-v2 .par
 body.ui-v2 .step, body.ui-v2 .regle-n { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 /* 3. Les étiquettes de section gardent leur style, même dans une carte */
 body.ui-v2 main .acc-carte > h2, body.ui-v2 main .acc-faits > h2, body.ui-v2 main .acc-carte .mp-nouvelles-tete h2, body.ui-v2 main h2.pl-sec, body.ui-v2 main h2.li-argent-titre, body.ui-v2 main .mr-col h3 { font: 700 17px/1.15 var(--display); letter-spacing: .3px; text-transform: uppercase; }
+/* Un lien qui existe déjà dans le menu de gauche : caché sur ordinateur (ex. l'étiquette dans les Règles) */
+@media (min-width: 1100px) { .sans-menu-gauche { display: none !important; } }

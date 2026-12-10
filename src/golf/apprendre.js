@@ -69,23 +69,6 @@
 
   // ---------- Académie ----------
   const ACADEMIE = [
-    { titre: 'La prise et la posture', niveau: 'Débutant', idee: 'Une bonne prise et une bonne posture font la moitié de l’élan.',
-      points: ['Les mains ensemble sur le bâton, les deux V (pouce et index) pointés vers l’épaule arrière.', 'Serre doucement : sur 10, autour de 4.', 'Les pieds à la largeur des épaules, les genoux un peu fléchis, le dos droit penché vers l’avant à partir des hanches.', 'Les bras pendent naturellement, sous les épaules.'],
-      exercice: 'Devant un miroir, prends ta posture 10 fois de suite, sans balle, jusqu’à ce qu’elle devienne naturelle.',
-      anim: { seul: true, fond: AN_HERBE, etapes: [
-        { perso: 'prise', texte: 'La prise : main gauche en haut, main droite en dessous. Les deux V (pouce et index) pointent vers ton épaule arrière.', svg: ABOX(90, 34, 220, 42, 'Main gauche en haut') + ABOX(90, 92, 220, 42, 'Main droite en dessous') + AT(200, 188, 'Serre à 4 sur 10', 'gros') },
-        { perso: 'posture-fer', texte: 'La posture : pieds à la largeur des épaules, genoux un peu fléchis, dos droit penché à partir des hanches, bras qui pendent.', svg: ABOX(70, 18, 260, 36, 'Pieds : largeur des épaules') + ABOX(70, 66, 260, 36, 'Genoux un peu fléchis') + ABOX(70, 114, 260, 36, 'Dos droit, penché aux hanches') + ABOX(70, 162, 260, 36, 'Bras qui pendent') },
-      ] },
-    },
-    { titre: 'L’élan complet', niveau: 'Débutant', idee: 'Le rythme compte plus que la force : on monte lentement, on descend en accélérant.',
-      points: ['Monte en tournant les épaules, pas seulement avec les bras.', 'Une petite pause en haut de l’élan.', 'Commence la descente avec les hanches ; les bras suivent.', 'Finis en équilibre, face à la cible, le poids sur le pied avant.'],
-      exercice: 'Frappe 10 balles à 70 % de ta force en comptant « un » à la montée et « deux » à la frappe. Garde la même cadence.',
-      anim: { seul: true, fond: AN_COTE(AN_DRAPEAU(352, 150, 44, 16)), etapes: [
-        { perso: 'posture-fer', ensuite: [['haut-elan', 1500]], texte: 'Monte lentement, en tournant les épaules, pas seulement avec les bras.', svg: `<circle cx="60" cy="144" r="6" class="an-balle"/>` + AT(200, 200, '1. On monte lentement') },
-        { perso: 'haut-elan', ensuite: [['impact', 1300], ['fin-elan', 1650]], texte: 'Une petite pause en haut, puis la descente commence avec les hanches ; les bras suivent et accélèrent.', svg: BALLE_AV(60, 144, 1.4) + VOLE('M60 144 Q206 -14 350 146', 1.4, 1.7) + AT(200, 200, '2. Pause, puis les hanches') },
-        { perso: 'fin-elan', ensuite: [['pouce', 2600]], texte: 'Finis en équilibre, face à la cible, le poids sur le pied avant.', svg: `<path d="M60 144 Q206 -14 350 146" class="an-vol"/><circle cx="346" cy="144" r="6" class="an-balle"/>` + OUI(346, 118) + AT(200, 200, '3. Finis en équilibre') },
-      ] },
-    },
     { titre: 'Les coups d’approche', niveau: 'Intermédiaire', idee: 'Près du vert, fais rouler la balle le plus possible : c’est plus facile à doser que de la faire voler.',
       points: ['Le coup roulé-levé (chip) : la balle vole un peu, puis roule. Prends un fer 8 ou 9.', 'Le coup lobé (pitch) : seulement s’il faut passer par-dessus un obstacle. Prends un cocheur.', 'Le poids sur le pied avant, les mains devant la balle.', 'Un mouvement de pendule, sans casser les poignets.'],
       exercice: 'Près du vert de pratique, choisis une cible et fais rouler 10 balles avec un fer 8, puis 10 avec un cocheur. Compte combien finissent à moins d’un bâton du trou.',
@@ -227,7 +210,7 @@
       const k = pires[0];
       out.push(k === 3 ? ['Tes normales 3 te coûtent le plus : c’est le coup de fer vers le vert et le petit jeu autour.', LECON('Les coups d’approche')]
         : k === 5 ? ['Tes normales 5 te coûtent le plus : souvent un coup risqué de trop. Joue-les en trois bons coups.', LECON('Jouer intelligemment')]
-        : ['Tes normales 4 te coûtent le plus : le coup de départ en jeu, puis viser le centre du vert.', LECON('L’élan complet')]);
+        : ['Tes normales 4 te coûtent le plus : le coup de départ en jeu, puis viser le centre du vert.', LECON('Jouer intelligemment')]);
     }
     const doubles = a.types[4] / (a.trous || 1);
     if (doubles >= 0.2) out.push([`${Math.round(doubles * 100)} % de tes trous finissent en double boguey ou pire. Éviter ces gros scores, c’est la façon la plus rapide de baisser ton handicap.`, LECON('Jouer intelligemment')]);
@@ -265,7 +248,7 @@
       ${rondes.length ? `<section class="card"><h2>Tendance</h2><p>${rondes.length} partie${rondes.length > 1 ? 's' : ''} complète${rondes.length > 1 ? 's' : ''}, en moyenne ${(m => `${Math.abs(m).toFixed(1).replace('.', ',')} coup${Math.abs(m) >= 2 ? 's' : ''} ${m >= 0 ? 'au-dessus' : 'sous'} de la normale`)(moy(rondes.map(r => r.sur18)))} sur 18 trous.${tendance != null ? ` Tes 5 dernières : ${tendance < 0 ? `<b>${Math.abs(tendance).toFixed(1).replace('.', ',')} coup${Math.abs(tendance) >= 2 ? 's' : ''} de mieux</b> qu’avant. Bravo !` : tendance > 0 ? `${tendance.toFixed(1).replace('.', ',')} coup${tendance >= 2 ? 's' : ''} de plus qu’avant.` : 'pareil qu’avant.'}` : ''}</p></section>` : ''}
       ${pires.length ? `<section class="card"><h2>Les trous qui te coûtent le plus</h2><ul class="labo-trous">${pires.map(([k, m, c]) => `<li><b>${esc(k.replace(/^Club de golf /i, ''))}</b> : ${ecartTxt(m)} en moyenne (${c} fois)</li>`).join('')}</ul></section>` : ''}
       <section class="card labo-conseils"><h2>Ce que ${esc(MARQUE.personnage)} te conseille</h2>
-        ${conseils(a).map(([t, l]) => `<div class="labo-conseil"><p>${esc(t)}</p><button class="linkbtn" type="button" data-acad-lecon="${l}">Leçon : ${esc(ACADEMIE[l].titre)}</button></div>`).join('')}
+        ${conseils(a).map(([t, l]) => `<div class="labo-conseil"><p>${esc(t)}</p>${ACADEMIE[l] ? `<button class="linkbtn" type="button" data-acad-lecon="${l}">Leçon : ${esc(ACADEMIE[l].titre)}</button>` : ''}</div>`).join('')}
         <button class="btn small" type="button" data-labo-samuel>Demander à ${esc(MARQUE.personnage)} d’analyser mon jeu</button></section>`}`;
   }
   // Le résumé envoyé à Samuel pour une analyse plus poussée

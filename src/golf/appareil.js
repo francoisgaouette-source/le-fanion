@@ -81,9 +81,9 @@
       { titre: 'Pari', icone: 'enjeux', actif: v === 'listes' || v === 'argent', action: () => go('listes') },
       { titre: 'Résultats', icone: 'stats', actif: ['live', 'history'].includes(v) && hist === 'tout', action: () => go('live', { histTab: 'tout' }) },
       // Plus d'« Apprendre » ici (Francois, 10 décembre 2026) : ses écrans ont chacun leur entrée. Le téléphone et l'iPad gardent l'onglet Apprendre.
-      // L'étiquette s'ouvre par les Règles.
       { titre: 'Histoire du golf', icone: 'histoire', actif: v === 'histoire', action: () => go('histoire') },
-      { titre: 'Règles', icone: 'regles', actif: v === 'regles' || v === 'etiquette', action: () => go('regles') },
+      { titre: 'Étiquette', icone: 'etiquette', actif: v === 'etiquette', action: () => go('etiquette') },
+      { titre: 'Règles', icone: 'regles', actif: v === 'regles', action: () => go('regles') },
       { titre: 'Académie', icone: 'academie', actif: v === 'academie', action: () => go('academie') },
       { titre: 'Laboratoire', icone: 'labo', actif: v === 'labo', action: () => go('labo') },
     ];

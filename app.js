@@ -5789,7 +5789,7 @@ ${SPORT.bienvenueVous}</ul></section>
       </div></div>
       <section class="card regles-intro"><h2>Les règles en vigueur au Canada</h2>
         <p>Au Canada, on joue selon les <b>Règles de golf</b> du R&amp;A et de l’USGA, adoptées par <b>Golf Canada</b>. L’édition en vigueur date de 2023. Voici les ${REGLES_CANADA.filter(leconVue).length} règles qu’on utilise le plus, dans nos mots. La <b>pénalité générale</b>, c’est 2 coups en partie par coups (la perte du trou en partie par trous).</p>
-        <div class="row"><button class="btn ghost small" type="button" data-apprendre="etiquette">L’étiquette : la bienséance au golf</button></div></section>
+        <div class="row sans-menu-gauche"><button class="btn ghost small" type="button" data-apprendre="etiquette">L’étiquette : la bienséance au golf</button></div></section>
       <div class="regles-liste">${REGLES_CANADA.map((r, i) => !leconVue(r) ? '' : `<section class="card regle"><span class="regle-n">${r.n === 'E-5' ? 'Règle locale E-5' : 'Règle ' + esc(r.n)}</span><h3>${esc(r.titre)}</h3>${r.perso ? `<div class="regle-avec-perso"><p>${esc(r.texte)}</p><span class="regle-perso">${[].concat(r.perso).map(n => `<img src="personnages/samuel-${n}.webp" alt="" width="400" height="600" loading="lazy">`).join('')}</span></div>` : `<p>${esc(r.texte)}</p>`}
         ${ANIMS_REGLES[i] ? `<button class="btn small regle-anim" type="button" data-regle-anim="${i}"><span aria-hidden="true">▶</span> Regarder l’animation</button>` : ''}
         <div class="regle-liens"><a class="linkbtn" href="${lienRegle(r.n)}" target="_blank" rel="noopener">Lire la règle ${esc(r.n)} (R&amp;A)</a><button class="linkbtn" type="button" data-regleq="${esc('Explique-moi ' + (r.n === 'E-5' ? 'la règle locale E-5' : 'la règle ' + r.n) + ' : ' + r.titre.toLowerCase())}">Demander à ${esc(MARQUE.personnage)}</button></div></section>`).join('')}</div>
@@ -6190,23 +6190,6 @@ ${SPORT.bienvenueVous}</ul></section>
 
   // ---------- Académie ----------
   const ACADEMIE = [
-    { titre: 'La prise et la posture', niveau: 'Débutant', idee: 'Une bonne prise et une bonne posture font la moitié de l’élan.',
-      points: ['Les mains ensemble sur le bâton, les deux V (pouce et index) pointés vers l’épaule arrière.', 'Serre doucement : sur 10, autour de 4.', 'Les pieds à la largeur des épaules, les genoux un peu fléchis, le dos droit penché vers l’avant à partir des hanches.', 'Les bras pendent naturellement, sous les épaules.'],
-      exercice: 'Devant un miroir, prends ta posture 10 fois de suite, sans balle, jusqu’à ce qu’elle devienne naturelle.',
-      anim: { seul: true, fond: AN_HERBE, etapes: [
-        { perso: 'prise', texte: 'La prise : main gauche en haut, main droite en dessous. Les deux V (pouce et index) pointent vers ton épaule arrière.', svg: ABOX(90, 34, 220, 42, 'Main gauche en haut') + ABOX(90, 92, 220, 42, 'Main droite en dessous') + AT(200, 188, 'Serre à 4 sur 10', 'gros') },
-        { perso: 'posture-fer', texte: 'La posture : pieds à la largeur des épaules, genoux un peu fléchis, dos droit penché à partir des hanches, bras qui pendent.', svg: ABOX(70, 18, 260, 36, 'Pieds : largeur des épaules') + ABOX(70, 66, 260, 36, 'Genoux un peu fléchis') + ABOX(70, 114, 260, 36, 'Dos droit, penché aux hanches') + ABOX(70, 162, 260, 36, 'Bras qui pendent') },
-      ] },
-    },
-    { titre: 'L’élan complet', niveau: 'Débutant', idee: 'Le rythme compte plus que la force : on monte lentement, on descend en accélérant.',
-      points: ['Monte en tournant les épaules, pas seulement avec les bras.', 'Une petite pause en haut de l’élan.', 'Commence la descente avec les hanches ; les bras suivent.', 'Finis en équilibre, face à la cible, le poids sur le pied avant.'],
-      exercice: 'Frappe 10 balles à 70 % de ta force en comptant « un » à la montée et « deux » à la frappe. Garde la même cadence.',
-      anim: { seul: true, fond: AN_COTE(AN_DRAPEAU(352, 150, 44, 16)), etapes: [
-        { perso: 'posture-fer', ensuite: [['haut-elan', 1500]], texte: 'Monte lentement, en tournant les épaules, pas seulement avec les bras.', svg: `<circle cx="60" cy="144" r="6" class="an-balle"/>` + AT(200, 200, '1. On monte lentement') },
-        { perso: 'haut-elan', ensuite: [['impact', 1300], ['fin-elan', 1650]], texte: 'Une petite pause en haut, puis la descente commence avec les hanches ; les bras suivent et accélèrent.', svg: BALLE_AV(60, 144, 1.4) + VOLE('M60 144 Q206 -14 350 146', 1.4, 1.7) + AT(200, 200, '2. Pause, puis les hanches') },
-        { perso: 'fin-elan', ensuite: [['pouce', 2600]], texte: 'Finis en équilibre, face à la cible, le poids sur le pied avant.', svg: `<path d="M60 144 Q206 -14 350 146" class="an-vol"/><circle cx="346" cy="144" r="6" class="an-balle"/>` + OUI(346, 118) + AT(200, 200, '3. Finis en équilibre') },
-      ] },
-    },
     { titre: 'Les coups d’approche', niveau: 'Intermédiaire', idee: 'Près du vert, fais rouler la balle le plus possible : c’est plus facile à doser que de la faire voler.',
       points: ['Le coup roulé-levé (chip) : la balle vole un peu, puis roule. Prends un fer 8 ou 9.', 'Le coup lobé (pitch) : seulement s’il faut passer par-dessus un obstacle. Prends un cocheur.', 'Le poids sur le pied avant, les mains devant la balle.', 'Un mouvement de pendule, sans casser les poignets.'],
       exercice: 'Près du vert de pratique, choisis une cible et fais rouler 10 balles avec un fer 8, puis 10 avec un cocheur. Compte combien finissent à moins d’un bâton du trou.',
@@ -6348,7 +6331,7 @@ ${SPORT.bienvenueVous}</ul></section>
       const k = pires[0];
       out.push(k === 3 ? ['Tes normales 3 te coûtent le plus : c’est le coup de fer vers le vert et le petit jeu autour.', LECON('Les coups d’approche')]
         : k === 5 ? ['Tes normales 5 te coûtent le plus : souvent un coup risqué de trop. Joue-les en trois bons coups.', LECON('Jouer intelligemment')]
-        : ['Tes normales 4 te coûtent le plus : le coup de départ en jeu, puis viser le centre du vert.', LECON('L’élan complet')]);
+        : ['Tes normales 4 te coûtent le plus : le coup de départ en jeu, puis viser le centre du vert.', LECON('Jouer intelligemment')]);
     }
     const doubles = a.types[4] / (a.trous || 1);
     if (doubles >= 0.2) out.push([`${Math.round(doubles * 100)} % de tes trous finissent en double boguey ou pire. Éviter ces gros scores, c’est la façon la plus rapide de baisser ton handicap.`, LECON('Jouer intelligemment')]);
@@ -6386,7 +6369,7 @@ ${SPORT.bienvenueVous}</ul></section>
       ${rondes.length ? `<section class="card"><h2>Tendance</h2><p>${rondes.length} partie${rondes.length > 1 ? 's' : ''} complète${rondes.length > 1 ? 's' : ''}, en moyenne ${(m => `${Math.abs(m).toFixed(1).replace('.', ',')} coup${Math.abs(m) >= 2 ? 's' : ''} ${m >= 0 ? 'au-dessus' : 'sous'} de la normale`)(moy(rondes.map(r => r.sur18)))} sur 18 trous.${tendance != null ? ` Tes 5 dernières : ${tendance < 0 ? `<b>${Math.abs(tendance).toFixed(1).replace('.', ',')} coup${Math.abs(tendance) >= 2 ? 's' : ''} de mieux</b> qu’avant. Bravo !` : tendance > 0 ? `${tendance.toFixed(1).replace('.', ',')} coup${tendance >= 2 ? 's' : ''} de plus qu’avant.` : 'pareil qu’avant.'}` : ''}</p></section>` : ''}
       ${pires.length ? `<section class="card"><h2>Les trous qui te coûtent le plus</h2><ul class="labo-trous">${pires.map(([k, m, c]) => `<li><b>${esc(k.replace(/^Club de golf /i, ''))}</b> : ${ecartTxt(m)} en moyenne (${c} fois)</li>`).join('')}</ul></section>` : ''}
       <section class="card labo-conseils"><h2>Ce que ${esc(MARQUE.personnage)} te conseille</h2>
-        ${conseils(a).map(([t, l]) => `<div class="labo-conseil"><p>${esc(t)}</p><button class="linkbtn" type="button" data-acad-lecon="${l}">Leçon : ${esc(ACADEMIE[l].titre)}</button></div>`).join('')}
+        ${conseils(a).map(([t, l]) => `<div class="labo-conseil"><p>${esc(t)}</p>${ACADEMIE[l] ? `<button class="linkbtn" type="button" data-acad-lecon="${l}">Leçon : ${esc(ACADEMIE[l].titre)}</button>` : ''}</div>`).join('')}
         <button class="btn small" type="button" data-labo-samuel>Demander à ${esc(MARQUE.personnage)} d’analyser mon jeu</button></section>`}`;
   }
   // Le résumé envoyé à Samuel pour une analyse plus poussée
@@ -9151,9 +9134,9 @@ ${SPORT.bienvenueVous}</ul></section>
       { titre: 'Pari', icone: 'enjeux', actif: v === 'listes' || v === 'argent', action: () => go('listes') },
       { titre: 'Résultats', icone: 'stats', actif: ['live', 'history'].includes(v) && hist === 'tout', action: () => go('live', { histTab: 'tout' }) },
       // Plus d'« Apprendre » ici (Francois, 10 décembre 2026) : ses écrans ont chacun leur entrée. Le téléphone et l'iPad gardent l'onglet Apprendre.
-      // L'étiquette s'ouvre par les Règles.
       { titre: 'Histoire du golf', icone: 'histoire', actif: v === 'histoire', action: () => go('histoire') },
-      { titre: 'Règles', icone: 'regles', actif: v === 'regles' || v === 'etiquette', action: () => go('regles') },
+      { titre: 'Étiquette', icone: 'etiquette', actif: v === 'etiquette', action: () => go('etiquette') },
+      { titre: 'Règles', icone: 'regles', actif: v === 'regles', action: () => go('regles') },
       { titre: 'Académie', icone: 'academie', actif: v === 'academie', action: () => go('academie') },
       { titre: 'Laboratoire', icone: 'labo', actif: v === 'labo', action: () => go('labo') },
     ];
@@ -9229,9 +9212,8 @@ ${SPORT.bienvenueVous}</ul></section>
     },
     // Bouton retour : vrai si le module s'en occupe (sinon : accueil)
     retour() {
-      if (S.view === 'etiquette') go('regles');   // l'étiquette s'ouvre par les Règles
-      // Sur ordinateur, ces écrans sont dans le menu de gauche : le retour va à l'accueil ; ailleurs, à la page Apprendre
-      else if (['regles', 'academie', 'labo', 'histoire'].includes(S.view) && !matchMedia('(min-width: 1100px)').matches) go('apprendre');
+      // Sur ordinateur, ces écrans sont dans le menu de gauche : le retour va à l'accueil ; ailleurs, à la page Apprendre (l'étiquette : aux Règles)
+      if (['regles', 'etiquette', 'academie', 'labo', 'histoire'].includes(S.view) && !matchMedia('(min-width: 1100px)').matches) go(S.view === 'etiquette' ? 'regles' : 'apprendre');
       else if (S.view === 'quatuors' && (S.rondeSel || S.rondeTab || (S.orgDraft && !S.orgDraft.comp))) { S.rondeSel = null; S.rondeTab = null; S.orgDraft = null; render(); }   // dossier d'une ronde → accueil de Ronde
       else if (S.view === 'listes' && (S.liSel || S.listeDraft)) { if (S.listeDraft) S.listeDraft = null; else S.liSel = null; render(); }   // page d'un pari → la liste des paris
       else if (S.view === 'compTv') go('comp');
