@@ -4,6 +4,9 @@
   const SPORT = {
     // Plus de groupe à l'écran (décision de Francois, 3 décembre 2026) : l'organisateur invite ses joueurs (« Mes joueurs »)
     sansGroupe: true,
+    // Tout est ouvert gratuitement jusqu'à l'ouverture des paiements (décision de Francois, 10 décembre 2026).
+    // Pour remettre les forfaits : enlever cette ligne (rien d'autre à défaire ; les vrais forfaits payés ne sont pas touchés).
+    ouvert: { max: 32, court: 'Gratuit pour l’instant : tout est ouvert.' },
     // Forfaits payants : le nombre de joueurs actifs (décision de Francois, 3 décembre 2026). Le Gratuit : 4.
     // « plan » est la valeur que l'équipe inscrit dans la base après le paiement.
     // Les forfaits à la saison (Groupe, Club, Ligue) restent reconnus pour ceux qui les ont payés ; « organisateur » = le forfait au mois (6 décembre 2026)

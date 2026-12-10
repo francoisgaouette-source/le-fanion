@@ -48,7 +48,7 @@
         <label>Votre prénom et nom<input id="ngMe" type="text" autocapitalize="words" value="${esc(nom)}"></label>
         <button class="btn" id="ngCreate" type="button">${SG() ? 'Commencer' : 'Créer le groupe'}</button>
         <p class="note" id="acMsg"></p>
-        <p class="note">${SG() ? 'Ajoutez ensuite vos joueurs dans Mes joueurs' : 'Vous en serez le propriétaire. Ajoutez ensuite vos joueurs dans Joueurs'} : ils reçoivent l’invitation par texto. Gratuit jusqu’à 4 joueurs.</p>
+        <p class="note">${SG() ? 'Ajoutez ensuite vos joueurs dans Mes joueurs' : 'Vous en serez le propriétaire. Ajoutez ensuite vos joueurs dans Joueurs'} : ils reçoivent l’invitation par texto. ${SPORT.ouvert ? SPORT.ouvert.court : 'Gratuit jusqu’à 4 joueurs.'}</p>
       </section>
       <p class="note" style="text-align:center"><button class="linkbtn" id="haiOut" type="button">Changer de compte</button></p>`;
   }

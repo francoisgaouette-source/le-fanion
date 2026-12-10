@@ -107,6 +107,9 @@ Le tronc commun ne doit appeler aucune fonction d'un module directement : seulem
   saillants et les nouvelles de l'accueil sont pour le Participant. Le forfait d'un groupe se change seulement côté Fanion (console ou
   SQL), jamais par l'app. Le mode testeur bêta l'emporte. Pour essayer hors ligne : `fanion.essaiAcces` = 1 dans le stockage local.
 
+- **Tout est ouvert** (décision de Francois, 10 décembre 2026) : `SPORT.ouvert` rend tout gratuit, jusqu'à 32 joueurs actifs, tant que
+  les paiements ne sont pas prêts. Pour remettre les forfaits : enlever cette ligne de `golf/sport.js`.
+
 - **Terrains** (6 décembre 2026) : la banque de terrains ne fait plus partie de l'app. Elle se gère dans la console de L'Établi,
   sous Le Fanion (voir `supabase/LISEZMOI.md`). `golf/terrains.js` garde la fiche d'un terrain et « Demander un terrain ».
 

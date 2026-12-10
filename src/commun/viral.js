@@ -6,7 +6,7 @@
     if (where === 'home' && (ls.get('pelland.viral.hide', 0) || 0) > Date.now()) return '';
     return `<section class="card viral"><div class="viral-flag" aria-hidden="true"><svg width="26" height="26" viewBox="${MARQUE.logoVue}">${MARQUE.logo}</svg></div>
       <div><h3>Vous aussi, organisez votre gang</h3>
-      <p>${SG() ? 'Invitez vos propres joueurs' : 'Créez votre propre groupe'} en une minute : ${SPORT.atouts}. <b>${SPORT.offre ? SPORT.offre.court : 'Gratuit pour 4 joueurs.'}</b></p>
+      <p>${SG() ? 'Invitez vos propres joueurs' : 'Créez votre propre groupe'} en une minute : ${SPORT.atouts}. <b>${SPORT.ouvert ? SPORT.ouvert.court : SPORT.offre ? SPORT.offre.court : 'Gratuit pour 4 joueurs.'}</b></p>
       <div class="row"><button class="btn small" data-viral type="button">${SG() ? 'Organiser mes parties' : 'Créer mon groupe'}</button>${where === 'home' ? '<button class="btn ghost small" data-viralhide type="button">Plus tard</button>' : ''}</div>
       ${SG() ? '<p class="note">Vous gardez les invitations que vous recevez déjà.</p>' : `<p class="note">Vous restez dans « ${esc(groupName())} » : passez d’un groupe à l’autre à l’accueil.</p>`}</div></section>`;
   }
@@ -15,7 +15,7 @@
     openSheet(`<h3>${SG() ? 'Organiser mes parties' : 'Créer un groupe'}</h3>
       ${SG() ? '' : '<label>Nom du groupe<input id="vgName" type="text" autocapitalize="sentences" placeholder="ex. Les lève-tôt du samedi"></label>'}
       <label>Votre prénom et nom<input id="vgMe" type="text" autocapitalize="words" value="${esc(ls.get('pelland.me', '') || '')}"></label>
-      <p class="note" id="vgMsg">${SG() ? 'Ajoutez ensuite vos joueurs dans Mes joueurs ; ils reçoivent l’invitation par texto. Vous gardez les invitations que vous recevez déjà. Gratuit jusqu’à 4 joueurs.' : 'Même compte et même mot de passe : vous passerez d’un groupe à l’autre à l’accueil. Ajoutez ensuite vos joueurs dans Joueurs ; ils reçoivent l’invitation par texto. Gratuit jusqu’à 4 joueurs.'}</p>
+      <p class="note" id="vgMsg">${SG() ? 'Ajoutez ensuite vos joueurs dans Mes joueurs ; ils reçoivent l’invitation par texto. Vous gardez les invitations que vous recevez déjà. ' + (SPORT.ouvert ? SPORT.ouvert.court : 'Gratuit jusqu’à 4 joueurs.') : 'Même compte et même mot de passe : vous passerez d’un groupe à l’autre à l’accueil. Ajoutez ensuite vos joueurs dans Joueurs ; ils reçoivent l’invitation par texto. Gratuit jusqu’à 4 joueurs.'}</p>
       <div class="row"><button class="btn small" id="vgGo" type="button">${SG() ? 'Commencer' : 'Créer le groupe'}</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
       sh.querySelector('[data-close]').onclick = closeSheet;
       const b = sh.querySelector('#vgGo');

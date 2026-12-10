@@ -65,12 +65,12 @@
       const tuile = (k, i) => { const x = lignes[i] || {}, moi = k === f;
         return `<div class="fo-tuile${moi ? ' moi' : ''}"><div class="fo-t-h"><b>${esc(NF(k))}</b>${moi ? '<span class="fo-actuel">Mon forfait</span>' : ''}</div>
           <span class="fo-t-prix">${esc(x.prix || '')}</span><small>${esc(x.quoi || '')}</small>${moi || k === 'gratuit' ? '' : choisir(k)}</div>`; };
-      const detail = meOwner ? `${n} joueur${n > 1 ? 's' : ''} actif${n > 1 ? 's' : ''} dans ton groupe.` : f === 'participant' && aParticipant() ? 'Offert par ton organisateur.' : '';
+      const detail = meOwner ? `${n} joueur${n > 1 ? 's' : ''} actif${n > 1 ? 's' : ''} dans ton groupe.` : !SPORT.ouvert && f === 'participant' && aParticipant() ? 'Offert par ton organisateur.' : '';
       return `<h3 class="acct-h">Mon forfait</h3>
       <div class="acct-box fo-reg">
-        <div class="fo-grille3">${cles.map(tuile).join('')}</div>
+        ${SPORT.ouvert ? `<p><b>Gratuit pour l’instant.</b> Tout Le Fanion est ouvert, jusqu’à ${SPORT.ouvert.max} joueurs actifs. Aucun paiement, et on te préviendra avant que ça change.</p>${ownsAGroup() ? '' : '<div class="row"><button class="btn small" data-viral type="button">Organiser mes parties</button></div>'}` : `<div class="fo-grille3">${cles.map(tuile).join('')}</div>`}
         ${detail ? `<p class="fo-detail">${detail}</p>` : ''}
-        ${SPORT.offre.note ? `<p class="note">${esc(SPORT.offre.note)}</p>` : ''}
+        ${SPORT.offre.note && !SPORT.ouvert ? `<p class="note">${esc(SPORT.offre.note)}</p>` : ''}
       </div>
       <h3 class="acct-h">Se désabonner</h3>
       <div class="acct-box fo-desab">
@@ -97,7 +97,7 @@
   }
   function organiserMoiHtml() {
     if (ownsAGroup()) return '';
-    return `<h3 class="acct-h">Organiser mes parties</h3><div class="acct-box acct-g"><div><b>Vous aussi, invitez vos joueurs</b><small>${SPORT.offre ? SPORT.offre.court : 'Gratuit pour 4 joueurs.'} Vous gardez vos invitations actuelles.</small></div><button class="btn small" data-viral type="button">Commencer</button></div>`;
+    return `<h3 class="acct-h">Organiser mes parties</h3><div class="acct-box acct-g"><div><b>Vous aussi, invitez vos joueurs</b><small>${SPORT.ouvert ? SPORT.ouvert.court : SPORT.offre ? SPORT.offre.court : 'Gratuit pour 4 joueurs.'} Vous gardez vos invitations actuelles.</small></div><button class="btn small" data-viral type="button">Commencer</button></div>`;
   }
   // Gérer le groupe actif : archiver / rétablir / supprimer (propriétaire seulement)
   function manageGroupHtml() {
@@ -188,7 +188,7 @@
             location.href = location.origin + '/'; }; };
         // « Mon forfait » : le bloc commun dit « Gratuit » (forfait du compte) ; ici, le nom du forfait de l'app
         // (Joueur, Joueur Plus ou Capitaine), comme la bande du haut (Francois, 8 décembre 2026)
-        if (SPORT.offre) { const nomF = () => { const b = rg.querySelector('[data-rg="forfait"] > p > b'); if (!b || b.textContent !== 'Gratuit') return;
+        if (SPORT.offre && !SPORT.ouvert) { const nomF = () => { const b = rg.querySelector('[data-rg="forfait"] > p > b'); if (!b || b.textContent !== 'Gratuit') return;
             const f = (typeof modeBeta === 'function' && modeBeta()) || (organisateurPaye() && canOrganize() ? 'organisateur' : aParticipant() ? 'participant' : 'gratuit');
             b.textContent = NF(f) || NF('gratuit'); };
           nomF(); new MutationObserver(nomF).observe(rg, { childList: true, subtree: true }); }

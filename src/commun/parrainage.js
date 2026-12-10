@@ -2,7 +2,7 @@
   function refLink(code) { return location.origin + location.pathname + '?ref=' + encodeURIComponent(code || Store.gid); }
   function referralCard() {
     if (Store.needLogin || !meId() || meId() !== ownerId()) return '';
-    const mine = (S.groups || []).filter(g => g.ref === Store.gid), paid = mine.filter(g => planOf(g).paid && g.id !== 'pelland').length;
+    const mine = (S.groups || []).filter(g => g.ref === Store.gid), paid = mine.filter(g => planOf(g).paid && !planOf(g).ouvert && g.id !== 'pelland').length;
     return `<section class="card referral"><h3>Parrainez un autre groupe</h3>
       <p>Pour chaque groupe qui s’inscrit avec votre lien et passe au forfait Groupe, <b>vous obtenez 5 $ de rabais sur votre prochaine saison</b>. Les rabais s’additionnent.</p>
       <div class="ref-stats"><span><b>${mine.length}</b> groupe${mine.length > 1 ? 's' : ''} inscrit${mine.length > 1 ? 's' : ''}</span><span><b>${paid}</b> au forfait Groupe</span></div>

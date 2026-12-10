@@ -20,6 +20,9 @@
   const SPORT = {
     // Plus de groupe à l'écran (décision de Francois, 3 décembre 2026) : l'organisateur invite ses joueurs (« Mes joueurs »)
     sansGroupe: true,
+    // Tout est ouvert gratuitement jusqu'à l'ouverture des paiements (décision de Francois, 10 décembre 2026).
+    // Pour remettre les forfaits : enlever cette ligne (rien d'autre à défaire ; les vrais forfaits payés ne sont pas touchés).
+    ouvert: { max: 32, court: 'Gratuit pour l’instant : tout est ouvert.' },
     // Forfaits payants : le nombre de joueurs actifs (décision de Francois, 3 décembre 2026). Le Gratuit : 4.
     // « plan » est la valeur que l'équipe inscrit dans la base après le paiement.
     // Les forfaits à la saison (Groupe, Club, Ligue) restent reconnus pour ceux qui les ont payés ; « organisateur » = le forfait au mois (6 décembre 2026)
@@ -1235,6 +1238,8 @@ ${SPORT.bienvenueVous}</ul></section>
     if (Number(gr.maxJoueurs) > 0) { const b = gr.plan === 'groupe' && (!gr.paidUntil || gr.paidUntil > Date.now()); return { name: b ? 'Groupe' : 'Test', max: Number(gr.maxJoueurs), until: b ? gr.paidUntil || null : null, paid: true }; }
     const f = forfaits().find(x => x.plan === gr.plan);
     if (f && (!gr.paidUntil || gr.paidUntil > Date.now())) return { name: f.nom, max: f.max, until: gr.paidUntil || null, paid: true, plan: f.plan };
+    // Période d'ouverture (SPORT.ouvert, 10 décembre 2026) : tout est gratuit ; « ouvert » le distingue d'un vrai forfait payé
+    if (SPORT.ouvert) return { name: 'Gratuit', max: SPORT.ouvert.max, until: null, paid: true, ouvert: true };
     return { name: 'Gratuit', max: 4, until: null, paid: false, expired: !!f };
   }
   // Forfaits payants du sport (L'Échange : le forfait Groupe de 16 joueurs)
@@ -1252,12 +1257,12 @@ ${SPORT.bienvenueVous}</ul></section>
   const accesVerifie = () => !!SPORT.offre && (Store.mode === 'cloud' ? !S.sansCompte && !Store.needLogin : !!ls.get('fanion.essaiAcces', 0));
   const planPaye = r => planOf({ plan: r.plan, paidUntil: r.paid_until, maxJoueurs: r.max_joueurs }).paid;
   function organisateurPaye() {
-    if (!accesVerifie()) return true;
+    if (SPORT.ouvert || !accesVerifie()) return true;
     const m = modeBeta(); if (m) return m === 'organisateur';
     return planOf().paid;
   }
   function aParticipant() {
-    if (!accesVerifie()) return true;
+    if (SPORT.ouvert || !accesVerifie()) return true;
     const m = modeBeta(); if (m) return m !== 'gratuit';
     if (Store.mode !== 'cloud') return planOf().paid && meId() && ((S.players || []).find(p => p.id === meId()) || {}).membre !== false;
     return (Store._mesGroupes || []).some(r => !r.deleted && (r.joueur || {}).membre !== false && planPaye(r));
@@ -1271,7 +1276,7 @@ ${SPORT.bienvenueVous}</ul></section>
   // Organisateur : le propriétaire du coin, ou un joueur qui a son propre forfait Organisateur (p.forfait). Payant : son propre
   // forfait Participant, ou joueur actif chez un organisateur qui a son forfait (inclus). Gratuit : le reste. Sans compte : rien (nom en rouge).
   function forfaitJoueur(p) {
-    if (!SPORT.offre || !p || !hasAccepted(p)) return '';
+    if (SPORT.ouvert || !SPORT.offre || !p || !hasAccepted(p)) return '';
     if (p.id === meId() && modeBeta()) return modeBeta();
     if (p.id === ownerId() || p.forfait === 'organisateur') return 'organisateur';
     if (p.forfait === 'participant' || (p.membre !== false && planOf().paid)) return 'payant';
@@ -1414,7 +1419,7 @@ ${SPORT.bienvenueVous}</ul></section>
   }
   function vVitrinePlus() { $('#barTitle').textContent = NF('participant'); return vitrineParticipant('vitrinePlus'); }
   // « Organiser » au menu : pour qui n'organise pas (gratuit ou Participant), quand le sport a ses prix
-  const voirVitrineOrg = () => !!(SPORT.vitrine && SPORT.offre) && !Store.needLogin && !S.sansCompte && !canOrganize();
+  const voirVitrineOrg = () => !SPORT.ouvert && !!(SPORT.vitrine && SPORT.offre) && !Store.needLogin && !S.sansCompte && !canOrganize();
   // Les boutons de l'organisateur (Créer une ronde, une compétition, un pari) restent visibles pour les autres, avec un
   // cadenas : ils mènent à « Organiser », ce que l'organisateur peut faire (Francois, 7 décembre 2026).
   const boutonOrg = (texte, cls) => voirVitrineOrg() ? `<button class="btn ${cls || 'small'} vt-verrou" type="button" data-vt-org title="Avec le forfait ${NF('organisateur')}">${CADENAS} ${esc(texte)}</button>` : '';
@@ -1491,10 +1496,10 @@ ${SPORT.bienvenueVous}</ul></section>
   function limitSheetForfaits(wanted) {
     const pl = planOf(), own = (S.players || []).find(p => p.id === ownerId()), meOwner = !!meId() && meId() === ownerId(), suiv = forfaitSuivant(pl), left = Math.max(0, roomLeft());
     if (SPORT.offre) return openSheet(`<h3>Votre liste est complète</h3>
-      <p>${pl.paid ? `Votre forfait permet ${pl.max} joueurs actifs` : `Le compte gratuit permet ${pl.max} joueurs actifs, pour essayer`}${left ? ` : il reste ${left} place${left > 1 ? 's' : ''}` : ''}. Les autres restent inactifs dans la réserve : échangez-les autant que vous voulez.</p>
-      ${offreListe()}
-      ${meOwner ? '' : `<p class="note">Seul l’organisateur${own ? ', ' + esc(own.name) + ',' : ''} peut changer de forfait.</p>`}
-      <div class="sheet-actions">${meOwner ? `<a class="btn" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait Organisateur')}">Nous écrire</a>` : ''}<button class="btn ghost" data-close type="button">${meOwner ? 'Plus tard' : 'Compris'}</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
+      <p>${pl.paid ? `${pl.ouvert ? 'Vous pouvez avoir' : 'Votre forfait permet'} ${pl.max} joueurs actifs` : `Le compte gratuit permet ${pl.max} joueurs actifs, pour essayer`}${left ? ` : il reste ${left} place${left > 1 ? 's' : ''}` : ''}. Les autres restent inactifs dans la réserve : échangez-les autant que vous voulez.</p>
+      ${SPORT.ouvert ? '' : offreListe()}
+      ${SPORT.ouvert || meOwner ? '' : `<p class="note">Seul l’organisateur${own ? ', ' + esc(own.name) + ',' : ''} peut changer de forfait.</p>`}
+      <div class="sheet-actions">${meOwner && !SPORT.ouvert ? `<a class="btn" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait Organisateur')}">Nous écrire</a>` : ''}<button class="btn ghost" data-close type="button">${meOwner ? 'Plus tard' : 'Compris'}</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
     openSheet(`<h3>Votre liste est complète</h3>
       <p>Le forfait ${pl.name} permet ${pl.max} joueurs actifs${left ? ` : il reste ${left} place${left > 1 ? 's' : ''}` : ''}. Les autres restent inactifs dans la réserve : échangez-les autant que vous voulez.</p>
       ${forfaitsListe()}
@@ -1621,12 +1626,12 @@ ${SPORT.bienvenueVous}</ul></section>
       const tuile = (k, i) => { const x = lignes[i] || {}, moi = k === f;
         return `<div class="fo-tuile${moi ? ' moi' : ''}"><div class="fo-t-h"><b>${esc(NF(k))}</b>${moi ? '<span class="fo-actuel">Mon forfait</span>' : ''}</div>
           <span class="fo-t-prix">${esc(x.prix || '')}</span><small>${esc(x.quoi || '')}</small>${moi || k === 'gratuit' ? '' : choisir(k)}</div>`; };
-      const detail = meOwner ? `${n} joueur${n > 1 ? 's' : ''} actif${n > 1 ? 's' : ''} dans ton groupe.` : f === 'participant' && aParticipant() ? 'Offert par ton organisateur.' : '';
+      const detail = meOwner ? `${n} joueur${n > 1 ? 's' : ''} actif${n > 1 ? 's' : ''} dans ton groupe.` : !SPORT.ouvert && f === 'participant' && aParticipant() ? 'Offert par ton organisateur.' : '';
       return `<h3 class="acct-h">Mon forfait</h3>
       <div class="acct-box fo-reg">
-        <div class="fo-grille3">${cles.map(tuile).join('')}</div>
+        ${SPORT.ouvert ? `<p><b>Gratuit pour l’instant.</b> Tout Le Fanion est ouvert, jusqu’à ${SPORT.ouvert.max} joueurs actifs. Aucun paiement, et on te préviendra avant que ça change.</p>${ownsAGroup() ? '' : '<div class="row"><button class="btn small" data-viral type="button">Organiser mes parties</button></div>'}` : `<div class="fo-grille3">${cles.map(tuile).join('')}</div>`}
         ${detail ? `<p class="fo-detail">${detail}</p>` : ''}
-        ${SPORT.offre.note ? `<p class="note">${esc(SPORT.offre.note)}</p>` : ''}
+        ${SPORT.offre.note && !SPORT.ouvert ? `<p class="note">${esc(SPORT.offre.note)}</p>` : ''}
       </div>
       <h3 class="acct-h">Se désabonner</h3>
       <div class="acct-box fo-desab">
@@ -1653,7 +1658,7 @@ ${SPORT.bienvenueVous}</ul></section>
   }
   function organiserMoiHtml() {
     if (ownsAGroup()) return '';
-    return `<h3 class="acct-h">Organiser mes parties</h3><div class="acct-box acct-g"><div><b>Vous aussi, invitez vos joueurs</b><small>${SPORT.offre ? SPORT.offre.court : 'Gratuit pour 4 joueurs.'} Vous gardez vos invitations actuelles.</small></div><button class="btn small" data-viral type="button">Commencer</button></div>`;
+    return `<h3 class="acct-h">Organiser mes parties</h3><div class="acct-box acct-g"><div><b>Vous aussi, invitez vos joueurs</b><small>${SPORT.ouvert ? SPORT.ouvert.court : SPORT.offre ? SPORT.offre.court : 'Gratuit pour 4 joueurs.'} Vous gardez vos invitations actuelles.</small></div><button class="btn small" data-viral type="button">Commencer</button></div>`;
   }
   // Gérer le groupe actif : archiver / rétablir / supprimer (propriétaire seulement)
   function manageGroupHtml() {
@@ -1744,7 +1749,7 @@ ${SPORT.bienvenueVous}</ul></section>
             location.href = location.origin + '/'; }; };
         // « Mon forfait » : le bloc commun dit « Gratuit » (forfait du compte) ; ici, le nom du forfait de l'app
         // (Joueur, Joueur Plus ou Capitaine), comme la bande du haut (Francois, 8 décembre 2026)
-        if (SPORT.offre) { const nomF = () => { const b = rg.querySelector('[data-rg="forfait"] > p > b'); if (!b || b.textContent !== 'Gratuit') return;
+        if (SPORT.offre && !SPORT.ouvert) { const nomF = () => { const b = rg.querySelector('[data-rg="forfait"] > p > b'); if (!b || b.textContent !== 'Gratuit') return;
             const f = (typeof modeBeta === 'function' && modeBeta()) || (organisateurPaye() && canOrganize() ? 'organisateur' : aParticipant() ? 'participant' : 'gratuit');
             b.textContent = NF(f) || NF('gratuit'); };
           nomF(); new MutationObserver(nomF).observe(rg, { childList: true, subtree: true }); }
@@ -1946,7 +1951,7 @@ ${SPORT.bienvenueVous}</ul></section>
   function refLink(code) { return location.origin + location.pathname + '?ref=' + encodeURIComponent(code || Store.gid); }
   function referralCard() {
     if (Store.needLogin || !meId() || meId() !== ownerId()) return '';
-    const mine = (S.groups || []).filter(g => g.ref === Store.gid), paid = mine.filter(g => planOf(g).paid && g.id !== 'pelland').length;
+    const mine = (S.groups || []).filter(g => g.ref === Store.gid), paid = mine.filter(g => planOf(g).paid && !planOf(g).ouvert && g.id !== 'pelland').length;
     return `<section class="card referral"><h3>Parrainez un autre groupe</h3>
       <p>Pour chaque groupe qui s’inscrit avec votre lien et passe au forfait Groupe, <b>vous obtenez 5 $ de rabais sur votre prochaine saison</b>. Les rabais s’additionnent.</p>
       <div class="ref-stats"><span><b>${mine.length}</b> groupe${mine.length > 1 ? 's' : ''} inscrit${mine.length > 1 ? 's' : ''}</span><span><b>${paid}</b> au forfait Groupe</span></div>
@@ -1967,7 +1972,7 @@ ${SPORT.bienvenueVous}</ul></section>
     if (where === 'home' && (ls.get('pelland.viral.hide', 0) || 0) > Date.now()) return '';
     return `<section class="card viral"><div class="viral-flag" aria-hidden="true"><svg width="26" height="26" viewBox="${MARQUE.logoVue}">${MARQUE.logo}</svg></div>
       <div><h3>Vous aussi, organisez votre gang</h3>
-      <p>${SG() ? 'Invitez vos propres joueurs' : 'Créez votre propre groupe'} en une minute : ${SPORT.atouts}. <b>${SPORT.offre ? SPORT.offre.court : 'Gratuit pour 4 joueurs.'}</b></p>
+      <p>${SG() ? 'Invitez vos propres joueurs' : 'Créez votre propre groupe'} en une minute : ${SPORT.atouts}. <b>${SPORT.ouvert ? SPORT.ouvert.court : SPORT.offre ? SPORT.offre.court : 'Gratuit pour 4 joueurs.'}</b></p>
       <div class="row"><button class="btn small" data-viral type="button">${SG() ? 'Organiser mes parties' : 'Créer mon groupe'}</button>${where === 'home' ? '<button class="btn ghost small" data-viralhide type="button">Plus tard</button>' : ''}</div>
       ${SG() ? '<p class="note">Vous gardez les invitations que vous recevez déjà.</p>' : `<p class="note">Vous restez dans « ${esc(groupName())} » : passez d’un groupe à l’autre à l’accueil.</p>`}</div></section>`;
   }
@@ -1976,7 +1981,7 @@ ${SPORT.bienvenueVous}</ul></section>
     openSheet(`<h3>${SG() ? 'Organiser mes parties' : 'Créer un groupe'}</h3>
       ${SG() ? '' : '<label>Nom du groupe<input id="vgName" type="text" autocapitalize="sentences" placeholder="ex. Les lève-tôt du samedi"></label>'}
       <label>Votre prénom et nom<input id="vgMe" type="text" autocapitalize="words" value="${esc(ls.get('pelland.me', '') || '')}"></label>
-      <p class="note" id="vgMsg">${SG() ? 'Ajoutez ensuite vos joueurs dans Mes joueurs ; ils reçoivent l’invitation par texto. Vous gardez les invitations que vous recevez déjà. Gratuit jusqu’à 4 joueurs.' : 'Même compte et même mot de passe : vous passerez d’un groupe à l’autre à l’accueil. Ajoutez ensuite vos joueurs dans Joueurs ; ils reçoivent l’invitation par texto. Gratuit jusqu’à 4 joueurs.'}</p>
+      <p class="note" id="vgMsg">${SG() ? 'Ajoutez ensuite vos joueurs dans Mes joueurs ; ils reçoivent l’invitation par texto. Vous gardez les invitations que vous recevez déjà. ' + (SPORT.ouvert ? SPORT.ouvert.court : 'Gratuit jusqu’à 4 joueurs.') : 'Même compte et même mot de passe : vous passerez d’un groupe à l’autre à l’accueil. Ajoutez ensuite vos joueurs dans Joueurs ; ils reçoivent l’invitation par texto. Gratuit jusqu’à 4 joueurs.'}</p>
       <div class="row"><button class="btn small" id="vgGo" type="button">${SG() ? 'Commencer' : 'Créer le groupe'}</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
       sh.querySelector('[data-close]').onclick = closeSheet;
       const b = sh.querySelector('#vgGo');
@@ -3132,7 +3137,7 @@ ${SPORT.bienvenueVous}</ul></section>
         <label>Votre prénom et nom<input id="ngMe" type="text" autocapitalize="words" value="${esc(nom)}"></label>
         <button class="btn" id="ngCreate" type="button">${SG() ? 'Commencer' : 'Créer le groupe'}</button>
         <p class="note" id="acMsg"></p>
-        <p class="note">${SG() ? 'Ajoutez ensuite vos joueurs dans Mes joueurs' : 'Vous en serez le propriétaire. Ajoutez ensuite vos joueurs dans Joueurs'} : ils reçoivent l’invitation par texto. Gratuit jusqu’à 4 joueurs.</p>
+        <p class="note">${SG() ? 'Ajoutez ensuite vos joueurs dans Mes joueurs' : 'Vous en serez le propriétaire. Ajoutez ensuite vos joueurs dans Joueurs'} : ils reçoivent l’invitation par texto. ${SPORT.ouvert ? SPORT.ouvert.court : 'Gratuit jusqu’à 4 joueurs.'}</p>
       </section>
       <p class="note" style="text-align:center"><button class="linkbtn" id="haiOut" type="button">Changer de compte</button></p>`;
   }
@@ -5198,7 +5203,7 @@ ${SPORT.bienvenueVous}</ul></section>
   const simule = (quoi) => toast('Bêta : ' + quoi + ' simulé, rien n’est parti.');
   // Comptes gratuits (demande de Francois, 7 décembre 2026) : chaque texto ou notification qu'un joueur au compte gratuit reçoit
   // l'invite à prendre le forfait Participant. On envoie deux versions : la normale, et celle avec la ligne du forfait.
-  function lignePayant() { const l = SPORT.offre && SPORT.offre.lignes.find(x => x.nom === NF('participant')); return l ? `Ton compte est gratuit. Profil, résultats, gains et enjeux : forfait ${NF('participant')}, ${l.prix}.` : ''; }
+  function lignePayant() { const l = !SPORT.ouvert && SPORT.offre && SPORT.offre.lignes.find(x => x.nom === NF('participant')); return l ? `Ton compte est gratuit. Profil, résultats, gains et enjeux : forfait ${NF('participant')}, ${l.prix}.` : ''; }
   function joueursGratuits() {
     if (typeof forfaitJoueur !== 'function') return [];
     const vus = new Set(), tous = [...(S.bank || []), ...(S.players || [])].filter(p => p && !vus.has(p.id) && vus.add(p.id));
@@ -5695,7 +5700,7 @@ ${SPORT.bienvenueVous}</ul></section>
       <section class="card essai-fin">
         <p><b>À ton tour.</b> Écris ta première partie et invite ta gang par texto.</p>
         <button class="btn" data-act="commencer" type="button">Commencer</button>
-        <p class="note">${SPORT.offre.court} Un seul compte pour toutes les apps de L’Établi.</p>
+        <p class="note">${SPORT.ouvert ? SPORT.ouvert.court : SPORT.offre.court} Un seul compte pour toutes les apps de L’Établi.</p>
         <p class="note"><button class="linkbtn" data-act="commencer" type="button">J’ai déjà un compte</button></p>
       </section>
       </div>`;
@@ -8466,7 +8471,7 @@ ${SPORT.bienvenueVous}</ul></section>
     // Réglages : le même haut de page que les autres menus (titre, puis la bande sombre)
     reglagesTete: () => { const g = (S.acctGroups || []).filter(x => !x.archived).length, f = modeBeta() || (organisateurPaye() && canOrganize() ? 'organisateur' : aParticipant() ? 'participant' : 'gratuit');
       return mrTete('Réglages', 'Votre profil de golfeur, votre forfait, vos factures et vos données.', '')
-        + mrMoi('Mon compte Le Fanion', [[NF(f) || NF('gratuit'), 'forfait', f !== 'gratuit'], [g, `groupe${g > 1 ? 's' : ''}`]], ''); },
+        + mrMoi('Mon compte Le Fanion', [[SPORT.ouvert ? 'Gratuit' : NF(f) || NF('gratuit'), 'forfait', f !== 'gratuit'], [g, `groupe${g > 1 ? 's' : ''}`]], ''); },
     joueursTete: banque => { const n = S.players.length, sans = S.players.filter(p => !hasAccepted(p)).length, nom = (curGroup() || {}).name || 'Mon groupe';
       return mrTete('Mes joueurs', 'Seuls les actifs reçoivent vos invitations. <span class="sans-compte">En rouge</span> : le joueur n’a pas encore créé son compte.', '<button class="btn mr-creer" data-ajoutj type="button" aria-label="Ajouter un joueur">＋ Ajouter un joueur</button>')
         + mrBande(nom, 'Mon groupe', [[`${n} / ${planOf().max}`, `actif${n > 1 ? 's' : ''}`], [Math.max(0, banque - n), `inactif${banque - n > 1 ? 's' : ''}`], [sans, 'sans compte', sans > 0]]); },

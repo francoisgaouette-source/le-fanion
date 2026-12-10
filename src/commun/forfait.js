@@ -6,6 +6,8 @@
     if (Number(gr.maxJoueurs) > 0) { const b = gr.plan === 'groupe' && (!gr.paidUntil || gr.paidUntil > Date.now()); return { name: b ? 'Groupe' : 'Test', max: Number(gr.maxJoueurs), until: b ? gr.paidUntil || null : null, paid: true }; }
     const f = forfaits().find(x => x.plan === gr.plan);
     if (f && (!gr.paidUntil || gr.paidUntil > Date.now())) return { name: f.nom, max: f.max, until: gr.paidUntil || null, paid: true, plan: f.plan };
+    // Période d'ouverture (SPORT.ouvert, 10 décembre 2026) : tout est gratuit ; « ouvert » le distingue d'un vrai forfait payé
+    if (SPORT.ouvert) return { name: 'Gratuit', max: SPORT.ouvert.max, until: null, paid: true, ouvert: true };
     return { name: 'Gratuit', max: 4, until: null, paid: false, expired: !!f };
   }
   // Forfaits payants du sport (L'Échange : le forfait Groupe de 16 joueurs)
@@ -23,12 +25,12 @@
   const accesVerifie = () => !!SPORT.offre && (Store.mode === 'cloud' ? !S.sansCompte && !Store.needLogin : !!ls.get('fanion.essaiAcces', 0));
   const planPaye = r => planOf({ plan: r.plan, paidUntil: r.paid_until, maxJoueurs: r.max_joueurs }).paid;
   function organisateurPaye() {
-    if (!accesVerifie()) return true;
+    if (SPORT.ouvert || !accesVerifie()) return true;
     const m = modeBeta(); if (m) return m === 'organisateur';
     return planOf().paid;
   }
   function aParticipant() {
-    if (!accesVerifie()) return true;
+    if (SPORT.ouvert || !accesVerifie()) return true;
     const m = modeBeta(); if (m) return m !== 'gratuit';
     if (Store.mode !== 'cloud') return planOf().paid && meId() && ((S.players || []).find(p => p.id === meId()) || {}).membre !== false;
     return (Store._mesGroupes || []).some(r => !r.deleted && (r.joueur || {}).membre !== false && planPaye(r));
@@ -42,7 +44,7 @@
   // Organisateur : le propriétaire du coin, ou un joueur qui a son propre forfait Organisateur (p.forfait). Payant : son propre
   // forfait Participant, ou joueur actif chez un organisateur qui a son forfait (inclus). Gratuit : le reste. Sans compte : rien (nom en rouge).
   function forfaitJoueur(p) {
-    if (!SPORT.offre || !p || !hasAccepted(p)) return '';
+    if (SPORT.ouvert || !SPORT.offre || !p || !hasAccepted(p)) return '';
     if (p.id === meId() && modeBeta()) return modeBeta();
     if (p.id === ownerId() || p.forfait === 'organisateur') return 'organisateur';
     if (p.forfait === 'participant' || (p.membre !== false && planOf().paid)) return 'payant';
@@ -185,7 +187,7 @@
   }
   function vVitrinePlus() { $('#barTitle').textContent = NF('participant'); return vitrineParticipant('vitrinePlus'); }
   // « Organiser » au menu : pour qui n'organise pas (gratuit ou Participant), quand le sport a ses prix
-  const voirVitrineOrg = () => !!(SPORT.vitrine && SPORT.offre) && !Store.needLogin && !S.sansCompte && !canOrganize();
+  const voirVitrineOrg = () => !SPORT.ouvert && !!(SPORT.vitrine && SPORT.offre) && !Store.needLogin && !S.sansCompte && !canOrganize();
   // Les boutons de l'organisateur (Créer une ronde, une compétition, un pari) restent visibles pour les autres, avec un
   // cadenas : ils mènent à « Organiser », ce que l'organisateur peut faire (Francois, 7 décembre 2026).
   const boutonOrg = (texte, cls) => voirVitrineOrg() ? `<button class="btn ${cls || 'small'} vt-verrou" type="button" data-vt-org title="Avec le forfait ${NF('organisateur')}">${CADENAS} ${esc(texte)}</button>` : '';
@@ -262,10 +264,10 @@
   function limitSheetForfaits(wanted) {
     const pl = planOf(), own = (S.players || []).find(p => p.id === ownerId()), meOwner = !!meId() && meId() === ownerId(), suiv = forfaitSuivant(pl), left = Math.max(0, roomLeft());
     if (SPORT.offre) return openSheet(`<h3>Votre liste est complète</h3>
-      <p>${pl.paid ? `Votre forfait permet ${pl.max} joueurs actifs` : `Le compte gratuit permet ${pl.max} joueurs actifs, pour essayer`}${left ? ` : il reste ${left} place${left > 1 ? 's' : ''}` : ''}. Les autres restent inactifs dans la réserve : échangez-les autant que vous voulez.</p>
-      ${offreListe()}
-      ${meOwner ? '' : `<p class="note">Seul l’organisateur${own ? ', ' + esc(own.name) + ',' : ''} peut changer de forfait.</p>`}
-      <div class="sheet-actions">${meOwner ? `<a class="btn" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait Organisateur')}">Nous écrire</a>` : ''}<button class="btn ghost" data-close type="button">${meOwner ? 'Plus tard' : 'Compris'}</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
+      <p>${pl.paid ? `${pl.ouvert ? 'Vous pouvez avoir' : 'Votre forfait permet'} ${pl.max} joueurs actifs` : `Le compte gratuit permet ${pl.max} joueurs actifs, pour essayer`}${left ? ` : il reste ${left} place${left > 1 ? 's' : ''}` : ''}. Les autres restent inactifs dans la réserve : échangez-les autant que vous voulez.</p>
+      ${SPORT.ouvert ? '' : offreListe()}
+      ${SPORT.ouvert || meOwner ? '' : `<p class="note">Seul l’organisateur${own ? ', ' + esc(own.name) + ',' : ''} peut changer de forfait.</p>`}
+      <div class="sheet-actions">${meOwner && !SPORT.ouvert ? `<a class="btn" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait Organisateur')}">Nous écrire</a>` : ''}<button class="btn ghost" data-close type="button">${meOwner ? 'Plus tard' : 'Compris'}</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
     openSheet(`<h3>Votre liste est complète</h3>
       <p>Le forfait ${pl.name} permet ${pl.max} joueurs actifs${left ? ` : il reste ${left} place${left > 1 ? 's' : ''}` : ''}. Les autres restent inactifs dans la réserve : échangez-les autant que vous voulez.</p>
       ${forfaitsListe()}
