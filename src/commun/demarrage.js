@@ -27,7 +27,7 @@
     // Retour de connexion (compte.letabli.ai) : à noter avant Store.init, qui enlève le code de l'adresse
     const retour = !!(window.HoldingAI && HoldingAI.estRetour && HoldingAI.estRetour());
     await Store.init();
-    if (Store.redirecting) { $('#view').innerHTML = '<p class="note">Philippe vous reconnaît…</p>'; return; }
+    if (Store.redirecting) { $('#view').innerHTML = '<p class="note">Philippe te reconnaît…</p>'; return; }
     // Avec un compte, sur téléphone, l'app s'utilise depuis l'écran d'accueil (règle de L'Établi, installer.js).
     // Exceptions : le retour de connexion et les liens reçus par des invités (partie, invitation, dates, soirée).
     if (Store.mode === 'cloud' && Store.uid && window.Installer && !Installer.verifier({ ...reglagesInstaller(), exception: retour || lienInvite() })) {
@@ -80,7 +80,7 @@
     const params = new URLSearchParams(location.search);
     const offreId = params.get('offre');
     if (params.get('compte')) { history.replaceState(null, '', location.pathname); go('compte', { fromLogin: true }); return; }
-    if (curGroup().deleted) { toast(SG() ? 'Cet organisateur a tout effacé.' : 'Ce groupe a été supprimé par son propriétaire. Choisissez un autre groupe.'); go('compte', { fromLogin: true }); return; }
+    if (curGroup().deleted) { toast(SG() ? 'Cet organisateur a tout effacé.' : 'Ce groupe a été supprimé par son propriétaire. Choisis un autre groupe.'); go('compte', { fromLogin: true }); return; }
     if (offreId) go('offre', { offreId });
     else if (MODULE.lien(params)) { }
     else if (!snap || (S.view === 'home' && !document.querySelector('#sheetWrap:not([hidden]), #welcome'))) render();

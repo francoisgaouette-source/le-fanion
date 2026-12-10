@@ -23,7 +23,7 @@
         <label>Date butoir pour répondre<input type="date" id="oDeadline" value="${esc(f.deadline)}"></label>
         <div class="row"><button class="btn sms-btn" id="oSend" type="button">Enregistrer et texter les joueurs</button><button class="btn ghost small" id="oCancel" type="button">Annuler</button></div></div>`
       : canOrganize() ? `<button class="btn" id="oNew" type="button">Créer des parties</button>` : `<p class="note">${SG() ? 'Seul l’organisateur offre des parties.' : 'Seuls le propriétaire et l’organisateur du groupe offrent des parties.'}</p>`;
-    return `<section class="card"><h2>Parties offertes</h2><p class="note">Proposez des dates : tous les joueurs reçoivent un texto et indiquent dans l’app les dates où ils sont disponibles, avant la date butoir.</p>${form}${list}</section>`;
+    return `<section class="card"><h2>Parties offertes</h2><p class="note">Propose des dates : tous les joueurs reçoivent un texto et indiquent dans l’app les dates où ils sont disponibles, avant la date butoir.</p>${form}${list}</section>`;
   }
   // Rappels : à ceux qui n'ont pas répondu, ou aux joueurs disponibles pour une date
   function reminderSheet(o) {
@@ -68,7 +68,7 @@
     const me = ls.get('pelland.me', '') || '', key = 'rep_' + presKey(me), mine = (o[key] || {}).dates || [], past = Date.now() > o.deadline;
     const sel = S.offreSel || (S.offreSel = mine.slice());
     return `<section class="card"><h2>${esc(o.course)}</h2>${o.place ? `<p class="note" style="margin-top:-6px">${esc(o.place)}</p>` : ''}
-      <p class="note">${past ? 'La date butoir est passée : les réponses sont fermées.' : `Cochez les dates où vous êtes disponible, avant le <b>${esc(fmtDay(o.deadline))}</b>.`}</p>
+      <p class="note">${past ? 'La date butoir est passée : les réponses sont fermées.' : `Coche les dates où tu es disponible, avant le <b>${esc(fmtDay(o.deadline))}</b>.`}</p>
       <div class="dispo">${o.dates.map(dt => `<button type="button" class="dispo-d" data-dispo="${dt}" aria-pressed="${sel.includes(dt)}" ${past ? 'disabled' : ''}><b>${sel.includes(dt) ? '✓' : ''}</b><span>${esc(fmtDate(dt, o))}</span></button>`).join('')}</div>
       <div class="row dispo-btns">${past ? '' : `<button class="btn" id="dispoSave" type="button">Enregistrer</button>`}<button class="btn ghost" id="dispoCancel" type="button">${past ? 'Retour' : 'Annuler'}</button></div>
       ${o[key] ? `<p class="note">Réponse enregistrée${sel.length ? '' : ' : aucune date'}.</p>` : ''}</section>`;

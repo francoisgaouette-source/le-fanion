@@ -64,7 +64,7 @@
       sh.querySelector('[data-close]').onclick = closeSheet;
       sh.querySelector('#lSave').onclick = async () => {
         const nom = sh.querySelector('#lNom').value.trim(), n = Math.round(Number(sh.querySelector('#lNb').value));
-        if (!nom) return toast('Entrez le nom du lieu.');
+        if (!nom) return toast('Entre le nom du lieu.');
         if (!(n >= 1 && n <= 40)) return toast('Entre 1 et 40 terrains.');
         const y = { ...x, id: x.id || slug(nom) + '-' + Math.random().toString(36).slice(2, 6), nom, adresse: sh.querySelector('#lAdr').value.trim(), terrains: n, table: sh.querySelector('#lTable').checked };
         const list = (S.lieux || []).filter(z => z.id !== y.id).concat([y]).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
@@ -91,7 +91,7 @@
   }
   function soireeSheet() {
     const lieux = S.lieux || [], dernier = (S.soirees || [])[0] || {};
-    if (!lieux.length) { toast('Ajoutez d’abord un lieu.'); return go('lieux'); }
+    if (!lieux.length) { toast('Ajoute d’abord un lieu.'); return go('lieux'); }
     const sport0 = dernier.sport || 'pickleball', lieu0 = lieux.find(l => l.id === dernier.lieuId) || lieux[0];
     const optsSport = SPORTS_ORDRE.map(k => `<option value="${k}" ${k === sport0 ? 'selected' : ''}>${esc(SPORTS[k].nom)}</option>`).join('');
     openSheet(`<h3>Offrir une soirée</h3>
@@ -116,7 +116,7 @@
       q('[data-close]').onclick = closeSheet;
       q('#sSave').onclick = async () => {
         const date = q('#sDate').value, heure = q('#sHeure').value, ter = Math.round(Number(q('#sTer').value)), places = Math.round(Number(q('#sPlaces').value)) || null;
-        if (!date || !heure) return toast('Choisissez la date et l’heure.');
+        if (!date || !heure) return toast('Choisis la date et l’heure.');
         if (!(ter >= 1 && ter <= 40)) return toast('Entre 1 et 40 terrains.');
         const l = lieux.find(x => x.id === q('#sLieu').value);
         const s = { id: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), date, heure, lieuId: l.id, lieuNom: l.nom, terrains: ter, places,
@@ -124,7 +124,7 @@
         try {
           await Store.saveSoiree(s); S.soirees = [s].concat(S.soirees || []); closeSheet(); toast('Soirée offerte.');
           markStep('offre').catch(() => { });
-          Push.notify({ title: groupName(), body: `${SPORTS[s.sport].nom} ${jourTxt(s.date)}, ${heureTxt(s.heure)} à ${s.lieuNom}. Vous venez ?`, url: '?soiree=' + s.id }).catch(() => { });
+          Push.notify({ title: groupName(), body: `${SPORTS[s.sport].nom} ${jourTxt(s.date)}, ${heureTxt(s.heure)} à ${s.lieuNom}. Tu viens ?`, url: '?soiree=' + s.id }).catch(() => { });
           ouvrirSoiree(s.id);
         } catch (e) { toast('Impossible : ' + e.message); }
       };
@@ -142,7 +142,7 @@
     if (s.statut === 'offerte') {
       const nb = rep.oui.length, complet = s.places && nb >= s.places;
       return tete + `
-        ${me ? `<section class="card rq-rep"><b>${mine ? (mine.ok ? (rep.attente.includes(me) ? 'Vous êtes sur la liste d’attente.' : 'Vous venez. À bientôt !') : 'Vous ne venez pas.') : 'Vous venez ?'}</b>
+        ${me ? `<section class="card rq-rep"><b>${mine ? (mine.ok ? (rep.attente.includes(me) ? 'Tu es sur la liste d’attente.' : 'Tu viens. À bientôt !') : 'Tu ne viens pas.') : 'Tu viens ?'}</b>
           <div class="row"><button class="btn small ${mine && mine.ok ? '' : 'ghost'}" data-rep="1" type="button">${complet && !(mine && mine.ok) ? 'Liste d’attente' : 'Je viens'}</button><button class="btn small ${mine && !mine.ok ? '' : 'ghost'}" data-rep="0" type="button">Je ne viens pas</button></div></section>` : ''}
         <h3 class="home-h">Ils viennent (${rep.inscrits.length}${s.places ? ' / ' + s.places : ''})${complet ? ' · complet' : ''}</h3>
         <div class="chips">${rep.inscrits.map(id => `<span class="chip">${esc(nomJoueur(id))}</span>`).join('') || '<p class="note">Personne pour l’instant.</p>'}</div>
@@ -179,7 +179,7 @@
   function presentsHtml(s, choisis) {
     const membres = (S.players || []).filter(p => !p.retired).sort(byName);
     return `<details class="rq-presents" ${s.statut === 'offerte' ? 'open' : ''}><summary>Présents (${choisis.length})</summary>
-      <p class="note">${s.statut === 'offerte' ? 'Ceux qui ont dit « je viens » sont cochés. Cochez ou décochez à l’arrivée.' : 'Un retard ou un départ ? Cochez ou décochez : les rondes suivantes se refont.'}</p>
+      <p class="note">${s.statut === 'offerte' ? 'Ceux qui ont dit « je viens » sont cochés. Coche ou décoche à l’arrivée.' : 'Un retard ou un départ ? Coche ou décoche : les rondes suivantes se refont.'}</p>
       <div class="rq-chk">${membres.map(p => `<label class="check"><input type="checkbox" data-pres="${esc(p.id)}" ${choisis.includes(p.id) ? 'checked' : ''}> ${esc(p.name)}</label>`).join('')}</div></details>`;
   }
   function scoreSheet(i, j) {
@@ -194,7 +194,7 @@
       q('#pSave').onclick = async () => {
         const v = verifierPointage(r, q('#pA').value, q('#pB').value);
         if (v.gagnant < 0) { q('#pMsg').hidden = false; q('#pMsg').textContent = v.message; return; }
-        if (!v.ok && !force) { force = true; q('#pMsg').hidden = false; q('#pMsg').textContent = v.message + ' Touchez Enregistrer encore pour le garder.'; return; }
+        if (!v.ok && !force) { force = true; q('#pMsg').hidden = false; q('#pMsg').textContent = v.message + ' Touche Enregistrer encore pour le garder.'; return; }
         try { await Store.setValeur(s.id, cleResultat(i, j), { a: Number(q('#pA').value), b: Number(q('#pB').value), par: meId() || '', at: Date.now() }); closeSheet(); }
         catch (e) { toast('Impossible : ' + e.message); }
       };

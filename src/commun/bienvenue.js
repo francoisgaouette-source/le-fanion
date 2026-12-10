@@ -3,7 +3,7 @@
   const LOCKED = SPORT.verrous;
   function lockTiles(html) {
     if (canOrganize()) return html;
-    return html.replace(new RegExp(`<button class="tile" data-go="(${Object.keys(LOCKED).join('|')})"`, 'g'), (m, k) => `<button class="tile locked" data-locked="${k}" data-tip="${esc(LOCKED[k])} Touchez pour voir un aperçu."`)
+    return html.replace(new RegExp(`<button class="tile" data-go="(${Object.keys(LOCKED).join('|')})"`, 'g'), (m, k) => `<button class="tile locked" data-locked="${k}" data-tip="${esc(LOCKED[k])} Touche pour voir un aperçu."`)
       .replace(/(data-locked="\w+" data-tip="[^"]*"[^>]*>)/g, '$1<span class="tile-lock" aria-hidden="true"><svg viewBox="0 0 24 24" width="13" height="13"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" stroke="currentColor" stroke-width="2.4" fill="none"/></svg>Aperçu</span>');
   }
   // =====================================================================
@@ -27,12 +27,12 @@
           <div><h3>${esc(x.t)}</h3><p>Réservé à ${org ? esc(org.name) : 'l’organisateur'}</p></div></div>
         <div class="lk-shot" aria-hidden="true">${MOCK[k]()}</div>
         <p class="lk-d">${esc(x.d)}</p>
-        <p class="lk-you"><b>Pour vous :</b> ${esc(x.you)}</p>
+        <p class="lk-you"><b>Pour toi :</b> ${esc(x.you)}</p>
         <div class="sheet-actions"><button class="btn" data-close type="button">Compris</button></div>
-        <p class="lk-own">Envie d’organiser votre propre gang ? <button class="linkbtn" data-viral type="button">${SG() ? 'Organiser mes parties, gratuit' : 'Créer mon groupe gratuit'}</button></p>
+        <p class="lk-own">Envie d’organiser ta propre gang ? <button class="linkbtn" data-viral type="button">${SG() ? 'Organiser mes parties, gratuit' : 'Créer mon groupe gratuit'}</button></p>
       </div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
   }
-  document.addEventListener('click', async e => { const b = e.target.closest && e.target.closest('[data-copyuid]'); if (!b) return; try { await navigator.clipboard.writeText(b.dataset.copyuid); toast('Identifiant copié.'); } catch (x) { toast('Sélectionnez le code pour le copier.'); } });
+  document.addEventListener('click', async e => { const b = e.target.closest && e.target.closest('[data-copyuid]'); if (!b) return; try { await navigator.clipboard.writeText(b.dataset.copyuid); toast('Identifiant copié.'); } catch (x) { toast('Sélectionne le code pour le copier.'); } });
   document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-locked]'); if (t) { e.preventDefault(); lockedSheet(t.dataset.locked); } });
 
   // Accueil du participant : une étiquette de sac à son nom, ce qu'il peut faire, ce que l'organisateur fait
@@ -51,17 +51,17 @@
         </div>
       </div>
       <h1 id="wlTitle">Bienvenue dans la gang, ${esc(firstName(me.name))}.</h1>
-      <p class="wl-lead">Vous faites partie de « ${esc(groupName())} » comme participant. ${org ? esc(firstName(org.name)) + ' organise' : 'L’organisateur s’occupe de tout'} ; vous, vous jouez.</p>
+      <p class="wl-lead">Tu fais partie de « ${esc(groupName())} » comme participant. ${org ? esc(firstName(org.name)) + ' organise' : 'L’organisateur s’occupe de tout'} ; toi, tu joues.</p>
       <div class="wl-cols">
-        <section class="wl-you"><h2>Ce que vous faites</h2><ul>
+        <section class="wl-you"><h2>Ce que tu fais</h2><ul>
 ${SPORT.bienvenueVous}</ul></section>
-        <section class="wl-org"><h2>Ce que ${org ? esc(firstName(org.name)) : 'l’organisateur'} ${SG() ? 'organise pour vous' : 'fait pour le groupe'}</h2><ul>
+        <section class="wl-org"><h2>Ce que ${org ? esc(firstName(org.name)) : 'l’organisateur'} ${SG() ? 'organise pour toi' : 'fait pour le groupe'}</h2><ul>
           ${SPORT.bienvenueOrg}</ul>
-          <p>Ces tuiles sont grisées pour vous. Touchez-en une pour voir à quoi elle sert.</p></section>
+          <p>Ces tuiles sont grisées pour toi. Touches-en une pour voir à quoi elle sert.</p></section>
       </div>
-      <p class="wl-notif">🔔 En entrant, les notifications s’activent : nouvelles dates, rappels, parties et résultats. ${SG() ? 'Elles restent actives tant que l’organisateur vous invite.' : 'Elles restent actives tant que vous êtes membre du groupe.'}</p>
+      <p class="wl-notif">🔔 En entrant, les notifications s’activent : nouvelles dates, rappels, parties et résultats. ${SG() ? 'Elles restent actives tant que l’organisateur t’invite.' : 'Elles restent actives tant que tu es membre du groupe.'}</p>
       <button class="btn wl-go" id="wlGo" type="button">${SG() ? 'Entrer' : 'Entrer dans le groupe'}</button>
-      <p class="wl-own">Envie d’organiser votre propre gang ? <button class="linkbtn" id="wlOwn" type="button">${SG() ? 'Organiser mes parties, gratuit' : 'Créer mon groupe gratuit'}</button></p>
+      <p class="wl-own">Envie d’organiser ta propre gang ? <button class="linkbtn" id="wlOwn" type="button">${SG() ? 'Organiser mes parties, gratuit' : 'Créer mon groupe gratuit'}</button></p>
     </div>`;
     document.body.appendChild(wrap);
     const close = () => { try { ls.set(welcomeKey(), Date.now()); } catch (e) { } wrap.classList.add('out'); setTimeout(() => wrap.remove(), 250); };
