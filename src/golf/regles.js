@@ -31,15 +31,16 @@
   const QUESTIONS_REGLES = ['Ma balle est dans l’eau', 'Balle perdue : que faire ?', 'Quand jouer une balle provisoire ?', 'Ma balle est injouable', 'Ce qui est permis dans le sable'];
   function vRegles() {
     $('#barTitle').textContent = 'Règles de golf';
+    chargerApprobations();
     return `<div class="essai-sam regles-sam"><img class="essai-av" src="samuel.webp" alt="" width="56" height="56"><div>
-        <p><b>Salut, c’est ${esc(MARQUE.personnage)}.</b> Je te présente les 20 règles les plus utilisées. Si tu te poses d’autres questions, le lien vers le livre des règlements est <a href="https://www.golfcanada.ca/rules-of-golf/" target="_blank" rel="noopener">ici</a>. Donne-moi le numéro de la règle et je vais l’ajouter.</p>
+        <p><b>Salut, c’est ${esc(MARQUE.personnage)}.</b> Je te présente les ${REGLES_CANADA.filter(leconVue).length} règles les plus utilisées. Si tu te poses d’autres questions, le lien vers le livre des règlements est <a href="https://www.golfcanada.ca/rules-of-golf/" target="_blank" rel="noopener">ici</a>. Donne-moi le numéro de la règle et je vais l’ajouter.</p>
         <form class="regles-q" id="reglesQ"><label class="sr-only" for="reglesQIn">Le numéro de la règle (ou ta question)</label>
           <input id="reglesQIn" type="text" autocomplete="off" placeholder="Numéro de la règle, ex. : 8.1" enterkeyhint="send"><button class="btn small" type="submit">Envoyer</button></form>
         <div class="chips regles-chips">${QUESTIONS_REGLES.map(q => `<button class="chip alt" type="button" data-regleq="${esc(q)}">${esc(q)}</button>`).join('')}</div>
       </div></div>
       <section class="card regles-intro"><h2>Les règles en vigueur au Canada</h2>
-        <p>Au Canada, on joue selon les <b>Règles de golf</b> du R&amp;A et de l’USGA, adoptées par <b>Golf Canada</b>. L’édition en vigueur date de 2023. Voici les 20 règles qu’on utilise le plus, dans nos mots. La <b>pénalité générale</b>, c’est 2 coups en partie par coups (la perte du trou en partie par trous).</p></section>
-      <div class="regles-liste">${REGLES_CANADA.map((r, i) => `<section class="card regle"><span class="regle-n">${r.n === 'E-5' ? 'Règle locale E-5' : 'Règle ' + esc(r.n)}</span><h3>${esc(r.titre)}</h3>${r.perso ? `<div class="regle-avec-perso"><p>${esc(r.texte)}</p><span class="regle-perso">${[].concat(r.perso).map(n => `<img src="personnages/samuel-${n}.webp" alt="" width="400" height="600" loading="lazy">`).join('')}</span></div>` : `<p>${esc(r.texte)}</p>`}
+        <p>Au Canada, on joue selon les <b>Règles de golf</b> du R&amp;A et de l’USGA, adoptées par <b>Golf Canada</b>. L’édition en vigueur date de 2023. Voici les ${REGLES_CANADA.filter(leconVue).length} règles qu’on utilise le plus, dans nos mots. La <b>pénalité générale</b>, c’est 2 coups en partie par coups (la perte du trou en partie par trous).</p></section>
+      <div class="regles-liste">${REGLES_CANADA.map((r, i) => !leconVue(r) ? '' : `<section class="card regle"><span class="regle-n">${r.n === 'E-5' ? 'Règle locale E-5' : 'Règle ' + esc(r.n)}</span><h3>${esc(r.titre)}</h3>${r.perso ? `<div class="regle-avec-perso"><p>${esc(r.texte)}</p><span class="regle-perso">${[].concat(r.perso).map(n => `<img src="personnages/samuel-${n}.webp" alt="" width="400" height="600" loading="lazy">`).join('')}</span></div>` : `<p>${esc(r.texte)}</p>`}
         ${ANIMS_REGLES[i] ? `<button class="btn small regle-anim" type="button" data-regle-anim="${i}"><span aria-hidden="true">▶</span> Regarder l’animation</button>` : ''}
         <div class="regle-liens"><a class="linkbtn" href="${lienRegle(r.n)}" target="_blank" rel="noopener">Lire la règle ${esc(r.n)} (R&amp;A)</a><button class="linkbtn" type="button" data-regleq="${esc('Explique-moi ' + (r.n === 'E-5' ? 'la règle locale E-5' : 'la règle ' + r.n) + ' : ' + r.titre.toLowerCase())}">Demander à ${esc(MARQUE.personnage)}</button></div></section>`).join('')}</div>
       ${changementsHtml()}
@@ -57,7 +58,7 @@
     const m = v.match(/^(?:r[eè]gles*)?(d{1,2}(?:.d{1,2})?[a-z]?)$/i);
     if (!m) { demanderRegle(v); return; }
     const n = m[1], principal = n.split('.')[0];
-    const connue = REGLES_CANADA.some(r => r.n === n || (!n.includes('.') && r.n.split('.')[0] === principal));
+    const connue = REGLES_CANADA.filter(leconVue).some(r => r.n === n || (!n.includes('.') && r.n.split('.')[0] === principal));
     openCaddie('Règle de golf : explique-moi la règle ' + n);
     if (!connue && Store.mode === 'cloud' && Store.uid) demanderAjout('Règle de golf', 'Règle ' + n, `Groupe : ${groupName()}
 À ajouter aux règles les plus utilisées (résumé et animation).`)
