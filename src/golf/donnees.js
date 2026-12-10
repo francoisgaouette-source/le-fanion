@@ -5,6 +5,14 @@
       let list;
       if (this.mode === 'cloud') list = (ok(await this.sb.from('terrains').select('id, data')) || []).map(r => ({ ...(r.data || {}), id: r.id }));
       else list = ls.get('pelland.courses', []);
+      // Le bêta : sa base d'essai n'a pas de terrains. Il lit (lecture seule) la banque de la vraie base, avec le même compte.
+      if (this.mode === 'cloud' && BETA) {
+        try {
+          const r = await fetch('https://iuoaiambosdpsvsymupz.supabase.co/rest/v1/terrains?select=id,data', { headers: { apikey: 'sb_publishable_OyJAYcd00NPMK0_yiW54dA_ySQhECPK', Authorization: 'Bearer ' + await HoldingAI.jeton() } });
+          if (r.ok) (await r.json()).forEach(x => { if (!list.some(c => c.id === x.id)) list.push({ ...(x.data || {}), id: x.id }); });
+          else console.warn('terrains (vraie base)', r.status);
+        } catch (e) { console.warn('terrains (vraie base)', e.message); }
+      }
       // Terrains retirés : par l'équipe dans la console (« retire », pour tous) ou, autrefois, par ce groupe seulement
       const out = [...await this.retiredCourses(), ...list.filter(c => c.retire).map(c => c.id)];
       this.retired = list.filter(c => out.includes(c.id)).sort((a, b) => a.name.localeCompare(b.name, 'fr'));
