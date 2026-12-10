@@ -299,7 +299,7 @@ async function claudeWeb(env, { model, system, prompt, search = 6, fetchMax = 0,
   const tools = [{ type: 'web_search_20250305', name: 'web_search', max_uses: search, ...(auQc ? { user_location: { type: 'approximate', region: 'Quebec', country: 'CA', timezone: 'America/Toronto' } } : {}) }];
   if (fetchMax) tools.push({ type: 'web_fetch_20250910', name: 'web_fetch', max_uses: fetchMax, max_content_tokens: 15000 });
   const messages = [{ role: 'user', content: prompt }];
-  for (let tour = 0; tour < 4; tour++) {
+  for (let tour = 0; tour < 8; tour++) {
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST', headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
       body: JSON.stringify({ model, max_tokens: maxTokens, system, messages, tools })
@@ -338,17 +338,24 @@ async function chargerSourcesGolf() {
   } catch (e) { }
 }
 const siteValide = u => (typeof u === 'string' && /^https?:\/\/[^\s<>"]+$/i.test(u.trim()) && u.length < 200 ? u.trim() : '');
+// Répertoire des terrains du Québec (console) : la liste complète des clubs d'une région administrative.
+// 9 décembre 2026 : Haiku ratait des clubs (Pinegrove), mêlait le grand Montréal aux régions voisines et laissait
+// des régions vides (Laurentides). Sonnet, plus de recherches, la région administrative exigée club par club.
 async function clubsRegion(env, region) {
   await chargerSourcesGolf();
   const auQc = REGIONS_QC.includes(region);
   const { data, urls } = await claudeWeb(env, {
-    model: env.TERRAINS_MODEL_LISTE || 'claude-haiku-5-5', system: TERRAINS_SYS, search: 8, maxTokens: 9000, auQc,
-    prompt: `Dresse la liste la plus complète possible des clubs et terrains de golf (publics, semi-privés et privés) ${auQc ? `dans la région « ${region} » au Québec (bonnes sources : les sites des clubs, ${SOURCES_GOLF_QC})` : `dans la région « ${region} » (n’importe quel pays : cherche aussi dans la langue locale; bonnes sources : les sites des clubs, ${SOURCES_GOLF_MONDE})`}. Pour chaque club, donne ses parcours (un club peut en avoir plusieurs : « Le Champêtre », « Parcours bleu »…). Ignore les terrains d’exercice et de mini-golf.
+    model: env.TERRAINS_MODEL_LISTE || 'claude-sonnet-5-5', system: TERRAINS_SYS, search: 15, fetchMax: 6, maxTokens: 16000, auQc,
+    prompt: `Dresse la liste COMPLÈTE des clubs et terrains de golf (publics, semi-privés et privés) ${auQc ? `situés dans la région administrative « ${region} » du Québec (bonnes sources : les sites des clubs, ${SOURCES_GOLF_QC})` : `dans la région « ${region} » (n’importe quel pays : cherche aussi dans la langue locale; bonnes sources : les sites des clubs, ${SOURCES_GOLF_MONDE})`}.
+Méthode : ${auQc ? `parcours la région MRC par MRC et ville par ville (fais plusieurs recherches, par exemple « golf » + le nom de chaque MRC ou grande ville), ouvre les répertoires de clubs et compare avec ce que tu connais déjà. Une région comme la Montérégie compte près d’une centaine de clubs, les Laurentides une cinquantaine : ne t’arrête pas aux premiers résultats.` : `fais plusieurs recherches par ville ou par secteur, et ouvre les répertoires de clubs.`}
+${auQc ? `Très important : seulement les clubs physiquement situés dans la région administrative « ${region} ». ${region === 'Montréal' ? 'Montréal = l’île de Montréal seulement (pas Laval, ni la Rive-Sud, ni les Laurentides). ' : region === 'Laval' ? 'Laval = l’île Jésus seulement. ' : ''}Pour chaque club, donne dans "region" sa région administrative telle que tu la vérifies (une de : ${REGIONS_QC.join(', ')}). La ville est la municipalité actuelle (ex. Saint-Luc fait partie de Saint-Jean-sur-Richelieu).` : ''}
+Pour chaque club, donne ses parcours (un club peut en avoir plusieurs : « Le Champêtre », « Parcours bleu »…). Un même club une seule fois. Ignore les terrains d’exercice et de mini-golf.
 "acces" : "public" (tout le monde peut réserver), "semi_prive" (des membres, mais aussi des parties ouvertes au public) ou "prive" (membres et leurs invités seulement); null si tu ne sais pas. "adresse" : l’adresse civique complète si tu l’as vue, sinon null. "site" : l’adresse du site officiel du club si tu l’as vue, sinon null.
-Réponds par : {"clubs":[{"nom":"Club de golf …","ville":"…","adresse":"…","site":"https://…","acces":"public","parcours":[{"nom":"…","trous":18}]}]}`
+Réponds par : {"clubs":[{"nom":"Club de golf …","ville":"…","region":"…","adresse":"…","site":"https://…","acces":"public","parcours":[{"nom":"…","trous":18}]}]}`
   });
-  const clubs = (Array.isArray(data.clubs) ? data.clubs : []).filter(c => c && c.nom).slice(0, 80).map(c => ({
+  const clubs = (Array.isArray(data.clubs) ? data.clubs : []).filter(c => c && c.nom).slice(0, 150).map(c => ({
     nom: String(c.nom).slice(0, 90), ville: String(c.ville || '').slice(0, 60), acces: accesValide(c.acces, c.prive), prive: accesValide(c.acces, c.prive) === 'prive',
+    region: auQc && REGIONS_QC.includes(c.region) ? c.region : region,
     adresse: c.adresse ? String(c.adresse).replace(/\s+/g, ' ').trim().slice(0, 160) : '', site: siteValide(c.site),
     parcours: (Array.isArray(c.parcours) && c.parcours.length ? c.parcours : [{ nom: '', trous: 18 }]).slice(0, 6).map(p => ({ nom: String((p && p.nom) || '').slice(0, 60), trous: Number(p && p.trous) || 18 }))
   })).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
