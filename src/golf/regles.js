@@ -11,9 +11,10 @@
   const lienRegle = n => n === 'E-5' ? 'https://www.randa.org/fr-FR/rog/committee-procedures/sections/8' : 'https://www.randa.org/fr-FR/rog/the-rules-of-golf/rule-' + String(n).split('.')[0];
   const QUESTIONS_REGLES = ['Ma balle est dans l’eau', 'Balle perdue : que faire ?', 'Quand jouer une balle provisoire ?', 'Ma balle est injouable', 'Ce qui est permis dans le sable'];
   const nomRegle = r => r.n === 'E-5' ? 'Règle locale E-5' : r.n ? 'Règle ' + r.n : r.sec;
+  // Pas de « Demander à Samuel » sur les cartes d'animation (Francois, 11 décembre 2026) : la question se pose en haut de l'écran
   const carteRegle = (r, i) => `<section class="card regle"><span class="regle-n">${esc(nomRegle(r))}</span><h3>${esc(r.titre)}</h3>${r.perso ? `<div class="regle-avec-perso"><p>${esc(r.texte)}</p><span class="regle-perso">${[].concat(r.perso).map(n => `<img src="personnages/samuel-${n}.webp" alt="" width="400" height="600" loading="lazy">`).join('')}</span></div>` : `<p>${esc(r.texte)}</p>`}
         ${ANIMS_REGLES[i] ? `<button class="btn small regle-anim" type="button" data-regle-anim="${i}"><span aria-hidden="true">▶</span> Regarder l’animation</button>` : ''}
-        <div class="regle-liens">${r.n ? `<a class="linkbtn" href="${lienRegle(r.n)}" target="_blank" rel="noopener">Lire la règle ${esc(r.n)} (R&amp;A)</a>` : ''}<button class="linkbtn" type="button" data-regleq="${esc('Explique-moi ' + (r.n === 'E-5' ? 'la règle locale E-5' : r.n ? 'la règle ' + r.n : 'ceci') + ' : ' + r.titre.toLowerCase())}">Demander à ${esc(MARQUE.personnage)}</button></div></section>`;
+        <div class="regle-liens">${r.n ? `<a class="linkbtn" href="${lienRegle(r.n)}" target="_blank" rel="noopener">Lire la règle ${esc(r.n)} (R&amp;A)</a>` : ''}</div></section>`;
   const listeRegles = garde => REGLES_CANADA.map((r, i) => leconVue(r) && garde(r) ? carteRegle(r, i) : '').join('');
   function vRegles() {
     $('#barTitle').textContent = 'Règles de golf';
