@@ -144,12 +144,14 @@ border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:10px;font:15px/
     if (/^[A-Za-z0-9]{8,40}$/.test(gang || "")) garde("beta.gang", gang);
     if (ami !== null || gang !== null) { u.searchParams.delete("ami"); u.searchParams.delete("gang"); history.replaceState(history.state, "", u.pathname + u.search + u.hash); }
   } catch (e) { /* rien */ }
-  // « Finis la partie » (app.js) : une seule fois par appareil ; suite() est appelée ensuite, même si l'app tarde
-  async function exemple(bouton, suite) {
-    if (garde("beta.exemple")) return suite();
+  // « Finis la partie » (app.js) : une seule fois par appareil, puis une fois connecté avec son vrai nom
+  // et ceux de ses amis (noms) ; suite() est appelée ensuite, même si l'app tarde
+  async function exemple(bouton, suite, noms) {
+    const cle = noms ? "beta.exemple.noms" : "beta.exemple";
+    if (garde(cle)) return suite();
     for (let i = 0; i < 60 && !window.FinisPartie; i++) await new Promise((r) => setTimeout(r, 100));
     if (!window.FinisPartie) return suite();
-    window.FinisPartie.ouvrir({ bouton, fin: () => { garde("beta.exemple", "1"); suite(); } });
+    window.FinisPartie.ouvrir({ bouton, ...noms, fin: () => { garde(cle, "1"); suite(); } });
   }
 
   // Au retour de la page de connexion, l'adresse porte ?code=…&state=… : l'app échange le code contre les jetons un peu plus tard
@@ -199,7 +201,10 @@ ${erreur ? `<p class="err">${esc(erreur)}</p>` : ""}<button type="button" id="be
     if (await monde("beta_accueillir", { p_prenom: session.nom || "" })) return;
     ou = (await rpc("beta_ou", {})) || {};
     ouvrir(t);
-    exemple(ou.ici === "gang" ? "Voir ma gang" : "Continuer", () => {});
+    // Les amis : les autres testeurs du groupe commun (beta_amis), jamais les joueurs fictifs du monde d'essai
+    const amis = ou.gang ? await rpc("beta_amis", {}) : [];
+    window.BetaNoms = { moi: session.nom || "", amis: Array.isArray(amis) ? amis : [] };
+    exemple(ou.ici === "gang" ? "Voir ma gang" : "Continuer", () => {}, window.BetaNoms);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", verifier); else verifier();
 })();
