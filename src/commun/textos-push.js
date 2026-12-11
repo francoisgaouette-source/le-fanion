@@ -1,7 +1,7 @@
   const SMS_API = MARQUE.api + '/api/sms';
   // Bêta (beta.lefanion.ai, demande de Francois, 7 décembre 2026) : rien ne part pour vrai. Textos, notifications et
   // partages sont simulés ; l'app dit ce qui serait parti. Les données (réponses, pointages…) restent les vraies.
-  const BETA = /^beta\./.test(location.hostname);
+  const BETA = VISITE || /^beta\./.test(location.hostname);
   const simule = (quoi) => toast('Bêta : ' + quoi + ' simulé, rien n’est parti.');
   // Comptes gratuits (demande de Francois, 7 décembre 2026) : chaque texto ou notification qu'un joueur au compte gratuit reçoit
   // l'invite à prendre le forfait Participant. On envoie deux versions : la normale, et celle avec la ligne du forfait.

@@ -117,7 +117,7 @@
     const plus = !voirVitrinePlus(), l = [
       plus && ['enjeux', 'Pari', () => go('listes')], plus && ['labo', 'Laboratoire', () => go('labo')], plus && ['academie', 'Apprendre', () => go('apprendre')],
       voirVitrineOrg() && ['joueurs', `Devenir ${NF('organisateur')}`, () => go('vitrineOrg')],
-      ['parties', 'Revoir l’exemple', () => finisPartie({ bouton: 'Continuer' })], ['reglages', 'Réglages', () => go('compte')],
+      BETA && ['accueil', 'Revoir la visite', () => ouvrirVisite()], ['parties', 'Revoir l’exemple', () => finisPartie({ bouton: 'Continuer' })], ['reglages', 'Réglages', () => go('compte')],
     ].filter(Boolean);
     openSheet(`<h3>Plus</h3><div class="plus-liste">${l.map((x, i) => `<button type="button" data-plus-choix="${i}">${icone(x[0])}<span>${esc(x[1])}</span></button>`).join('')}</div><div class="sheet-actions"><button class="btn ghost" data-close type="button">Fermer</button></div>`, sh => {
       sh.querySelector('[data-close]').onclick = closeSheet;

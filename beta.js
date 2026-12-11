@@ -86,7 +86,7 @@ border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:10px;font:15px/
     const menu = document.createElement("div");
     menu.id = "beta-menu"; menu.hidden = true;
     menu.innerHTML = `<p class="t">Voir l'app comme</p>${MODES.map(([k, mot, sous]) => `<button type="button" data-mode="${k}" aria-pressed="${k === mode}"><b>${k === mode ? "✓ " : ""}${esc(mot)}</b><small>${esc(sous)}</small></button>`).join("")}
-<hr>${ou.gang ? `<button type="button" data-ou="${ou.ici === "gang" ? "essai" : "gang"}"><b>${ou.ici === "gang" ? "Mon monde d'essai" : "La gang du bêta"}</b><small>${ou.ici === "gang" ? "Un groupe fictif juste pour toi" : "Le groupe commun des testeurs"}</small></button>` : ""}${ou.ici === "gang" ? "" : `<button type="button" data-recommencer><b>↺ Recommencer le monde d'essai</b><small>Efface tout et remet le groupe fictif à neuf</small></button>`}
+<hr><button type="button" data-visite><b>⛳ Revoir la visite</b><small>Deux minutes avec Samuel</small></button>${ou.gang ? `<button type="button" data-ou="${ou.ici === "gang" ? "essai" : "gang"}"><b>${ou.ici === "gang" ? "Mon monde d'essai" : "La gang du bêta"}</b><small>${ou.ici === "gang" ? "Un groupe fictif juste pour toi" : "Le groupe commun des testeurs"}</small></button>` : ""}${ou.ici === "gang" ? "" : `<button type="button" data-recommencer><b>↺ Recommencer le monde d'essai</b><small>Efface tout et remet le groupe fictif à neuf</small></button>`}
 <button type="button" data-avis><b>🎙️ Donner mon avis</b><small>Dis ce qui accroche, l'équipe le lit</small></button>
 <p class="n">${ou.ici === "gang" ? "Bêta : ce sont les vrais testeurs, et ce que tu fais se voit par la gang." : "Bêta : groupe, joueurs et invitations sont fictifs."} Textos, notifications et partages sont simulés : rien ne part.</p>`;
     b.addEventListener("click", (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; b.setAttribute("aria-expanded", String(!menu.hidden)); });
@@ -94,6 +94,7 @@ border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:10px;font:15px/
     menu.addEventListener("click", async (e) => {
       const m = e.target.closest("[data-mode]"), a = e.target.closest("[data-avis]"), r = e.target.closest("[data-recommencer]");
       if (r && confirm("Effacer ton monde d'essai et repartir à neuf ? (Seulement sur le bêta.)")) { r.querySelector("b").textContent = "Un instant…"; await monde("beta_recommencer"); return; }
+      if (e.target.closest("[data-visite]") && window.VisiteFanion) { window.VisiteFanion.ouvrir(); return; }
       const w = e.target.closest("[data-ou]");
       if (w) {
         w.querySelector("b").textContent = "Un instant…";
@@ -144,14 +145,24 @@ border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:10px;font:15px/
     if (/^[A-Za-z0-9]{8,40}$/.test(gang || "")) garde("beta.gang", gang);
     if (ami !== null || gang !== null) { u.searchParams.delete("ami"); u.searchParams.delete("gang"); history.replaceState(history.state, "", u.pathname + u.search + u.hash); }
   } catch (e) { /* rien */ }
-  // « Finis la partie » (app.js) : une seule fois par appareil, puis une fois connecté avec son vrai nom
-  // et ceux de ses amis (noms) ; suite() est appelée ensuite, même si l'app tarde
-  async function exemple(bouton, suite, noms) {
-    const cle = noms ? "beta.exemple.noms" : "beta.exemple";
-    if (garde(cle)) return suite();
-    for (let i = 0; i < 60 && !window.FinisPartie; i++) await new Promise((r) => setTimeout(r, 100));
-    if (!window.FinisPartie) return suite();
-    window.FinisPartie.ouvrir({ bouton, ...noms, fin: () => { garde(cle, "1"); suite(); } });
+  // La visite guidée (src/golf/visite.js) : à l'arrivée, une seule fois par compte sur cet appareil ; on la reprend où on l'a laissée.
+  // Arrivé par l'invitation d'un ami (?offre=…) : on commence comme participant, avec cette vraie invitation, sans visite.
+  const adresse = new URLSearchParams(location.search), enVisite = adresse.get("visite") === "1";
+  if (/^[\w-]{1,60}$/.test(adresse.get("offre") || "")) garde("beta.offre", adresse.get("offre"));
+  async function visite(uid) {
+    for (let i = 0; i < 60 && !window.VisiteFanion; i++) await new Promise((r) => setTimeout(r, 100));
+    if (!window.VisiteFanion) return;
+    const v = window.VisiteFanion.etat(), memes = v.uid === uid, invite = garde("beta.offre");
+    window.VisiteFanion.noter({ uid, ...window.BetaNoms, ...(memes ? {} : { etat: "", etape: 1 }) });
+    if (invite) {
+      garde("beta.offre", null);
+      if (!memes || !v.etat) window.VisiteFanion.noter({ etat: "invite" });
+      if (!adresse.get("offre")) location.replace(location.pathname + "?offre=" + encodeURIComponent(invite));
+      return;
+    }
+    if (memes && v.etat) return;
+    if (["partie", "code", "offre", "joueur", "apercu", "creer", "compte"].some((k) => adresse.has(k))) return;
+    window.VisiteFanion.ouvrir({ etape: memes ? v.etape : 1 });
   }
 
   // Au retour de la page de connexion, l'adresse porte ?code=…&state=… : l'app échange le code contre les jetons un peu plus tard
@@ -187,7 +198,7 @@ ${erreur ? `<p class="err">${esc(erreur)}</p>` : ""}<button type="button" id="be
       if (session) break;
       await new Promise((r) => setTimeout(r, 200));
     }
-    if (!session) return exemple("Rejoindre la gang", demanderConnexion);
+    if (!session) return demanderConnexion();   // la visite vient après la connexion, avec le vrai prénom
     let t = await HoldingAI.testeur();
     const ami = garde("beta.ami");
     if (!(t && t.testeur) && ami) {
@@ -195,6 +206,7 @@ ${erreur ? `<p class="err">${esc(erreur)}</p>` : ""}<button type="button" id="be
     }
     if (!(t && t.testeur)) return demanderCode();
     garde("beta.ami", null);
+    if (enVisite) { const d = document.getElementById("beta-porte"); if (d) d.remove(); document.documentElement.style.overflow = ""; return; }
     const cle = garde("beta.gang");
     const s = cle ? await rpc("beta_rejoindre", { p_cle: cle, p_prenom: session.nom || "" }) : null;
     if (s) { garde("beta.gang", null); if (s.ok && s.change) { location.reload(); return; } }
@@ -204,7 +216,7 @@ ${erreur ? `<p class="err">${esc(erreur)}</p>` : ""}<button type="button" id="be
     // Les amis : les autres testeurs du groupe commun (beta_amis), jamais les joueurs fictifs du monde d'essai
     const amis = ou.gang ? await rpc("beta_amis", {}) : [];
     window.BetaNoms = { moi: session.nom || "", amis: Array.isArray(amis) ? amis : [] };
-    exemple(ou.ici === "gang" ? "Voir ma gang" : "Continuer", () => {}, window.BetaNoms);
+    visite(session.uid);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", verifier); else verifier();
 })();

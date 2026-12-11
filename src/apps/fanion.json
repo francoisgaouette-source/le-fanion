@@ -99,6 +99,7 @@
     "golf/souvenirs.js",
     "golf/faire-connaitre.js",
     "golf/appareil.js",
+    "golf/visite.js",
     "golf/module.js",
     "commun/demarrage.js"
   ]
