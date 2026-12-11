@@ -295,8 +295,23 @@
         { texte: 'Le dernier debout est champion.', svg: `<path d="M250 65 H280 V165 H250 M280 115 H300" class="an-trait-epais"/>` + ABOX(300, 98, 90, 34, 'Champion') },
       ] },
   };
-  const animJeu = f => { if (ANIMS_JEUX[f]) animer(ANIMS_JEUX[f]); };
-  const animComp = f => { if (ANIMS_COMPS[f]) animer(ANIMS_COMPS[f]); };
+  // Une animation déjà publiée (jeu ou tournoi), suivie par la console sous la clé jeu-<f> ou comp-<f> :
+  //  - retirée dans la console : les joueurs ne la voient plus ; sans nouvelles de la console, elle reste visible ;
+  //  - nouvelle version demandée par Francois : ANIMS_NOUVELLES['jeu-pelland'] = [{ cle: 'jeu-pelland-v2', anim: {…} }].
+  //    Elle reste cachée (?apercu=jeu-pelland-v2) et remplace l'ancienne seulement quand il l'accepte.
+  const ANIMS_NOUVELLES = {};
+  const animPubliee = (cle, base) => {
+    const st = (typeof APPROB !== 'undefined' && APPROB.statuts) || {};
+    const n = (ANIMS_NOUVELLES[cle] || []).filter(x => st[x.cle] === 'approuvee').pop();
+    return n ? n.anim : base && (!st[cle] || st[cle] === 'approuvee') ? base : null;
+  };
+  const animJeuDe = f => animPubliee('jeu-' + f, ANIMS_JEUX[f]);
+  const animCompDe = f => animPubliee('comp-' + f, ANIMS_COMPS[f]);
+  const animJeu = f => { const a = animJeuDe(f); if (a) animer(a); };
+  const animComp = f => { const a = animCompDe(f); if (a) animer(a); };
+  // Pour l'aperçu de la console : la version demandée, publiée ou pas
+  const animParCle = cle => { const m = /^(jeu|comp)-(.+)$/.exec(cle); const n = Object.values(ANIMS_NOUVELLES).flat().find(x => x.cle === cle);
+    return n ? n.anim : m ? (m[1] === 'jeu' ? ANIMS_JEUX : ANIMS_COMPS)[m[2]] : null; };
   document.addEventListener('click', e => {
     if (!e.target.closest) return;
     const j = e.target.closest('[data-jeu-anim]'); if (j) { e.preventDefault(); e.stopPropagation(); animJeu(j.dataset.jeuAnim); return; }

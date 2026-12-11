@@ -62,12 +62,12 @@
   const COMPTE_URL = 'https://wwakxuzuhmdmweluafiz.supabase.co', COMPTE_CLE = 'sb_publishable_OyU2dc38EwE-kS8qdbkqpg_w2g-rTYd';   // projet « HoldingAI Compte », clé publique
   const APPROB = { statuts: ls.get('fanion.animations', {}) || {}, demande: false };
   function chargerApprobations() {
-    if (APPROB.demande || ![...ACADEMIE, ...REGLES_CANADA].some(x => x.aApprouver)) return; APPROB.demande = true;
+    if (APPROB.demande) return; APPROB.demande = true;
     fetch(COMPTE_URL + '/rest/v1/rpc/animations_statut', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: COMPTE_CLE, Authorization: 'Bearer ' + COMPTE_CLE }, body: JSON.stringify({ p_app: 'fanion' }) })
       .then(r => r.ok ? r.json() : null).then(d => {
         if (!d || typeof d !== 'object') return;
         const avant = JSON.stringify(APPROB.statuts); APPROB.statuts = d; ls.set('fanion.animations', d);
-        if (avant !== JSON.stringify(d) && ['academie', 'regles', 'histoire'].includes(S.view)) render();
+        if (avant !== JSON.stringify(d) && ['academie', 'regles', 'histoire', 'jeux', 'comps'].includes(S.view)) render();
       }).catch(() => { });
   }
   const leconVue = x => !x.aApprouver || APPROB.statuts[x.cle] === 'approuvee';
@@ -75,6 +75,11 @@
   function apercuAnimation(params) {
     const cle = params.get('apercu'); if (!cle) return false;
     const x = ACADEMIE.find(l => l.cle === cle) || REGLES_CANADA.find(r => r.cle === cle);
+    const j = !x && animParCle(cle);
+    if (j) {
+      $('#view').innerHTML = `<section class="card"><span class="regle-n">Aperçu · ${cle.startsWith('jeu-') ? 'Jeu' : 'Tournoi'}</span><h3>${esc(j.titre)}</h3><button class="btn small regle-anim" type="button" data-apercu-rejouer><span aria-hidden="true">▶</span> Revoir l’animation</button></section>`;
+      $('[data-apercu-rejouer]').onclick = () => animer(j); animer(j); return true;
+    }
     $('#view').innerHTML = x ? `<section class="card"><span class="regle-n">Aperçu · ${esc(nomRegle(x) || 'Académie')}</span><h3>${esc(x.titre)}</h3><p><b>${esc(x.idee || x.texte)}</b></p><button class="btn small regle-anim" type="button" data-apercu-rejouer><span aria-hidden="true">▶</span> Revoir l’animation</button></section>`
       : `<section class="card"><h3>Aperçu</h3><p class="note">Aucune animation ne porte la clé « ${esc(cle)} » dans cette version de l’app.</p></section>`;
     if (x) { const voir = () => animApprendre(x.anim, x.titre); $('[data-apercu-rejouer]').onclick = voir; voir(); }

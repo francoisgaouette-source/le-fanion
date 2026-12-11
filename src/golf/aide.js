@@ -16,7 +16,7 @@
     else if (key.startsWith('jeu-')) { const g = GAMES_INFO.find(x => x.f === key.slice(4)); if (!g) return; t = L.FORMATS[g.f]; lines = [g.who, ...g.rules, ...g.money.map(m => 'Argent : ' + m)]; }
     else if (HELP[key]) [t, lines] = HELP[key]; else return;
     // Un jeu qui a une animation : l'animation, avec l'explication dessous
-    const fa = key.startsWith('jeu-') && typeof ANIMS_JEUX !== 'undefined' && ANIMS_JEUX[key.slice(4)];
+    const fa = key.startsWith('jeu-') && typeof animJeuDe !== 'undefined' && animJeuDe(key.slice(4));
     if (fa) return animer(fa, `<span class="info-i" hidden></span><div class="info-jeu"><div class="lbl">L’explication</div><ul class="info-list">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul></div>`);
     openSheet(`<span class="info-i" hidden></span><h3>${esc(t)}</h3><ul class="info-list">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul><div class="sheet-actions"><button class="btn" data-close type="button">Compris</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
   }

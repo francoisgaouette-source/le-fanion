@@ -2077,7 +2077,7 @@ ${SPORT.bienvenueVous}</ul></section>
     else if (key.startsWith('jeu-')) { const g = GAMES_INFO.find(x => x.f === key.slice(4)); if (!g) return; t = L.FORMATS[g.f]; lines = [g.who, ...g.rules, ...g.money.map(m => 'Argent : ' + m)]; }
     else if (HELP[key]) [t, lines] = HELP[key]; else return;
     // Un jeu qui a une animation : l'animation, avec l'explication dessous
-    const fa = key.startsWith('jeu-') && typeof ANIMS_JEUX !== 'undefined' && ANIMS_JEUX[key.slice(4)];
+    const fa = key.startsWith('jeu-') && typeof animJeuDe !== 'undefined' && animJeuDe(key.slice(4));
     if (fa) return animer(fa, `<span class="info-i" hidden></span><div class="info-jeu"><div class="lbl">L’explication</div><ul class="info-list">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul></div>`);
     openSheet(`<span class="info-i" hidden></span><h3>${esc(t)}</h3><ul class="info-list">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul><div class="sheet-actions"><button class="btn" data-close type="button">Compris</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
   }
@@ -2159,10 +2159,11 @@ ${SPORT.bienvenueVous}</ul></section>
   ];
   function vJeux() {
     $('#barTitle').textContent = 'Les jeux';
+    chargerApprobations();
     return `<section class="card banque-tete"><div><h2>Les jeux</h2><p class="note">${GAMES_INFO.length + (S.jeux || []).length} jeux. Les jeux de partie, leurs règles et leur façon de compter. Pour chacun : combien de joueurs, et comment l’argent se règle.</p></div>
         ${canOrganize() ? '<button class="btn" data-jnew type="button" aria-label="Ajouter un jeu">Ajouter</button>' : ''}</section>
       <img class="jeux-quatuor" src="personnages/samuel-quatuor.webp" alt="Samuel et trois amis, prêts à jouer" width="900" height="600" loading="lazy">
-      <div class="jeux jeux-grille">${GAMES_INFO.map(x => `<details class="card jeu"><summary><b>${esc(x.nom || L.FORMATS[x.f])}${x.extra ? ' <span class="soon-tag">En plus du jeu</span>' : ''}</b><span>${esc(x.who)}</span><small class="jeu-bref">${esc(x.rules[0])}</small>${ANIMS_JEUX[x.f] ? `<button class="btn small jeu-anim" type="button" data-jeu-anim="${x.f}"><span aria-hidden="true">▶</span> Regarder l’animation</button>` : ''}</summary>
+      <div class="jeux jeux-grille">${GAMES_INFO.map(x => `<details class="card jeu"><summary><b>${esc(x.nom || L.FORMATS[x.f])}${x.extra ? ' <span class="soon-tag">En plus du jeu</span>' : ''}</b><span>${esc(x.who)}</span><small class="jeu-bref">${esc(x.rules[0])}</small>${animJeuDe(x.f) ? `<button class="btn small jeu-anim" type="button" data-jeu-anim="${x.f}"><span aria-hidden="true">▶</span> Regarder l’animation</button>` : ''}</summary>
         <h3>Règles</h3><ul>${x.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
         <h3>L’argent</h3><ul>${x.money.map(r => `<li>${esc(r)}</li>`).join('')}</ul>${HCP_JEU[x.f] ? `<h3>Handicap</h3><p class="note">${HCP_TEXTE[HCP_JEU[x.f]]}.</p>` : ''}</details>`).join('')}</div>
       ${(S.jeux || []).length ? `<h2 class="jeux-h">Mes jeux maison</h2>
@@ -4775,11 +4776,12 @@ ${SPORT.bienvenueVous}</ul></section>
   }
   function vComps() {
     $('#barTitle').textContent = S.compLive ? 'Compétitions en cours' : 'Compétition';
+    chargerApprobations();
     if (S.compList == null) { Store.listComps().then(l => { S.compList = l; if (S.view === 'comps') render(); }); return '<p class="note">Chargement…</p>'; }
     if (S.compLive) return compsEnCours();
     return `<section class="card banque-tete"><div><h2>Les compétitions</h2><p class="note">${COMP_INFO.length} formats. Les formats de compétition, leurs règles et leur système de points. Tout se compte au brut ou au net, selon le handicap de chacun.</p></div>
         ${canOrganize() ? '<button class="btn" data-fmtnew type="button" aria-label="Ajouter un format">Ajouter</button>' : ''}</section>
-      <div class="jeux jeux-grille">${COMP_INFO.map(x => `<details class="card jeu"><summary><b>${esc(x.name)}${x.ready ? '' : ' <span class="soon-tag">Bientôt</span>'}</b><span>${esc(x.who)}</span>${x.duree ? `<span class="jeu-duree"><b>Durée :</b> ${esc(x.duree)}</span>` : ''}<small class="jeu-bref">${esc(x.rules[0])}</small>${ANIMS_COMPS[x.f] ? `<button class="btn small jeu-anim" type="button" data-comp-anim="${x.f}"><span aria-hidden="true">▶</span> Regarder l’animation</button>` : ''}</summary>
+      <div class="jeux jeux-grille">${COMP_INFO.map(x => `<details class="card jeu"><summary><b>${esc(x.name)}${x.ready ? '' : ' <span class="soon-tag">Bientôt</span>'}</b><span>${esc(x.who)}</span>${x.duree ? `<span class="jeu-duree"><b>Durée :</b> ${esc(x.duree)}</span>` : ''}<small class="jeu-bref">${esc(x.rules[0])}</small>${animCompDe(x.f) ? `<button class="btn small jeu-anim" type="button" data-comp-anim="${x.f}"><span aria-hidden="true">▶</span> Regarder l’animation</button>` : ''}</summary>
         <h3>Règles</h3><ul>${x.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
         <h3>Le classement</h3><ul>${x.score.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
         ${x.ready && isProprio() ? `<button class="btn small" data-compnew="${x.f}" type="button">Créer dans ce format</button>` : ''}</details>`).join('')}</div>
@@ -6041,8 +6043,23 @@ ${SPORT.bienvenueVous}</ul></section>
         { texte: 'Le dernier debout est champion.', svg: `<path d="M250 65 H280 V165 H250 M280 115 H300" class="an-trait-epais"/>` + ABOX(300, 98, 90, 34, 'Champion') },
       ] },
   };
-  const animJeu = f => { if (ANIMS_JEUX[f]) animer(ANIMS_JEUX[f]); };
-  const animComp = f => { if (ANIMS_COMPS[f]) animer(ANIMS_COMPS[f]); };
+  // Une animation déjà publiée (jeu ou tournoi), suivie par la console sous la clé jeu-<f> ou comp-<f> :
+  //  - retirée dans la console : les joueurs ne la voient plus ; sans nouvelles de la console, elle reste visible ;
+  //  - nouvelle version demandée par Francois : ANIMS_NOUVELLES['jeu-pelland'] = [{ cle: 'jeu-pelland-v2', anim: {…} }].
+  //    Elle reste cachée (?apercu=jeu-pelland-v2) et remplace l'ancienne seulement quand il l'accepte.
+  const ANIMS_NOUVELLES = {};
+  const animPubliee = (cle, base) => {
+    const st = (typeof APPROB !== 'undefined' && APPROB.statuts) || {};
+    const n = (ANIMS_NOUVELLES[cle] || []).filter(x => st[x.cle] === 'approuvee').pop();
+    return n ? n.anim : base && (!st[cle] || st[cle] === 'approuvee') ? base : null;
+  };
+  const animJeuDe = f => animPubliee('jeu-' + f, ANIMS_JEUX[f]);
+  const animCompDe = f => animPubliee('comp-' + f, ANIMS_COMPS[f]);
+  const animJeu = f => { const a = animJeuDe(f); if (a) animer(a); };
+  const animComp = f => { const a = animCompDe(f); if (a) animer(a); };
+  // Pour l'aperçu de la console : la version demandée, publiée ou pas
+  const animParCle = cle => { const m = /^(jeu|comp)-(.+)$/.exec(cle); const n = Object.values(ANIMS_NOUVELLES).flat().find(x => x.cle === cle);
+    return n ? n.anim : m ? (m[1] === 'jeu' ? ANIMS_JEUX : ANIMS_COMPS)[m[2]] : null; };
   document.addEventListener('click', e => {
     if (!e.target.closest) return;
     const j = e.target.closest('[data-jeu-anim]'); if (j) { e.preventDefault(); e.stopPropagation(); animJeu(j.dataset.jeuAnim); return; }
@@ -6113,12 +6130,12 @@ ${SPORT.bienvenueVous}</ul></section>
   const COMPTE_URL = 'https://wwakxuzuhmdmweluafiz.supabase.co', COMPTE_CLE = 'sb_publishable_OyU2dc38EwE-kS8qdbkqpg_w2g-rTYd';   // projet « HoldingAI Compte », clé publique
   const APPROB = { statuts: ls.get('fanion.animations', {}) || {}, demande: false };
   function chargerApprobations() {
-    if (APPROB.demande || ![...ACADEMIE, ...REGLES_CANADA].some(x => x.aApprouver)) return; APPROB.demande = true;
+    if (APPROB.demande) return; APPROB.demande = true;
     fetch(COMPTE_URL + '/rest/v1/rpc/animations_statut', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: COMPTE_CLE, Authorization: 'Bearer ' + COMPTE_CLE }, body: JSON.stringify({ p_app: 'fanion' }) })
       .then(r => r.ok ? r.json() : null).then(d => {
         if (!d || typeof d !== 'object') return;
         const avant = JSON.stringify(APPROB.statuts); APPROB.statuts = d; ls.set('fanion.animations', d);
-        if (avant !== JSON.stringify(d) && ['academie', 'regles', 'histoire'].includes(S.view)) render();
+        if (avant !== JSON.stringify(d) && ['academie', 'regles', 'histoire', 'jeux', 'comps'].includes(S.view)) render();
       }).catch(() => { });
   }
   const leconVue = x => !x.aApprouver || APPROB.statuts[x.cle] === 'approuvee';
@@ -6126,6 +6143,11 @@ ${SPORT.bienvenueVous}</ul></section>
   function apercuAnimation(params) {
     const cle = params.get('apercu'); if (!cle) return false;
     const x = ACADEMIE.find(l => l.cle === cle) || REGLES_CANADA.find(r => r.cle === cle);
+    const j = !x && animParCle(cle);
+    if (j) {
+      $('#view').innerHTML = `<section class="card"><span class="regle-n">Aperçu · ${cle.startsWith('jeu-') ? 'Jeu' : 'Tournoi'}</span><h3>${esc(j.titre)}</h3><button class="btn small regle-anim" type="button" data-apercu-rejouer><span aria-hidden="true">▶</span> Revoir l’animation</button></section>`;
+      $('[data-apercu-rejouer]').onclick = () => animer(j); animer(j); return true;
+    }
     $('#view').innerHTML = x ? `<section class="card"><span class="regle-n">Aperçu · ${esc(nomRegle(x) || 'Académie')}</span><h3>${esc(x.titre)}</h3><p><b>${esc(x.idee || x.texte)}</b></p><button class="btn small regle-anim" type="button" data-apercu-rejouer><span aria-hidden="true">▶</span> Revoir l’animation</button></section>`
       : `<section class="card"><h3>Aperçu</h3><p class="note">Aucune animation ne porte la clé « ${esc(cle)} » dans cette version de l’app.</p></section>`;
     if (x) { const voir = () => animApprendre(x.anim, x.titre); $('[data-apercu-rejouer]').onclick = voir; voir(); }
