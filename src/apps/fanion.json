@@ -79,6 +79,7 @@
     "golf/regles.js",
     "golf/apprendre.js",
     "golf/animations-samuel.js",
+    "golf/animations-regles.js",
     "golf/experiences-moteur.js",
     "golf/experiences.js",
     "golf/laboratoire.js",
