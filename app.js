@@ -5753,6 +5753,8 @@ ${SPORT.bienvenueVous}</ul></section>
   // Contenu retiré le 10 décembre 2026 (demande de Francois : on recommence). Copie : docs/contenu-retire-2026-12-10/
   // Une règle : { n, titre, texte, perso?, cle?, aApprouver?, anim? }
   const REGLES_CANADA = [];
+  // Le texte officiel de chaque règle, chez le R&A (en français) ; E-5 est une règle locale type (Procédures du comité, section 8)
+  const lienRegle = n => n === 'E-5' ? 'https://www.randa.org/fr-FR/rog/committee-procedures/sections/8' : 'https://www.randa.org/fr-FR/rog/the-rules-of-golf/rule-' + String(n).split('.')[0];
   const QUESTIONS_REGLES = ['Ma balle est dans l’eau', 'Balle perdue : que faire ?', 'Quand jouer une balle provisoire ?', 'Ma balle est injouable', 'Ce qui est permis dans le sable'];
   function vRegles() {
     $('#barTitle').textContent = 'Règles de golf';
@@ -5763,6 +5765,9 @@ ${SPORT.bienvenueVous}</ul></section>
           <input id="reglesQIn" type="text" autocomplete="off" placeholder="Numéro de la règle, ex. : 8.1" enterkeyhint="send"><button class="btn small" type="submit">Envoyer</button></form>
         <div class="chips regles-chips">${QUESTIONS_REGLES.map(q => `<button class="chip alt" type="button" data-regleq="${esc(q)}">${esc(q)}</button>`).join('')}</div>
       </div></div>
+      <div class="regles-liste">${REGLES_CANADA.map((r, i) => !leconVue(r) ? '' : `<section class="card regle"><span class="regle-n">${r.n === 'E-5' ? 'Règle locale E-5' : 'Règle ' + esc(r.n)}</span><h3>${esc(r.titre)}</h3>${r.perso ? `<div class="regle-avec-perso"><p>${esc(r.texte)}</p><span class="regle-perso">${[].concat(r.perso).map(n => `<img src="personnages/samuel-${n}.webp" alt="" width="400" height="600" loading="lazy">`).join('')}</span></div>` : `<p>${esc(r.texte)}</p>`}
+        ${ANIMS_REGLES[i] ? `<button class="btn small regle-anim" type="button" data-regle-anim="${i}"><span aria-hidden="true">▶</span> Regarder l’animation</button>` : ''}
+        <div class="regle-liens"><a class="linkbtn" href="${lienRegle(r.n)}" target="_blank" rel="noopener">Lire la règle ${esc(r.n)} (R&amp;A)</a><button class="linkbtn" type="button" data-regleq="${esc('Explique-moi ' + (r.n === 'E-5' ? 'la règle locale E-5' : 'la règle ' + r.n) + ' : ' + r.titre.toLowerCase())}">Demander à ${esc(MARQUE.personnage)}</button></div></section>`).join('')}</div>
       <div class="row sans-menu-gauche"><button class="btn ghost small" type="button" data-apprendre="etiquette">L’étiquette : la bienséance au golf</button></div>`;
   }
   // La question part à Samuel, dans sa fenêtre (src/commun/caddie.js)
@@ -6275,8 +6280,37 @@ ${SPORT.bienvenueVous}</ul></section>
   // Le trait entre la vraie balle, aux pieds de Samuel, et la loupe qui la montre de près
   const AS_LIEN = (x, y) => `<path d="M${x} ${y} L238 156" stroke="#fff" stroke-width="2" stroke-dasharray="4 4" opacity=".9"/>`;
 
-  // Contenu retiré le 10 décembre 2026 (demande de Francois : on recommence). Copie : docs/contenu-retire-2026-12-10/
-  // Les règles qui ont une animation
+  const ANIM_BALLE = { seul: true, fond: AS_FOND, etapes: [
+    { texte: 'Ta balle est toute éraflée, au milieu du trou. Peux-tu en mettre une neuve ?',
+      svg: AS_PERSO('decu', 26) + AS_LIEN(112, 212) + AS_PETITE(112, 212) + AS_LOUPE(285, 120, 62, AS_BALLE('eraflee', 38, .9)) + AS_MOT(285, 44, 'Je la change ?', '#B4481C', 1.6) },
+    { texte: 'Éraflure ou peinture abîmée : tu la gardes. Coupée ou fendue pendant ce trou : là, tu peux la changer.',
+      svg: AS_PERSO('explique', 8) + AS_LOUPE(200, 112, 46, AS_BALLE('eraflee', 28), '#2D562B') + AS_MOT(200, 50, 'On garde', '#2D562B') + `<g opacity="0"><set attributeName="opacity" to="1" begin="2.8s"/>${AS_LOUPE(324, 112, 46, AS_BALLE('fendue', 28), '#D9662F') + AS_MOT(324, 50, 'On change', '#B4481C')}</g>` },
+    { texte: 'Un doute ? Marque ta balle, lève-la sans la nettoyer, puis regarde bien.',
+      svg: AS_LIEN(84, 208) + AS_PERSO('marque', 40, 0, 2.6, 130) + AS_PERSO('reflechit', 26, 2.6) + AS_LOUPE(285, 122, 62, `<ellipse cx="20" cy="38" rx="17" ry="6" class="an-jeton"/><g transform="translate(0 12)"><animateTransform attributeName="transform" type="translate" begin="2.2s" dur="1.1s" fill="freeze" values="0 12;0 -14"/>${AS_BALLE('eraflee', 30)}</g>`) + AS_MOT(285, 46, 'Marque, puis lève') },
+    { texte: 'Elle est juste éraflée ? Remets-la exactement au même endroit, puis joue.',
+      svg: AS_LIEN(84, 208) + AS_PERSO('marque', 40, 0, 2.2, 130) + AS_PERSO('pouce', 26, 2.2) + AS_LOUPE(285, 122, 62, `<ellipse cx="20" cy="38" rx="17" ry="6" class="an-jeton"><set attributeName="opacity" to="0" begin="2.2s"/></ellipse><g transform="translate(0 -14)"><animateTransform attributeName="transform" type="translate" begin="0.6s" dur="1s" fill="freeze" values="0 -14;0 12"/>${AS_BALLE('eraflee', 30)}</g>`) + AS_OK(336, 78, 2.2) + AS_MOT(285, 46, 'À la même place') },
+    { texte: 'Retiens ça : éraflée, tu la gardes. Coupée ou fendue, tu la changes.',
+      svg: AS_PERSO('pouce', 8) + AS_LOUPE(200, 112, 46, AS_BALLE('eraflee', 28), '#2D562B') + AS_MOT(200, 50, 'On garde', '#2D562B') + AS_LOUPE(324, 112, 46, AS_BALLE('fendue', 28), '#D9662F') + AS_MOT(324, 50, 'On change', '#B4481C') },
+  ] };
+
+  const ANIM_QUEL_FER = { seul: true, fond: AS_FOND, etapes: [
+    { texte: 'Une normale 3. Ton adversaire vient de frapper un beau coup. Toi, tu hésites sur ton bâton.',
+      svg: AS_PERSO('sac', 8, 0, 2.6) + AS_PERSO('reflechit', 24, 2.6) + AS_AUTRE(292) + AS_MOT(200, 34, 'Quel bâton prendre ?') },
+    { texte: 'Tu lui demandes : « T’as pris quel fer ? » C’est demander un conseil, et c’est défendu.',
+      svg: AS_PERSO('explique', 24) + AS_AUTRE(292) + AS_BULLE(116, 18, 166, 'T’as pris quel fer ?', 128) + AS_X(199, 35, 44, 2.4) },
+    { texte: 'C’est 2 coups de pénalité, ou le trou perdu en partie par trous. S’il te répond, il est pénalisé lui aussi.',
+      svg: AS_PERSO('decu', 24) + AS_AUTRE(292) + AS_MOT(82, 26, '+ 2 coups', '#B3261E', .6, 19) + AS_MOT(330, 26, '+ 2 coups', '#B3261E', 3.4, 19) + AS_MOT(330, 42, 's’il répond', '#B3261E', 3.4, 13) },
+    { texte: 'Par contre, tu peux regarder le bâton qu’il a pris, sans toucher à son sac ni à ses bâtons.',
+      svg: AS_PERSO('marche', 24) + AS_AUTRE(292) + `<path d="M112 72 Q210 92 296 168" class="an-mesure-fine" opacity="0"><set attributeName="opacity" to="1" begin="1s"/></path><circle cx="300" cy="196" r="20" fill="none" stroke="#D9662F" stroke-width="3" opacity="0"><set attributeName="opacity" to="1" begin="1.4s"/></circle>` + AS_MOT(200, 34, 'Regarde, sans toucher') + AS_OK(316, 28, 2) },
+    { texte: 'Retiens ça : regarder, oui. Demander, non.',
+      svg: AS_PERSO('pouce', 24) + AS_MOT(262, 84, 'Regarder', '#2D562B', 0, 23) + AS_OK(344, 77) + AS_MOT(262, 132, 'Demander', '#B3261E', .9, 23) + `<g opacity="0"><set attributeName="opacity" to="1" begin="0.9s"/><circle cx="344" cy="125" r="13" fill="#B3261E" stroke="#fff" stroke-width="2"/><path d="M339 120l10 10M349 120l-10 10" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g>` },
+  ] };
+
+  // Deux règles de plus dans la liste, visibles seulement une fois leur animation acceptée dans la console
+  REGLES_CANADA.push(
+    { n: '4.2', cle: 'regle-balle-eraflee', aApprouver: true, titre: 'Balle éraflée : tu la changes ?', anim: ANIM_BALLE, texte: 'Pendant un trou, tu peux changer ta balle seulement si on voit clairement qu’elle est coupée ou fissurée et que c’est arrivé pendant ce trou. Une éraflure ne suffit pas. Changer quand même, puis jouer : 1 coup de pénalité. Entre deux trous, tu changes librement.' },
+    { n: '10.2', cle: 'regle-quel-fer', aApprouver: true, titre: 'T’as pris quel fer ?', anim: ANIM_QUEL_FER, texte: 'Pendant la ronde, tu ne demandes pas de conseil à un adversaire, comme le bâton qu’il a pris, et tu n’en donnes pas : pénalité générale. Tu peux regarder, sans toucher à son équipement. À ton cadet, ou à ton partenaire en équipe, tu peux demander.' },
+  );
   REGLES_CANADA.forEach((r, i) => { if (r.anim) ANIMS_REGLES[i] = { titre: r.titre, vue: '0 0 400 230', ...r.anim }; });
   // ==== src/golf/experiences-moteur.js ====
   // =====================================================================
