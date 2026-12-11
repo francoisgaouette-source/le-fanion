@@ -5778,10 +5778,10 @@ ${SPORT.bienvenueVous}</ul></section>
   }
   // Quatre joueurs { nom, exemple } ; le premier, c'est moi. Deux prénoms pareils : on ajoute l'initiale du nom.
   function fpJoueurs(moi, amis) {
-    const propre = n => String(n || '').trim().replace(/\s+/g, ' ').slice(0, 60), pr = n => propre(n).split(' ')[0];
-    const vus = new Set(), vrais = [propre(moi), ...(amis || []).map(propre)].filter((n, i) => i === 0 || (n && !vus.has(L.norm(n)) && L.norm(n) !== L.norm(propre(moi)) && vus.add(L.norm(n)))).slice(0, 4);
+    const propre = n => String(n || '').trim().replace(/\s+/g, ' ').slice(0, 60), pr = n => propre(n).split(' ')[0].replace(/(^|[-’'])(\p{Ll})/gu, (x, a, b) => a + b.toUpperCase());   // « jerome » → « Jerome »
+    const vus = new Set(), vrais = [propre(moi), ...(amis || []).map(propre)].filter((n, i) => i === 0 || (n && !vus.has(L.norm(n)) && vus.add(L.norm(n)))).slice(0, 4);
     const l = vrais.map(n => pr(n) || 'Toi');
-    const noms = l.map((p, i) => i && l.some((q, j) => j !== i && L.norm(q) === L.norm(p)) ? shortName(vrais[i]) : p);
+    const noms = l.map((p, i) => i && l.some((q, j) => j !== i && L.norm(q) === L.norm(p)) && vrais[i].includes(' ') ? (/ \d+$/.test(vrais[i]) ? p + vrais[i].match(/ \d+$/)[0] : p + ' ' + shortName(vrais[i]).split(' ').pop()) : p);
     const libres = FP_EXEMPLES.filter(x => !l.some(p => L.norm(p) === L.norm(x)));
     return [0, 1, 2, 3].map(i => i < noms.length ? { nom: noms[i], exemple: false } : { nom: libres[i - noms.length], exemple: true });
   }
