@@ -1,10 +1,5 @@
   // ---------------- Terrains ----------------
-  // ---------- Écran d'accueil et compte (règles communes de L'Établi, installer.js) ----------
-  // Réglages de l'écran « Mets l'app sur ton écran d'accueil » : couleurs de l'app, Samuel qui tutoie
-  function reglagesInstaller() {
-    const portrait = new URL('samuel.webp', location.href).href;   // portrait officiel de Samuel
-    return { nom: MARQUE.nomApp, personnage: MARQUE.personnage, portrait, marque: MARQUE.couleur, douce: MARQUE.douce, tu: true };
-  }
+  // ---------- Compte (règles communes de L'Établi) ----------
   // Liens reçus par des invités (partie, invitation, dates, soirée) : utilisables dans le navigateur du téléphone
   const lienInvite = () => ['joueur', 'partie', 'code', 'offre', 'soiree'].some(k => new URLSearchParams(location.search).has(k));
   // « Résultat d'abord » : garder (créer son groupe) demande le compte ; sur téléphone, d'abord l'écran d'accueil,
@@ -14,10 +9,7 @@
   async function commencer(pour) {
     const samuel = pour === 'samuel';
     if (samuel) ls.set('etabli.apresConnexion', 'samuel');
-    if (window.Installer && !lienInvite() && !Installer.demander({ ...reglagesInstaller(),
-      raison: pour === 'connexion' ? `Pour te connecter, mets d’abord ${MARQUE.nomApp} sur ton écran d’accueil ; tu retrouveras ton compte en l’ouvrant.`
-        : samuel ? `Pour poser tes questions à ${MARQUE.personnage}, mets d’abord ${MARQUE.nomApp} sur ton écran d’accueil ; tu créeras ton compte en l’ouvrant.`
-        : `Pour ${SG() ? 'organiser tes parties' : 'garder ton groupe'}, mets d’abord ${MARQUE.nomApp} sur ton écran d’accueil ; tu créeras ton compte en l’ouvrant.` })) return false;
+    // Plus d'écran d'accueil obligé (Francois, 10 décembre 2026) : la connexion se fait dans le navigateur ; les étapes sont dans les Réglages
     await HoldingAI.connecter(); return true;
   }
 

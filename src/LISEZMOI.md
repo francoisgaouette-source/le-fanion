@@ -45,12 +45,10 @@ Le tronc commun ne doit appeler aucune fonction d'un module directement : seulem
 ## Règles communes de L'Établi (29 novembre 2026)
 
 - **Résultat d'abord** : sans compte, la première visite montre un vrai exemple (`MODULE.essai` : `golf/essai.js`,
-  `raquette/essai.js`). « Créer mon groupe » appelle `commencer()` (`commun/connexion.js`) : sur téléphone,
-  d'abord `Installer.demander` (écran d'accueil, bouton « Revenir à l'essai »), puis la connexion depuis l'icône.
+  `raquette/essai.js`). « Créer mon groupe » appelle `commencer()` (`commun/connexion.js`) : la connexion, dans le navigateur.
   `HoldingAI.demarrer({ obligatoire: false })` dans `Store.init`.
-- **Écran d'accueil** : `installer.js` (racine), copié tel quel du Coup de main, identique dans toutes les apps.
-  Une fois connecté, `Installer.verifier` (`commun/demarrage.js`) bloque le navigateur du téléphone, sauf au retour
-  de connexion et pour les liens d'invités (`?joueur`, `?partie`, `?code`, `?offre`, `?soiree`).
+- **Écran d'accueil** (Francois, 10 décembre 2026) : jamais obligé. `installer.js` et `reglages.js` (racine), copiés tels quels de
+  `maquettes-letabli/commun`, identiques dans toutes les apps : les Réglages montrent les étapes (avec `notifications: true`).
 - **Style des maquettes** : jetons `--marque`, `--nuit`, `--douce`, `--orange`, `--titre` (Fraunces 800) dans
   `styles.css` ; L'Échange les redéfinit dans `raquette/page/raquette.css`. Couleurs de l'écran d'accueil :
   `couleur` et `douce` dans `apps/<app>.json`. Icônes : symbole à 70 % sur la teinte douce (maskable à 56 %) ;

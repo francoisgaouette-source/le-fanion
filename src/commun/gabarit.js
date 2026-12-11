@@ -76,9 +76,7 @@
   // « Une idée? » (ampoule) et « Questions et problèmes » (point d'interrogation) : la petite fenêtre commune aide.js
   // (identique dans toutes les apps), par-dessus la page : on reste dans l'app (barre commune, 3 décembre 2026).
   if (window.Aide) Aide.regler({ app: MARQUE.nomApp, slug: MARQUE.id, source: location.hostname.startsWith('beta.') ? location.host : 'app.' + MARQUE.domaine, marque: MARQUE.couleur, tu: true, portrait: 'samuel.webp',
-    exemples: MARQUE.exemplesAide,   // un exemple tiré de l'app dans l'ampoule et le « ? » (demande de Francois, 8 décembre 2026)
-    // « Résultat d’abord » : sur téléphone, « Continuer » montre d’abord l’écran d’accueil (correctif commun, 7 décembre 2026)
-    installer: { ...reglagesInstaller(), raison: `Pour nous écrire, mets d’abord ${MARQUE.nomApp} sur ton écran d’accueil ; tu te connecteras en l’ouvrant.` } });   // le portrait du guide de l'app (Samuel)
+    exemples: MARQUE.exemplesAide });   // un exemple tiré de l'app dans l'ampoule et le « ? » (demande de Francois, 8 décembre 2026)
   // Appelé après chaque rendu (render, src/commun/etat.js)
   function gabarit() {
     if (!gabaritPret) gabaritMenus();

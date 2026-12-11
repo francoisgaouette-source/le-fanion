@@ -950,9 +950,7 @@
   // « Une idée? » (ampoule) et « Questions et problèmes » (point d'interrogation) : la petite fenêtre commune aide.js
   // (identique dans toutes les apps), par-dessus la page : on reste dans l'app (barre commune, 3 décembre 2026).
   if (window.Aide) Aide.regler({ app: MARQUE.nomApp, slug: MARQUE.id, source: location.hostname.startsWith('beta.') ? location.host : 'app.' + MARQUE.domaine, marque: MARQUE.couleur, tu: true, portrait: 'samuel.webp',
-    exemples: MARQUE.exemplesAide,   // un exemple tiré de l'app dans l'ampoule et le « ? » (demande de Francois, 8 décembre 2026)
-    // « Résultat d’abord » : sur téléphone, « Continuer » montre d’abord l’écran d’accueil (correctif commun, 7 décembre 2026)
-    installer: { ...reglagesInstaller(), raison: `Pour nous écrire, mets d’abord ${MARQUE.nomApp} sur ton écran d’accueil ; tu te connecteras en l’ouvrant.` } });   // le portrait du guide de l'app (Samuel)
+    exemples: MARQUE.exemplesAide });   // un exemple tiré de l'app dans l'ampoule et le « ? » (demande de Francois, 8 décembre 2026)
   // Appelé après chaque rendu (render, src/commun/etat.js)
   function gabarit() {
     if (!gabaritPret) gabaritMenus();
@@ -1760,7 +1758,7 @@ ${SPORT.bienvenueVous}</ul></section>
         if (S.acctGroups == null) Store.myGroupList().then(l => { S.acctGroups = l; S.myPlayers = l; if (S.view === 'compte') render(); }).catch(() => { S.acctGroups = []; });
         Reglages.monter(rg, { app: (window.APP_CONFIG.HOLDINGAI || {}).app, nom: MARQUE.nomApp, feminin: MARQUE.id === 'lechange' ? false : undefined, tu: true,
           base: { url: window.APP_CONFIG.supabaseUrl, cle: window.APP_CONFIG.supabaseKey },
-          surDeconnexion: () => Store.logout(),
+          surDeconnexion: () => Store.logout(), notifications: true,   // notifications push : sur iPhone, l'écran d'accueil (bloc commun des Réglages)
           propres: el => { el.innerHTML = S.acctGroups == null ? '<p class="note">Chargement…</p>' : reglagesPropresHtml(); } });
         if (SPORT.reglagesMenu) sectionsReglages(v);
         if (SPORT.offre) rg.classList.add('rg-offre');   // le bloc commun « Mon forfait » et « Quitter » cèdent la place à ceux de l'app
@@ -3128,12 +3126,7 @@ ${SPORT.bienvenueVous}</ul></section>
   }
   // ==== src/commun/connexion.js ====
   // ---------------- Terrains ----------------
-  // ---------- Écran d'accueil et compte (règles communes de L'Établi, installer.js) ----------
-  // Réglages de l'écran « Mets l'app sur ton écran d'accueil » : couleurs de l'app, Samuel qui tutoie
-  function reglagesInstaller() {
-    const portrait = new URL('samuel.webp', location.href).href;   // portrait officiel de Samuel
-    return { nom: MARQUE.nomApp, personnage: MARQUE.personnage, portrait, marque: MARQUE.couleur, douce: MARQUE.douce, tu: true };
-  }
+  // ---------- Compte (règles communes de L'Établi) ----------
   // Liens reçus par des invités (partie, invitation, dates, soirée) : utilisables dans le navigateur du téléphone
   const lienInvite = () => ['joueur', 'partie', 'code', 'offre', 'soiree'].some(k => new URLSearchParams(location.search).has(k));
   // « Résultat d'abord » : garder (créer son groupe) demande le compte ; sur téléphone, d'abord l'écran d'accueil,
@@ -3143,10 +3136,7 @@ ${SPORT.bienvenueVous}</ul></section>
   async function commencer(pour) {
     const samuel = pour === 'samuel';
     if (samuel) ls.set('etabli.apresConnexion', 'samuel');
-    if (window.Installer && !lienInvite() && !Installer.demander({ ...reglagesInstaller(),
-      raison: pour === 'connexion' ? `Pour te connecter, mets d’abord ${MARQUE.nomApp} sur ton écran d’accueil ; tu retrouveras ton compte en l’ouvrant.`
-        : samuel ? `Pour poser tes questions à ${MARQUE.personnage}, mets d’abord ${MARQUE.nomApp} sur ton écran d’accueil ; tu créeras ton compte en l’ouvrant.`
-        : `Pour ${SG() ? 'organiser tes parties' : 'garder ton groupe'}, mets d’abord ${MARQUE.nomApp} sur ton écran d’accueil ; tu créeras ton compte en l’ouvrant.` })) return false;
+    // Plus d'écran d'accueil obligé (Francois, 10 décembre 2026) : la connexion se fait dans le navigateur ; les étapes sont dans les Réglages
     await HoldingAI.connecter(); return true;
   }
 
@@ -9702,11 +9692,7 @@ ${SPORT.bienvenueVous}</ul></section>
     const retour = !!(window.HoldingAI && HoldingAI.estRetour && HoldingAI.estRetour());
     await Store.init();
     if (Store.redirecting) { $('#view').innerHTML = '<p class="note">Philippe te reconnaît…</p>'; return; }
-    // Avec un compte, sur téléphone, l'app s'utilise depuis l'écran d'accueil (règle de L'Établi, installer.js).
-    // Exceptions : le retour de connexion et les liens reçus par des invités (partie, invitation, dates, soirée).
-    if (Store.mode === 'cloud' && Store.uid && window.Installer && !Installer.verifier({ ...reglagesInstaller(), exception: BETA || retour || lienInvite() })) {
-      $('#view').innerHTML = ''; return;
-    }
+    // Plus d'écran d'accueil obligé (Francois, 10 décembre 2026) : l'app marche au complet dans le navigateur
     // Question à Samuel demandée avant d'avoir un compte (essai) : sa fenêtre s'ouvre dès que la personne est connectée
     if (Store.uid && Store.mode === 'cloud' && ls.get('etabli.apresConnexion', '') === 'samuel') { ls.set('etabli.apresConnexion', ''); setTimeout(() => openCaddie(), 1200); }
     // Menu de Philippe (compte HoldingAI), en haut à droite, comme dans toutes les apps HoldingAI
