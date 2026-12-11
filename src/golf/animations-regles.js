@@ -1,5 +1,5 @@
   // =====================================================================
-  // Les 25 animations de « À produire » (demande de Francois, 10 décembre 2026) : Samuel dans l'image, étape par étape.
+  // Les 26 animations de « À produire » (demande de Francois, 10 décembre 2026) : Samuel dans l'image, étape par étape.
   // Cachées tant que Francois ne les a pas acceptées dans la console (aApprouver, leconVue). Aperçu : ?apercu=<cle>
   // vue: 'histoire' : la carte va dans L'univers du golf plutôt que dans Règles. sec : le mot au-dessus du titre, sans numéro de règle.
   // =====================================================================
@@ -101,6 +101,16 @@
       E('Elle doit s’arrêter dans la zone. Si elle en sort, laisse-la tomber une deuxième fois.', 'laisse-tomber', Z(270, 200, 72, 18) + BM(.6, 2, [270, 164], [270, 200], [374, 206]), M('Elle sort : 2e fois', ROUGE) + N(374, 178, 2.6)),
       E('Encore dehors ? Place-la où elle a touché le sol la deuxième fois.', 'marque', Z(270, 200, 72, 18) + BM(.6, 1.4, [374, 206], [270, 200]), M('Place-la', VERT) + OK(270, 166, 2)),
       E('Retiens : genou, dans la zone, deux essais, puis tu la places.', 'pouce', Z(270, 200, 72, 18) + B(270, 200), M('Genou, zone, 2 essais', VERT)),
+    ]);
+    const HAUTES = BRINS(196) + BRINS(206) + BRINS(216);
+    R('18.2', 'regle-balle-perdue', 'Balle perdue', 'Tu as 3 minutes pour la chercher. Introuvable : 1 coup de pénalité, et tu rejoues de l’endroit de ton coup précédent.', [
+      E('Ton coup file dans l’herbe longue. Tu avances, mais tu ne vois plus ta balle.', 'impact>fin-elan', '<g transform="translate(150 0)">' + HAUTES + '</g>' + BM(.8, 1.6, [70, 208], [220, 110], [330, 205]), M('Où est ma balle ?')),
+      E('Dès que tu commences à chercher, tu as 3 minutes.', 'cherche', HAUTES, CHRONO(265, 100, '3:00')),
+      E('Tu la trouves à temps, et elle est en jeu ? Joue-la. Aucune pénalité.', 'pouce', HAUTES + B(265, 206, 8), CHRONO(215, 90, '1:20') + OK(265, 176, .8) + M('Trouvée', VERT, 0, 310, 80)),
+      E('Les 3 minutes sont passées ? Elle est perdue : 1 coup de pénalité.', 'decu', HAUTES, CHRONO(230, 100, '0:00', ROUGE) + J(310, 100, '+1', 1)),
+      E('Retourne où tu as frappé. Au départ, sur un té : c’est ton 3e coup. Ailleurs, laisse tomber une balle.', 'te>laisse-tomber', F(370, 206, 180, 210, .4), C(265, 60, 150, ['Départ : sur un té'], .6) + C(265, 112, 180, ['Ailleurs : du genou'], 2.2)),
+      E('Tu la trouves après les 3 minutes ? Trop tard. Si tu la joues, c’est une mauvaise balle : 2 coups de plus.', 'explique', HAUTES + B(265, 206, 8), CHRONO(215, 90, '3:10', ROUGE) + N(265, 176, .8) + J(300, 90, '+2', 1.4)),
+      E('Retiens : 3 minutes. Sinon, 1 coup, et tu rejoues du même endroit.', 'pouce', '', CHRONO(265, 100, '3:00')),
     ]);
     R('18.2', 'regle-hors-limites', 'Hors limites', 'Au-delà des piquets ou de la ligne blancs, la balle est hors limites : 1 coup de pénalité, et tu rejoues de l’endroit de ton coup précédent.', [
       E('Ta balle file de l’autre côté des piquets blancs. C’est le bord du parcours.', 'impact>fin-elan', BLANC + BM(.8, 1.6, [70, 208], [220, 110], [365, 196]), M('Piquets blancs')),
