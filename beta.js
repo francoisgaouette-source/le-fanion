@@ -60,6 +60,16 @@ border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:10px;font:15px/
     } catch (e) { /* rien : l'app reste utilisable */ }
     return false;
   }
+  let ou = {};   // { gang: membre du groupe commun, ici: "gang" | "essai" }
+  async function rpc(fonction, args) {
+    try {
+      const C = window.APP_CONFIG || {}, tok = await HoldingAI.jeton();
+      if (!tok || !/xeftjlqxiztslnpxgocz/.test(C.supabaseUrl || "")) return null;
+      const r = await fetchVrai(C.supabaseUrl + "/rest/v1/rpc/" + fonction, { method: "POST",
+        headers: { "Content-Type": "application/json", apikey: C.supabaseKey, Authorization: "Bearer " + tok }, body: JSON.stringify(args) });
+      return r.ok ? await r.json() : null;
+    } catch (e) { return null; }
+  }
   // Les comptes à essayer (les mêmes que la carte « Mode bêta » du profil) : l'app lit le mode au démarrage
   const MODES = [["gratuit", "Joueur", "Ce que voit un joueur qui ne paie pas"], ["payant", "Joueur Plus", "Le forfait Joueur Plus"],
     ["organisateur", "Capitaine", "Celui qui organise le groupe"]];
@@ -76,14 +86,21 @@ border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:10px;font:15px/
     const menu = document.createElement("div");
     menu.id = "beta-menu"; menu.hidden = true;
     menu.innerHTML = `<p class="t">Voir l'app comme</p>${MODES.map(([k, mot, sous]) => `<button type="button" data-mode="${k}" aria-pressed="${k === mode}"><b>${k === mode ? "✓ " : ""}${esc(mot)}</b><small>${esc(sous)}</small></button>`).join("")}
-<hr><button type="button" data-recommencer><b>↺ Recommencer le monde d'essai</b><small>Efface tout et remet le groupe fictif à neuf</small></button>
-<button type="button" data-avis><b>🎙️ Donner mon avis</b><small>Dites ce qui accroche, l'équipe le lit</small></button>
-<p class="n">Bêta : tout est bidon. Groupe, joueurs et invitations sont fictifs, et textos, notifications et partages sont simulés. Rien ne touche aux vrais joueurs.</p>`;
+<hr>${ou.gang ? `<button type="button" data-ou="${ou.ici === "gang" ? "essai" : "gang"}"><b>${ou.ici === "gang" ? "Mon monde d'essai" : "La gang du bêta"}</b><small>${ou.ici === "gang" ? "Un groupe fictif juste pour toi" : "Le groupe commun des testeurs"}</small></button>` : ""}${ou.ici === "gang" ? "" : `<button type="button" data-recommencer><b>↺ Recommencer le monde d'essai</b><small>Efface tout et remet le groupe fictif à neuf</small></button>`}
+<button type="button" data-avis><b>🎙️ Donner mon avis</b><small>Dis ce qui accroche, l'équipe le lit</small></button>
+<p class="n">${ou.ici === "gang" ? "Bêta : ce sont les vrais testeurs, et ce que tu fais se voit par la gang." : "Bêta : groupe, joueurs et invitations sont fictifs."} Textos, notifications et partages sont simulés : rien ne part.</p>`;
     b.addEventListener("click", (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; b.setAttribute("aria-expanded", String(!menu.hidden)); });
     document.addEventListener("click", (e) => { if (!menu.hidden && !menu.contains(e.target)) { menu.hidden = true; b.setAttribute("aria-expanded", "false"); } });
     menu.addEventListener("click", async (e) => {
       const m = e.target.closest("[data-mode]"), a = e.target.closest("[data-avis]"), r = e.target.closest("[data-recommencer]");
-      if (r && confirm("Effacer votre monde d'essai et repartir à neuf ? (Seulement sur le bêta.)")) { r.querySelector("b").textContent = "Un instant…"; await monde("beta_recommencer"); return; }
+      if (r && confirm("Effacer ton monde d'essai et repartir à neuf ? (Seulement sur le bêta.)")) { r.querySelector("b").textContent = "Un instant…"; await monde("beta_recommencer"); return; }
+      const w = e.target.closest("[data-ou]");
+      if (w) {
+        w.querySelector("b").textContent = "Un instant…";
+        const z = await rpc("beta_aller", { p_ou: w.dataset.ou });
+        if (z && z.ok) location.reload(); else { alert("Impossible de changer de groupe pour l'instant."); menu.hidden = true; }
+        return;
+      }
       if (a) {
         menu.hidden = true;
         if (window.HoldingAIPorte && HoldingAIPorte.avisVocal) HoldingAIPorte.avisVocal({ app: "fanion", nomApp: "Le Fanion (bêta)" });
@@ -118,17 +135,34 @@ border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:10px;font:15px/
     if (a) { e.preventDefault(); e.stopPropagation(); pasVrai("Bêta : texto simulé, rien n'est parti."); }
   }, true);
 
+  // Lien personnel d'un testeur (Francois, 11 décembre 2026) : beta.lefanion.ai/?ami=<code de testeur>&gang=<clé du groupe>.
+  // Gardé sur l'appareil jusqu'à l'activation, et retiré de l'adresse tout de suite.
+  const garde = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ""; if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) { /* rien */ } return ""; };
+  try {
+    const u = new URL(location.href), ami = u.searchParams.get("ami"), gang = u.searchParams.get("gang");
+    if (/^[A-Za-z0-9-]{4,30}$/.test(ami || "")) garde("beta.ami", ami.toUpperCase());
+    if (/^[A-Za-z0-9]{8,40}$/.test(gang || "")) garde("beta.gang", gang);
+    if (ami !== null || gang !== null) { u.searchParams.delete("ami"); u.searchParams.delete("gang"); history.replaceState(history.state, "", u.pathname + u.search + u.hash); }
+  } catch (e) { /* rien */ }
+  // « Finis la partie » (app.js) : une seule fois par appareil ; suite() est appelée ensuite, même si l'app tarde
+  async function exemple(bouton, suite) {
+    if (garde("beta.exemple")) return suite();
+    for (let i = 0; i < 60 && !window.FinisPartie; i++) await new Promise((r) => setTimeout(r, 100));
+    if (!window.FinisPartie) return suite();
+    window.FinisPartie.ouvrir({ bouton, fin: () => { garde("beta.exemple", "1"); suite(); } });
+  }
+
   // Au retour de la page de connexion, l'adresse porte ?code=…&state=… : l'app échange le code contre les jetons un peu plus tard
   const revient = /[?&]state=/.test(location.search) && /[?&](code|error)=/.test(location.search);
   const lienVraie = `<a class="b sec" href="${VRAIE}">Aller à l'app du Fanion</a>`;
 
   function demanderConnexion() {
-    const d = porte(`<div class="carte"><p>Cette version sert à essayer les nouveautés avant tout le monde. Elle est réservée aux testeurs invités par l'équipe.</p>
-<p>Vous êtes testeur ? Connectez-vous avec votre compte habituel.</p></div><button type="button" id="beta-connexion">Me connecter</button>${lienVraie}`);
+    const d = porte(`<div class="carte"><p>Connecte-toi avec ton cellulaire. Pas encore de compte ? Il se crée au même endroit.</p>
+<p>Cette version est réservée aux testeurs invités.</p></div><button type="button" id="beta-connexion">Continuer</button>`);
     d.querySelector("#beta-connexion").addEventListener("click", () => { HoldingAI.connecter().catch(() => { location.href = VRAIE; }); });
   }
   function demanderCode(erreur) {
-    const d = porte(`<div class="carte"><p>Cette version est réservée aux testeurs. Si l'équipe vous a donné un code de testeur, entrez-le ici (une seule fois).</p>
+    const d = porte(`<div class="carte"><p>Cette version est réservée aux testeurs. Entre le code que tu as reçu (une seule fois).</p>
 <input id="beta-code" type="text" autocapitalize="characters" autocomplete="off" placeholder="ex. BETA-7K2Q" aria-label="Code de testeur">
 ${erreur ? `<p class="err">${esc(erreur)}</p>` : ""}<button type="button" id="beta-activer">Activer mon code</button></div>${lienVraie}`);
     const champ = d.querySelector("#beta-code");
@@ -144,16 +178,28 @@ ${erreur ? `<p class="err">${esc(erreur)}</p>` : ""}<button type="button" id="be
     porte(`<div class="carte"><p>Un instant…</p></div>`);
     // holdingai.js se charge avant ce fichier ; on attend la fin d'un retour de connexion éventuel
     for (let i = 0; i < 50 && !window.HoldingAI; i++) await new Promise((r) => setTimeout(r, 100));
-    if (!window.HoldingAI) { porte(`<div class="carte"><p>Le compte ne répond pas. Réessayez dans un moment.</p></div>${lienVraie}`); return; }
+    if (!window.HoldingAI) { porte(`<div class="carte"><p>Le compte ne répond pas. Réessaie dans un moment.</p></div>${lienVraie}`); return; }
     let session = null;
     for (let i = 0; i < (revient ? 60 : 1); i++) {
       try { session = await HoldingAI.session(); } catch (e) { /* rien */ }
       if (session) break;
       await new Promise((r) => setTimeout(r, 200));
     }
-    if (!session) return demanderConnexion();
-    const t = await HoldingAI.testeur();
-    if (t && t.testeur) { if (await monde("beta_accueillir", { p_prenom: session.nom || "" })) return; ouvrir(t); } else demanderCode();
+    if (!session) return exemple("Rejoindre la gang", demanderConnexion);
+    let t = await HoldingAI.testeur();
+    const ami = garde("beta.ami");
+    if (!(t && t.testeur) && ami) {
+      try { t = await HoldingAI.activerTesteur(ami); } catch (e) { demanderCode(e && e.message ? e.message : "Code refusé."); return; }
+    }
+    if (!(t && t.testeur)) return demanderCode();
+    garde("beta.ami", null);
+    const cle = garde("beta.gang");
+    const s = cle ? await rpc("beta_rejoindre", { p_cle: cle, p_prenom: session.nom || "" }) : null;
+    if (s) { garde("beta.gang", null); if (s.ok && s.change) { location.reload(); return; } }
+    if (await monde("beta_accueillir", { p_prenom: session.nom || "" })) return;
+    ou = (await rpc("beta_ou", {})) || {};
+    ouvrir(t);
+    exemple(ou.ici === "gang" ? "Voir ma gang" : "Continuer", () => {});
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", verifier); else verifier();
 })();

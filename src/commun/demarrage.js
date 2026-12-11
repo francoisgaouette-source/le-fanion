@@ -30,7 +30,7 @@
     if (Store.redirecting) { $('#view').innerHTML = '<p class="note">Philippe te reconnaît…</p>'; return; }
     // Avec un compte, sur téléphone, l'app s'utilise depuis l'écran d'accueil (règle de L'Établi, installer.js).
     // Exceptions : le retour de connexion et les liens reçus par des invités (partie, invitation, dates, soirée).
-    if (Store.mode === 'cloud' && Store.uid && window.Installer && !Installer.verifier({ ...reglagesInstaller(), exception: retour || lienInvite() })) {
+    if (Store.mode === 'cloud' && Store.uid && window.Installer && !Installer.verifier({ ...reglagesInstaller(), exception: BETA || retour || lienInvite() })) {
       $('#view').innerHTML = ''; return;
     }
     // Question à Samuel demandée avant d'avoir un compte (essai) : sa fenêtre s'ouvre dès que la personne est connectée

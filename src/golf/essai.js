@@ -24,8 +24,9 @@
     const invitation = `Samedi 7 h 30 ${lieu}, à ${E.ville}. On joue un Nassau à 2 $. Tu es là ? Réponds ici : app.lefanion.ai`;
     return essaiHaut({ bouton: 'Créer une partie', carteTitre: 'Une invitation prête à partager', carteLignes: ['Samedi 7 h 30 · Le Versant', 'Marc, Julie et Simon, par texto'] }) + `
       <section class="essai-fiche" aria-labelledby="essai-fiche-titre">
-        <h2 id="essai-fiche-titre">Le golf en une minute</h2>
-        <iframe class="fiche-golf" src="explication-golf.html" title="Le golf en une minute : la fiche d’explication" data-fiche-auto></iframe>
+        <h2 id="essai-fiche-titre">Finis la partie</h2>
+        <p>Trois trous à jouer, une minute. Tu vois l’argent bouger à chaque score.</p>
+        <button class="btn" type="button" data-finis-partie>Jouer le 16</button>
         <div class="essai-samuel"><img src="samuel.webp" alt="" width="48" height="48"><p><b>Une question sur les règles ?</b> Demande à ${esc(MARQUE.personnage)} : il t’explique un coup, un mot ou un jeu.</p>
           <button class="btn small" type="button" data-act="samuel">Demander à ${esc(MARQUE.personnage)}</button></div>
         <p class="note">Tu créeras ton compte pour lui écrire : c’est gratuit.</p>

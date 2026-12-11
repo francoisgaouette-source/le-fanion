@@ -13,19 +13,13 @@
   // Ronde : la partie ouverte s'il y en a une ; sinon l'organisateur organise, le participant voit les parties en cours
   const allerRonde = () => S.game && S.game.id ? openGame(S.game.id) : go('quatuors', { rondeSel: null, rondeTab: null, orgDraft: null });   // l'accueil de Ronde
   const ONGLETS_GOLF = [
+    // Quatre onglets et « Plus » (Francois, 11 décembre 2026) : le reste (Pari, Labo, Apprendre, Réglages…) est dans feuillePlus (finis-partie.js)
     { texte: 'Accueil', vue: 'home', icone: 'accueil', vues: ['home', 'voyages', 'dispos'] },
-    { texte: 'Groupe', vue: 'players', icone: 'joueurs', vues: ['players'], visible: () => canOrganize(), action: () => go('players', { pMode: 'banque' }), racine: v => v === 'players' },
     { texte: 'Ronde', vue: 'quatuors', icone: 'parties', vues: VUES_RONDE, action: allerRonde, racine: v => v === 'quatuors', visible: () => !voirVitrinePlus() },
-    { texte: 'Pari', vue: 'listes', icone: 'enjeux', vues: ['listes', 'argent'], visible: () => !voirVitrinePlus() },   // Argent est dans Paris (Francois, 6 décembre 2026)
     { texte: 'Résultats', vue: 'live', icone: 'stats', vues: VUES_RESULTATS, action: () => go('live', { histTab: 'tout' }), racine: v => ['live', 'history'].includes(v), visible: () => !voirVitrinePlus() },
-    { texte: 'Apprendre', vue: 'apprendre', icone: 'academie', vues: VUES_APPRENDRE, visible: () => !voirVitrinePlus() },
-    // Le Laboratoire, une section à lui (Francois, 9 décembre 2026) : mes parties, mon élan, mes notes
-    { texte: 'Labo', vue: 'labo', icone: 'labo', vues: ['labo'], visible: () => !voirVitrinePlus() },
-    // « Découvrir Joueur Plus » et « Devenir Capitaine » (Francois, 8 décembre 2026) : chacun ouvre la page de son forfait
+    { texte: 'Groupe', vue: 'players', icone: 'joueurs', vues: ['players', 'gang'], action: () => canOrganize() ? go('players', { pMode: 'banque' }) : go('gang'), racine: v => v === 'players' || v === 'gang' },
     { texte: `Découvrir ${NF('participant')}`, vue: 'vitrinePlus', icone: 'compte', vues: ['vitrinePlus'], visible: () => voirVitrinePlus() },
-    { texte: `Devenir ${NF('organisateur')}`, vue: 'vitrineOrg', icone: 'joueurs', vues: ['vitrineOrg'], visible: () => voirVitrineOrg() },
-    // Réglages : l'écran commun de L'Établi (compte : Mon profil, forfait, factures…) ; toujours le dernier onglet
-    { texte: 'Réglages', vue: 'compte', icone: 'reglages', vues: ['compte', 'profil'] },
+    { texte: 'Plus', icone: 'plus', vues: ['listes', 'argent', ...VUES_APPRENDRE, 'labo', 'vitrineOrg', 'compte', 'profil'], action: () => feuillePlus(), racine: v => ['listes', 'labo', 'apprendre', 'compte', 'vitrineOrg'].includes(v) },
   ];
   // Trous joués (au moins un score) et nombre de trous de la partie
   function avancePartie(g) {

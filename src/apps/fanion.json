@@ -76,6 +76,7 @@
     "commun/leo.js",
     "golf/pointage.js",
     "golf/essai.js",
+    "golf/finis-partie.js",
     "golf/regles.js",
     "golf/apprendre.js",
     "golf/animations-samuel.js",

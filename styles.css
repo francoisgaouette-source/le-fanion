@@ -2332,3 +2332,26 @@ main:has(> .regles-sam) { align-content: start; }
 #expRes:focus, .ex-vote:focus { outline: none; }
 @media (max-width: 640px) { .labo-onglets { width: 100%; min-width: 0; gap: 0; } .labo-onglets button { flex: 1 1 auto; padding: 9px 4px; font-size: 14px; } main:has(> .labo-onglets) { grid-template-columns: minmax(0, 1fr); } }
 .ex-reglages label { display: block; } .ex-reglages label b { display: inline; }
+
+/* « Finis la partie » (golf/finis-partie.js) et la feuille « Plus », 11 décembre 2026 */
+#finis{position:fixed;inset:0;z-index:2147483200;overflow:auto;background:#0C2416;color:#FAF3E6;font:17px/1.4 var(--body);padding:calc(14px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom))}
+#finis .fp-in{max-width:460px;margin:0 auto;position:relative;z-index:1}
+#finis .fp-haut{display:flex;justify-content:space-between;align-items:center;min-height:44px;font-size:15px;color:#cfd9c8}
+#finis .fp-passer,#finis .fp-lien{background:none;border:0;color:#FAF3E6;font:500 16px var(--body);text-decoration:underline;min-height:44px;cursor:pointer}
+#finis h1{font:800 38px/1.1 var(--titre);margin:6px 0;color:#FAF3E6}#finis h1 small{font:500 18px var(--body);color:#cfd9c8}
+#finis .fp-vert{display:block;width:100%;border-radius:14px;background:#1d4a2b;margin:8px 0}
+#finis .fp-vert.roule .fp-balle{animation:fp-roule .85s cubic-bezier(.3,.6,.3,1) forwards}
+@keyframes fp-roule{60%{transform:translate(110px,-46px)}100%{transform:translate(200px,-5px);opacity:.2}}
+#finis .fp-sam{display:flex;gap:12px;align-items:center;margin:10px 0}#finis .fp-sam img{border-radius:50%;flex:none;object-fit:cover}#finis .fp-sam p{margin:0;background:#FAF3E6;color:#12201a;border-radius:14px 14px 14px 4px;padding:10px 14px;flex:1;min-height:44px}
+#finis .fp-tab{list-style:none;margin:10px 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#finis .fp-tab li{display:flex;justify-content:space-between;align-items:baseline;background:#173a23;border-radius:10px;padding:9px 12px}#finis .fp-tab .moi{outline:2px solid #D9662F}
+#finis .fp-tab b{font:700 22px var(--display);font-variant-numeric:tabular-nums}#finis .plus{color:#9fd695}#finis .moins{color:#ffb39c}
+#finis .fp-choix{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+#finis .fp-choix button{min-height:82px;border:0;border-radius:14px;background:#FAF3E6;color:#12201a;cursor:pointer;font-family:var(--body)}#finis .fp-choix b{display:block;font:700 34px/1 var(--display)}#finis .fp-choix small{font-size:15px}
+#finis .fp-choix [aria-pressed=true]{background:#D9662F;color:#1d1600}
+#finis .fp-btn{display:block;width:100%;min-height:56px;border:0;border-radius:14px;background:#C4511B;color:#fff;font:700 20px var(--display);cursor:pointer;margin-top:14px}#finis .fp-lien{display:block;margin:6px auto 0}
+#finis .fp-fin{text-align:center;padding-top:10px}#finis .fp-coupe{margin:0;color:#e6c25a}#finis .fp-gros{font:800 64px/1 var(--titre);margin:4px 0 12px}
+#finis button:focus-visible{outline:3px solid #e6c25a;outline-offset:2px}
+#finis .fp-conf{position:fixed;top:-14px;width:8px;height:14px;animation:fp-tombe 2s ease-in forwards;pointer-events:none}@keyframes fp-tombe{to{transform:translateY(105vh) rotate(540deg)}}
+@media(prefers-reduced-motion:reduce){#finis *{animation:none!important}}
+.plus-liste{display:grid;gap:8px}.plus-liste button{display:flex;gap:14px;align-items:center;min-height:54px;padding:0 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:500 18px var(--body);cursor:pointer}
