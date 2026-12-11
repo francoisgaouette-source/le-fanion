@@ -13,9 +13,11 @@
     document.body.classList.add('avec-leo');
     if (S.view !== 'home' || document.getElementById('welcome') || document.querySelector('.cd-fond')) return;
     // Première fois : la visite (propriétaire et organisateurs ; les participants ont leur accueil) ; sinon un mot à chaque ouverture
-    if (canOrganize() && !ls.get(visiteKey(), 0)) { ls.set(visiteKey(), Date.now()); setTimeout(leoVisite, 600); return; }
+    // Sur le bêta, la visite de l'enveloppe la remplace (« Revoir la visite avec Samuel » reste)
+    if (BETA) { /* rien */ }
+    else if (canOrganize() && !ls.get(visiteKey(), 0)) { ls.set(visiteKey(), Date.now()); setTimeout(leoVisite, 600); return; }
     // Un compte joueur (si le sport a sa visite) : le concept et ce qu'il peut faire, puis bâtir son profil
-    if (!canOrganize() && SPORT.visiteJoueur && !ls.get(visiteKey(), 0)) { ls.set(visiteKey(), Date.now()); setTimeout(leoVisiteJoueur, 600); return; }
+    if (!BETA && !canOrganize() && SPORT.visiteJoueur && !ls.get(visiteKey(), 0)) { ls.set(visiteKey(), Date.now()); setTimeout(leoVisiteJoueur, 600); return; }
     if (ssGet('fanion.leo.salut') || carteRetourChoix()) return;   // une seule chose à la fois : la carte de retour passe avant le salut
     ssSet('fanion.leo.salut');
     setTimeout(() => { if (S.view === 'home' && !document.querySelector('.cd-fond, #welcome')) leo.dire(leoMessage()); }, 1200);

@@ -48,7 +48,7 @@
       ${r.gagnant ? `<h2>🏆 ${esc(r.gagnantMoi || r.gagnant)}</h2>` : ''}
       ${r.decisif ? `<p class="r19-fait">🎯 ${esc(r.decisif)}</p>` : ''}${r.perso ? `<p class="r19-fait">⭐ ${esc(r.perso)}</p>` : ''}
       ${r.beaux.length ? `<ul class="r19-beaux">${r.beaux.slice(0, 3).map(x => `<li>⛳ ${esc(x)}</li>`).join('')}</ul>` : ''}
-      ${r.argent.length ? `<div class="r19-argent">${r.argent.map(x => `<span class="${x.v > 0 ? 'plus' : 'moins'}"><b>${esc(r.estMoi(x.i) ? 'Toi' : r.pre(x.i))}</b> ${x.v > 0 ? '+' : '−'}${fmt$(Math.abs(x.v))}</span>`).join('')}</div>` : ''}
+      ${r.argent.length ? `<div class="r19-argent" data-visite="argent">${r.argent.map(x => `<span class="${x.v > 0 ? 'plus' : 'moins'}"><b>${esc(r.estMoi(x.i) ? 'Toi' : r.pre(x.i))}</b> ${x.v > 0 ? '+' : '−'}${fmt$(Math.abs(x.v))}</span>`).join('')}</div>` : ''}
       <p class="r19-samuel"><b>Samuel :</b> « ${esc(r.samuel)} »</p>
       <div class="row r19-btns">${btns}</div></section>`;
   }
@@ -136,7 +136,7 @@
         </div>
         ${carnetTrou(g, h)}
         ${respActions(g, owner, true)}
-        ${owner && g.status !== 'terminée' ? `<button class="btn btn-principal saisir-score" type="button" data-allscores="${h}">Saisir le score · Trou ${h} <span aria-hidden="true">→</span></button>` : ''}
+        ${owner && g.status !== 'terminée' ? `<button class="btn btn-principal saisir-score" data-visite="score" type="button" data-allscores="${h}">Saisir le score · Trou ${h} <span aria-hidden="true">→</span></button>` : ''}
         <div class="money-boxes${owner && g.status !== 'terminée' ? ' editable' : ''}"${owner && g.status !== 'terminée' ? ' data-editmoney role="button" tabindex="0" title="Toucher pour modifier les montants"' : ''}>
           <div class="mbox green"><span>La game commence à ${info('game')}</span><b>${g.stake ? fmt$(money(g.stake)) : '—'}</b></div>
           <div class="mbox green"><span>À chaque revirement ${info('revirement')}</span><b>${g.leadChangeValue ? fmt$(money(g.leadChangeValue)) : '—'}</b>${g.leadChangeValue ? (n => `<small class="mbox-sub">${n} revirement${n > 1 ? 's' : ''}${n ? ' = ' + fmt$(n * money(g.leadChangeValue)) : ''}</small>`)(L.leadChanges(g)) : ''}</div>

@@ -1,10 +1,10 @@
   // =====================================================================
   // « Finis la partie » (Francois, 11 décembre 2026) : la première minute d'un nouveau joueur. On arrive au départ du 16,
   // presque à égalité ; on joue trois trous aux skins, l'argent bouge à chaque score, puis le résultat. Tout est un exemple :
-  // rien n'est enregistré ni envoyé, aucun compte n'est nécessaire. Ouvert par beta.js (avant la connexion), par l'essai
+  // rien n'est enregistré ni envoyé, aucun compte n'est nécessaire. Ouvert par l’essai
   // (essai.js) et par le menu « Plus » (appareil.js).
   // Les quatre noms (Francois, 11 décembre 2026) : le vrai prénom de la personne connectée et trois vrais amis ; les places qui
-  // restent vont à des prénoms d'exemple, indiqués comme tels. Sur le bêta, les amis viennent de beta.js (groupe commun des
+  // restent vont à des prénoms d'exemple, indiqués comme tels. Sur le bêta, les amis viennent de l’enveloppe bêta (groupe commun des
   // testeurs : ceux du monde d'essai sont fictifs) ; ailleurs, du groupe. Sans connexion : « Toi » et les exemples.
   // =====================================================================
   const FP_EXEMPLES = ['Marc', 'Luc', 'Julie', 'Simon', 'Chantal', 'Denis', 'Sylvie'];
@@ -36,7 +36,7 @@
     return [0, 1, 2, 3].map(i => i < noms.length ? { nom: noms[i], exemple: false } : { nom: libres[i - noms.length], exemple: true });
   }
   function fpQui(o) {
-    const b = window.BetaNoms, p = !Store.needLogin && (S.players || []).find(x => x.id === meId());
+    const b = window.EnveloppeBeta && EnveloppeBeta.visite && EnveloppeBeta.visite.lire(), p = !Store.needLogin && (S.players || []).find(x => x.id === meId());
     const moi = o.moi || (b && b.moi) || (p && p.name) || (!Store.needLogin && ls.get('pelland.me', '')) || '';
     const amis = o.amis || (b && b.amis) || (!BETA && p ? S.players.filter(x => x.id !== p.id).map(x => x.name) : []);
     return fpJoueurs(moi, moi ? amis : []);
@@ -117,7 +117,7 @@
     const plus = !voirVitrinePlus(), l = [
       plus && ['enjeux', 'Pari', () => go('listes')], plus && ['labo', 'Laboratoire', () => go('labo')], plus && ['academie', 'Apprendre', () => go('apprendre')],
       voirVitrineOrg() && ['joueurs', `Devenir ${NF('organisateur')}`, () => go('vitrineOrg')],
-      BETA && ['accueil', 'Revoir la visite', () => ouvrirVisite()], ['parties', 'Revoir l’exemple', () => finisPartie({ bouton: 'Continuer' })], ['reglages', 'Réglages', () => go('compte')],
+      window.EnveloppeBeta && EnveloppeBeta.visite && ['accueil', 'Revoir la visite', () => EnveloppeBeta.visite.ouvrir()], ['parties', 'Revoir l’exemple', () => finisPartie({ bouton: 'Continuer' })], ['reglages', 'Réglages', () => go('compte')],
     ].filter(Boolean);
     openSheet(`<h3>Plus</h3><div class="plus-liste">${l.map((x, i) => `<button type="button" data-plus-choix="${i}">${icone(x[0])}<span>${esc(x[1])}</span></button>`).join('')}</div><div class="sheet-actions"><button class="btn ghost" data-close type="button">Fermer</button></div>`, sh => {
       sh.querySelector('[data-close]').onclick = closeSheet;

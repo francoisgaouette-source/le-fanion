@@ -156,7 +156,7 @@
     const l = noms.map(n => ({ n, e: etat(n) })), ordre = { oui: 0, non: 1, attente: 2 };
     l.sort((a, b) => ordre[a.e] - ordre[b.e] || a.n.localeCompare(b.n, 'fr'));
     const nb = k => l.filter(x => x.e === k).length, mot = { oui: 'Oui', non: 'Non', attente: 'Pas encore répondu' };
-    return `<details class="org-invites" open><summary>Invités (${l.length}) : ${nb('oui')} oui · ${nb('non')} non · ${nb('attente')} sans réponse</summary>
+    return `<details class="org-invites" data-visite="reponses" open><summary>Invités (${l.length}) : ${nb('oui')} oui · ${nb('non')} non · ${nb('attente')} sans réponse</summary>
       <ul>${l.map(x => `<li class="org-inv-${x.e}"><b>${esc(x.n)}</b><span class="pl-st ${{ oui: 'ok', non: 'notif-bad', attente: 'wait' }[x.e]}">${mot[x.e]}</span></li>`).join('')}</ul></details>`;
   }
   // Les départs : même présentation que Mes joueurs (panneau beige, une carte blanche par départ ; demande de Francois, 8 décembre 2026)
@@ -390,7 +390,7 @@
         <p class="note">${noms.length} inscrit${noms.length > 1 ? 's' : ''}${placesDe(o) ? ' sur ' + placesDe(o) : ''}${noms.length ? ' : ' + esc(noms.join(', ')) : ''}</p>
         ${absents.length ? `<p class="note">Ne viennent pas : ${esc(absents.join(', '))}</p>` : ''}
         ${!e.ouvert && !coche && libres > 0 && !passe ? `<p class="note org-tard">Il reste ${libres} place${libres > 1 ? 's' : ''} : tu peux encore t’ajouter.</p>` : ''}
-        ${monF ? `<div class="org-monf"><b>Ton foursome</b><span>${monF.joueurs.map(n => esc(n) + (n === monF.responsable ? ' ★' : '')).join(', ')}</span><small>Responsable : ${esc(monF.responsable)}</small>
+        ${monF ? `<div class="org-monf" data-visite="foursome"><b>Ton foursome</b><span>${monF.joueurs.map(n => esc(n) + (n === monF.responsable ? ' ★' : '')).join(', ')}</span><small>Responsable : ${esc(monF.responsable)}</small>
           ${(o.jeux || {})[dt] ? `<small>${esc(jeuTexte(o.jeux[dt]))}</small>` : ''}
           ${L.norm(monF.responsable) === L.norm(me) && !S.sansCompte ? `<button class="btn small" type="button" data-org-commencer="${dt}">Commencer la partie</button>` : ''}</div>` : ''}</div>`;
     };

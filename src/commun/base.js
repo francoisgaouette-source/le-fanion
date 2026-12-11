@@ -18,8 +18,7 @@
   const Store = {
     mode: 'local', uid: null, sb: null, error: '',
     async init() {
-      if (VISITE) { /* visite guidée : en mémoire, sans base ni compte */ }
-      else if (!CFG.supabaseUrl || !window.supabase || !window.HoldingAI) {
+      if (!CFG.supabaseUrl || !window.supabase || !window.HoldingAI) {
         this.error = !window.supabase ? 'Les outils de la base n’ont pas pu se charger (réseau ou bloqueur de contenu).' : 'Configuration manquante (config.js).';
       } else {
         try {

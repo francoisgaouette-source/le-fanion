@@ -107,12 +107,12 @@
     // Pas de jeu : le classement se fait au net (puis au brut), sans points ni argent
     const rangNet = g.players.map((p, i) => i).filter(i => tots[i].played).sort((a, b) => tots[a].net - tots[b].net || tots[a].gross - tots[b].gross);
     const mst = f === 'match' ? L.matchStatus(g) : null;
-    const leader = sansJeu ? `<div class="leader-box neuf"><span>Classement au net · Pas de jeu</span>${rangNet.length ? rangNet.map((i, r) => `<div class="nf-r"><b>${r + 1}. ${esc(g.players[i].name)}</b><small>Brut ${tots[i].gross} · Net ${tots[i].net}</small><em></em></div>`).join('') : '<div class="lb-detail"><span>Aucun trou joué.</span></div>'}</div>`
+    const leader = sansJeu ? `<div class="leader-box neuf" data-visite="classement"><span>Classement au net · Pas de jeu</span>${rangNet.length ? rangNet.map((i, r) => `<div class="nf-r"><b>${r + 1}. ${esc(g.players[i].name)}</b><small>Brut ${tots[i].gross} · Net ${tots[i].net}</small><em></em></div>`).join('') : '<div class="lb-detail"><span>Aucun trou joué.</span></div>'}</div>`
       : mst ? `<div class="leader-box neuf match-box"><span>Match play ${info('jeu-' + f)}</span>
         <div class="mp-status ${mst.decidedAt || mst.done ? 'fini' : ''}"><b>${mst.winner >= 0 && (mst.decidedAt || mst.done) ? esc(g.players[mst.winner].name) + ' ' : mst.winner >= 0 ? esc(g.players[mst.winner].name.split(' ')[0]) + ' : ' : ''}${esc(mst.text)}</b>
         ${(mst.decidedAt || mst.done) && mst.winner >= 0 ? `<small>Empoche ${fmt$(money(g.perPoint))}</small>` : (mst.decidedAt || mst.done) ? '<small>Personne ne paie.</small>' : `<small>Pari de la partie : ${fmt$(money(g.perPoint))}</small>`}</div>
         ${mst.decidedAt && mst.decidedAt < (g.lastHole || 18) && g.status !== 'terminée' && owner ? '<button class="btn small" data-finish type="button">Le match est fini : terminer la partie</button>' : ''}</div>`
-      : `<div class="leader-box neuf"><span>Classement · ${esc(fname)} ${info('jeu-' + f)}</span>${rank.map((i, r) => `<div class="nf-r"><b>${r + 1}. ${esc(g.players[i].name)}</b><small>${(pts[i] > 0 && f !== 'neuf' ? '+' : '') + fmtPts(pts[i])} ${ptsLabel(g)}</small><em class="${gn[i] > 0 ? 'pos' : gn[i] < 0 ? 'neg' : ''}">${gn[i] > 0 ? '+' : gn[i] < 0 ? '−' : ''}${fmt$(Math.abs(gn[i]))}</em></div>`).join('')}<div class="lb-detail"><span>${esc(gainRule(g))}</span></div></div>`;
+      : `<div class="leader-box neuf" data-visite="classement"><span>Classement · ${esc(fname)} ${info('jeu-' + f)}</span>${rank.map((i, r) => `<div class="nf-r"><b>${r + 1}. ${esc(g.players[i].name)}</b><small>${(pts[i] > 0 && f !== 'neuf' ? '+' : '') + fmtPts(pts[i])} ${ptsLabel(g)}</small><em class="${gn[i] > 0 ? 'pos' : gn[i] < 0 ? 'neg' : ''}">${gn[i] > 0 ? '+' : gn[i] < 0 ? '−' : ''}${fmt$(Math.abs(gn[i]))}</em></div>`).join('')}<div class="lb-detail"><span>${esc(gainRule(g))}</span></div></div>`;
     const row = hole => { const ih = L.holeInfo(g, hole, 0), r = AH[hole] ? { ...AH[hole], hole } : null;
       const cells = g.players.map((p, pi) => { const s = L.getScore(g, hole, pi), k = L.strokesOnHole(p.strokes, ih.si), par = L.holeInfo(g, hole, pi).par;
         const cls = s == null ? '' : (s - k < par ? 'birdie' : s - k > par ? 'bogey' : '');
@@ -128,7 +128,7 @@
           <div class="hole-nav"><button data-nav="-1" aria-label="Trou précédent">‹</button><button data-nav="1" aria-label="Trou suivant">›</button></div></div>
         ${carnetTrou(g, h)}
         ${respActions(g, owner, false)}
-        ${owner && g.status !== 'terminée' ? `<button class="btn btn-principal saisir-score" type="button" data-allscores="${h}">Saisir le score · Trou ${h} <span aria-hidden="true">→</span></button>` : ''}
+        ${owner && g.status !== 'terminée' ? `<button class="btn btn-principal saisir-score" data-visite="score" type="button" data-allscores="${h}">Saisir le score · Trou ${h} <span aria-hidden="true">→</span></button>` : ''}
         <div class="team-blocks"><div class="team-block neuf"><div class="tb-grid two">${ph.join('')}</div></div></div>
       </section>
       ${leader}

@@ -14,6 +14,7 @@ site-lechange
 *.jsonc
 worker.js
 worker-beta.js
+enveloppe-beta/serveur.js
 CNAME
 .assetsignore
 .gitignore

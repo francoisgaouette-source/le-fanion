@@ -129,9 +129,16 @@ Le tronc commun ne doit appeler aucune fonction d'un module directement : seulem
 `golf/experiences-moteur.js` : les calculs (aucun écran), essayés par `node outils/tests-experiences.js`. `golf/experiences.js` : l'écran.
 Chaque expérience a son interrupteur dans `EXPERIENCES` : « beta » (bêta seulement), « oui » (tous les joueurs) ou « non ».
 
-## La visite guidée du bêta (11 décembre 2026)
+## L'enveloppe bêta et la visite guidée (11 décembre 2026)
 
-`golf/visite.js`, ouverte par `beta.js` après la connexion (une fois par compte et par appareil), par « Plus » ou par la pastille BÊTA.
-Elle montre les vrais écrans dans une page à part (`?visite=1`) : `VISITE` (`commun/entete.js`) garde tout en mémoire et bloque la base et les
-envois. Seul `fanion.visite` (étape, état, prénoms) reste sur l'appareil. `?offre=…` au premier passage : pas de visite, la vraie invitation.
+Rien de tout cela n'est dans `app.js` : le serveur du bêta (`worker-beta.js`) l'ajoute à la page ; app.lefanion.ai ne le charge jamais.
+
+- `enveloppe-beta/` : le commun, pareil pour toutes les apps (porte, filet, visite, pastille, avis, serveur). Aucun mot de golf.
+- `beta-fiche.js` : ce qui est propre au Fanion (Samuel, couleurs, adresses, choix de la pastille). `beta-visite.js` : les étapes et les textes.
+- Dans l'app : des repères `data-visite="…"`, et une seule ligne dans `golf/module.js` (`lien`) qui prête les outils de l'app à la visite si
+  l'enveloppe est là.
+- La visite (`?visite=1`) tourne sur une mémoire vide et sans base : rien ne s'écrit, rien ne part. Seul `fanion.visite` reste sur l'appareil.
+- Lien personnel : `?ami=<code>&gang=<clé>&role=organisateur|participant` (sans rôle : organisateur). `?offre=…` : la vraie invitation, sans visite.
+- Essai avec une autre fiche : `node outils/essai-enveloppe.mjs` (fausse fiche « Commis », au vous).
+
 « Finis la partie » (`golf/finis-partie.js`) n'est plus montrée à l'arrivée ; elle reste dans l'essai sans compte et dans « Plus ».
