@@ -152,9 +152,10 @@
       return '<p class="note">Chargement des parties…</p>';
     }
     const parties = S.laboList.filter(g => g.course && g.players && Object.keys(g.scores || {}).length);
-    const noms = [...new Map(parties.flatMap(g => g.players.map(p => [L.norm(p.name), p.name]))).values()].sort((x, y) => x.localeCompare(y, 'fr'));
+    // Seulement le propriétaire du compte : ses parties à lui, pas de choix de joueur (Francois, 12 décembre 2026)
     const moi = ls.get('pelland.me', '') || '';
-    if (!S.laboNom || !noms.some(x => L.norm(x) === L.norm(S.laboNom))) S.laboNom = noms.find(x => L.norm(x) === L.norm(moi)) || noms[0] || '';
+    const noms = moi ? [...new Set(parties.flatMap(g => g.players.map(p => p.name)).filter(x => L.norm(x) === L.norm(moi)))].slice(0, 1) : [];
+    S.laboNom = noms[0] || '';
     const intro = `<div class="essai-sam regles-sam"><img class="essai-av" src="samuel.webp" alt="" width="56" height="56"><div>
         <p><b>Le Laboratoire analyse tes parties.</b> Là où tu perds des coups, par normale et par trou, et ce qui vaut la peine d’être travaillé. Plus tu joues de parties dans l’app, plus l’analyse est juste.</p></div></div>`;
     if (!noms.length) return intro + '<section class="card"><h2>Pas encore de parties</h2><p class="note">Joue une partie avec l’app (la carte de pointage) : son analyse apparaîtra ici.</p></section>';
@@ -163,7 +164,7 @@
     const pires = Object.entries(a.parTrou).filter(([, l]) => l.length >= 2).map(([k, l]) => [k, moy(l), l.length]).sort((x, y) => y[1] - x[1]).slice(0, 3);
     const maxType = Math.max(1, ...a.types);
     const tendance = der.length && avant.length ? moy(der.map(r => r.sur18)) - moy(avant.map(r => r.sur18)) : null;
-    return intro + `<section class="card labo-choix"><label>Le joueur<select id="laboNom">${noms.map(x => `<option ${x === S.laboNom ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>
+    return intro + `<section class="card labo-choix">
         <p class="note">${a.trous} trous joués dans l’app · ${rondes.length} partie${rondes.length > 1 ? 's' : ''} complète${rondes.length > 1 ? 's' : ''}.</p></section>
       ${a.trous < 9 ? '<section class="card"><p class="note">Encore quelques trous à jouer avant une vraie analyse (au moins 9).</p></section>' : `
       <section class="card"><h2>Par normale</h2><p class="note">Coups au-dessus de la normale, en moyenne, sur chaque trou (au brut).</p>
@@ -193,7 +194,6 @@
     const le = e.target.closest('[data-acad-lecon]'); if (le) { const i = +le.dataset.acadLecon; go('academie'); setTimeout(() => { const c = document.querySelector(`.lecon[data-lecon="${i}"]`); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'start' }); c.classList.add('lecon-vue'); } }, 60); return; }
     if (e.target.closest('[data-labo-samuel]')) openCaddie(resumeLabo());
   });
-  document.addEventListener('change', e => { if (e.target && e.target.id === 'laboNom') { S.laboNom = e.target.value; render(); } });
   document.addEventListener('submit', e => { if (e.target && e.target.id === 'acadQ') { e.preventDefault(); const i = $('#acadQIn'), v = i.value.trim(); if (v) openCaddie('Académie : ' + v); i.value = ''; } });
 
   // ---------- Apprendre : l'onglet du téléphone et de l'iPad, qui mène aux quatre écrans ----------
