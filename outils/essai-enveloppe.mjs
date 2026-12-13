@@ -49,7 +49,7 @@ const actifs = (commis) => ({ ASSETS: { async fetch(req) {
   const f = path.join(RACINE, path.normalize(p)); if (!f.startsWith(RACINE) || !fs.existsSync(f) || !fs.statSync(f).isFile()) return new Response("Introuvable", { status: 404 });
   return rep(path.extname(f), fs.readFileSync(f));
 } } });
-const fanion = serveurBeta({ base: "essai", fiches: ["/beta-fiche.js", "/beta-visite.js"] }), commis = serveurBeta({ base: "essai", fiches: ["/beta-fiche.js"] });
+const fanion = serveurBeta({ base: "essai", fiches: ["/beta-fiche.js", "/beta-visite.js", "/beta-programme.js"] }), commis = serveurBeta({ base: "essai", fiches: ["/beta-fiche.js"] });
 let brise = "";
 http.createServer(async (q, r) => {
   let u = new URL(q.url, "http://localhost:8742"); const b = u.searchParams.get("brise"); if (b !== null) brise = b;

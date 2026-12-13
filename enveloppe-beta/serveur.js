@@ -4,7 +4,7 @@
 // - cran de sûreté : la page reste fermée tant que l'enveloppe n'a pas dit « prête » ;
 // - la page ne peut joindre que la base d'essai, le compte commun et les adresses permises ;
 // - pas indexé par les moteurs de recherche.
-const MORCEAUX = ["noyau", "filet", "visite", "pastille", "avis", "porte"].map((x) => `/enveloppe-beta/${x}.js`);
+const MORCEAUX = ["noyau", "filet", "visite", "programme", "pastille", "avis", "porte"].map((x) => `/enveloppe-beta/${x}.js`);
 const STYLE = "/enveloppe-beta/enveloppe.css";
 const COMPTE = "https://wwakxuzuhmdmweluafiz.supabase.co https://compte.letabli.ai";
 const CRAN = `<meta name="robots" content="noindex, nofollow"><style>html:not([data-beta="prete"]) body{visibility:hidden!important}#eb-porte,#eb-cran{visibility:visible!important}

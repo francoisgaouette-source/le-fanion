@@ -1,7 +1,7 @@
 // L'enveloppe bêta : la visite guidée (le déroulement). Les étapes et les textes viennent de la fiche (F.visite). Voir noyau.js.
 // Elle tourne dans sa propre page (?visite=1), sur les vrais écrans : la mémoire de l'appareil y est une copie vide, l'app n'a plus
 // de base, et le filet coupe les envois. La page d'après repart comme avant. Seul « <app>.visite » reste sur l'appareil :
-// { uid, moi, amis, role, etape, etat: '' | 'finie' | 'passee' | 'invite' }.
+// { uid, moi, amis, role, etape, etat: '' | 'finie' | 'passee' | 'pause' | 'invite' }.
 (function () {
   "use strict";
   const E = window.EnveloppeBeta; if (!E || !E.F.visite) return;
@@ -11,6 +11,8 @@
   const ouvrir = (x) => { noter({ etape: 1, ...(x || {}), etat: "" }); location.href = location.pathname + "?visite=1"; };
   const quitter = (etat, ou) => { noter({ etat }); location.href = location.pathname + (ou || ""); };
   const V = E.visite = { lire, noter, ouvrir, isolee: false };
+  // Les événements de la Pratique (programme.js) : mode « pratique »
+  const journal = (nom, extra) => { try { if (E.programme) E.programme.visite(nom, extra); } catch (e) { /* rien */ } };
 
   // ---------- La page à part ----------
   if (E.enVisite) {
@@ -54,10 +56,10 @@
       dire(o) {
         if (r.fini) return new Promise(() => { });
         const ex = [...V.monde.noms.filter((j) => j.exemple).map((j) => j.nom), ...(o.exemples || [])];
-        carte.innerHTML = `<div class="eb-haut"><span class="eb-pas">${i} sur ${N}</span><b>${E.esc(suite.etapes[i - 1].titre)}</b><button type="button" class="eb-passer" data-eb-passer>Passer</button></div>
+        carte.innerHTML = `<div class="eb-haut"><span class="eb-prat">PRATIQUE</span><span class="eb-pas">Étape ${i} sur ${N}</span><b>${E.esc(suite.etapes[i - 1].titre)}</b><button type="button" class="eb-passer" data-eb-pause aria-label="Reprendre plus tard"><span class="eb-long">Reprendre plus tard</span><span class="eb-court">Plus tard</span></button><button type="button" class="eb-passer" data-eb-passer>Passer</button></div>
 <div class="eb-dit"><img src="${E.esc(F.guide.portrait)}" alt="${E.esc(F.guide.nom)}" width="44" height="44"><div aria-live="polite">${o.texte}</div></div>
 ${o.saisie ? `<textarea id="eb-saisie" rows="3" maxlength="160" aria-label="${E.esc(o.saisieNom || "")}">${E.esc(o.saisie)}</textarea>` : ""}${o.bouton ? `<button type="button" class="eb-btn" data-eb-ok>${E.esc(o.bouton)}</button>` : ""}
-<p class="eb-note">Visite : rien n’est envoyé ni gardé.${ex.length ? ` ${E.esc(E.et(ex))} : prénom${ex.length > 1 ? "s" : ""} d’exemple.` : ""}</p>`;
+<p class="eb-note">Pratique : joueurs fictifs, rien n’est envoyé ni gardé.${ex.length ? ` ${E.esc(E.et(ex))} : prénom${ex.length > 1 ? "s" : ""} d’exemple.` : ""}</p>`;
         accord = null; const b = carte.querySelector("[data-eb-ok]"); if (b && !o.saisie) b.focus({ preventScroll: true });
         const p = o.bouton ? new Promise((f) => { accord = f; }) : new Promise(() => { });
         viser(o.cible, o.aussi); return p;
@@ -75,20 +77,26 @@ ${o.saisie ? `<textarea id="eb-saisie" rows="3" maxlength="160" aria-label="${E.
       } });
     async function derouler() {
       let reprise = k > 1;
+      journal(reprise ? "tour_resumed" : "tour_started", { etape: String(k) });
       for (; k <= N; k++) {
         noter({ etape: k }); window.scrollTo(0, 0);
         const r = { fini: false, reprise };
-        try { await new Promise((ok, non) => { tour = { echec: non }; Promise.resolve(suite.etapes[k - 1].jouer(outils(r, k))).then(ok, non); }); reprise = false; }
-        catch (e) { console.error(`Bêta : visite, étape ${k} sautée.`, e); reprise = true; }
+        journal("step_viewed", { etape: nomEtape(k) });
+        try { await new Promise((ok, non) => { tour = { echec: non }; Promise.resolve(suite.etapes[k - 1].jouer(outils(r, k))).then(ok, non); }); reprise = false; journal("step_completed", { etape: nomEtape(k) }); }
+        catch (e) { console.error(`Bêta : visite, étape ${k} sautée.`, e); reprise = true; journal("step_skipped", { etape: nomEtape(k), erreur: "automatique" }); }
         r.fini = true; accord = null; viser("");
       }
+      journal("tour_completed");
+      await E.pause(400);   // laisser partir le dernier mot
       quitter("finie", suite.fin);
     }
+    const nomEtape = (i) => String(suite.etapes[i - 1].id || i).slice(0, 40);
     // Pendant la visite, seuls la carte et l'endroit montré répondent ; toucher ailleurs fait signe à la carte
     const permis = (e) => e.target.closest && (e.target.closest("#eb-visite") || (cible && e.target.closest(cible)) || (aussi && e.target.closest(aussi)));
     const garde = (e) => {
       if (permis(e)) {
-        if (e.type === "click" && e.target.closest("[data-eb-passer]")) quitter("passee");
+        if (e.type === "click" && e.target.closest("[data-eb-passer]")) { journal("step_skipped", { etape: nomEtape(k) }); E.pause(300).then(() => quitter("passee")); }
+        else if (e.type === "click" && e.target.closest("[data-eb-pause]")) { journal("tour_paused", { etape: nomEtape(k) }); E.pause(300).then(() => quitter("pause")); }
         else if (e.type === "click" && e.target.closest("[data-eb-ok]")) { const f = accord; accord = null; if (f) f(); }
         return;
       }
@@ -103,7 +111,7 @@ ${o.saisie ? `<textarea id="eb-saisie" rows="3" maxlength="160" aria-label="${E.
 
   // ---------- L'arrivée : une seule fois par compte sur cet appareil ; on la reprend où on l'a laissée ----------
   // Arrivé par l'invitation d'un ami : la vraie invitation d'abord, sans visite.
-  V.arrivee = function (uid, moi, amis) {
+  V.arrivee = function (uid, moi, amis, o) {
     const v = lire(), memes = v.uid === uid, inv = E.garde("invitation"), role = E.garde("role");
     E.garde("role", null);
     const change = !!role && !(memes && v.etat) && role !== v.role;
@@ -114,7 +122,7 @@ ${o.saisie ? `<textarea id="eb-saisie" rows="3" maxlength="160" aria-label="${E.
       if (!E.adresse.get(F.invitation)) location.replace(location.pathname + "?" + F.invitation + "=" + encodeURIComponent(inv));
       return;
     }
-    if ((memes && v.etat) || (F.sansVisite || []).some((x) => E.adresse.has(x))) return;
+    if ((o && o.sansOuvrir) || (memes && v.etat) || (F.sansVisite || []).some((x) => E.adresse.has(x))) return;
     ouvrir({ etape: memes && !change ? v.etape || 1 : 1 });
   };
 })();

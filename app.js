@@ -5606,7 +5606,7 @@ ${SPORT.bienvenueVous}</ul></section>
   const visiteKey = () => 'fanion.leo.visite.' + (Store.uid || meId() || '');
   function leoApres() {
     if (!window.CaddieGuide) return;
-    const off = Store.needLogin || !meId() || LEO_CACHE.includes(S.view) || !aParticipant();   // Samuel vient avec le forfait Participant
+    const off = Store.needLogin || !meId() || LEO_CACHE.includes(S.view) || (!aParticipant() && !BETA);   // Samuel vient avec le forfait Participant ; sur le bêta, aussi pour le joueur gratuit (programme bêta, 13 décembre 2026)
     if (off) { if (leo) leo.cacher(true); return; }
     if (!leo) leo = CaddieGuide.presence({ surFace: () => openCaddie(), label: 'Parler à ' + MARQUE.personnage + ', ' + MARQUE.role });
     leo.cacher(false);
@@ -9747,6 +9747,10 @@ ${SPORT.bienvenueVous}</ul></section>
     const prochaine = avenir.length ? Math.min(...avenir) : null;
     return `<small class="pl-dates">Dernière partie : ${derniere ? esc(jour(derniere)) : 'aucune'} · Prochaine : ${prochaine ? esc(jour(prochaine)) : 'aucune'}</small>`;
   }
+  // L'enveloppe bêta (enveloppe-beta/, jamais chargée par la vraie app) : les outils prêtés à la visite et au programme bêta,
+  // dès le chargement (aussi quand l'app s'ouvre sur une invitation, ?offre=…, sans passer par MODULE.lien)
+  const outilsBeta = () => ({ S, L, ls, Store, go, render, canOrganize, nouvelleInvitation, openGame, neufGains, presKey });
+  if (window.EnveloppeBeta) EnveloppeBeta.outils = outilsBeta();
   const MODULE = {
     offreSansCompte: true,
     // Réglages du Fanion : le profil de golfeur (index, tertre, terrain principal, photo, carte de membre), qui
@@ -9838,7 +9842,7 @@ ${SPORT.bienvenueVous}</ul></section>
     // Ouverture par un lien (?partie=…) ou par le raccourci Siri ; vrai si le module s'en occupe
     lien(params) {
       // L'enveloppe bêta (enveloppe-beta/, jamais chargée par la vraie app) : la visite guidée emprunte ces outils
-      if (window.EnveloppeBeta && EnveloppeBeta.prise({ S, L, ls, Store, go, render, canOrganize, nouvelleInvitation, openGame, neufGains, presKey }, params)) return true;
+      if (window.EnveloppeBeta && EnveloppeBeta.prise(outilsBeta(), params)) return true;
       const code = (params.get('partie') || params.get('code') || '').toUpperCase();
       if (code) openGame(code);
       else if (params.has('ecoute') || params.has('pelland')) {

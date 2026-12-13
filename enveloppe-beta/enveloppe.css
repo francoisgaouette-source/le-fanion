@@ -33,3 +33,32 @@
 body.eb-en-visite{padding-top:var(--eb-h,0)}html:has(body.eb-en-visite){scroll-padding-top:calc(var(--eb-h,0px) + 10px)}
 @media(min-width:1100px){#eb-visite{top:auto;left:auto;right:24px;bottom:24px;width:420px;border-radius:18px;padding:10px 20px 14px}body.eb-en-visite{padding-top:0}html:has(body.eb-en-visite){scroll-padding-top:0}body.eb-en-visite main{padding-bottom:calc(var(--eb-h,0px) + 60px)}}
 @media(prefers-reduced-motion:reduce){.eb-cible,#eb-visite.eb-ici{animation:none}}
+/* Le programme bêta (programme.js) : l'accueil, les questions, la carte des missions et sa barre */
+.eb-prog{position:fixed;inset:0;z-index:2147483050;background:rgba(10,20,15,.55);display:flex;align-items:flex-end;justify-content:center;padding:12px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+@media(min-width:700px){.eb-prog{align-items:center}}
+.eb-prog-in{box-sizing:border-box;width:100%;max-width:520px;max-height:calc(100dvh - 24px);overflow:auto;background:#fff;color:#1d1b18;border-radius:20px;padding:18px 20px 20px;font-size:16px;line-height:1.45;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.eb-prog-tete{display:flex;align-items:center;gap:10px}.eb-prog-tete img{border-radius:50%;object-fit:cover;background:var(--eb-fond)}
+.eb-etiq{display:inline-block;background:var(--eb-couleur);color:#fff;font-weight:700;font-size:12px;letter-spacing:.08em;border-radius:99px;padding:3px 10px}
+.eb-prog h2{font:800 25px/1.15 var(--eb-titre);color:var(--eb-couleur);margin:12px 0 8px}.eb-prog p{margin:8px 0}
+.eb-p-btn{display:block;box-sizing:border-box;width:100%;min-height:50px;margin:10px 0 0;border:0;border-radius:12px;background:var(--eb-action);color:#fff;font:inherit;font-size:17px;font-weight:700;cursor:pointer;padding:0 14px}
+.eb-p-sec{background:#fff;color:var(--eb-couleur);border:1.5px solid var(--eb-couleur);font-weight:600}
+.eb-p-lien{background:none;border:0;color:#5b6b62;font:inherit;text-decoration:underline;min-height:44px;cursor:pointer;padding:0 6px}
+.eb-p-note{font-size:14px;color:#6b665e}.eb-p-resume{margin:8px 0;padding-left:22px}.eb-p-resume li{margin:4px 0}
+.eb-p-video{display:block;width:100%;max-height:52dvh;border-radius:12px;background:#000;margin:8px 0}
+.eb-p-trans summary{cursor:pointer;min-height:40px;line-height:40px;color:var(--eb-couleur);font-weight:600}
+.eb-p-q{display:block;font-weight:600;margin:12px 0 0}.eb-p-q textarea{display:block;box-sizing:border-box;width:100%;margin-top:6px;border:1.5px solid #cfc6b5;border-radius:10px;padding:8px 10px;font:inherit;font-weight:400;resize:vertical}
+.eb-p-notes{display:flex;gap:8px}.eb-p-notes button{flex:1;min-height:48px;border-radius:10px;border:1.5px solid var(--eb-couleur);background:#fff;color:var(--eb-couleur);font:inherit;font-size:18px;font-weight:700;cursor:pointer}
+.eb-p-notes button[aria-pressed="true"]{background:var(--eb-couleur);color:#fff}.eb-p-etat{min-height:1.4em;font-size:14px;color:var(--eb-couleur)}
+.eb-missions{box-sizing:border-box;background:#fff;color:#1d1b18;border:2px solid var(--eb-action);border-radius:16px;padding:14px 16px;margin:0 0 16px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.4}
+.eb-m-tete{display:flex;align-items:center;gap:10px}.eb-m-tete img{border-radius:50%;object-fit:cover}
+.eb-missions h3{font:800 21px/1.2 var(--eb-titre);color:var(--eb-couleur);margin:8px 0 4px}.eb-missions p{margin:4px 0}.eb-m-pas{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#6b665e;margin:10px 0 0!important}
+.eb-m-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}.eb-m-actions .eb-p-btn{width:auto;flex:1 1 140px;margin:0}
+.eb-m-encours{flex:1 1 100%;font-weight:600;color:var(--eb-couleur)}
+.eb-m-liste{list-style:none;padding:0;margin:8px 0 0}.eb-m-liste li{padding:3px 0;color:#6b665e}.eb-m-liste li.fait{color:var(--eb-couleur)}.eb-m-liste li.ici{color:#1d1b18;font-weight:600}
+.eb-m-reste summary{cursor:pointer;min-height:40px;line-height:40px;color:var(--eb-couleur);font-weight:600;margin-top:4px}
+#eb-mission-barre{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:9400;display:flex;align-items:center;gap:6px;box-sizing:border-box;max-width:calc(100vw - 16px);background:var(--eb-guide);color:#fff;border-radius:99px;padding:4px 6px 4px 14px;font:600 14px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+#eb-mission-barre span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#eb-mission-barre button{flex:none;min-height:40px;border:0;border-radius:99px;background:rgba(255,255,255,.16);color:#fff;font:inherit;padding:0 12px;cursor:pointer}
+@media(min-width:1100px){#eb-mission-barre{bottom:24px}}
+#eb-visite .eb-prat{flex:none;background:var(--eb-action);color:#fff;font-size:12px;font-weight:800;letter-spacing:.08em;border-radius:99px;padding:3px 9px}
+#eb-visite .eb-court{display:none}@media(max-width:520px){#eb-visite .eb-long{display:none}#eb-visite .eb-court{display:inline}#eb-visite .eb-haut{flex-wrap:wrap;row-gap:0}#eb-visite .eb-haut b{flex-basis:100%;order:5}#eb-visite .eb-pas{flex:1}}

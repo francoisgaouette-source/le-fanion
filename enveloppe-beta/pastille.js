@@ -10,8 +10,14 @@
     const b = document.createElement("button"); b.id = "eb-pastille"; b.type = "button"; b.setAttribute("aria-expanded", "false");
     b.innerHTML = "BÊTA" + (plus.etiquette ? `<span> · ${esc(plus.etiquette)}</span>` : "") + " ▾";
     const menu = document.createElement("div"); menu.id = "eb-menu"; menu.hidden = true;
+    const Pr = E.programme, pause = E.visite && E.visite.lire().etat === "pause";
     const communs = [
-      E.visite && { nom: "Refaire la visite", sous: "Deux minutes avec " + F.guide.nom, faire: () => E.visite.ouvrir() },
+      Pr && { nom: "Mes missions", sous: T("Une à la fois, à ton rythme", "Une à la fois, à votre rythme"), faire: () => Pr.missions.dessiner(true) },
+      E.visite && pause && { nom: "Reprendre la Pratique", sous: T("Là où tu l’as laissée", "Là où vous l’avez laissée"), faire: () => { E.garde("programme.retourPratique", "1"); E.visite.ouvrir({ etape: E.visite.lire().etape || 1 }); } },
+      E.visite && { nom: Pr ? (pause ? "Recommencer la Pratique" : "La Pratique avec " + F.guide.nom) : "Refaire la visite", sous: Pr ? T("Des joueurs fictifs, rien ne part", "Des joueurs fictifs, rien ne part") : "Deux minutes avec " + F.guide.nom, faire: () => { if (Pr) E.garde("programme.retourPratique", "1"); E.visite.ouvrir(); } },
+      Pr && { nom: "Une minute avec " + F.guide.nom, sous: "La vidéo d’accueil", faire: () => Pr.accueil(true) },
+      Pr && { nom: "Mes 3 questions", sous: T("Une minute, tout est facultatif", "Une minute, tout est facultatif"), faire: () => Pr.questions.ouvrir("pastille") },
+      Pr && { nom: Pr.role() === "participant" ? "Je veux plutôt organiser" : "Je veux plutôt me joindre à une partie", sous: T("Change tes missions", "Change vos missions"), faire: () => Pr.fixerRole(Pr.role() === "participant" ? "organisateur" : "participant") },
       F.monde && F.monde.recommencer && plus.recommencer !== false && { nom: "Recommencer à neuf", sous: T("Efface tes essais, rien d’autre", "Efface vos essais, rien d’autre"),
         faire: async () => { if (confirm(T("Effacer tes essais et repartir à neuf ? (Seulement sur le bêta.)", "Effacer vos essais et repartir à neuf ? (Seulement sur le bêta.)"))) { await F.monde.recommencer(E); location.reload(); } } },
       { nom: "Donner mon avis", sous: T("Dis ce qui accroche, l’équipe le lit", "Dites ce qui accroche, l’équipe le lit"), faire: () => E.avis() },

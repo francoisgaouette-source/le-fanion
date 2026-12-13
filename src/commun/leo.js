@@ -6,7 +6,7 @@
   const visiteKey = () => 'fanion.leo.visite.' + (Store.uid || meId() || '');
   function leoApres() {
     if (!window.CaddieGuide) return;
-    const off = Store.needLogin || !meId() || LEO_CACHE.includes(S.view) || !aParticipant();   // Samuel vient avec le forfait Participant
+    const off = Store.needLogin || !meId() || LEO_CACHE.includes(S.view) || (!aParticipant() && !BETA);   // Samuel vient avec le forfait Participant ; sur le bêta, aussi pour le joueur gratuit (programme bêta, 13 décembre 2026)
     if (off) { if (leo) leo.cacher(true); return; }
     if (!leo) leo = CaddieGuide.presence({ surFace: () => openCaddie(), label: 'Parler à ' + MARQUE.personnage + ', ' + MARQUE.role });
     leo.cacher(false);

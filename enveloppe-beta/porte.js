@@ -60,7 +60,11 @@ ${erreur ? `<p class="eb-err" role="alert">${esc(erreur)}</p>` : ""}<button type
     ouvrir();
     await plus(async () => { const c = F.choix ? await F.choix(E, t) : null; if (E.pastille) E.pastille(c); });
     await plus(() => { if (E.proposerAvis) E.proposerAvis(); });
-    await plus(async () => { if (E.visite) { const amis = F.monde && F.monde.amis ? await F.monde.amis(E) : []; E.visite.arrivee(session.uid, session.nom || "", Array.isArray(amis) ? amis : []); } });
+    // Le programme bêta (programme.js) : l'accueil, la Pratique et les missions ; sans lui, la visite comme avant
+    await plus(async () => {
+      const amis = F.monde && F.monde.amis ? await F.monde.amis(E).catch(() => []) : [], l = Array.isArray(amis) ? amis : [];
+      if (E.programme) E.programme.arrivee(session.uid, session.nom || "", l); else if (E.visite) E.visite.arrivee(session.uid, session.nom || "", l);
+    });
   }
   const lancer = () => verifier().catch((e) => { console.error(e); panne(); });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", lancer); else lancer();

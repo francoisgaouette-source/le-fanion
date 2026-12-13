@@ -48,6 +48,7 @@ window.BETA_FICHE = {
   },
   // L'app ouvre un lien : « Créer ma vraie partie » (?creer=1) mène au vrai écran de création, selon ce que la personne a le droit de faire
   prise(app, params, E) {
+    E.outils = app;   // le programme bêta (beta-programme.js) vérifie les missions avec ces outils
     if (!params.has("creer")) return false;
     history.replaceState(null, "", location.pathname);
     if (app.canOrganize()) { app.go("quatuors", { rondeSel: null, rondeTab: null, orgDraft: null }); app.nouvelleInvitation(); } else app.go("setup");
