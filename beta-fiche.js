@@ -34,8 +34,8 @@ window.BETA_FICHE = {
   // Les choix de la pastille : le forfait à essayer, et le groupe
   async choix(E, t) {
     const ou = (await E.rpc("beta_ou")) || {}, mode = (t && t.mode && t.mode("fanion")) || "organisateur";
-    const noms = { gratuit: "Joueur", payant: "Joueur Plus", organisateur: "Capitaine" };
-    const sous = { gratuit: "Ce que voit un joueur qui ne paie pas", payant: "Le forfait Joueur Plus", organisateur: "Celui qui organise le groupe" };
+    const noms = { gratuit: "Invité", payant: "Joueur", organisateur: "Capitaine" };
+    const sous = { gratuit: "Ce que voit un joueur qui ne paie pas", payant: "Le forfait Joueur", organisateur: "Celui qui organise le groupe" };
     const aller = (p) => async () => { const z = await E.rpc("beta_aller", { p_ou: p }); if (!z || !z.ok) throw new Error("Impossible de changer de groupe pour l’instant."); location.reload(); };
     return {
       etiquette: noms[mode], recommencer: ou.ici !== "gang",

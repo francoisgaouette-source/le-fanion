@@ -21,12 +21,12 @@
     // Les prix du 6 décembre 2026 (décision de Francois) : ce que l'app affiche. Ils remplacent les forfaits à la saison
     // ci-dessus, qui servent encore au nombre de joueurs actifs jusqu'au paiement au mois (Stripe, compte commun).
     offre: {
-      // Les noms des forfaits (Francois, 8 décembre 2026) : Joueur (gratuit), Joueur Plus, Capitaine
-      noms: { gratuit: 'Joueur', participant: 'Joueur Plus', organisateur: 'Capitaine' },
+      // Les noms des forfaits (Francois, 13 décembre 2026) : Invité (gratuit), Joueur (payant), Capitaine
+      noms: { gratuit: 'Invité', participant: 'Joueur', organisateur: 'Capitaine' },
       lignes: [
-        { nom: 'Joueur', quoi: 'Répondre aux invitations et jouer.', prix: '0 $' },
-        { nom: 'Joueur Plus', quoi: 'Tout le reste pour un joueur : profil, résultats et argent, paris, Samuel, Apprendre.', prix: '5 $ par mois' },
-        { nom: 'Capitaine', quoi: 'Organiser les rondes et les compétitions. Vos joueurs actifs ont le Joueur Plus sans payer.', prix: '10 $ par mois + 1 $ par joueur actif' },
+        { nom: 'Invité', quoi: 'Répondre aux invitations et jouer.', prix: '0 $' },
+        { nom: 'Joueur', quoi: 'Tout le reste pour un joueur : profil, résultats et argent, paris, Samuel, Apprendre.', prix: '5 $ par mois' },
+        { nom: 'Capitaine', quoi: 'Organiser les rondes et les compétitions. Vos joueurs actifs ont le forfait Joueur sans payer.', prix: '10 $ par mois + 1 $ par joueur actif' },
       ],
       court: 'Jouer est gratuit. Capitaine : 10 $ par mois + 1 $ par joueur actif.',
       note: 'Plus taxes. Au mois, annulable en tout temps. Le paiement en ligne arrive bientôt : en attendant, écrivez-nous pour activer votre forfait.',
