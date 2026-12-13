@@ -54,11 +54,11 @@
   // Contenu retiré le 10 décembre 2026 (demande de Francois : on recommence). Copie : docs/contenu-retire-2026-12-10/
   // Une leçon : { cle?, titre, idee, points, exercice, sources?, anim?, aApprouver? }
   const ACADEMIE = [];
-  // Pages vides cachées du menu pendant le bêta (Francois, 12 décembre 2026) : pas effacées, elles reviennent dès qu'elles ont du contenu.
-  // Étiquette : à rouvrir ici quand elle aura ses cartes. Règles et L'univers du golf ont leurs animations : elles restent.
+  // Pages vides : elles restent visibles dans le bêta (Francois, 13 décembre 2026, remplace la décision du 12).
+  // Le Laboratoire : chacun son golf, pour le Joueur et le Capitaine ; l'invité (sans compte ou forfait gratuit) n'y a pas accès.
+  const laboOuvert = () => !S.sansCompte && !Store.needLogin && aParticipant();
   function pageCachee(v) {
-    if (v === 'academie') return !ACADEMIE.some(leconVue);
-    if (v === 'etiquette') return true;
+    if (v === 'labo') return !laboOuvert();
     return false;
   }
   // ---------- Animations à approuver (demande de Francois, 4 décembre 2026) ----------

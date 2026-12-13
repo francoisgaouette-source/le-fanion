@@ -9,6 +9,9 @@
   const LABO_ONGLETS = [['parties', 'Mes parties'], ['elan', 'Mon élan'], ['notes', 'Mes notes']];
   function vLabo() {
     $('#barTitle').textContent = 'Laboratoire';
+    // Sans compte (réponse par lien) : un refus poli, même en arrivant par l'adresse. Le forfait gratuit a déjà son verrou (vueFermee).
+    if (S.sansCompte || Store.needLogin) return mrTete('Laboratoire', 'Ton golf, rien que le tien.', '')
+      + `<section class="card"><h2>Le Laboratoire est pour ceux qui ont un compte</h2><p class="note">Tu y vois tes parties, ton élan filmé et tes notes. Avec le forfait ${esc(NF('participant'))} ou ${esc(NF('organisateur'))}, c’est à toi, et à personne d’autre.</p></section>`;
     const onglets = expAUneOuverte() ? [...LABO_ONGLETS, ['experiences', 'Expériences']] : LABO_ONGLETS;   // golf/experiences.js
     const t = onglets.some(x => x[0] === S.laboTab) ? S.laboTab : 'parties';
     return mrTete('Laboratoire', 'Tes parties, ton élan et tes notes.', '')

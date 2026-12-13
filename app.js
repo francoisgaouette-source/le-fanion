@@ -6025,7 +6025,7 @@ ${SPORT.bienvenueVous}</ul></section>
   // « Plus » : les écrans moins utilisés, hors de la barre du bas (Francois, 11 décembre 2026)
   function feuillePlus() {
     const plus = !voirVitrinePlus(), l = [
-      plus && ['enjeux', 'Pari', () => go('listes')], plus && ['labo', 'Laboratoire', () => go('labo')], plus && ['academie', 'Apprendre', () => go('apprendre')],
+      plus && ['enjeux', 'Pari', () => go('listes')], plus && !pageCachee('labo') && ['labo', 'Laboratoire', () => go('labo')], plus && ['academie', 'Apprendre', () => go('apprendre')],
       voirVitrineOrg() && ['joueurs', `Devenir ${NF('organisateur')}`, () => go('vitrineOrg')],
       window.EnveloppeBeta && EnveloppeBeta.visite && ['accueil', 'Revoir la visite', () => EnveloppeBeta.visite.ouvrir()], ['parties', 'Revoir l’exemple', () => finisPartie({ bouton: 'Continuer' })], ['reglages', 'Réglages', () => go('compte')],
     ].filter(Boolean);
@@ -6412,11 +6412,11 @@ ${SPORT.bienvenueVous}</ul></section>
   // Contenu retiré le 10 décembre 2026 (demande de Francois : on recommence). Copie : docs/contenu-retire-2026-12-10/
   // Une leçon : { cle?, titre, idee, points, exercice, sources?, anim?, aApprouver? }
   const ACADEMIE = [];
-  // Pages vides cachées du menu pendant le bêta (Francois, 12 décembre 2026) : pas effacées, elles reviennent dès qu'elles ont du contenu.
-  // Étiquette : à rouvrir ici quand elle aura ses cartes. Règles et L'univers du golf ont leurs animations : elles restent.
+  // Pages vides : elles restent visibles dans le bêta (Francois, 13 décembre 2026, remplace la décision du 12).
+  // Le Laboratoire : chacun son golf, pour le Joueur et le Capitaine ; l'invité (sans compte ou forfait gratuit) n'y a pas accès.
+  const laboOuvert = () => !S.sansCompte && !Store.needLogin && aParticipant();
   function pageCachee(v) {
-    if (v === 'academie') return !ACADEMIE.some(leconVue);
-    if (v === 'etiquette') return true;
+    if (v === 'labo') return !laboOuvert();
     return false;
   }
   // ---------- Animations à approuver (demande de Francois, 4 décembre 2026) ----------
@@ -7063,6 +7063,9 @@ ${SPORT.bienvenueVous}</ul></section>
   const LABO_ONGLETS = [['parties', 'Mes parties'], ['elan', 'Mon élan'], ['notes', 'Mes notes']];
   function vLabo() {
     $('#barTitle').textContent = 'Laboratoire';
+    // Sans compte (réponse par lien) : un refus poli, même en arrivant par l'adresse. Le forfait gratuit a déjà son verrou (vueFermee).
+    if (S.sansCompte || Store.needLogin) return mrTete('Laboratoire', 'Ton golf, rien que le tien.', '')
+      + `<section class="card"><h2>Le Laboratoire est pour ceux qui ont un compte</h2><p class="note">Tu y vois tes parties, ton élan filmé et tes notes. Avec le forfait ${esc(NF('participant'))} ou ${esc(NF('organisateur'))}, c’est à toi, et à personne d’autre.</p></section>`;
     const onglets = expAUneOuverte() ? [...LABO_ONGLETS, ['experiences', 'Expériences']] : LABO_ONGLETS;   // golf/experiences.js
     const t = onglets.some(x => x[0] === S.laboTab) ? S.laboTab : 'parties';
     return mrTete('Laboratoire', 'Tes parties, ton élan et tes notes.', '')
@@ -9713,7 +9716,7 @@ ${SPORT.bienvenueVous}</ul></section>
       { titre: 'Étiquette', vue: 'etiquette', icone: 'etiquette', actif: v === 'etiquette', action: () => go('etiquette') },
       { titre: 'Règles', icone: 'regles', actif: v === 'regles', action: () => go('regles') },
       { titre: 'Académie', vue: 'academie', icone: 'academie', actif: v === 'academie', action: () => go('academie') },
-      { titre: 'Laboratoire', icone: 'labo', actif: v === 'labo', action: () => go('labo') },
+      { titre: 'Laboratoire', icone: 'labo', vue: 'labo', actif: v === 'labo', action: () => go('labo') },
     ].filter(p => !pageCachee(p.vue || ''));
     // Le menu par forfait (Francois, 8 décembre 2026) : le Joueur (gratuit) n'a que l'Accueil ; Ronde, Compétition, Pari,
     // Résultats et les écrans pour apprendre sont rangés sous « Joueur Plus », et ce que fait l'organisateur sous « Capitaine ».
