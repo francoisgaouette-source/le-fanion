@@ -32,7 +32,7 @@
       const autre = d ? x.a : x.de, k = L.norm(autre); if ((regles[k] || 0) >= quand) return;
       b[k] = b[k] || { k, nom: autre, m: 0 }; b[k].m += a ? x.m : -x.m;
     };
-    (games || []).filter(g => g.status === 'terminée').forEach(g => {
+    (games || []).filter(g => g.status === 'terminée' && !confEnAttente(g)).forEach(g => {   // la carte attend ses confirmations : rien ne compte encore
       const quand = g.finishedAt || g.updatedAt || g.createdAt || 0;
       dettesPartie(g).forEach(x => ajoute(x, quand));
     });
@@ -168,7 +168,7 @@
   // avait de l'argent en jeu), ensuite mes comptes : qui me doit, à qui je dois, avec « Réglé ».
   function gainsJoueurs(games) {
     const b = {};
-    (games || []).filter(g => g.status === 'terminée').forEach(g => {
+    (games || []).filter(g => g.status === 'terminée' && !confEnAttente(g)).forEach(g => {
       const t = gainsPartie(g); if (!t.some(v => Math.abs(v) >= 0.01)) return;
       (g.players || []).forEach((p, i) => { const k = L.norm(p.name || ''); if (!k) return; b[k] = b[k] || { nom: p.name, m: 0, n: 0 }; b[k].m += t[i] || 0; b[k].n++; });
     });

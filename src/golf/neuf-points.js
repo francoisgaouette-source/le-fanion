@@ -143,7 +143,7 @@
       ${g.status === 'terminée' ? avisCard('game') + viralCard('game') : ''}
       ${owner ? `<div class="row game-actions bottom-actions">${g.status === 'terminée'
         ? '<span class="note">Partie terminée.</span><button class="btn ghost small" data-reopen type="button">Rouvrir</button>'
-        : '<button class="btn small" data-finish type="button">Terminer la partie</button>'}
+        : '<button class="btn small" data-finish type="button">Envoyer la carte aux joueurs</button>'}
         ${S.confirmDelGame === g.id
           ? '<button class="btn small" data-delthis type="button" style="background:var(--red)">Confirmer l\'effacement</button><button class="btn ghost small" data-canceldelgame type="button">Annuler</button>'
           : '<button class="btn ghost small" data-askdelthis type="button">Effacer la partie</button>'}</div>` : ''}

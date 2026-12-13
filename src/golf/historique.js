@@ -57,7 +57,7 @@
     let jouees = 0, victoires = 0, gains = 0;
     finies.forEach(g => { const k = (g.players || []).findIndex(p => moi.includes(L.norm(p.name || ''))); if (k < 0) return; jouees++;
       const tt = g.players.map((p, i) => ({ i, ...L.totals(g, i) })).filter(t => t.played), b = tt.slice().sort((a, c) => a.net - c.net)[0]; if (b && b.i === k) victoires++;
-      gains += gainsPartie(g)[k] || 0; });
+      if (!confEnAttente(g)) gains += gainsPartie(g)[k] || 0; });
     gains = Math.round(gains * 100) / 100;
     return mrTete('Résultats', `${S.historyList.length} partie${S.historyList.length > 1 ? 's' : ''} · ${comps ? comps.length : '…'} compétition${comps && comps.length > 1 ? 's' : ''}`, '<button class="btn mr-creer" type="button" data-saison="ouvrir">🏆 La saison</button>')
       + mrMoi('Mes résultats', [[jouees, `partie${jouees > 1 ? 's' : ''} jouée${jouees > 1 ? 's' : ''}`], [victoires, `victoire${victoires > 1 ? 's' : ''}`], [(gains > 0 ? '+' : gains < 0 ? '−' : '') + fmt$(Math.abs(gains)), 'au total', gains > 0]], '')

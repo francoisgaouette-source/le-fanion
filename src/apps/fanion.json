@@ -63,6 +63,7 @@
     "commun/feuilles.js",
     "golf/neuf-points.js",
     "golf/presences.js",
+    "golf/confirmation.js",
     "golf/competitions.js",
     "golf/ryder.js",
     "golf/tableau.js",

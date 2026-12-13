@@ -432,16 +432,28 @@
     }
     // Foursomes déjà formés : un Oui de dernière minute entre dans le premier foursome incomplet (ou un nouveau) ;
     // un Non retire le joueur de son foursome (s'il était responsable, le suivant le devient)
+    let promu = '';
     if (fs0 && (ajout || retrait)) {
       let l = fs0.map(g => ({ ...g, joueurs: g.joueurs.slice() }));
       if (ajout) { const g = l.find(x => x.joueurs.length < 4); if (g) g.joueurs.push(me); else l.push({ joueurs: [me], responsable: me }); }
-      else { l.forEach(g => { g.joueurs = g.joueurs.filter(n => L.norm(n) !== L.norm(me)); if (L.norm(g.responsable || '') === L.norm(me)) g.responsable = g.joueurs[0] || ''; }); l = l.filter(g => g.joueurs.length); }
+      else {
+        const k0 = l.findIndex(g => g.joueurs.some(n => L.norm(n) === L.norm(me)));
+        l.forEach(g => { g.joueurs = g.joueurs.filter(n => L.norm(n) !== L.norm(me)); if (L.norm(g.responsable || '') === L.norm(me)) g.responsable = g.joueurs[0] || ''; });
+        // La liste d'attente (Francois, 13 décembre 2026) : le premier en attente prend la chaise vide de ce foursome (premier arrivé)
+        const suivant = k0 >= 0 ? inscrits({ ...o, [key]: rep }, dt).find(n => !l.some(g => g.joueurs.some(x => L.norm(x) === L.norm(n)))) : null;
+        if (suivant) { l[k0].joueurs.push(suivant); if (!l[k0].responsable) l[k0].responsable = suivant; promu = suivant; }
+        l = l.filter(g => g.joueurs.length);
+      }
       patch.foursomes = { ...o.foursomes, [dt]: l };
       if (retrait) { const r0 = (o.remplace || {})[dt] || {}; patch.remplace = { ...(o.remplace || {}), [dt]: { ...r0, partants: [...new Set([...(r0.partants || []), me])] } }; }
     }
     try { await Store.saveOffre(patch, true); Object.assign(S.offre, patch); render(); toast(ajout && !e.ouvert ? 'Tu es ajouté. L’organisateur est prévenu.' : oui ? 'C’est noté : tu viens.' : 'C’est noté : tu ne viens pas.'); }
     catch (x) { return toast('Enregistrement impossible : ' + x.message); }
     if ((!e.ouvert || fs0) && (ajout || retrait)) Push.notify({ title: `${me} ${ajout ? 's’ajoute' : 'ne vient plus'} – ${court(o.course)}`, body: fmtDate(dt, o), url: './?offre=' + o.id, tag: 'tard-' + o.id });
+    if (promu) {
+      Push.notify({ title: `Une place s’est libérée – ${court(o.course)}`, body: `${promu} prend la place de ${me}, ${fmtDate(dt, o)}.`, url: './?offre=' + o.id, tag: 'attente-' + o.id });
+      remplacerDansCarte(S.offre, dt, promu).catch(() => { });
+    }
   }
   // Le responsable commence la partie : Nouvelle partie déjà remplie (terrain, foursome, responsable, jeu, montants, jeux de plus)
   function commencerPartie(o, dt) {

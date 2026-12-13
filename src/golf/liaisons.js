@@ -354,12 +354,8 @@
       };
       const inv = v.querySelector('[data-invite]'); if (inv) inv.onclick = () => invitePlayers(S.game);
       const fin = v.querySelector('[data-finish]'); if (fin) fin.onclick = async () => {
-        const ng = JSON.parse(JSON.stringify(S.game)); ng.status = 'terminée'; ng.finishedAt = Date.now();
-        try {
-          await Store.saveGame(ng); S.game = ng; toast('Partie terminée : elle est dans Parties jouées.'); ls.set('pelland.lastGame', null);
-          Push.notify({ title: 'Résultats de la partie', body: `${ng.course.name} : voyez les points et qui doit quoi.`, url: './?partie=' + ng.id, tag: 'partie-' + ng.id });
-          go('home');
-        } catch (e) { toast('Impossible de terminer : ' + e.message); }
+        // La carte confirmée par chaque joueur (Francois, 13 décembre 2026) : on envoie la carte, la partie se ferme ensuite (confirmation.js)
+        try { await envoyerCarte(S.game); render(); } catch (e) { toast('Impossible d’envoyer la carte : ' + e.message); }
       };
       const prs = v.querySelector('[data-partager-resume]'); if (prs) prs.onclick = () => partagerResume(S.game);
       const rv = v.querySelector('[data-revanche]'); if (rv) rv.onclick = () => { go('setup', { draft: revancheDraft(S.game) }); toast('La revanche : mêmes joueurs, même jeu. Vérifiez, puis créez la carte.'); };
