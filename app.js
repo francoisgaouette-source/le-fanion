@@ -5895,7 +5895,7 @@ ${SPORT.bienvenueVous}</ul></section>
         <div class="chips regles-chips">${QUESTIONS_REGLES.map(q => `<button class="chip alt" type="button" data-regleq="${esc(q)}">${esc(q)}</button>`).join('')}</div>
       </div></div>
       <div class="regles-liste">${listeRegles(r => r.vue !== 'histoire')}</div>
-      <div class="row sans-menu-gauche"><button class="btn ghost small" type="button" data-apprendre="etiquette">L’étiquette : la bienséance au golf</button></div>`;
+      ${pageCachee('etiquette') ? '' : `<div class="row sans-menu-gauche"><button class="btn ghost small" type="button" data-apprendre="etiquette">L’étiquette : la bienséance au golf</button></div>`}`;
   }
   // La question part à Samuel, dans sa fenêtre (src/commun/caddie.js)
   const demanderRegle = q => { q = String(q || '').trim(); if (q) openCaddie('Règle de golf : ' + q); };
@@ -6244,6 +6244,13 @@ ${SPORT.bienvenueVous}</ul></section>
   // Contenu retiré le 10 décembre 2026 (demande de Francois : on recommence). Copie : docs/contenu-retire-2026-12-10/
   // Une leçon : { cle?, titre, idee, points, exercice, sources?, anim?, aApprouver? }
   const ACADEMIE = [];
+  // Pages vides cachées du menu pendant le bêta (Francois, 12 décembre 2026) : pas effacées, elles reviennent dès qu'elles ont du contenu.
+  // Étiquette : à rouvrir ici quand elle aura ses cartes. Règles et L'univers du golf ont leurs animations : elles restent.
+  function pageCachee(v) {
+    if (v === 'academie') return !ACADEMIE.some(leconVue);
+    if (v === 'etiquette') return true;
+    return false;
+  }
   // ---------- Animations à approuver (demande de Francois, 4 décembre 2026) ----------
   // Une leçon nouvelle porte une clé (cle) et aApprouver: true. Elle reste cachée tant que Francois ne l'a pas
   // approuvée dans la console de L'Établi (table « animations » du compte commun). La console montre l'aperçu :
@@ -6398,7 +6405,7 @@ ${SPORT.bienvenueVous}</ul></section>
     $('#barTitle').textContent = 'Apprendre';
     // Au design « Mes rondes » (Francois, 7 décembre 2026) : en-tête, puis une carte par écran, la tuile porte l'icône
     return mrTete('Apprendre', 'Pour mieux connaître le golf.', '')
-      + `<div class="mr-grille-app">${APPRENDRE.map(x => `<button type="button" class="mr-carte" data-apprendre="${x.vue}"><span class="mr-date mr-tuile-ico">${icone(x.icone)}</span><span class="mr-corps"><b>${esc(x.titre)}</b><span class="mr-h">${esc(x.texte)}</span></span></button>`).join('')}</div>`;
+      + `<div class="mr-grille-app">${APPRENDRE.filter(x => !pageCachee(x.vue)).map(x => `<button type="button" class="mr-carte" data-apprendre="${x.vue}"><span class="mr-date mr-tuile-ico">${icone(x.icone)}</span><span class="mr-corps"><b>${esc(x.titre)}</b><span class="mr-h">${esc(x.texte)}</span></span></button>`).join('')}</div>`;
   }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-apprendre]'); if (b) go(b.dataset.apprendre); });
   // Contenu retiré le 10 décembre 2026 (demande de Francois : on recommence). Copie : docs/contenu-retire-2026-12-10/
@@ -9522,11 +9529,11 @@ ${SPORT.bienvenueVous}</ul></section>
       { titre: 'Résultats', icone: 'stats', actif: ['live', 'history'].includes(v) && hist === 'tout', action: () => go('live', { histTab: 'tout' }) },
       // Plus d'« Apprendre » ici (Francois, 10 décembre 2026) : ses écrans ont chacun leur entrée. Le téléphone et l'iPad gardent l'onglet Apprendre.
       { titre: 'L’univers du golf', icone: 'histoire', actif: v === 'histoire', action: () => go('histoire') },
-      { titre: 'Étiquette', icone: 'etiquette', actif: v === 'etiquette', action: () => go('etiquette') },
+      { titre: 'Étiquette', vue: 'etiquette', icone: 'etiquette', actif: v === 'etiquette', action: () => go('etiquette') },
       { titre: 'Règles', icone: 'regles', actif: v === 'regles', action: () => go('regles') },
-      { titre: 'Académie', icone: 'academie', actif: v === 'academie', action: () => go('academie') },
+      { titre: 'Académie', vue: 'academie', icone: 'academie', actif: v === 'academie', action: () => go('academie') },
       { titre: 'Laboratoire', icone: 'labo', actif: v === 'labo', action: () => go('labo') },
-    ];
+    ].filter(p => !pageCachee(p.vue || ''));
     // Le menu par forfait (Francois, 8 décembre 2026) : le Joueur (gratuit) n'a que l'Accueil ; Ronde, Compétition, Pari,
     // Résultats et les écrans pour apprendre sont rangés sous « Joueur Plus », et ce que fait l'organisateur sous « Capitaine ».
     // Chaque choix ouvre la page, qui montre ce que le forfait ajoute.

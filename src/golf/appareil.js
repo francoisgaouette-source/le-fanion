@@ -76,11 +76,11 @@
       { titre: 'Résultats', icone: 'stats', actif: ['live', 'history'].includes(v) && hist === 'tout', action: () => go('live', { histTab: 'tout' }) },
       // Plus d'« Apprendre » ici (Francois, 10 décembre 2026) : ses écrans ont chacun leur entrée. Le téléphone et l'iPad gardent l'onglet Apprendre.
       { titre: 'L’univers du golf', icone: 'histoire', actif: v === 'histoire', action: () => go('histoire') },
-      { titre: 'Étiquette', icone: 'etiquette', actif: v === 'etiquette', action: () => go('etiquette') },
+      { titre: 'Étiquette', vue: 'etiquette', icone: 'etiquette', actif: v === 'etiquette', action: () => go('etiquette') },
       { titre: 'Règles', icone: 'regles', actif: v === 'regles', action: () => go('regles') },
-      { titre: 'Académie', icone: 'academie', actif: v === 'academie', action: () => go('academie') },
+      { titre: 'Académie', vue: 'academie', icone: 'academie', actif: v === 'academie', action: () => go('academie') },
       { titre: 'Laboratoire', icone: 'labo', actif: v === 'labo', action: () => go('labo') },
-    ];
+    ].filter(p => !pageCachee(p.vue || ''));
     // Le menu par forfait (Francois, 8 décembre 2026) : le Joueur (gratuit) n'a que l'Accueil ; Ronde, Compétition, Pari,
     // Résultats et les écrans pour apprendre sont rangés sous « Joueur Plus », et ce que fait l'organisateur sous « Capitaine ».
     // Chaque choix ouvre la page, qui montre ce que le forfait ajoute.
