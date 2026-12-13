@@ -61,4 +61,4 @@ body.eb-en-visite{padding-top:var(--eb-h,0)}html:has(body.eb-en-visite){scroll-p
 #eb-mission-barre button{flex:none;min-height:40px;border:0;border-radius:99px;background:rgba(255,255,255,.16);color:#fff;font:inherit;padding:0 12px;cursor:pointer}
 @media(min-width:1100px){#eb-mission-barre{bottom:24px}}
 #eb-visite .eb-prat{flex:none;background:var(--eb-action);color:#fff;font-size:12px;font-weight:800;letter-spacing:.08em;border-radius:99px;padding:3px 9px}
-#eb-visite .eb-court{display:none}@media(max-width:520px){#eb-visite .eb-long{display:none}#eb-visite .eb-court{display:inline}#eb-visite .eb-haut{flex-wrap:wrap;row-gap:0}#eb-visite .eb-haut b{flex-basis:100%;order:5}#eb-visite .eb-pas{flex:1}}
+#eb-visite .eb-court{display:none}#eb-visite .eb-haut{flex-wrap:wrap;row-gap:0}#eb-visite .eb-haut b{flex-basis:100%;order:5}#eb-visite .eb-pas{flex:1}@media(max-width:520px){#eb-visite .eb-long{display:none}#eb-visite .eb-court{display:inline}}
