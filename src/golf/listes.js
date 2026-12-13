@@ -127,7 +127,7 @@
         { k: 'termines', titre: 'Terminés', couleur: '#9aa69e', n: finis.length, html: finis.map(carteMr).join(''), vide: 'Un pari passe ici quand son gagnant est déclaré.' },
       ])
       // L'ancien Argent est maintenant dans Paris (Francois, 7 décembre 2026) : les gains de chacun et qui doit quoi à qui
-      + `<h2 class="li-argent-titre">Qui doit quoi</h2><div class="li-argent">${argentSections()}</div>`);
+      + `<h2 class="li-argent-titre">Les comptes du 19e</h2><div class="li-argent">${argentSections()}</div>`);
   }
   // Mes invitations au pari : la même bande que Ronde et Compétition, une carte par pari en cours dont je fais partie
   function sectionParis(enCours, enJeu, gagnes) {
