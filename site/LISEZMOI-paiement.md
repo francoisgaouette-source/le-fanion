@@ -47,7 +47,7 @@ Stripe vous envoie un courriel avec le nom du groupe. Pour l’instant, l’acti
 ## 6. Avant d’ouvrir les ventes
 
 - Compléter les éléments entre [crochets] dans `conditions.html` et `confidentialite.html`, et les faire valider par un avocat.
-- Remplacer bonjour@fanion.ai dans `config.js` et dans les pages si l’adresse change.
+- Remplacer bonjour@lefanion.ai dans `config.js` et dans les pages si l’adresse change.
 - Mettre le site en ligne (ex. GitHub Pages ou Netlify) sous votre nom de domaine.
 
 ## Savoir quel groupe a payé

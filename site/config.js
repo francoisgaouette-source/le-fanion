@@ -8,5 +8,5 @@ window.FANION = {
   // Adresse de l'app
   appUrl: 'https://app.lefanion.ai/',
   // Courriel de contact
-  email: 'bonjour@fanion.ai'
+  email: 'bonjour@lefanion.ai'
 };
