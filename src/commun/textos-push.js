@@ -88,7 +88,7 @@
         if (!autres || autres.length) await this.notify({ ...data, sauf: gr });
         return this.notify({ ...data, playerIds: gr, sauf: [], body: ((data.body || '') + ' ' + ligne).trim() });
       }
-      if (BETA) return simule(data.sauf && !data.sauf.length ? 'avis avec le forfait Participant aux comptes gratuits' : 'avis aux membres');
+      if (BETA) return simule(data.sauf && !data.sauf.length ? `avis avec le forfait ${NF('participant')} aux comptes gratuits` : 'avis aux membres');
       try { const tok = await Store.token(); await fetch(PUSH_API, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ groupId: Store.gid, ...data }) }); } catch (e) { console.warn('notification', e.message); }
     }
   };
@@ -127,7 +127,7 @@
       if (autres.length) await openSms(autres, text, 'normal');
       return openSms(aGr, text + '\n\n' + ligne, 'gratuit');
     }
-    if (BETA && version === 'gratuit') return simule(`texto avec le forfait Participant à ${nums.length} compte${nums.length > 1 ? 's' : ''} gratuit${nums.length > 1 ? 's' : ''}`);
+    if (BETA && version === 'gratuit') return simule(`texto avec le forfait ${NF('participant')} à ${nums.length} compte${nums.length > 1 ? 's' : ''} gratuit${nums.length > 1 ? 's' : ''}`);
     if (BETA) return simule(`texto à ${nums.length || 'aucun'} joueur${nums.length > 1 ? 's' : ''}`);
     if (Store.mode === 'cloud' && nums.length && await smsService()) {
       try {

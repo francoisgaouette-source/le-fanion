@@ -6,6 +6,9 @@ window.BETA_FICHE = {
   guide: { nom: "Samuel", portrait: "samuel.webp" },
   couleurs: { principale: "#2D562B", fond: "#f2eadb", guide: "#0C2416", action: "#C4511B", titre: "Fraunces,Georgia,serif" },
   css: "body.eb-en-visite #dbBadge,body.eb-en-visite .toast,body.eb-en-visite .cd-lanceur{display:none!important}body.eb-en-visite .sheet{max-height:calc(100dvh - var(--eb-h,0px) - 10px);overflow:auto}"
+    // Au téléphone, l'en-tête n'a pas la place (le titre de l'écran était caché) : la pastille BÊTA va en bas à gauche, au-dessus du menu
+    + "@media(max-width:700px){#eb-pastille{top:auto!important;bottom:calc(70px + env(safe-area-inset-bottom))!important;left:10px!important;padding:6px 12px!important;font-size:13px!important}"
+    + "html[data-beta=prete] main{padding-bottom:64px}}"
     + "@media(max-width:1099px){body.eb-en-visite .bar{display:none!important}}@media(min-width:1100px){body.eb-en-visite .bar .aide-btn,body.eb-en-visite .bar .rond{visibility:hidden}body.eb-en-visite .sheet{max-height:90vh}}",
   exemples: ["Marc", "Luc", "Julie", "Simon", "Chantal", "Denis", "Sylvie"],
   // Adresses (worker-beta.js répète la base d'essai)

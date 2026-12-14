@@ -47,7 +47,7 @@
           <div class="wl-brand"><svg width="16" height="19" viewBox="${MARQUE.logoVue}">${MARQUE.logo}</svg>${APP}</div>
           <div class="wl-name">${esc(me.name)}</div>
           <div class="wl-grp">${esc(groupName())}</div>
-          <div class="wl-role">Participant</div>
+          <div class="wl-role">${SPORT.offre ? NF('participant') : 'Participant'}</div>
         </div>
       </div>
       <h1 id="wlTitle">Bienvenue dans la gang, ${esc(firstName(me.name))}.</h1>
