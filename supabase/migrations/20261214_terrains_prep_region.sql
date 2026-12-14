@@ -1,7 +1,7 @@
 -- Terrains partout (demande de Francois, 14 décembre 2026) : la préparation des cartes reçoit aussi la région du club,
 -- pour chercher au bon endroit hors Québec (« Ontario », « Floride, États-Unis »…). Seul changement : 'region' (la colonne terrains_repertoire.region) dans le retour.
--- PAS ENCORE APPLIQUÉE : attend l'accord de Francois (base « Le Fanion » iuoaiambosdpsvsymupz ; la base d'essai n'a pas le répertoire).
--- Sans elle, worker.js traite chaque club comme du Québec (comme avant).
+-- Appliquée le 14 décembre 2026 avec l'accord de Francois (base « Le Fanion » iuoaiambosdpsvsymupz ; la base d'essai n'a pas le répertoire).
+-- Le worker en ligne ignore ce champ tant que la nouvelle version (worker.js) n'est pas publiée.
 -- Retour arrière : réappliquer la fonction de 20261210_terrains_parcours.sql.
 create or replace function public.terrains_prep_suivant(p_cle text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
