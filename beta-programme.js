@@ -44,6 +44,20 @@
       "Tu invites, tout le monde répond au même endroit, et je forme les quatuors.",
       "Après la ronde, chacun confirme sa carte et les comptes se font tout seuls.",
     ],
+    // L'animation d'accueil, au lieu de la vidéo (Francois, 14 décembre 2026 : des animations plutôt que des vidéos). Textes tirés du
+    // concept et des bénéfices approuvés le 13 décembre. Elle ne joue qu'une fois approuvée dans la console (table animations du
+    // compte commun, ligne fanion / accueil) ; sinon, la présentation en bulles. Aperçu : beta.lefanion.ai/?apercu=accueil
+    animation: {
+      cle: "accueil", titre: "Le Fanion en une minute",
+      scenes: [
+        { texte: "Salut, moi c’est Samuel, ton caddie.", image: "/personnages/samuel-visage-parle.webp", effet: "apparait", duree: 3500 },
+        { texte: "Le Fanion organise tes parties de golf avec ta gang, du « Qui joue samedi ? » jusqu’au 19e trou.", image: "/personnages/samuel-drapeau.webp", effet: "glisse", duree: 5500 },
+        { texte: "Tu invites, et tout le monde répond au même endroit. <b>Fini la chaîne de textos.</b>", image: "/personnages/samuel-explique.webp", effet: "glisse", duree: 5000 },
+        { texte: "Je forme les quatuors en variant les partenaires d’une semaine à l’autre.", image: "/personnages/samuel-quatuor.webp", effet: "zoom", duree: 5000 },
+        { texte: "Après la ronde, chacun confirme sa carte, et <b>les comptes se font tout seuls</b>.", image: "/personnages/samuel-marque.webp", effet: "glisse", duree: 5000 },
+        { texte: "À toi d’essayer : ici, les joueurs sont fictifs et rien ne part.", image: "/personnages/samuel-pouce.webp", effet: "apparait", duree: 4500 },
+      ],
+    },
     // Les questions de sortie (enveloppe commune : 5 au plus). Les 3 communes, plus le bénéfice immédiat (n° 4, Francois, 14 décembre 2026) :
     // on mesure si les testeurs le ressentent dès la première visite avant d'ajouter quoi que ce soit.
     questions: [
