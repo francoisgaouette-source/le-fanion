@@ -44,6 +44,14 @@
       "Tu invites, tout le monde répond au même endroit, et je forme les quatuors.",
       "Après la ronde, chacun confirme sa carte et les comptes se font tout seuls.",
     ],
+    // Les questions de sortie (enveloppe commune : 5 au plus). Les 3 communes, plus le bénéfice immédiat (n° 4, Francois, 14 décembre 2026) :
+    // on mesure si les testeurs le ressentent dès la première visite avant d'ajouter quoi que ce soit.
+    questions: [
+      ["expliquer", "Comment expliquerais-tu Le Fanion à un ami ?"],
+      ["sourire", "Qu’est-ce qui t’a fait sourire dans les 2 premières minutes ? (Rien, c’est une réponse aussi.)"],
+      ["aide", "Qu’est-ce qui t’a le plus aidé ?"],
+      ["hesite", "Où as-tu hésité ou décidé d’arrêter ?"],
+    ],
     benefices: [
       { titre: "Fini la chaîne de textos", texte: "Une invitation, et toutes les réponses arrivent au même endroit." },
       { titre: "Des quatuors qui se mélangent", texte: "Samuel forme les groupes en variant les partenaires d’une semaine à l’autre." },

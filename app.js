@@ -1062,14 +1062,14 @@ ${SPORT.bienvenueVous}</ul></section>
           ${SPORT.bienvenueOrg}</ul>
           <p>Ces tuiles sont grisées pour toi. Touches-en une pour voir à quoi elle sert.</p></section>
       </div>
-      <p class="wl-notif">🔔 En entrant, les notifications s’activent : nouvelles dates, rappels, parties et résultats. ${SG() ? 'Elles restent actives tant que l’organisateur t’invite.' : 'Elles restent actives tant que tu es membre du groupe.'}</p>
+      ${Push.supported() && !Push.needsInstall() && Push.perm() !== 'denied' ? `<label class="wl-notif"><input type="checkbox" id="wlNotif"> 🔔 M’avertir des nouvelles dates, des rappels et des résultats. Tu pourras les couper en tout temps.</label>` : ''}
       <button class="btn wl-go" id="wlGo" type="button">${SG() ? 'Entrer' : 'Entrer dans le groupe'}</button>
       <p class="wl-own">Envie d’organiser ta propre gang ? <button class="linkbtn" id="wlOwn" type="button">${SG() ? 'Organiser mes parties, gratuit' : 'Créer mon groupe gratuit'}</button></p>
     </div>`;
     document.body.appendChild(wrap);
     const close = () => { try { ls.set(welcomeKey(), Date.now()); } catch (e) { } wrap.classList.add('out'); setTimeout(() => wrap.remove(), 250); };
-    // Notifications du groupe : activées d'office en entrant (le geste du joueur permet de demander la permission au téléphone)
-    wrap.querySelector('#wlGo').onclick = () => { close(); if (Push.supported() && !Push.needsInstall() && Push.perm() !== 'denied') Push.enable().then(() => toast(SG() ? 'Notifications activées.' : 'Notifications du groupe activées.')).catch(() => Push.signaler()).then(() => render()); else Push.signaler(); };
+    // Notifications : seulement si le joueur coche « M'avertir » (plus d'office, Francois, 14 décembre 2026) ; le geste permet de demander la permission
+    wrap.querySelector('#wlGo').onclick = () => { const veut = !!(wrap.querySelector('#wlNotif') || {}).checked; close(); if (veut) Push.enable().then(() => toast(SG() ? 'Notifications activées.' : 'Notifications du groupe activées.')).catch(() => Push.signaler()).then(() => render()); else Push.signaler(); };
     wrap.querySelector('#wlOwn').onclick = () => { close(); setTimeout(newGroupSheet, 260); };
     wrap.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
     wrap.tabIndex = -1; setTimeout(() => { wrap.scrollTop = 0; wrap.focus({ preventScroll: true }); }, 50);
@@ -1683,7 +1683,7 @@ ${SPORT.bienvenueVous}</ul></section>
       <div class="acct-box fo-desab">
         <p>Avant de partir, tu peux télécharger tes données du Fanion : un fichier à garder chez toi.</p>
         <p><b>Attention :</b> une fois désabonné, tes données du Fanion disparaissent. Si tu te reconnectes plus tard à ton compte, tu repartiras de zéro.</p>
-        ${meOwner ? `<p>Ton groupe aussi disparaît : ses joueurs, ses parties, ses invitations, ses compétitions et ses paris.</p>` : ''}
+        ${meOwner ? `<p>Ton groupe, lui, reste à tes joueurs : un autre organisateur, sinon un joueur qui a un compte, en devient le responsable. Si personne d’autre n’a de compte, le groupe disparaît.</p>` : ''}
         <div class="row"><button class="btn ghost small" data-fo-telecharger type="button">Télécharger mes données</button><button class="btn ghost small fo-rouge" data-fo-desab type="button">Me désabonner</button></div>
         <div data-fo-confirm></div>
       </div>`;
@@ -5508,7 +5508,7 @@ ${SPORT.bienvenueVous}</ul></section>
     const install = Push.needsInstall();
     if (!install && !Push.supported()) return '';
     return `<section class="card push-card"><span class="push-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 3a6 6 0 0 0-6 6v3.6L4.3 15.4A1 1 0 0 0 5.2 17h13.6a1 1 0 0 0 .9-1.6L18 12.6V9a6 6 0 0 0-6-6z" fill="currentColor"/><path d="M9.5 19a2.5 2.5 0 0 0 5 0" fill="currentColor"/></svg></span>
-      <div><h3>Active les notifications du groupe</h3><p>Elles sont obligatoires pour les membres : nouvelles dates, rappels, début des parties et résultats. Elles restent actives tant que tu es dans le groupe.</p>
+      <div><h3>Être averti</h3><p>Si tu veux, les notifications t’avertissent des nouvelles dates, des rappels, du début des parties et des résultats. Tu peux les couper en tout temps.</p>
       ${bloque ? '<p class="note"><b>Elles sont bloquées sur ce téléphone.</b> Permets-les dans les réglages : iPhone, Réglages → Notifications → ' + APP + ' ; Android, appui long sur l’icône ' + MARQUE.duNom + ' → Infos sur l’appli → Notifications. Puis rouvre l’app.</p>'
         : `<div class="row">${install ? '<button class="btn small" data-onbact="ecran" type="button">Ajouter l’app à l’écran d’accueil</button>' : '<button class="btn small" data-pushon type="button">Activer les notifications</button>'}</div>`}
       ${install ? '<p class="note">Sur iPhone, les notifications fonctionnent une fois l’app ajoutée à l’écran d’accueil. Ouvre-la ensuite par son icône.</p>' : ''}</div></section>`;
@@ -5652,9 +5652,9 @@ ${SPORT.bienvenueVous}</ul></section>
     if (!window.CaddieGuide) return;
     CaddieGuide.ouvrir({
       etapes: SPORT.visiteJoueur(firstName(ls.get('pelland.me', ''))),
-      fin: { titre: 'On commence par ton profil ?', texte: 'Une minute : ta photo, ton index et ton tertre par défaut. J’active aussi tes notifications pour les invitations et les rappels. Une question ? Touche mon visage en bas à droite.', bouton: 'Bâtir mon profil',
-        // Le geste du joueur permet de demander la permission des notifications (comme l'ancien bouton « Entrer »)
-        action: () => { try { if (Push.supported() && !Push.needsInstall() && Push.perm() !== 'denied') Push.enable().catch(() => { }); } catch (e) { } go('profil'); } },
+      fin: { titre: 'On commence par ton profil ?', texte: 'Une minute : ta photo, ton index et ton tertre par défaut. Une question ? Touche mon visage en bas à droite.', bouton: 'Bâtir mon profil',
+        // Les notifications ne s'activent plus d'office : on les demande (carte « Être averti », Francois, 14 décembre 2026)
+        action: () => go('profil') },
     });
   }
   function leoVisite() {

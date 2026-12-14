@@ -40,9 +40,9 @@
     if (!window.CaddieGuide) return;
     CaddieGuide.ouvrir({
       etapes: SPORT.visiteJoueur(firstName(ls.get('pelland.me', ''))),
-      fin: { titre: 'On commence par ton profil ?', texte: 'Une minute : ta photo, ton index et ton tertre par défaut. J’active aussi tes notifications pour les invitations et les rappels. Une question ? Touche mon visage en bas à droite.', bouton: 'Bâtir mon profil',
-        // Le geste du joueur permet de demander la permission des notifications (comme l'ancien bouton « Entrer »)
-        action: () => { try { if (Push.supported() && !Push.needsInstall() && Push.perm() !== 'denied') Push.enable().catch(() => { }); } catch (e) { } go('profil'); } },
+      fin: { titre: 'On commence par ton profil ?', texte: 'Une minute : ta photo, ton index et ton tertre par défaut. Une question ? Touche mon visage en bas à droite.', bouton: 'Bâtir mon profil',
+        // Les notifications ne s'activent plus d'office : on les demande (carte « Être averti », Francois, 14 décembre 2026)
+        action: () => go('profil') },
     });
   }
   function leoVisite() {
