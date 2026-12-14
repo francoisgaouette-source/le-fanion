@@ -36,16 +36,14 @@ window.BETA_FICHE = {
     // Les autres testeurs du groupe commun, jamais les joueurs fictifs du monde d'essai
     async amis(E) { const ou = await E.rpc("beta_ou"); return ou && ou.gang ? await E.rpc("beta_amis") : []; },
   },
-  // Les choix de la pastille : le forfait à essayer, et le groupe
+  // Les choix de la pastille : le groupe où jouer. Plus de « Voir l'app comme » (Invité, Joueur, Capitaine) : tant que tout
+  // est gratuit, les forfaits ne se montrent pas (n° 16, Francois, 14 décembre 2026).
   async choix(E, t) {
-    const ou = (await E.rpc("beta_ou")) || {}, mode = (t && t.mode && t.mode("fanion")) || "organisateur";
-    const noms = { gratuit: "Invité", payant: "Joueur", organisateur: "Capitaine" };
-    const sous = { gratuit: "Ce que voit un joueur qui ne paie pas", payant: "Le forfait Joueur", organisateur: "Celui qui organise le groupe" };
+    const ou = (await E.rpc("beta_ou")) || {};
     const aller = (p) => async () => { const z = await E.rpc("beta_aller", { p_ou: p }); if (!z || !z.ok) throw new Error("Impossible de changer de groupe pour l’instant."); location.reload(); };
     return {
-      etiquette: noms[mode], recommencer: ou.ici !== "gang",
+      recommencer: ou.ici !== "gang",
       sections: [
-        { titre: "Voir l’app comme", options: Object.keys(noms).map((k) => ({ nom: noms[k], sous: sous[k], actif: k === mode, faire: async () => { await HoldingAI.modeTesteur("fanion", k); location.reload(); } })) },
         { titre: "Jouer dans", options: ou.gang ? [{ nom: "La gang du bêta", sous: "Le groupe commun des testeurs", actif: ou.ici === "gang", faire: aller("gang") }, { nom: "Mon monde d’essai", sous: "Un groupe fictif juste pour toi", actif: ou.ici !== "gang", faire: aller("essai") }] : [] },
       ],
       note: ou.ici === "gang" ? "Ici, ce sont les vrais testeurs : la gang voit ce que tu fais." : "Le groupe, les joueurs et les invitations sont fictifs.",

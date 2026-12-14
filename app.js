@@ -869,7 +869,8 @@
   const isOrganizer = id => !ownerId() || id === ownerId() || (!SG() && (curGroup().organizers || []).includes(id));
   // Qui peut organiser : le propriétaire et les organisateurs qu'il nomme (tout le monde tant qu'il n'y a pas de propriétaire)
   // Testeur bêta : en mode « gratuit » ou « payant », il voit l'app comme un joueur, même s'il possède un groupe
-  const modeBeta = () => (Store.testeur && Store.testeur.testeur && Store.testeur.mode()) || null;
+  // Tant que tout est gratuit (SPORT.ouvert), aucun forfait à essayer : le testeur voit l'app comme tout le monde (n° 16, Francois, 14 décembre 2026)
+  const modeBeta = () => (!SPORT.ouvert && Store.testeur && Store.testeur.testeur && Store.testeur.mode()) || null;
   const canOrganize = () => !['gratuit', 'payant'].includes(modeBeta()) && isOrganizer(meId()) && organisateurPaye();
   // ==== src/commun/gabarit.js ====
   // =====================================================================
@@ -7077,7 +7078,7 @@ ${SPORT.bienvenueVous}</ul></section>
     $('#barTitle').textContent = 'Laboratoire';
     // Sans compte (réponse par lien) : un refus poli, même en arrivant par l'adresse. Le forfait gratuit a déjà son verrou (vueFermee).
     if (S.sansCompte || Store.needLogin) return mrTete('Laboratoire', 'Ton golf, rien que le tien.', '')
-      + `<section class="card"><h2>Le Laboratoire est pour ceux qui ont un compte</h2><p class="note">Tu y vois tes parties, ton élan filmé et tes notes. Avec le forfait ${esc(NF('participant'))} ou ${esc(NF('organisateur'))}, c’est à toi, et à personne d’autre.</p></section>`;
+      + `<section class="card"><h2>Le Laboratoire est pour ceux qui ont un compte</h2><p class="note">Tu y vois tes parties, ton élan filmé et tes notes. ${SPORT.ouvert ? 'Crée ton compte, c’est gratuit : ton Laboratoire est à toi, et à personne d’autre.' : `Avec le forfait ${esc(NF('participant'))} ou ${esc(NF('organisateur'))}, c’est à toi, et à personne d’autre.`}</p></section>`;
     const onglets = expAUneOuverte() ? [...LABO_ONGLETS, ['experiences', 'Expériences']] : LABO_ONGLETS;   // golf/experiences.js
     const t = onglets.some(x => x[0] === S.laboTab) ? S.laboTab : 'parties';
     return mrTete('Laboratoire', 'Tes parties, ton élan et tes notes.', '')
@@ -8334,6 +8335,7 @@ ${SPORT.bienvenueVous}</ul></section>
     if (!t || !t.testeur) return `<section class="card pf-beta"><h2>Testeur bêta</h2>
         ${S.pfCodeOuvert ? `<div class="row pf-code"><input id="pfCode" type="text" autocapitalize="characters" autocomplete="off" placeholder="ex. BETA-7K2Q" aria-label="Code de testeur"><button class="btn small" type="button" data-pf-code>Activer</button></div>
           <p class="note">Le code reçu de l’équipe du Fanion. Il s’entre une seule fois.</p>` : '<button class="linkbtn" type="button" data-pf-codeouvrir>J’ai un code de testeur</button>'}</section>`;
+    if (SPORT.ouvert) return '';   // tout est gratuit : pas de forfait à essayer (n° 16, 14 décembre 2026)
     const m = t.mode() || 'organisateur';
     return `<section class="card pf-beta"><h2>Mode bêta</h2><p class="note">Vous êtes testeur : essayez l’app comme chaque type de compte. Changez quand vous voulez.</p>
       <div class="seg fs-mode">${MODES_BETA.map(([k, tt, st]) => `<button type="button" data-pf-mode="${k}" aria-pressed="${m === k}"><b>${tt}</b><small>${st}</small></button>`).join('')}</div>

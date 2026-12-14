@@ -70,5 +70,6 @@
   const isOrganizer = id => !ownerId() || id === ownerId() || (!SG() && (curGroup().organizers || []).includes(id));
   // Qui peut organiser : le propriétaire et les organisateurs qu'il nomme (tout le monde tant qu'il n'y a pas de propriétaire)
   // Testeur bêta : en mode « gratuit » ou « payant », il voit l'app comme un joueur, même s'il possède un groupe
-  const modeBeta = () => (Store.testeur && Store.testeur.testeur && Store.testeur.mode()) || null;
+  // Tant que tout est gratuit (SPORT.ouvert), aucun forfait à essayer : le testeur voit l'app comme tout le monde (n° 16, Francois, 14 décembre 2026)
+  const modeBeta = () => (!SPORT.ouvert && Store.testeur && Store.testeur.testeur && Store.testeur.mode()) || null;
   const canOrganize = () => !['gratuit', 'payant'].includes(modeBeta()) && isOrganizer(meId()) && organisateurPaye();
