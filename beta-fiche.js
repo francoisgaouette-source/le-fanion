@@ -28,6 +28,8 @@ window.BETA_FICHE = {
       return !!(d && d.nouveau);
     },
     recommencer: (E) => E.rpc("beta_recommencer"),
+    // Le départ après les missions : une app vide, comme un nouvel utilisateur (Francois, 13 décembre 2026) ; base d'essai : beta_vider
+    async vierge(E) { const r = await E.rpc("beta_vider"); return !!(r && r.ok); },
     // Les autres testeurs du groupe commun, jamais les joueurs fictifs du monde d'essai
     async amis(E) { const ou = await E.rpc("beta_ou"); return ou && ou.gang ? await E.rpc("beta_amis") : []; },
   },

@@ -37,6 +37,18 @@
       invitation: "Essaie d’abord dans la Pratique (des joueurs fictifs, rien ne part), ou va droit à tes missions.",
       apres: "À toi de jouer",
     },
+    // Le concept, dit par Samuel, et les 3 bénéfices (textes approuvés par Francois le 13 décembre 2026) : l'accueil de l'enveloppe commune
+    concept: [
+      "Salut, moi c’est Samuel, ton caddie.",
+      "Le Fanion organise tes parties de golf avec ta gang, du « Qui joue samedi ? » jusqu’au 19e trou.",
+      "Tu invites, tout le monde répond au même endroit, et je forme les quatuors.",
+      "Après la ronde, chacun confirme sa carte et les comptes se font tout seuls.",
+    ],
+    benefices: [
+      { titre: "Fini la chaîne de textos", texte: "Une invitation, et toutes les réponses arrivent au même endroit." },
+      { titre: "Des quatuors qui se mélangent", texte: "Samuel forme les groupes en variant les partenaires d’une semaine à l’autre." },
+      { titre: "Les comptes sans calculatrice", texte: "Les scores font les résultats et « Les comptes du 19e », confirmés par tous." },
+    ],
     attente: "Quand quelqu’un t’invite, l’invitation apparaît ici. En attendant, la Pratique te montre comment répondre.",
     missions: {
       organisateur: [
