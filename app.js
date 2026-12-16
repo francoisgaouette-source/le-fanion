@@ -3707,6 +3707,23 @@ ${SPORT.bienvenueVous}</ul></section>
     v.querySelectorAll('[data-open]').forEach(b => b.onclick = () => MODULE.ouvrir(b.dataset.open));
   }
   // ==== src/golf/liaisons.js ====
+  // Renommer le groupe (Francois, 16 décembre 2026) : le crayon à côté du nom, dans Mes joueurs
+  function renommerGroupe() {
+    openSheet(`<h3>Nom du groupe</h3>
+          <label>Nom<input id="gnIn" type="text" autocapitalize="sentences" value="${esc(groupName())}"></label>
+          <p class="note">Le nom de ta gang paraît dans l’app et dans les invitations envoyées à tes joueurs.</p>
+          <div class="row"><button class="btn small" id="gnSave" type="button">Enregistrer</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
+        sh.querySelector('[data-close]').onclick = closeSheet;
+        sh.querySelector('#gnSave').onclick = async () => {
+          const nm = sh.querySelector('#gnIn').value.trim().replace(/\s+/g, ' ');
+          if (!nm) return toast('Écris un nom.');
+          try { await Store.saveGroup({ ...curGroup(), name: nm }); S.groups = await Store.listGroups(); closeSheet(); toast('Nom du groupe modifié.'); render(); }
+          catch (e) { toast('Impossible : ' + e.message); }
+        };
+        setTimeout(() => { const i = sh.querySelector('#gnIn'); if (i) { i.focus(); i.select(); } }, 50);
+      });
+  }
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-renommer-groupe]'); if (b) { e.preventDefault(); renommerGroupe(); } });
   // Interactions des écrans du golf
   Object.assign(bind, {
     jeux(v) {
@@ -3797,19 +3814,7 @@ ${SPORT.bienvenueVous}</ul></section>
       commonNav(v); const lo = $('#logout'); if (lo) lo.onclick = () => Store.logout();
       // Le Fanion : la visite de Samuel (leo.js, SPORT.visiteJoueur) remplace l’ancien écran « Bienvenue dans la gang » (4 décembre 2026)
       rememberCurrent();
-      const rg = $('#renameGroup'); if (rg) rg.onclick = () => openSheet(`<h3>Nom du groupe</h3>
-          <label>Nom<input id="gnIn" type="text" autocapitalize="sentences" value="${esc(groupName())}"></label>
-          <p class="note">Le nom paraît en haut de l’accueil et dans les textos envoyés aux joueurs.</p>
-          <div class="row"><button class="btn small" id="gnSave" type="button">Enregistrer</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
-        sh.querySelector('[data-close]').onclick = closeSheet;
-        sh.querySelector('#gnSave').onclick = async () => {
-          const nm = sh.querySelector('#gnIn').value.trim().replace(/\s+/g, ' ');
-          if (!nm) return toast('Entrez un nom.');
-          try { await Store.saveGroup({ ...curGroup(), name: nm }); S.groups = await Store.listGroups(); closeSheet(); toast('Nom du groupe modifié.'); render(); }
-          catch (e) { toast('Impossible : ' + e.message); }
-        };
-        setTimeout(() => { const i = sh.querySelector('#gnIn'); if (i) { i.focus(); i.select(); } }, 50);
-      });
+      const rg = $('#renameGroup'); if (rg) rg.onclick = renommerGroupe;
     },
     join(v) {
       $('#joinBtn').onclick = () => { const code = $('#code').value.trim().toUpperCase(); if (code) openGame(code); };
@@ -8025,6 +8030,8 @@ ${SPORT.bienvenueVous}</ul></section>
   const mrTete = (titre, sous, boutons) => `<div class="mr-tete"><div><h1>${esc(titre)}</h1>${sous ? `<p>${sous}</p>` : ''}</div>${boutons ? `<div class="mr-tete-btns">${boutons}</div>` : ''}</div>`;
   const mrBande = (nom, sous, cpts, corps) => `<section class="mr-moi"><div class="mr-moi-tete"><span class="mr-av" style="background:var(--orange)">${esc(mrInitiales(nom))}</span><div><h2>${esc(nom)}</h2><small>${esc(sous)}</small></div>
       <div class="mr-cpts">${cpts.map(([n, t, chaud]) => `<span class="mr-cpt ${chaud ? 'chaud' : ''}"><b>${n}</b> ${esc(t)}</span>`).join('')}</div></div>${corps || ''}</section>`;
+  // Le crayon à côté du nom du groupe (Francois, 16 décembre 2026) : seul l'organisateur peut renommer
+  const crayonGroupe = html => isProprio() ? html.replace('</h2>', ' <button type="button" class="mr-crayon" data-renommer-groupe aria-label="Renommer le groupe" title="Renommer le groupe">✎</button></h2>') : html;
   const mrMoi = (sous, cpts, corps) => { const nom = monNomDans() || ls.get('pelland.me', '') || 'Moi';
     return `<section class="mr-moi"><div class="mr-moi-tete"><span class="mr-av" style="background:var(--orange)">${esc(mrInitiales(nom))}</span><div><h2>${esc(nom)}</h2><small>${esc(sous)}</small></div>
       <div class="mr-cpts">${cpts.map(([n, t, chaud]) => `<span class="mr-cpt ${chaud ? 'chaud' : ''}"><b>${n}</b> ${esc(t)}</span>`).join('')}</div></div>${corps || ''}</section>`; };
@@ -9843,7 +9850,7 @@ ${SPORT.bienvenueVous}</ul></section>
         + mrMoi('Mon compte Le Fanion', [SPORT.ouvert ? ['Gratuit', 'pour l’instant', false] : [NF(f) || NF('gratuit'), 'forfait', f !== 'gratuit'], [g, `groupe${g > 1 ? 's' : ''}`]], ''); },
     joueursTete: banque => { const n = S.players.length, sans = S.players.filter(p => !hasAccepted(p)).length, nom = (curGroup() || {}).name || 'Mon groupe';
       return mrTete('Mes joueurs', 'Seuls les actifs reçoivent tes invitations. <span class="sans-compte">En rouge</span> : le joueur n’a pas encore créé son compte.', '<button class="btn mr-creer" data-ajoutj type="button" aria-label="Ajouter un joueur">＋ Ajouter un joueur</button>')
-        + mrBande(nom, 'Mon groupe', [[`${n} / ${planOf().max}`, `actif${n > 1 ? 's' : ''}`], [Math.max(0, banque - n), `inactif${banque - n > 1 ? 's' : ''}`], [sans, 'sans compte', sans > 0]]); },
+        + crayonGroupe(mrBande(nom, 'Mon groupe', [[`${n} / ${planOf().max}`, `actif${n > 1 ? 's' : ''}`], [Math.max(0, banque - n), `inactif${banque - n > 1 ? 's' : ''}`], [sans, 'sans compte', sans > 0]])); },
     // Une invitation qui vise une étiquette ne se voit que par ses invités (et par son organisateur)
     offreVisible: o => offreVisible(o),
     // Démarrage : copie gardée sur l'appareil, puis chargement à jour

@@ -1,3 +1,20 @@
+  // Renommer le groupe (Francois, 16 décembre 2026) : le crayon à côté du nom, dans Mes joueurs
+  function renommerGroupe() {
+    openSheet(`<h3>Nom du groupe</h3>
+          <label>Nom<input id="gnIn" type="text" autocapitalize="sentences" value="${esc(groupName())}"></label>
+          <p class="note">Le nom de ta gang paraît dans l’app et dans les invitations envoyées à tes joueurs.</p>
+          <div class="row"><button class="btn small" id="gnSave" type="button">Enregistrer</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
+        sh.querySelector('[data-close]').onclick = closeSheet;
+        sh.querySelector('#gnSave').onclick = async () => {
+          const nm = sh.querySelector('#gnIn').value.trim().replace(/\s+/g, ' ');
+          if (!nm) return toast('Écris un nom.');
+          try { await Store.saveGroup({ ...curGroup(), name: nm }); S.groups = await Store.listGroups(); closeSheet(); toast('Nom du groupe modifié.'); render(); }
+          catch (e) { toast('Impossible : ' + e.message); }
+        };
+        setTimeout(() => { const i = sh.querySelector('#gnIn'); if (i) { i.focus(); i.select(); } }, 50);
+      });
+  }
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-renommer-groupe]'); if (b) { e.preventDefault(); renommerGroupe(); } });
   // Interactions des écrans du golf
   Object.assign(bind, {
     jeux(v) {
@@ -88,19 +105,7 @@
       commonNav(v); const lo = $('#logout'); if (lo) lo.onclick = () => Store.logout();
       // Le Fanion : la visite de Samuel (leo.js, SPORT.visiteJoueur) remplace l’ancien écran « Bienvenue dans la gang » (4 décembre 2026)
       rememberCurrent();
-      const rg = $('#renameGroup'); if (rg) rg.onclick = () => openSheet(`<h3>Nom du groupe</h3>
-          <label>Nom<input id="gnIn" type="text" autocapitalize="sentences" value="${esc(groupName())}"></label>
-          <p class="note">Le nom paraît en haut de l’accueil et dans les textos envoyés aux joueurs.</p>
-          <div class="row"><button class="btn small" id="gnSave" type="button">Enregistrer</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
-        sh.querySelector('[data-close]').onclick = closeSheet;
-        sh.querySelector('#gnSave').onclick = async () => {
-          const nm = sh.querySelector('#gnIn').value.trim().replace(/\s+/g, ' ');
-          if (!nm) return toast('Entrez un nom.');
-          try { await Store.saveGroup({ ...curGroup(), name: nm }); S.groups = await Store.listGroups(); closeSheet(); toast('Nom du groupe modifié.'); render(); }
-          catch (e) { toast('Impossible : ' + e.message); }
-        };
-        setTimeout(() => { const i = sh.querySelector('#gnIn'); if (i) { i.focus(); i.select(); } }, 50);
-      });
+      const rg = $('#renameGroup'); if (rg) rg.onclick = renommerGroupe;
     },
     join(v) {
       $('#joinBtn').onclick = () => { const code = $('#code').value.trim().toUpperCase(); if (code) openGame(code); };
