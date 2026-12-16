@@ -83,7 +83,7 @@
     // Mes joueurs, au design « Mes rondes » (Francois, 7 décembre 2026) : en-tête, puis la bande du groupe avec ses chiffres
     // Réglages : le même haut de page que les autres menus (titre, puis la bande sombre)
     reglagesTete: () => { const g = (S.acctGroups || []).filter(x => !x.archived).length, f = modeBeta() || (organisateurPaye() && canOrganize() ? 'organisateur' : aParticipant() ? 'participant' : 'gratuit');
-      return mrTete('Réglages', 'Ton profil de golfeur, ton forfait, tes factures et tes données.', '')
+      return mrTete('Réglage', 'Ton profil de golfeur, ton forfait, tes factures et tes données.', '')
         + mrMoi('Mon compte Le Fanion', [SPORT.ouvert ? ['Gratuit', 'pour l’instant', false] : [NF(f) || NF('gratuit'), 'forfait', f !== 'gratuit'], [g, `groupe${g > 1 ? 's' : ''}`]], ''); },
     joueursTete: banque => { const n = S.players.length, sans = S.players.filter(p => !hasAccepted(p)).length, nom = (curGroup() || {}).name || 'Mon groupe';
       return mrTete('Mes joueurs', 'Seuls les actifs reçoivent tes invitations. <span class="sans-compte">En rouge</span> : le joueur n’a pas encore créé son compte.', '<button class="btn mr-creer" data-ajoutj type="button" aria-label="Ajouter un joueur">＋ Ajouter un joueur</button>')

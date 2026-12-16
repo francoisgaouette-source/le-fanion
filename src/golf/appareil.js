@@ -93,7 +93,7 @@
       ...(!org ? [] : [{ titre: 'Groupe', icone: 'joueurs', actif: v === 'players', action: () => go('players', { pMode: 'banque' }) }]),
       ...(plus ? [] : pages),
       // En bas à gauche, toujours visible
-      { titre: 'Réglages', icone: 'reglages', bas: true, actif: v === 'compte' || v === 'profil', action: () => go('compte') },
+      { titre: 'Réglage', icone: 'reglages', bas: true, actif: v === 'compte' || v === 'profil', action: () => go('compte') },
     ];
   }
   // « Partie en cours » : la partie ouverte, sinon la liste des parties en cours

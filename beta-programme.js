@@ -75,7 +75,7 @@
     missions: {
       organisateur: [
         { id: "profil", titre: "Complète ton profil", resultat: "Ton index est enregistré dans ton profil de golfeur.",
-          indice: "Ouvre Réglages, puis Profil. Ton index suffit ; touche « Enregistrer ».", valeur: "meaningful_action", bravo: "Ton profil est enregistré.",
+          indice: "Ouvre Réglage, puis Profil. Ton index suffit ; touche « Enregistrer ».", valeur: "meaningful_action", bravo: "Ton profil est enregistré.",
           async reussie(ctx) { const l = await ctx.une("moi", () => app(ctx).Store.myPlayers()); return (l || []).some((r) => String(r.index == null ? "" : r.index).trim() !== ""); } },
         { id: "gang", titre: "Prépare ta gang", resultat: "Ta gang compte au moins quatre partenaires, dont un que tu as ajouté toi-même.",
           indice: "Ouvre Groupe, puis « Ajouter un joueur » : un prénom et un numéro inventé (ex. 514 555-0199). Aucun texto ne part.", valeur: "meaningful_action", bravo: "Ta gang est prête.",

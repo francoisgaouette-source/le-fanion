@@ -30,7 +30,7 @@
     // Compte gratuit : répondre aux invitations et jouer ses parties, rien d'autre (forfait.js, vueFermee)
     titreEcran: true,
     // Réglages en sections, comme la maquette (6 décembre 2026) : sur ordinateur, un menu à gauche et une section à la fois
-    reglagesMenu: [['profil', 'Profil'], ['forfait', 'Mon forfait'], ['factures', 'Factures et paiements'], ['beta', 'Testeur bêta'], ['deconnexion', 'Se déconnecter']],   // « Se déconnecter » au menu (Francois, 7 décembre 2026)
+    reglagesMenu: [['profil', 'Profil'], ['forfait', 'Mon forfait'], ['factures', 'Facturation'], ['beta', 'Testeur bêta'], ['deconnexion', 'Se déconnecter']],   // « Se déconnecter » au menu (Francois, 7 décembre 2026)
     vuesGratuites: ['home', 'game', 'offre', 'join', 'compte', 'login', 'dispos', 'ligue'],
     // Le sondage « Recommanderiez-vous… » attend au moins 2 parties terminées (retour.js)
     assezUtilise: () => (S.historyList || []).filter(g => g.status === 'terminée').length >= 2,
@@ -114,7 +114,7 @@
     etapeOffre: 'Vos joueurs répondent par texto ; l’app forme les quatuors.',
     etapePartie: 'Choisissez le terrain et le jeu ; l’app compte tout, en direct.',
     // Samuel
-    ecrans: { home: 'Accueil', players: 'Groupe', quatuors: 'Ronde', listes: 'Pari', live: 'Résultats', comps: 'Compétition', jeux: 'Jeux et conditions', apprendre: 'Apprendre', histoire: 'L’univers du golf', regles: 'Règles', compte: 'Réglages' },
+    ecrans: { home: 'Accueil', players: 'Groupe', quatuors: 'Ronde', listes: 'Pari', live: 'Résultats', comps: 'Compétition', jeux: 'Jeux et conditions', apprendre: 'Apprendre', histoire: 'L’univers du golf', regles: 'Règles', compte: 'Réglage' },
     questionsLeo: ['Comment créer une ronde ?', 'Comment marche la press ?', 'Combien coûtent les forfaits ?'],
     leoAccueil: 'Posez-moi vos questions sur l’app, les règles des jeux ou les forfaits.',
     visite: nom => [
@@ -1618,7 +1618,7 @@ ${SPORT.bienvenueVous}</ul></section>
   // puis « Réglages du Fanion » : le forfait du groupe, les groupes, le mode bêta. Arrivée après la connexion (S.fromLogin) :
   // l'écran sert seulement à choisir son groupe.
   function vCompte() {
-    $('#barTitle').textContent = S.fromLogin ? 'Mon compte' : 'Réglages';
+    $('#barTitle').textContent = S.fromLogin ? 'Mon compte' : 'Réglage';
     // Le sport peut ranger les Réglages en sections (Le Fanion, comme la maquette : sur ordinateur, un menu à gauche et une section à la fois)
     // Le module peut mettre un en-tête au-dessus (Le Fanion : titre et bande sombre, comme les autres menus ; Francois, 8 décembre 2026)
     if (!S.fromLogin) return (MODULE.reglagesTete ? MODULE.reglagesTete() : '') + (SPORT.reglagesMenu
@@ -1686,7 +1686,7 @@ ${SPORT.bienvenueVous}</ul></section>
         <p>Avant de partir, tu peux télécharger tes données du Fanion : un fichier à garder chez toi.</p>
         <p><b>Attention :</b> une fois désabonné, tes données du Fanion disparaissent. Si tu te reconnectes plus tard à ton compte, tu repartiras de zéro.</p>
         ${meOwner ? `<p>Ton groupe, lui, reste à tes joueurs : un autre organisateur, sinon un joueur qui a un compte, en devient le responsable. Si personne d’autre n’a de compte, le groupe disparaît.</p>` : ''}
-        <div class="row"><button class="btn ghost small" data-fo-telecharger type="button">Télécharger mes données</button><button class="btn ghost small fo-rouge" data-fo-desab type="button">Me désabonner</button></div>
+        <div class="row"><button class="btn ghost small" data-fo-telecharger type="button">Télécharger une copie</button><button class="btn ghost small fo-rouge" data-fo-desab type="button">Me désabonner</button></div>
         <div data-fo-confirm></div>
       </div>`;
     }
@@ -6046,7 +6046,7 @@ ${SPORT.bienvenueVous}</ul></section>
     const plus = !voirVitrinePlus(), l = [
       plus && ['enjeux', 'Pari', () => go('listes')], plus && !pageCachee('labo') && ['labo', 'Laboratoire', () => go('labo')], plus && ['academie', 'Apprendre', () => go('apprendre')],
       voirVitrineOrg() && ['joueurs', `Devenir ${NF('organisateur')}`, () => go('vitrineOrg')],
-      window.EnveloppeBeta && EnveloppeBeta.visite && ['accueil', 'Revoir la visite', () => EnveloppeBeta.visite.ouvrir()], ['parties', 'Revoir l’exemple', () => finisPartie({ bouton: 'Continuer' })], ['reglages', 'Réglages', () => go('compte')],
+      window.EnveloppeBeta && EnveloppeBeta.visite && ['accueil', 'Revoir la visite', () => EnveloppeBeta.visite.ouvrir()], ['parties', 'Revoir l’exemple', () => finisPartie({ bouton: 'Continuer' })], ['reglages', 'Réglage', () => go('compte')],
     ].filter(Boolean);
     openSheet(`<h3>Plus</h3><div class="plus-liste">${l.map((x, i) => `<button type="button" data-plus-choix="${i}">${icone(x[0])}<span>${esc(x[1])}</span></button>`).join('')}</div><div class="sheet-actions"><button class="btn ghost" data-close type="button">Fermer</button></div>`, sh => {
       sh.querySelector('[data-close]').onclick = closeSheet;
@@ -9755,7 +9755,7 @@ ${SPORT.bienvenueVous}</ul></section>
       ...(!org ? [] : [{ titre: 'Groupe', icone: 'joueurs', actif: v === 'players', action: () => go('players', { pMode: 'banque' }) }]),
       ...(plus ? [] : pages),
       // En bas à gauche, toujours visible
-      { titre: 'Réglages', icone: 'reglages', bas: true, actif: v === 'compte' || v === 'profil', action: () => go('compte') },
+      { titre: 'Réglage', icone: 'reglages', bas: true, actif: v === 'compte' || v === 'profil', action: () => go('compte') },
     ];
   }
   // « Partie en cours » : la partie ouverte, sinon la liste des parties en cours
@@ -9846,7 +9846,7 @@ ${SPORT.bienvenueVous}</ul></section>
     // Mes joueurs, au design « Mes rondes » (Francois, 7 décembre 2026) : en-tête, puis la bande du groupe avec ses chiffres
     // Réglages : le même haut de page que les autres menus (titre, puis la bande sombre)
     reglagesTete: () => { const g = (S.acctGroups || []).filter(x => !x.archived).length, f = modeBeta() || (organisateurPaye() && canOrganize() ? 'organisateur' : aParticipant() ? 'participant' : 'gratuit');
-      return mrTete('Réglages', 'Ton profil de golfeur, ton forfait, tes factures et tes données.', '')
+      return mrTete('Réglage', 'Ton profil de golfeur, ton forfait, tes factures et tes données.', '')
         + mrMoi('Mon compte Le Fanion', [SPORT.ouvert ? ['Gratuit', 'pour l’instant', false] : [NF(f) || NF('gratuit'), 'forfait', f !== 'gratuit'], [g, `groupe${g > 1 ? 's' : ''}`]], ''); },
     joueursTete: banque => { const n = S.players.length, sans = S.players.filter(p => !hasAccepted(p)).length, nom = (curGroup() || {}).name || 'Mon groupe';
       return mrTete('Mes joueurs', 'Seuls les actifs reçoivent tes invitations. <span class="sans-compte">En rouge</span> : le joueur n’a pas encore créé son compte.', '<button class="btn mr-creer" data-ajoutj type="button" aria-label="Ajouter un joueur">＋ Ajouter un joueur</button>')
@@ -9920,7 +9920,7 @@ ${SPORT.bienvenueVous}</ul></section>
       // Sans compte : pas de barrière, l'essai reste visible (le menu offre seulement de se connecter)
       window.HOLDINGAI_PORTE = Store.uid
         ? { app: MARQUE.id, nomApp: MARQUE.nomApp, personnage: MARQUE.personnage, prenom: Store.nom || '', connecte: true,
-            liens: Store.noGroup ? [] : [{ texte: 'Réglages', action: () => go('compte') }], surDeconnexion: () => Store.logout() }
+            liens: Store.noGroup ? [] : [{ texte: 'Réglage', action: () => go('compte') }], surDeconnexion: () => Store.logout() }
         : { app: MARQUE.id, nomApp: MARQUE.nomApp, personnage: MARQUE.personnage, connecte: false };
     }
     // Lien d'invitation sans compte (décision de Francois, 4 décembre 2026) : on répond Oui / Non, le compte vient ensuite
