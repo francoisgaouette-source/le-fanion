@@ -1,4 +1,4 @@
-// La fiche bêta du Fanion : tout ce qui est propre au Fanion dans l'enveloppe bêta commune (enveloppe-beta/).
+// La fiche bêta du Fanion : tout ce qui est propre au Fanion dans l'enveloppe bêta commune (enveloppe.letabli.ai, dépôt letabli-enveloppe).
 // Chargée seulement par le serveur du bêta (worker-beta.js), jamais par app.lefanion.ai. La visite : beta-visite.js.
 window.BETA_FICHE = {
   // Identité

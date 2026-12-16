@@ -1,5 +1,5 @@
 // La visite du Fanion sur le bêta : le monde d'essai en mémoire, les étapes et les textes de Samuel. Le déroulement (carte, « Passer »,
-// reprise, ce qu'on peut toucher) est dans enveloppe-beta/visite.js. L'app prête ses outils par EnveloppeBeta.prise (src/golf/module.js).
+// reprise, ce qu'on peut toucher) est dans l’enveloppe commune (enveloppe.letabli.ai). L'app prête ses outils par EnveloppeBeta.prise (src/golf/module.js).
 // Outils d'une étape (v) : app, noms, n(i), memo (partagé entre les étapes), reprise, dire, viser, saisie, pause, attendre, esc, et.
 (function () {
   "use strict";

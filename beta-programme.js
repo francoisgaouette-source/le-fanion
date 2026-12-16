@@ -1,5 +1,5 @@
 // Le programme bêta du Fanion (lot 1, pilote du samedi 19 décembre 2026) : la vidéo et son résumé, les missions et leurs vérifications.
-// Le déroulement commun (journal, accueil, missions une à une, questions de sortie) est dans enveloppe-beta/programme.js.
+// Le déroulement commun (journal, accueil, missions une à une, questions de sortie) est dans l’enveloppe commune (enveloppe.letabli.ai).
 // Chargé seulement par le serveur du bêta (worker-beta.js), jamais par app.lefanion.ai.
 // Une mission est réussie seulement quand la base le confirme (lecture de la base d'essai par les outils de l'app, EnveloppeBeta.outils),
 // jamais sur un clic. Les événements ne portent aucun nom, numéro ni contenu de formulaire : seulement le nom de la mission.
