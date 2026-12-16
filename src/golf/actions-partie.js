@@ -8,7 +8,7 @@
     if (navigator.share) {
       try { await navigator.share({ title: APP, text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
     }
-    openSheet(`<h3>Inviter les joueurs</h3>
+    openSheet(`<h3>Inviter un joueur</h3>
       <p class="note">Envoyez ce lien aux autres joueurs. Il ouvre directement la partie sur leur iPhone.</p>
       <input id="invUrl" type="text" readonly value="${esc(url)}">
       <div class="row"><button class="btn small" id="invCopy" type="button">Copier le lien</button>

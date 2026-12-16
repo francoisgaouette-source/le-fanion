@@ -48,7 +48,7 @@
       return `<section class="card retour-carte"><b>${i.statut === 'faite' ? '🎉 Ton idée est en ligne !' : '💬 L’équipe t’a répondu'}</b>
         <p class="note">Tu as écrit : « ${esc(i.texte.length > 140 ? i.texte.slice(0, 140) + '…' : i.texte)} » · <b>${esc(mot)}</b></p>
         ${i.reponse ? `<p>${esc(i.reponse)}</p>` : ''}
-        <div class="row"><button class="btn small" type="button" data-retour="vu-idee" data-id="${esc(i.id)}">Merci !</button><button class="btn ghost small" type="button" data-idee>Voir mes envois</button></div></section>`;
+        <div class="row"><button class="btn small" type="button" data-retour="vu-idee" data-id="${esc(i.id)}">Merci !</button><button class="btn ghost small" type="button" data-idee>Voir l’historique</button></div></section>`;
     }
     if (c.k === 'nouveaute') {
       const n = c.n;
@@ -86,7 +86,7 @@
   }
   function ideeSheet(type0) {
     let type = type0 || 'idee';
-    const mesEnvois = () => R.idees.length ? `<h4 class="idee-h">Tes envois</h4><ul class="idee-liste">${R.idees.map(i => {
+    const mesEnvois = () => R.idees.length ? `<h4 class="idee-h">Historique</h4><ul class="idee-liste">${R.idees.map(i => {
       const [mot, cls] = STATUT_IDEE[i.statut] || STATUT_IDEE.recue;
       return `<li><div class="idee-tete"><span>${(TYPE_IDEE[i.type] || TYPE_IDEE.autre)[0]} ${esc(new Date(i.cree).toLocaleDateString('fr-CA', { day: 'numeric', month: 'short' }))}</span><span class="idee-statut ${cls}">${esc(mot)}</span></div>
         <p>${esc(i.texte)}</p>${i.reponse ? `<p class="idee-rep"><b>Réponse de l’équipe :</b> ${esc(i.reponse)}</p>` : ''}</li>`;

@@ -231,7 +231,7 @@
     const tagO = `<span class="role-tag org" title="Prépare les parties">${SPORT.offre ? NF('organisateur') : 'Organisateur'}</span>`;
     const moiOrg = me && org && me.id === org.id;
     return `<div class="grp-info${compact ? ' compact' : ''}">
-      <div class="grp-info-k">Rôles dans ce groupe</div>
+      <div class="grp-info-k">Rôle dans ce groupe</div>
       ${moiOrg ? `<div class="who-line"><b>Tu es</b>${tagO}</div>`
         : `<div class="who-line"><b>${org ? esc(org.name) : 'Aucun organisateur'}</b>${org ? tagO : ''}</div>
       ${me ? `<div class="who-line me-line"><b>Tu es</b><span class="role-tag part">${SPORT.offre ? NF('participant') : 'Participant'}</span><button class="linkbtn" data-welcome type="button">Ce que je peux faire</button></div>` : ''}`}

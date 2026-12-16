@@ -44,7 +44,7 @@
         <p class="essai-texto">${esc(invitation)}</p>
         <p class="note">Tu la vois avant qu’elle parte : rien n’est envoyé sans toi.</p>
       </section>
-      <section class="card essai-carte"><span class="essai-k">3 · Les réponses</span>
+      <section class="card essai-carte"><span class="essai-k">3 · Qui vient</span>
         <ul class="essai-liste">${E.joueurs.slice(1).map(j => `<li><b>${esc(j.nom)}</b><span class="${j.rep.startsWith('✓') ? 'essai-ok' : 'note'}">${esc(j.rep)}</span></li>`).join('')}</ul>
         <p class="note">Chacun reçoit un texto avec le lien de la partie et répond d’un toucher.</p>
       </section>

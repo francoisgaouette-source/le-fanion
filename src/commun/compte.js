@@ -13,7 +13,7 @@
     // Le sport peut ranger les Réglages en sections (Le Fanion, comme la maquette : sur ordinateur, un menu à gauche et une section à la fois)
     // Le module peut mettre un en-tête au-dessus (Le Fanion : titre et bande sombre, comme les autres menus ; Francois, 8 décembre 2026)
     if (!S.fromLogin) return (MODULE.reglagesTete ? MODULE.reglagesTete() : '') + (SPORT.reglagesMenu
-      ? `<div class="rg-cadre"><nav class="rg-menu" aria-label="Sections des réglages">${SPORT.reglagesMenu.map(([k, t]) => `<button type="button" data-rg-sec="${k}">${esc(k === 'forfait' && SPORT.ouvert ? 'Gratuit pour l’instant' : t)}</button>`).join('')}</nav><div id="rgCommuns"></div></div>`
+      ? `<div class="rg-cadre"><nav class="rg-menu" aria-label="Menu du réglage">${SPORT.reglagesMenu.map(([k, t]) => `<button type="button" data-rg-sec="${k}">${esc(k === 'forfait' && SPORT.ouvert ? 'Gratuit pour l’instant' : t)}</button>`).join('')}</nav><div id="rgCommuns"></div></div>`
       : '<div id="rgCommuns"></div>');
     if (S.acctGroups == null) { Store.myGroupList().then(l => { S.acctGroups = l; S.myPlayers = l; if (S.view === 'compte') render(); }).catch(() => { S.acctGroups = []; render(); }); return '<p class="note">Chargement…</p>'; }
     const u = { uid: Store.uid }, cell = (Store.e164 || '').replace(/^\+1/, '');
@@ -26,9 +26,9 @@
       ${S.fromLogin ? '' : forfaitHtml()}
       <h3 class="acct-h">Compte L’Établi</h3>
       <div class="acct-box acct-g"><div><b>Cellulaire et mot de passe</b><small>Ton compte L’Établi sert dans toutes les apps de L’Établi. Philippe s’en occupe.</small></div><a class="btn ghost small" href="${esc(HoldingAI.compteUrl)}">Gérer</a></div>
-      ${SG() ? organiserMoiHtml() : `<h3 class="acct-h acct-h-act"><span>Mes groupes (${S.acctGroups.filter(x => !x.archived).length})</span><button class="btn ghost small" data-viral type="button">+ Créer un groupe</button></h3>
+      ${SG() ? organiserMoiHtml() : `<h3 class="acct-h acct-h-act"><span>Groupe (${S.acctGroups.filter(x => !x.archived).length})</span><button class="btn ghost small" data-viral type="button">+ Créer un groupe</button></h3>
       ${groupRows(S.acctGroups.filter(x => !x.archived), S.fromLogin ? null : Store.gid, S.acctGroups).replace(S.fromLogin ? /Ouvrir/g : /^$/, 'Entrer')}
-      ${S.acctGroups.some(x => x.archived) ? `<h3 class="acct-h">Groupes archivés (${S.acctGroups.filter(x => x.archived).length})</h3>
+      ${S.acctGroups.some(x => x.archived) ? `<h3 class="acct-h">Groupe archivé (${S.acctGroups.filter(x => x.archived).length})</h3>
         ${groupRows(S.acctGroups.filter(x => x.archived), S.fromLogin ? null : Store.gid, S.acctGroups)}<p class="note">Un groupe archivé garde ses joueurs, ses parties et ses résultats. Son propriétaire peut le rétablir.</p>` : ''}
       <p class="note">Ce sont les groupes où ton cellulaire est inscrit. Pour en rejoindre un autre, demande à son organisateur de t’ajouter dans Joueurs.</p>`}
       <button class="btn ghost danger-txt acct-logout" id="logout2" type="button">Se déconnecter</button>`;
@@ -40,9 +40,9 @@
     // Avec des sections (SPORT.reglagesMenu), chaque morceau dit la sienne (data-sec)
     const sec = (k, h) => !SPORT.reglagesMenu || !h ? h : `<div data-sec="${k}">${h}</div>`;
     return `${sec('profil', MODULE.reglagesPropres ? MODULE.reglagesPropres() : '')}${sec('forfait', forfaitHtml())}
-      ${SG() ? sec('forfait', SPORT.offre ? '' : organiserMoiHtml()) : `<h3 class="acct-h acct-h-act"><span>Mes groupes (${l.filter(x => !x.archived).length})</span><button class="btn ghost small" data-viral type="button">+ Créer un groupe</button></h3>
+      ${SG() ? sec('forfait', SPORT.offre ? '' : organiserMoiHtml()) : `<h3 class="acct-h acct-h-act"><span>Groupe (${l.filter(x => !x.archived).length})</span><button class="btn ghost small" data-viral type="button">+ Créer un groupe</button></h3>
       ${groupRows(l.filter(x => !x.archived), Store.gid, l)}
-      ${l.some(x => x.archived) ? `<h3 class="acct-h">Groupes archivés (${l.filter(x => x.archived).length})</h3>
+      ${l.some(x => x.archived) ? `<h3 class="acct-h">Groupe archivé (${l.filter(x => x.archived).length})</h3>
         ${groupRows(l.filter(x => x.archived), Store.gid, l)}<p class="note">Un groupe archivé garde ses joueurs, ses parties et ses résultats. Son propriétaire peut le rétablir.</p>` : ''}
       <p class="note">Ce sont les groupes où ton cellulaire est inscrit. Pour en rejoindre un autre, demande à son organisateur de t’ajouter dans Joueurs.</p>`}
       ${sec('beta', typeof carteTesteur === 'function' ? carteTesteur() : '')}
@@ -68,7 +68,7 @@
       const detail = meOwner ? `${n} joueur${n > 1 ? 's' : ''} actif${n > 1 ? 's' : ''} dans ton groupe.` : !SPORT.ouvert && f === 'participant' && aParticipant() ? 'Offert par ton organisateur.' : '';
       return `<h3 class="acct-h">${SPORT.ouvert ? 'Gratuit pour l’instant' : 'Mon forfait'}</h3>
       <div class="acct-box fo-reg">
-        ${SPORT.ouvert ? `<p>Tout Le Fanion est ouvert, jusqu’à ${SPORT.ouvert.max} joueurs actifs. Aucun paiement, et on te préviendra avant que ça change.</p>${ownsAGroup() ? '' : '<div class="row"><button class="btn small" data-viral type="button">Organiser mes parties</button></div>'}` : `<div class="fo-grille3">${cles.map(tuile).join('')}</div>`}
+        ${SPORT.ouvert ? `<p>Tout Le Fanion est ouvert, jusqu’à ${SPORT.ouvert.max} joueurs actifs. Aucun paiement, et on te préviendra avant que ça change.</p>${ownsAGroup() ? '' : '<div class="row"><button class="btn small" data-viral type="button">Organiser une partie</button></div>'}` : `<div class="fo-grille3">${cles.map(tuile).join('')}</div>`}
         ${detail ? `<p class="fo-detail">${detail}</p>` : ''}
         ${SPORT.offre.note && !SPORT.ouvert ? `<p class="note">${esc(SPORT.offre.note)}</p>` : ''}
       </div>
@@ -97,7 +97,7 @@
   }
   function organiserMoiHtml() {
     if (ownsAGroup()) return '';
-    return `<h3 class="acct-h">Organiser mes parties</h3><div class="acct-box acct-g"><div><b>Toi aussi, invite tes joueurs</b><small>${SPORT.ouvert ? SPORT.ouvert.court : SPORT.offre ? SPORT.offre.court : 'Gratuit pour 4 joueurs.'} Tu gardes tes invitations actuelles.</small></div><button class="btn small" data-viral type="button">Commencer</button></div>`;
+    return `<h3 class="acct-h">Organiser une partie</h3><div class="acct-box acct-g"><div><b>Toi aussi, invite tes joueurs</b><small>${SPORT.ouvert ? SPORT.ouvert.court : SPORT.offre ? SPORT.offre.court : 'Gratuit pour 4 joueurs.'} Tu gardes tes invitations actuelles.</small></div><button class="btn small" data-viral type="button">Commencer</button></div>`;
   }
   // Gérer le groupe actif : archiver / rétablir / supprimer (propriétaire seulement)
   function manageGroupHtml() {

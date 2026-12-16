@@ -13,7 +13,7 @@
         ${x.bbb ? `<div class="ex-junk ex-bbb">${Object.entries(L.BBB).map(([k, nom]) => `<button type="button" class="chip ${b3[k] === i ? '' : 'alt'}" ${owner ? `data-ex-bbb="${i}:${k}"` : 'disabled'} aria-pressed="${b3[k] === i}">${nom}</button>`).join('')}</div>` : ''}</div>`;
     }).join('');
     const argent = v => (v > 0 ? '+' : v < 0 ? '−' : '') + fmt$(Math.abs(v));
-    return `<section class="card extras-carte"><h3>Extras · trou ${h}</h3>
+    return `<section class="card extras-carte"><h3>Extra · trou ${h}</h3>
       <p class="note">${x.snake ? `Snake : ${fmt$(x.snake)} par joueur.` : ''} ${x.junk ? `Junk : ${fmt$(x.junk)} par exploit, de chaque joueur. L’oiselet au brut se compte tout seul.` : ''} ${x.bbb ? `Bingo Bango Bongo : ${fmt$(x.bbb)} par point d’écart. Bingo : premier sur le vert ; Bango : le plus près du drapeau ; Bongo : premier dans le trou.` : ''}</p>
       <div class="ex-joueurs">${lignes}</div>
       <div class="ex-bilan">${x.snake ? `<p>${s.holder == null ? 'Personne n’a encore le serpent.' : `🐍 <b>${esc(g.players[s.holder].name)}</b> a le serpent (depuis le trou ${s.hole}). À la fin, qui a le serpent paie ${fmt$(x.snake)} à chacun.`}</p>` : ''}

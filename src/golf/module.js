@@ -86,7 +86,7 @@
       return mrTete('Réglage', 'Ton profil de golfeur, ton forfait, tes factures et tes données.', '')
         + mrMoi('Mon compte Le Fanion', [SPORT.ouvert ? ['Gratuit', 'pour l’instant', false] : [NF(f) || NF('gratuit'), 'forfait', f !== 'gratuit'], [g, `groupe${g > 1 ? 's' : ''}`]], ''); },
     joueursTete: banque => { const n = S.players.length, sans = S.players.filter(p => !hasAccepted(p)).length;
-      return mrTete('Mes joueurs', 'Seuls les actifs reçoivent tes invitations. <span class="sans-compte">En rouge</span> : le joueur n’a pas encore créé son compte.', '<button class="btn mr-creer" data-ajoutj type="button" aria-label="Ajouter un joueur">＋ Ajouter un joueur</button>')
+      return mrTete('Joueur', 'Seuls les actifs reçoivent tes invitations. <span class="sans-compte">En rouge</span> : le joueur n’a pas encore créé son compte.', '<button class="btn mr-creer" data-ajoutj type="button" aria-label="Ajouter un joueur">＋ Ajouter un joueur</button>')
         + mrCompteurs([[`${n} / ${planOf().max}`, `actif${n > 1 ? 's' : ''}`], [Math.max(0, banque - n), `inactif${banque - n > 1 ? 's' : ''}`], [sans, 'sans compte', sans > 0]]); },
     // Une invitation qui vise une étiquette ne se voit que par ses invités (et par son organisateur)
     offreVisible: o => offreVisible(o),

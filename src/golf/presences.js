@@ -6,12 +6,12 @@
     const mi = myIndex(g), mine = mi >= 0 ? pr[presKey(g.players[mi].name)] : null;
     const order = isAlt(g) ? g.players.map((_, i) => i) : [...L.getTeams(g)[1], ...L.getTeams(g)[0]];
     const n = order.filter(i => (pr[presKey(g.players[i].name)] || {}).ok === true).length;
-    return `<section class="card presence"><h2>Présences <small>${n}/${g.players.length} confirmés</small></h2>
+    return `<section class="card presence"><h2>Présence <small>${n}/${g.players.length} confirmés</small></h2>
       <div class="pres-list">${order.map(i => { const x = pr[presKey(g.players[i].name)];
         const st = !x ? ['?', 'En attente', 'wait'] : x.ok ? ['✓', 'Présent', 'yes'] : ['✗', 'Absent', 'no'];
         return `<div class="pres ${st[2]}"><b>${st[0]}</b><span class="${isAlt(g) ? '' : 'tc' + teamOf(g, i)}">${esc(g.players[i].name)}</span><small>${st[1]}</small></div>`; }).join('')}</div>
       ${mi >= 0 ? `<div class="row pres-btns"><button class="btn ${mine && mine.ok ? '' : 'ghost'}" data-pres="1" type="button">Je serai là ✓</button><button class="btn ghost ${mine && mine.ok === false ? 'on-no' : ''}" data-pres="0" type="button">Je ne pourrai pas</button></div>` : ''}
-      ${isOwner() ? `<button class="btn sms-btn" data-confirmsms type="button" style="margin-top:10px">Texto aux joueurs pour confirmer</button>` : ''}
+      ${isOwner() ? `<button class="btn sms-btn" data-confirmsms type="button" style="margin-top:10px">Texto au groupe pour confirmer</button>` : ''}
       ${S.presenceBlocked ? '<div class="warn">Les présences ne peuvent pas être enregistrées : vérifiez votre connexion, puis réessayez.</div>' : ''}</section>`;
   }
   // À la création d'une partie : texto aux joueurs pour confirmer leur présence

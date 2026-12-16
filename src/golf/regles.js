@@ -17,7 +17,7 @@
         <div class="regle-liens">${r.n ? `<a class="linkbtn" href="${lienRegle(r.n)}" target="_blank" rel="noopener">Lire la règle ${esc(r.n)} (R&amp;A)</a>` : ''}</div></section>`;
   const listeRegles = garde => REGLES_CANADA.map((r, i) => leconVue(r) && garde(r) ? carteRegle(r, i) : '').join('');
   // « Le code du golf » (Francois, 16 décembre 2026) : les Règles et l'Étiquette dans une seule page, en deux onglets
-  const codeOnglets = v => `<div class="seg code-golf" role="tablist" aria-label="Le code du golf">${[['regles', 'Règles', 'Ce qui est permis'], ['etiquette', 'Étiquette', 'Ce qui se fait']]
+  const codeOnglets = v => `<div class="seg code-golf" role="tablist" aria-label="Le code du golf">${[['regles', 'Règle', 'Ce qui est permis'], ['etiquette', 'Étiquette', 'Ce qui se fait']]
     .map(([k, t, st]) => `<button type="button" role="tab" data-apprendre="${k}" aria-pressed="${v === k}" aria-selected="${v === k}"><b>${t}</b><small>${st}</small></button>`).join('')}</div>`;
   function vRegles() {
     $('#barTitle').textContent = 'Le code du golf';

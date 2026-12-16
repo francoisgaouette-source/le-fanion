@@ -35,7 +35,7 @@
   // Quand les deux ont touché au même score : une question, et les deux réponses
   function conflitsHtml(g) {
     const l = (ls.get('fanion.conflits', {}) || {})[g.id] || []; if (!l.length) return '';
-    return `<section class="card conflit"><h2>Deux scores différents</h2><p class="note">Quelqu’un d’autre a corrigé la carte en même temps que toi. Lequel est le bon?</p>
+    return `<section class="card conflit"><h2>Conflit de score</h2><p class="note">Quelqu’un d’autre a corrigé la carte en même temps que toi. Lequel est le bon?</p>
       ${l.map((c, k) => `<div class="conflit-l"><span><b>Trou ${c.h}</b> · ${esc((g.players[c.i] || {}).name || '')}</span><span class="row"><button class="btn small" type="button" data-conflit="${k}|moi">${c.moi == null ? 'Rien' : c.moi} (le tien)</button><button class="btn ghost small" type="button" data-conflit="${k}|eux">${c.eux == null ? 'Rien' : c.eux} (${esc(prenomDe(c.qui) || 'l’autre')})</button></span></div>`).join('')}</section>`;
   }
   function correctionsHtml(g) {

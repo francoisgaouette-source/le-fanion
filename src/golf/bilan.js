@@ -117,7 +117,7 @@
     return `<section class="card avant-partie"><div class="avp-tete"><img src="samuel.webp" alt="" width="44" height="44"><div><span class="r19-etiq">Avant le premier trou</span><h2>${esc(sansJeu ? 'On compte les coups' : gameName(g))}</h2></div></div>
       <p>${esc(but)} ${esc(equipe)}</p>
       ${i >= 0 ? `<p><b>Pour toi.</b> ${esc(expliqueCoups(g, i, true))} ${esc(avantageDe(g, i))}</p>` : ''}
-      <details${i < 0 ? ' open' : ''}><summary>Les coups de chacun</summary><ul class="avp-coups">${autres.map(j => `<li>${esc(expliqueCoups(g, j, false))}</li>`).join('')}</ul></details>
+      <details${i < 0 ? ' open' : ''}><summary>Détail par joueur</summary><ul class="avp-coups">${autres.map(j => `<li>${esc(expliqueCoups(g, j, false))}</li>`).join('')}</ul></details>
       <div class="row"><button class="btn small" type="button" data-compris="${esc(g.id)}">Compris</button></div></section>`;
   }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-compris]'); if (!b) return; ls.set('fanion.compris', [b.dataset.compris].concat(ls.get('fanion.compris', []) || []).slice(0, 60)); render(); });

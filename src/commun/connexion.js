@@ -35,7 +35,7 @@
         <p class="note">Ton cellulaire${Store.e164 ? ' (' + esc(fmtPhone(Store.e164.slice(2))) + ')' : ''} ${SG() ? 'n’a encore reçu aucune invitation.' : 'n’est inscrit dans aucun groupe pour l’instant.'}</p>
         <p class="note"><b>Invité par un organisateur ?</b> Demande-lui de vérifier ton cellulaire dans Joueurs, puis rouvre le lien de son texto.</p>
       </section>
-      <section class="card"><h2>${SG() ? 'Organiser mes parties' : 'Créer un groupe'}</h2>
+      <section class="card"><h2>${SG() ? 'Organiser une partie' : 'Créer un groupe'}</h2>
         ${SG() ? '' : '<label>Nom du groupe<input id="ngName" type="text" placeholder="ex. Les lève-tôt du samedi"></label>'}
         <label>Ton prénom et nom<input id="ngMe" type="text" autocapitalize="words" value="${esc(nom)}"></label>
         <button class="btn" id="ngCreate" type="button">${SG() ? 'Commencer' : 'Créer le groupe'}</button>

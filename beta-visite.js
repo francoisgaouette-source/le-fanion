@@ -161,6 +161,6 @@
 
   F.visite = { combien: 4, monde, suites: {
     organisateur: { etapes: [creer, inviter, recevoir, jouer, regler("À moi de jouer")], fin: "" },   // ensuite : les missions (beta-programme.js)
-    participant: { etapes: [repondre, jouer, regler("Voir mes invitations")], fin: "" },
+    participant: { etapes: [repondre, jouer, regler("Voir l’invitation")], fin: "" },
   } };
 })();

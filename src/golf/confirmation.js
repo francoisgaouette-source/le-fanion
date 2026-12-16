@@ -1,6 +1,6 @@
   // =====================================================================
   // La carte confirmée par chaque joueur (décision de Francois, 13 décembre 2026, d'abord sur le bêta)
-  // « Envoyer la carte aux joueurs » termine la partie : chaque joueur voit la carte de son quatuor, sans montants,
+  // « Envoyer la carte au groupe » termine la partie : chaque joueur voit la carte de son quatuor, sans montants,
   // et touche « C'est bon ✓ » ou « Il y a une erreur » (le bon score d'un trou, et un mot). Les réponses passent
   // par les présences (clé conf_<joueur>), comme « Je serai là ». La partie se ferme quand tous ont confirmé,
   // ou 24 h après l'envoi (le silence vaut accord) : les gains (Pari, qui doit quoi) ne comptent qu'ensuite.
@@ -52,7 +52,7 @@
   // Ce que voit le responsable : qui a confirmé, les erreurs signalées, « confirmé sur place »
   function confResponsableHtml(g) {
     const rep = confReponses(g, S.presence), n = rep.filter(x => x && x.ok).length, fin = (g.confirmation.envoyeLe || 0) + CONF_DELAI;
-    return `<section class="card conf"><h2>Confirmations <small>${n}/${g.players.length}</small></h2>
+    return `<section class="card conf"><h2>Confirmation <small>${n}/${g.players.length}</small></h2>
       <p class="note">Les montants sont provisoires. La partie se ferme quand tous ont confirmé, ou ${esc(confHeure(fin))}.</p>
       <ul class="conf-liste">${g.players.map((p, i) => { const x = rep[i];
         if (x && x.ok) return `<li class="ok"><b>✓</b> ${esc(p.name)}${x.surPlace ? ' <small>(sur place)</small>' : ''}</li>`;
@@ -79,7 +79,7 @@
       if (S.view === 'game') render(); }).catch(() => { S.confFermeture = null; });
   }
 
-  // « Envoyer la carte aux joueurs » (remplace « Terminer la partie ») : la carte du responsable compte déjà comme confirmée
+  // « Envoyer la carte au groupe » (remplace « Terminer la partie ») : la carte du responsable compte déjà comme confirmée
   async function envoyerCarte(g) {
     const ng = JSON.parse(JSON.stringify(g)); ng.status = 'terminée'; ng.finishedAt = Date.now(); ng.confirmation = { envoyeLe: Date.now() };
     await Store.saveGame(ng); S.game = ng; ls.set('pelland.lastGame', null);

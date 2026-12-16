@@ -24,7 +24,7 @@ footer{text-align:center;padding:0 16px 32px;color:#5c6358;font-size:14px}footer
   const jour = x => new Date(x + 'T12:00').toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' }), p = x => esc(String(x).replace('.', ',')), s = d.soirees || [], pub = s.filter(x => x.etat === 'publie'), fini = s.filter(x => x.etat === 'valide').reverse();
   const rang = (l, f) => `<table>${l.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.nom)}</td><td>${f(x)}</td></tr>`).join('')}</table>`;
   $('#page').innerHTML = `<section><h2>Le classement</h2>${fini.length ? rang(d.classement || [], x => p(x.pts) + ' pts') : '<p class="vide">Le classement arrive après la première soirée.</p>'}</section>
-  <div class="col"><section><h2>Les prochains départs</h2>${pub.length ? pub.map(x => `<h3>${esc(jour(x.date))}</h3>${x.departs.map(y => `<div class="dep"><b>${esc(y.h)}</b><p>${esc(y.noms.join(', '))}</p></div>`).join('')}`).join('') : '<p class="vide">Aucun départ publié pour l’instant.</p>'}</section>
-  ${fini.length ? `<section><h2>Les résultats</h2>${fini.map(x => `<h3>${esc(jour(x.date))}</h3>${rang(x.resultats, y => `${esc(y.score)} · ${p(y.pts)} pts`)}`).join('')}</section>` : ''}</div>`;
+  <div class="col"><section><h2>Prochain départ</h2>${pub.length ? pub.map(x => `<h3>${esc(jour(x.date))}</h3>${x.departs.map(y => `<div class="dep"><b>${esc(y.h)}</b><p>${esc(y.noms.join(', '))}</p></div>`).join('')}`).join('') : '<p class="vide">Aucun départ publié pour l’instant.</p>'}</section>
+  ${fini.length ? `<section><h2>Résultat</h2>${fini.map(x => `<h3>${esc(jour(x.date))}</h3>${rang(x.resultats, y => `${esc(y.score)} · ${p(y.pts)} pts`)}`).join('')}</section>` : ''}</div>`;
 })();
 </script></body></html>
