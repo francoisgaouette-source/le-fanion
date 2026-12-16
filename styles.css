@@ -2390,3 +2390,9 @@ main:has(> .regles-sam) { align-content: start; }
 /* Renommer le groupe : le crayon à côté du nom (16 décembre 2026) */
 .mr-crayon { margin-left: 6px; min-width: 34px; min-height: 34px; border-radius: 50%; border: 1px solid rgba(255,255,255,.35); background: transparent; color: inherit; font-size: 16px; vertical-align: middle; cursor: pointer; }
 .mr-crayon:hover, .mr-crayon:focus-visible { background: rgba(255,255,255,.12); }
+/* Aperçu d'une animation (?apercu=) : carte de taille normale, centrée, jamais étirée (16 décembre 2026) */
+#view > .apercu-fin { display: block; align-self: start; justify-self: center; width: 100%; max-width: 640px; height: auto; margin: 24px auto; }
+.apercu-fin h3 { margin: 6px 0 10px; }
+.apercu-fin p { margin: 0 0 16px; line-height: 1.5; }
+.apercu-fin .row { display: flex; flex-wrap: wrap; gap: 10px; }
+.apercu-fin .row .btn { width: auto; height: auto; }

@@ -79,17 +79,27 @@
   }
   const leconVue = x => !x.aApprouver || APPROB.statuts[x.cle] === 'approuvee';
   // Aperçu pour la console : ?apercu=<cle> montre seulement l'animation (sans connexion)
+  // L'écran de fin de l'aperçu (Francois, 16 décembre 2026 : « on dirait que c'est brisé », et pas de retour) :
+  // une carte de taille normale, centrée, le bouton « Revoir » et « ← Retour » vers là d'où il vient (ou l'accueil de l'app)
+  const retourApercu = '<button class="btn ghost small" type="button" data-apercu-retour>← Retour</button>';
+  const carteApercu = (etiquette, titre, texte) => `<section class="card apercu-fin"><span class="regle-n">${esc(etiquette)}</span><h3>${esc(titre)}</h3>${texte ? `<p>${esc(texte)}</p>` : ''}
+      <div class="row"><button class="btn small" type="button" data-apercu-rejouer><span aria-hidden="true">▶</span> Revoir l’animation</button>${retourApercu}</div></section>`;
+  function brancherApercu(voir) {
+    const r = $('[data-apercu-rejouer]'); if (r && voir) r.onclick = voir;
+    const b = $('[data-apercu-retour]'); if (b) b.onclick = () => { if (history.length > 1) history.back(); else location.href = location.pathname; };
+    if (voir) voir();
+  }
   function apercuAnimation(params) {
     const cle = params.get('apercu'); if (!cle) return false;
     const x = ACADEMIE.find(l => l.cle === cle) || REGLES_CANADA.find(r => r.cle === cle);
     const j = !x && animParCle(cle);
     if (j) {
-      $('#view').innerHTML = `<section class="card"><span class="regle-n">Aperçu · ${cle.startsWith('jeu-') ? 'Jeu' : 'Tournoi'}</span><h3>${esc(j.titre)}</h3><button class="btn small regle-anim" type="button" data-apercu-rejouer><span aria-hidden="true">▶</span> Revoir l’animation</button></section>`;
-      $('[data-apercu-rejouer]').onclick = () => animer(j); animer(j); return true;
+      $('#view').innerHTML = carteApercu(`Aperçu · ${cle.startsWith('jeu-') ? 'Jeu' : 'Tournoi'}`, j.titre, '');
+      brancherApercu(() => animer(j)); return true;
     }
-    $('#view').innerHTML = x ? `<section class="card"><span class="regle-n">Aperçu · ${esc(nomRegle(x) || 'Académie')}</span><h3>${esc(x.titre)}</h3><p><b>${esc(x.idee || x.texte)}</b></p><button class="btn small regle-anim" type="button" data-apercu-rejouer><span aria-hidden="true">▶</span> Revoir l’animation</button></section>`
-      : `<section class="card"><h3>Aperçu</h3><p class="note">Aucune animation ne porte la clé « ${esc(cle)} » dans cette version de l’app.</p></section>`;
-    if (x) { const voir = () => animApprendre(x.anim, x.titre); $('[data-apercu-rejouer]').onclick = voir; voir(); }
+    $('#view').innerHTML = x ? carteApercu(`Aperçu · ${nomRegle(x) || 'Académie'}`, x.titre, x.idee || x.texte)
+      : `<section class="card apercu-fin"><h3>Aperçu</h3><p class="note">Aucune animation ne porte la clé « ${esc(cle)} » dans cette version de l’app.</p>${retourApercu}</section>`;
+    brancherApercu(x ? () => animApprendre(x.anim, x.titre) : null);
     return true;
   }
   function vAcademie() {
