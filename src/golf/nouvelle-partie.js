@@ -205,14 +205,14 @@
       </section>`}
       <section class="card">
         <div class="step">${d.groupes ? nomGroupe(d) + 's' : 'Joueurs'}</div>
-        ${dtOffre && oPrep ? `<div class="seg src-seg"><button type="button" data-np-vue="oui" aria-pressed="${d.vueNon !== true}"><b>Présents</b><small>Ont dit Oui</small></button><button type="button" data-np-vue="non" aria-pressed="${d.vueNon === true}"><b>Non présents</b><small>Ont dit Non ou pas répondu</small></button></div>` : offreDates().length ? `<div class="seg src-seg"><button type="button" data-src="offre" aria-pressed="${useOffres(d)}"><b>Présents</b><small>À une date offerte</small></button><button type="button" data-src="libre" aria-pressed="${!useOffres(d)}"><b>Tous les joueurs actifs</b><small>Partie libre</small></button></div>` : ''}
+        ${dtOffre && oPrep ? `<div class="seg src-seg"><button type="button" data-np-vue="oui" aria-pressed="${d.vueNon !== true}"><b>Présent</b><small>Ont dit Oui</small></button><button type="button" data-np-vue="non" aria-pressed="${d.vueNon === true}"><b>Non présent</b><small>Ont dit Non ou pas répondu</small></button></div>` : offreDates().length ? `<div class="seg src-seg"><button type="button" data-src="offre" aria-pressed="${useOffres(d)}"><b>Présent</b><small>À une date offerte</small></button><button type="button" data-src="libre" aria-pressed="${!useOffres(d)}"><b>Tous les joueurs actifs</b><small>Partie libre</small></button></div>` : ''}
         ${useOffres(d) ? `${dtOffre ? '' : `<label>Choisir parmi ceux qui ont répondu pour cette partie<select id="offPick"><option value="">— La date de la partie —</option>${offreDates().map(x => `<option value="${x.key}" ${d.offre === x.key ? 'selected' : ''}>${esc(x.label)} (${x.names.length} dispo)</option>`).join('')}</select></label>`}
-        ${d.offre ? (() => { const nm = (offreDates().find(x => x.key === d.offre) || { names: [] }).names; return `${nm.length >= 3 && !d.groupes ? `<div class="row grp-acts"><span class="note">Former les groupes :</span><button class="btn small" data-sgroups="varier" type="button">Varier les partenaires</button><button class="btn ghost small" data-sgroups="hasard" type="button">Au hasard</button><span class="note">ou choisissez les joueurs ci-dessous (manuel).</span></div>` : ''}`; })() : ''}` : ''}
+        ${d.offre ? (() => { const nm = (offreDates().find(x => x.key === d.offre) || { names: [] }).names; return `${nm.length >= 3 && !d.groupes ? `<div class="row grp-acts"><span class="note">Former les groupes :</span><button class="btn small" data-sgroups="varier" type="button">Varier</button><button class="btn ghost small" data-sgroups="hasard" type="button">Au hasard</button><span class="note">ou choisissez les joueurs ci-dessous (manuel).</span></div>` : ''}`; })() : ''}` : ''}
         ${(S.quatuors || []).length && !d.groupes ? `<label>Quatuor<select id="quatPick"><option value="">— Choisir un quatuor (facultatif) —</option>${S.quatuors.map(x => `<option value="${esc(x.id)}">${esc(x.name || x.players.join(', '))}</option>`).join('')}</select></label>` : ''}
         ${d.groupes && (d.offre || d.voyage) ? (() => { const oui = d.voyage ? joueursPlaces(d).map(p => p.name) : (offreDates().find(x => x.key === d.offre) || { names: [] }).names;
           // Non présents : les invités qui ont dit Non à cette date, ou qui n'ont pas répondu
           const reps = oPrep ? offreReps(oPrep) : [], ouiN = oui.map(L.norm), nonL = d.vueNon && oPrep ? (oPrep.invites || reps.map(r => r.name)).filter(n => !ouiN.includes(L.norm(n))).map(n => { const r = reps.find(x => L.norm(x.name || '') === L.norm(n)); return esc(n) + (r ? ' (non)' : ' (pas répondu)'); }) : null;
-          return `<div class="np-oui"><p class="np-oui-noms">${nonL ? (nonL.length ? nonL.join(', ') : 'Tout le monde a dit Oui') : oui.length ? oui.map(esc).join(', ') : 'Personne pour l’instant'}</p><button class="btn small" type="button" data-np-fs>Foursomes</button></div>`; })() : ''}
+          return `<div class="np-oui"><p class="np-oui-noms">${nonL ? (nonL.length ? nonL.join(', ') : 'Tout le monde a dit Oui') : oui.length ? oui.map(esc).join(', ') : 'Personne pour l’instant'}</p><button class="btn small" type="button" data-np-fs>Foursome</button></div>`; })() : ''}
         ${d.groupes ? `<div class="np-fs-liste">${d.groupes.map((g, k) => {
           // Les foursomes formés se montrent seulement en liste : plus de menus Joueur 1 à 4 (demande de Francois, 4 décembre 2026).
           // Pour les changer : le bouton Foursomes (Manuel, Aléatoire ou Intelligent).
@@ -248,12 +248,12 @@
         </div>`}
       </section>`}
       ${d.sansJeu ? '' : `<section class="card">
-        <div class="step">Extras, en plus du jeu</div>
+        <div class="step">Extra, en plus du jeu</div>
         <p class="note step-for">Facultatif : ils se jouent par-dessus le jeu choisi.</p>
         <div class="extras-choix">${[['snake', 'Snake', 'Celui qui fait 3 roulés prend le serpent ; à la fin, il paie chaque joueur.'], ['junk', 'Junk', 'Oiselet, sandy, greenie, chippy, poley, barkie : chacun reçoit le montant de chaque joueur.'], ['bbb', 'Bingo Bango Bongo', 'Trois points par trou : premier sur le vert, plus près du drapeau, premier dans le trou. Chaque point d’écart vaut le montant.']].map(([k, nom, txt]) => `<label class="extra-ligne"><input type="checkbox" data-extra-on="${k}" ${d['x' + k] ? 'checked' : ''}><span><b>${nom}</b><small>${txt}</small></span><span class="money-in"><input type="text" inputmode="decimal" data-extra-val="${k}" placeholder="1" value="${esc(fmtIn(d['x' + k + 'V'] || ''))}"><i>$</i></span></label>`).join('')}</div>
       </section>`}
       ${!teamsUsed || d.sansJeu ? '' : `<section class="card">
-        <div class="step">Équipes ${info('equipes')}</div>
+        <div class="step">Équipe ${info('equipes')}</div>
         <p class="note step-for">${esc(pourJeu(d.format))} : deux équipes de deux, pour toute la partie.</p>
         <div class="seg">
           <button type="button" data-tmode="auto" aria-pressed="${d.teamMode === 'auto'}"><b>Meilleur + Pire</b><small>Les deux du milieu ensemble</small></button>
@@ -270,10 +270,10 @@
         </div>`}
       </section>`}
       <section class="card">
-        <div class="step">${teamsUsed && !d.sansJeu ? 'Coups et équipes' : 'Coups'}</div>
+        <div class="step">${teamsUsed && !d.sansJeu ? 'Handicap et équipe' : 'Handicap'}</div>
         <div id="pv" class="preview">${previewHtml(d)}</div>
         <p class="note" id="missingNote">${manqueTout(d).length ? 'Il manque ' + esc(manqueTout(d).join(', ')) + '.' : ''}</p>
-        <button class="btn" id="create" type="button" ${manqueTout(d).length ? 'disabled' : ''}>${d.cartes ? (lotsFoursomes(d).length > 1 ? 'Enregistrer les cartes' : 'Enregistrer la carte') : d.groupes && lotsFoursomes(d).length > 1 ? `Créer les ${lotsFoursomes(d).length} cartes de pointage` : 'Créer la carte de pointage'}</button>
+        <button class="btn" id="create" type="button" ${manqueTout(d).length ? 'disabled' : ''}>${d.cartes ? (lotsFoursomes(d).length > 1 ? 'Enregistrer' : 'Enregistrer la carte') : d.groupes && lotsFoursomes(d).length > 1 ? 'Créer la carte de pointage' : 'Créer la carte de pointage'}</button>
         ${d.offre && canOrganize() ? `<div class="row np-suite"><button class="btn ghost small" type="button" data-np-pause>Pause</button><button class="btn ghost small danger-txt" type="button" data-np-effacer>${S.confirmEffPrep ? 'Effacer pour de vrai ?' : 'Effacer'}</button></div>
         <p class="note">Sur pause : tu reprends plus tard avec « Reprendre » dans Organiser. Effacer : on oublie cette préparation (l’invitation et les réponses restent).</p>` : ''}
       </section>`;

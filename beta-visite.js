@@ -1,5 +1,5 @@
 // La visite du Fanion sur le bêta : le monde d'essai en mémoire, les étapes et les textes de Samuel. Le déroulement (carte, « Passer »,
-// reprise, ce qu'on peut toucher) est dans enveloppe-beta/visite.js. L'app prête ses outils par EnveloppeBeta.prise (src/golf/module.js).
+// reprise, ce qu'on peut toucher) est dans l’enveloppe commune (enveloppe.letabli.ai). L'app prête ses outils par EnveloppeBeta.prise (src/golf/module.js).
 // Outils d'une étape (v) : app, noms, n(i), memo (partagé entre les étapes), reprise, dire, viser, saisie, pause, attendre, esc, et.
 (function () {
   "use strict";
@@ -70,7 +70,7 @@
   const fermee = () => $("#sheetWrap").hidden;
 
   // ---------- Les étapes ----------
-  const creer = { titre: "Organise ta partie", async jouer(v) {
+  const creer = { id: "creer", titre: "Organise ta partie", async jouer(v) {
     const { S, go, render } = v.app; S.offres = []; go("quatuors", { rondeSel: null, rondeTab: null, orgDraft: null });
     const toi = v.n(0) === "Toi" ? "" : " " + v.esc(v.n(0)), non = refus(v);
     await v.dire({ texte: `<b>Salut${toi} ! Je suis Samuel, ton caddie.</b> Deux minutes, rien ne part. On organise ta partie de samedi : écris-la en une phrase, ou garde la mienne.`,
@@ -82,7 +82,7 @@
     S.orgDraft.dates = [q.jour]; render(); v.viser('[data-ofd="0"]'); await v.pause(900);
     S.orgDraft.dates = [q.jour + "T" + q.heure]; render(); v.viser('[data-ofdeb="0"]'); await v.pause(900);
   } };
-  const inviter = { titre: "Invite ta gang", async jouer(v) {
+  const inviter = { id: "inviter", titre: "Invite ta gang", async jouer(v) {
     const { S, go, ls, Store } = v.app, non = refus(v), exemples = [non];
     if (v.reprise || !S.orgDraft) {   // le formulaire déjà rempli
       const d = phrase(""), q = champs(d.dt); v.memo.dt = d.dt; v.memo.mise = d.mise; S.offres = [];
@@ -110,7 +110,7 @@
       const x = await Store.getOffre(v.memo.o.id); if ((((x.remplace || {})[dt] || {}).noms || []).length) { v.memo.o = x; break; }
     }
   } };
-  const recevoir = { titre: "Le côté de l’invité", async jouer(v) {
+  const recevoir = { id: "recevoir", titre: "Le côté de l’invité", async jouer(v) {
     const { S, go, Store } = v.app, non = refus(v);
     if (!v.memo.o || v.reprise) {   // la place déjà offerte
       const o = invitation(v), dt = o.dates[0];
@@ -125,7 +125,7 @@
     await suis(v, 0, true);
   } };
   // Qui arrive comme participant (lien role=participant) : l'invitation d'un ami, dans ses propres souliers
-  const repondre = { titre: "On t’invite", async jouer(v) {
+  const repondre = { id: "repondre", titre: "On t’invite", async jouer(v) {
     const { S, go, Store } = v.app, o = invitation(v, 0, 1), dt = o.dates[0]; v.memo.o = Object.assign(o, reponse(v, v.n(2), dt, true), reponse(v, v.n(3), dt, true));
     await Store.saveOffre(o); S.offres = await Store.listOffres(); await suis(v, 0, false); go("offre", { offreId: o.id });
     const toi = v.n(0) === "Toi" ? "" : " " + v.esc(v.n(0));
@@ -134,7 +134,7 @@
     await v.dire({ texte: "<b>Un toucher, et tu as ta place.</b> Je te rappelle la date, et tout le monde voit qui vient.", bouton: "Aller jouer" });
     await suis(v, 0, true);
   } };
-  const jouer = { titre: "Au 16e trou", async jouer(v) {
+  const jouer = { id: "jouer", titre: "Au 16e trou", async jouer(v) {
     const { S, Store, openGame, neufGains, L } = v.app;
     const g = partie(v, false); S.historyList = []; await Store.saveGame(g); openGame(g.id); await v.attendre(() => S.game && S.view === "game", 10);
     const p = g.perPoint, gn = neufGains(g), m = gn.indexOf(Math.max(...gn)), d = (x) => `${x} $`;
@@ -151,7 +151,7 @@
     await v.dire({ texte: `<b>${gagne ? `Tu gagnes ${d(p * 6)} !` : perd ? `${v.esc(v.n(a.findIndex((x, i) => x > gn[i])))} gagne le trou.` : "Égalité : l’argent passe au 17."}</b> Tu es à ${argent(a[0])}. Je compte tout, et tout le monde le voit.`, bouton: "Finir la partie", cible: '[data-visite="classement"]' });
     v.memo.partie = JSON.parse(JSON.stringify(S.game));
   } };
-  const regler = (bouton) => ({ titre: "C’est réglé", async jouer(v) {
+  const regler = (bouton) => ({ id: "regler", titre: "C’est réglé", async jouer(v) {
     const { S, Store, openGame, neufGains } = v.app;
     const g = v.memo.partie ? finir(v.memo.partie) : partie(v, true); S.historyList = []; await Store.saveGame(g); openGame(g.id);
     await v.attendre(() => S.game && S.game.status === "terminée" && S.view === "game", 10); window.scrollTo(0, 0);
@@ -160,7 +160,7 @@
   } });
 
   F.visite = { combien: 4, monde, suites: {
-    organisateur: { etapes: [creer, inviter, recevoir, jouer, regler("Créer ma vraie partie")], fin: "?creer=1" },
-    participant: { etapes: [repondre, jouer, regler("Voir mes invitations")], fin: "" },
+    organisateur: { etapes: [creer, inviter, recevoir, jouer, regler("À moi de jouer")], fin: "" },   // ensuite : les missions (beta-programme.js)
+    participant: { etapes: [repondre, jouer, regler("Voir l’invitation")], fin: "" },
   } };
 })();

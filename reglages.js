@@ -2,9 +2,10 @@
 // Référence : holdingai-compte/web/reglages.js; règle : compétence etabli-reglages (6 décembre 2026).
 // Ne pas modifier dans une seule app : un changement se reporte partout.
 //
-// Les six blocs, dans l’ordre et avec les mêmes mots : Mon profil, Mon forfait, Factures et paiements,
-// Annuler mon abonnement (seulement si payant), Mes données, Se déconnecter. Puis « Ajouter à l’écran d’accueil »
-// (facultatif, jamais obligatoire : Francois, 9 décembre 2026; étapes dans installer.js), puis « Réglages de <l’app> ».
+// Les six blocs, dans l’ordre et avec les mêmes mots : Mon profil, Mon forfait, Facturation,
+// Annuler mon abonnement (seulement si payant), Confidentialité, Se déconnecter. Puis « Ajouter à l’écran d’accueil »
+// (facultatif, jamais obligatoire : Francois, 9 décembre 2026; étapes dans installer.js), puis « Réglage de <l’app> ».
+// Titres et boutons toujours au singulier (Francois, 16 décembre 2026; charte U13).
 // Rien n’est gardé ici : tout vient du compte commun (holdingai.js, forfait_actif, fonction paiement)
 // et de la base de l’app (mes_donnees, mon_utilisation).
 //
@@ -15,7 +16,7 @@
 //     base: { url, cle, jeton },          // base Supabase de l’app (clé publique) : mes_donnees, mon_utilisation;
 //                                         // jeton : facultatif, si l’app a sa propre session (sinon le jeton du compte)
 //     surDeconnexion: () => {},           // après HoldingAI.deconnexion() (défaut : retour à l’accueil de l’app)
-//     propres: (el) => {} ou "<html>",    // les réglages propres à l’app, sous « Réglages de <l’app> » (facultatif;
+//     propres: (el) => {} ou "<html>",    // les réglages propres à l’app, sous « Réglage de <l’app> » (facultatif;
 //                                         // une app qui garde ses réglages dans sa page met plutôt son propre titre après)
 //     notifications: true,                // seulement si l’app envoie des notifications (sur iPhone : écran d’accueil requis)
 //     effacer: async () => {},            // seulement si l’app a déjà une fonction serveur d’effacement testée et approuvée;
@@ -128,18 +129,18 @@
     el.innerHTML = `
       <section class="rg-bloc" data-rg="profil"><h2>Mon profil</h2><p class="rg-doux">Un instant…</p></section>
       <section class="rg-bloc" data-rg="forfait"><h2>Mon forfait</h2><p class="rg-doux">Un instant…</p></section>
-      <section class="rg-bloc" data-rg="factures"><h2>Factures et paiements</h2><p class="rg-doux">Un instant…</p></section>
+      <section class="rg-bloc" data-rg="factures"><h2>Facturation</h2><p class="rg-doux">Un instant…</p></section>
       <section class="rg-bloc" data-rg="annuler" hidden><h2>Annuler mon abonnement</h2></section>
-      <section class="rg-bloc" data-rg="donnees"><h2>Mes données</h2>
+      <section class="rg-bloc" data-rg="donnees"><h2>Confidentialité</h2>
         <p class="rg-doux">Ce que ${m.tu ? "tu crées" : "vous créez"} dans ${esc(o.nom)} ${m.tu ? "t’appartient" : "vous appartient"}.</p>
         <p>${m.tu ? "Télécharge" : "Téléchargez"} tout ce que ${esc(o.nom)} garde à ${m.tu ? "ton" : "votre"} nom, dans un fichier lisible.</p>
         <div class="rg-actions">
-          <button type="button" class="rg-btn" data-rg-action="telecharger">Télécharger mes données</button>
+          <button type="button" class="rg-btn" data-rg-action="telecharger">Télécharger une copie</button>
           <button type="button" class="rg-btn" data-rg-action="quitter">Quitter ${esc(o.nom)}</button>
         </div>
         <div data-rg-zone="quitter"></div>
         ${typeof o.effacer === "function"
-          ? `<div class="rg-actions"><button type="button" class="rg-btn" data-rg-action="effacer">Effacer mes données ${esc(m.de)}</button></div><div data-rg-zone="effacer"></div>`
+          ? `<div class="rg-actions"><button type="button" class="rg-btn" data-rg-action="effacer">Tout effacer</button></div><div data-rg-zone="effacer"></div>`
           : `<p class="rg-doux" style="margin-top:10px">Pour effacer ${m.tes} données ${esc(m.de)}, ${m.tu ? "écris" : "écrivez"} à
           <a class="rg-lien" href="mailto:${COURRIEL}?subject=${encodeURIComponent("Effacer mes données " + m.de)}">${COURRIEL}</a>. Ce n’est pas encore possible en ligne.</p>`}
         <p class="rg-avis" role="status" data-rg-avis="donnees"></p>
@@ -149,7 +150,7 @@
         <div class="rg-actions"><button type="button" class="rg-btn" data-rg-action="deconnexion">Se déconnecter de cet appareil</button></div>
       </section>
       <section class="rg-bloc" data-rg="installer" hidden></section>
-      ${o.propres ? `<section class="rg-propres"><h2>Réglages ${esc(m.de)}</h2><div data-rg-propres></div></section>` : ""}`;
+      ${o.propres ? `<section class="rg-propres"><h2>Réglage ${esc(m.de)}</h2><div data-rg-propres></div></section>` : ""}`;
     const $ = (s) => el.querySelector(s);
     const bloc = (n) => el.querySelector(`[data-rg="${n}"]`);
     const avis = (n, t) => { const a = el.querySelector(`[data-rg-avis="${n}"]`); if (a) a.textContent = t || ""; };
@@ -172,7 +173,7 @@
         "Continuer", () => { location.href = lienCompte; });
       if (a === "effacer") return confirmer($('[data-rg-zone="effacer"]'),
         `Tout ce que ${esc(o.nom)} garde à ${m.ton} nom disparaît, sans retour possible. ${maj(m.ton)} compte reste, pour ${m.tes} autres apps.`,
-        "Effacer mes données", async () => { try { await o.effacer(); } catch (err) { avis("donnees", `L’effacement n’a pas fonctionné. ${m.tu ? "Réessaie" : "Réessayez"} dans un instant.`); } });
+        "Tout effacer", async () => { try { await o.effacer(); } catch (err) { avis("donnees", `L’effacement n’a pas fonctionné. ${m.tu ? "Réessaie" : "Réessayez"} dans un instant.`); } });
       if (a === "annuler") return confirmer($('[data-rg-zone="annuler"]'), b.dataset.rgTexte, "Continuer vers Stripe", () => ouvrirPortail(b));
       if (a === "deconnexion") {
         try { HoldingAI.deconnexion(); } catch (err) { /* rien */ }
@@ -246,7 +247,7 @@
       ${paye ? `<div class="rg-actions"><button type="button" class="rg-btn" data-rg-action="portail">Changer de forfait</button></div>` : ""}`;
 
     if (!paye) {
-      bloc("factures").innerHTML = `<h2>Factures et paiements</h2><p class="rg-doux">${esc(m.expliqueFacturesGratuit)}</p><p>Aucun paiement : ${esc(m.gratuit)}</p><p class="rg-avis" role="status" data-rg-avis="factures"></p>`;
+      bloc("factures").innerHTML = `<h2>Facturation</h2><p class="rg-doux">${esc(m.expliqueFacturesGratuit)}</p><p>Aucun paiement : ${esc(m.gratuit)}</p><p class="rg-avis" role="status" data-rg-avis="factures"></p>`;
       return;
     }
     // Annuler (abonnement payant seulement)
@@ -263,7 +264,7 @@
     if (!el.isConnected) return;
     const deLApp = (l) => (l || []).filter((x) => String(x.app || "").toLowerCase() === String(o.app).toLowerCase());
     const factures = F ? deLApp(F.factures) : [], prochain = F ? deLApp(F.prochains)[0] : null;
-    bloc("factures").innerHTML = `<h2>Factures et paiements</h2><p class="rg-doux">${esc(m.expliqueFactures)}</p>
+    bloc("factures").innerHTML = `<h2>Facturation</h2><p class="rg-doux">${esc(m.expliqueFactures)}</p>
       ${prochain ? `<p>Prochain paiement : <span class="rg-chiffre">${esc(dateFr(prochain.date))}</span>, <b class="rg-chiffre">${esc(argent(prochain.total, prochain.devise))}</b>.</p>`
         : F ? `<p class="rg-doux">Aucun paiement à venir.</p>` : `<p class="rg-doux">${fin && !f.annule_fin_periode ? `Prochain paiement : <span class="rg-chiffre">${esc(fin)}</span>.` : "Les reçus ne se chargent pas pour l’instant."}</p>`}
       ${factures.length ? `<ul class="rg-factures">${factures.map((x) => `<li><span><span class="rg-chiffre">${esc(dateFr(x.date))}</span> · <span class="rg-chiffre">${esc(argent(x.total, x.devise))}</span></span>

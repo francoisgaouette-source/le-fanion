@@ -69,11 +69,11 @@
     // (réponses manquantes, invitations, autres sorties). Au téléphone, une seule colonne, dans l'ordre de « order » (styles.css).
     const avert = `${!Store.needLogin && Store.mode === 'cloud' && S.players && S.players.length && !meId() ? `<div class="warn">Vous êtes dans la réserve de l’organisateur : il vous ajoutera à ses joueurs quand il y aura une place.</div>` : ''}
       ${curGroup().archived ? `<div class="warn archived-band">Ces parties sont mises de côté.${meId() && meId() === ownerId() ? ' <button class="linkbtn" data-go="compte" type="button">Les rétablir dans Mon compte</button>' : ''}</div>` : ''}`;
-    const sorties = enCours.length || aJouer.length || comps.length ? `<section class="card acc-carte acc-sorties"><h2>Autres sorties</h2><div class="mp-liste">${enCours.map(partie).join('')}${aJouer.map(aJouerHtml).join('')}${comps.map(comp).join('')}</div></section>`
-      : `<section class="card acc-carte acc-sorties"><h2>Autres sorties</h2><p class="note mp-vide">Aucune partie de prévue.</p></section>`;
-    const attente = aRepondre.length ? `<section class="card acc-carte acc-repondre"><h2>Les parties qui attendent ta réponse</h2><div class="mp-liste">${aRepondre.map(repondre).join('')}</div></section>` : '';
-    const faits = !libre ? '' : (() => { const fs = jouees.map(g => ({ g, l: faitsSaillants(g) })).filter(x => x.l.length); return fs.length ? `<section class="mp-bloc acc-faits"><h2>Faits saillants</h2><div class="mp-faits">${fs.map(({ g, l }) => `<button class="mp-fait" type="button" data-liste-partie="${esc(g.id)}"><span class="mp-quand">${esc(jour(g.createdAt))} · ${esc(court(g.course.name))}</span><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></button>`).join('')}</div></section>` : ''; })();
-    const nouvelles = !libre ? '' : `<section class="card acc-carte acc-nouvelles"><div class="mp-nouvelles-tete"><h2>Nouvelles des ${nJours} dernier${nJours > 1 ? 's' : ''} jour${nJours > 1 ? 's' : ''}</h2>
+    const sorties = enCours.length || aJouer.length || comps.length ? `<section class="card acc-carte acc-sorties"><h2>Autre sortie</h2><div class="mp-liste">${enCours.map(partie).join('')}${aJouer.map(aJouerHtml).join('')}${comps.map(comp).join('')}</div></section>`
+      : `<section class="card acc-carte acc-sorties"><h2>Autre sortie</h2><p class="note mp-vide">Aucune partie de prévue.</p></section>`;
+    const attente = aRepondre.length ? `<section class="card acc-carte acc-repondre"><h2>À répondre</h2><div class="mp-liste">${aRepondre.map(repondre).join('')}</div></section>` : '';
+    const faits = !libre ? '' : (() => { const fs = jouees.map(g => ({ g, l: faitsSaillants(g) })).filter(x => x.l.length); return fs.length ? `<section class="mp-bloc acc-faits"><h2>Fait saillant</h2><div class="mp-faits">${fs.map(({ g, l }) => `<button class="mp-fait" type="button" data-liste-partie="${esc(g.id)}"><span class="mp-quand">${esc(jour(g.createdAt))} · ${esc(court(g.course.name))}</span><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></button>`).join('')}</div></section>` : ''; })();
+    const nouvelles = !libre ? '' : `<section class="card acc-carte acc-nouvelles"><div class="mp-nouvelles-tete"><h2>Quoi de neuf</h2>
         <label class="mp-jours">Nombre de jours <input id="joursNouvelles" type="number" inputmode="numeric" min="1" max="90" value="${nJours}"></label></div>
         ${neuf.length ? `<div class="mp-neufs">${neuf.map(nouveaute).join('')}</div>` : '<p class="note mp-vide">Rien de neuf pendant cette période.</p>'}</section>`;
     const enjeux = libre ? listesAccueil() : '';
@@ -109,7 +109,7 @@
     const { o, dt } = r, reps = offreReps(o), base = o.invites || (S.players || []).map(p => p.name);
     const sansRep = base.filter(n => { const x = reps.find(y => L.norm(y.name || '') === L.norm(n)); return !x || (!(x.dates || []).includes(dt) && x.non && !(x.non || []).includes(dt)); });
     const tel = n => ((S.players || []).find(p => L.norm(p.name || '') === L.norm(n)) || {}).phone;
-    return `<section class="card acc-carte acc-manquantes"><h2>Réponses manquantes</h2><p class="note">${esc(fmtDate(dt, o))} · ${esc(String(o.course || '').replace(/^Club de golf /i, ''))}</p>
+    return `<section class="card acc-carte acc-manquantes"><h2>Réponse manquante</h2><p class="note">${esc(fmtDate(dt, o))} · ${esc(String(o.course || '').replace(/^Club de golf /i, ''))}</p>
       ${sansRep.length ? `<ul class="acc-noms">${sansRep.map(n => `<li><span class="acc-av" aria-hidden="true">${esc(initiales(n))}</span><b>${esc(n)}</b>${tel(n) ? `<button class="linkbtn" type="button" data-accueil-relancer="${esc(o.id + '|' + n)}">Relancer</button>` : '<small>Pas de cellulaire</small>'}</li>`).join('')}</ul>`
         : '<p class="note">Tout le monde a répondu.</p>'}</section>`;
   }
@@ -140,12 +140,12 @@
     const ronde = canOrganize() ? mesRondes().find(r => monCoin(r.o)) : null;
     if (ronde) { const { o, dt } = ronde, cle = esc(o.id + '|' + dt), n = inscrits(o, dt).length, fs = (o.foursomes || {})[dt], et = etatRonde(o, dt), ouvert = etatOffre(o).ouvert;
       const aller = (tab, mot) => [mot, `data-accueil-ronde="${cle}|${tab}"`];
-      const [bouton, attr] = (o.cartes || {})[dt] ? aller('pointage', 'Ouvrir les cartes')
+      const [bouton, attr] = (o.cartes || {})[dt] ? aller('pointage', 'Ouvrir la carte')
         : fs && dt - Date.now() < 36 * 3600e3 ? aller('pointage', 'Démarrer la ronde')
-        : fs ? aller('quatuors', 'Voir les foursomes')
-        : !ouvert && n >= 2 ? aller('quatuors', 'Former les foursomes')
-        : aller('invites', 'Voir les réponses');
-      const titre = (o.cartes || {})[dt] ? 'La ronde est démarrée' : fs ? (dt - Date.now() < 36 * 3600e3 ? 'Démarrer la ronde' : 'Les foursomes sont formés') : !ouvert && n >= 2 ? 'Former les foursomes' : 'Les réponses arrivent';
+        : fs ? aller('quatuors', 'Voir la répartition')
+        : !ouvert && n >= 2 ? aller('quatuors', 'Faire la répartition')
+        : aller('invites', 'Voir qui vient');
+      const titre = (o.cartes || {})[dt] ? 'La ronde est démarrée' : fs ? (dt - Date.now() < 36 * 3600e3 ? 'Démarrer la ronde' : 'Les foursomes sont formés') : !ouvert && n >= 2 ? 'Faire la répartition' : 'Les réponses arrivent';
       const texte = `${n} inscrit${n > 1 ? 's' : ''}${placesDe(o) ? ' sur ' + placesDe(o) : ''}. ${ouvert ? 'Date butoir : ' + fmtHeure(o.deadline) + '.' : 'Les inscriptions sont fermées.'}`;
       return carte(`${fmtDate(dt, o)} · ${court(o.course)}`, titre, texte, bouton, attr, et.t, `<button class="btn ghost" type="button" data-accueil-ronde="${cle}|invites">Ouvrir la ronde</button>`); }
     const a0 = aJouer[0];

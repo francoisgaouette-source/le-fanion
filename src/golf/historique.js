@@ -3,18 +3,18 @@
   function vHistory() {
     const live = S.view === 'live';
     // Comme la maquette : sur ordinateur, la barre du haut dit « Résultats · Parties » (au téléphone, seulement l'onglet)
-    const nomTab = S.histTab === 'tout' ? '' : (S.histTab || 'parties') === 'comps' ? 'Compétition' : 'Parties';
-    $('#barTitle').textContent = !nomTab ? 'Résultats' : nomTab === 'Compétition' ? nomTab : matchMedia('(min-width: 1100px)').matches ? 'Résultats · ' + nomTab : nomTab;
+    const nomTab = S.histTab === 'tout' ? '' : (S.histTab || 'parties') === 'comps' ? 'Compétition' : 'Partie';
+    $('#barTitle').textContent = !nomTab ? 'Résultat' : nomTab === 'Compétition' ? nomTab : matchMedia('(min-width: 1100px)').matches ? 'Résultat · ' + nomTab : nomTab;
     if (S.compList == null && !S.compLoading) { S.compLoading = true; Store.listComps().then(l => { S.compList = l; S.compLoading = false; if (['history', 'live'].includes(S.view)) render(); }).catch(() => { S.compList = []; S.compLoading = false; }); }
     if (S.historyList == null) { Store.listGames().then(l => { S.historyList = l; Store.listPresence(l.map(g => g.id)).then(m => { S.presAll = m; if (S.view === 'live') render(); }); if (S.view === 'history' || S.view === 'live') render(); }).catch(e => toast(e.message)); return '<p class="note">Chargement…</p>'; }
-    const choixType = `<div class="seg hist-seg hist-type">${[['tout', 'Tout'], ['parties', 'Parties'], ['comps', 'Compétition'], ['argent', 'Argent']].map(([k, t]) => `<button type="button" data-histtab="${k}" aria-pressed="${(S.histTab || 'parties') === k}"><b>${t}</b></button>`).join('')}</div>`;
+    const choixType = `<div class="seg hist-seg hist-type">${[['tout', 'Tout'], ['parties', 'Partie'], ['comps', 'Compétition'], ['argent', 'Argent']].map(([k, t]) => `<button type="button" data-histtab="${k}" aria-pressed="${(S.histTab || 'parties') === k}"><b>${t}</b></button>`).join('')}</div>`;
     if (S.histTab === 'tout') return resultatsTout();
     if (S.histTab === 'comps') return competitionsPage();   // Compétitions, au design « Mes rondes » (7 décembre 2026)   // Résultats : tout sur la page, sans choix au-dessus (Francois)
     const list = S.historyList.filter(g => live ? g.status !== 'terminée' : g.status === 'terminée');
     // Parties et Compétitions sont dans le menu ; ici, les onglets En cours / Terminés (demande de Francois, 4 décembre 2026)
     // Téléphone et iPad (sans menu de gauche) : on garde le choix Parties / Compétitions au-dessus
     return choixType
-      + `<div class="seg hist-seg">${[['live', 'En cours'], ['history', 'Terminés']].map(([k, t]) => `<button type="button" data-histvue="${k}" aria-pressed="${S.view === k}"><b>${t}</b></button>`).join('')}</div>`
+      + `<div class="seg hist-seg">${[['live', 'En cours'], ['history', 'Terminé']].map(([k, t]) => `<button type="button" data-histvue="${k}" aria-pressed="${S.view === k}"><b>${t}</b></button>`).join('')}</div>`
       + ((S.histTab || 'parties') === 'comps' && canOrganize() ? '<div class="row res-org"><button class="btn small" type="button" data-go-comporg>＋ Créer une compétition</button></div>'
         : (S.histTab || 'parties') === 'comps' && boutonOrg('x') ? `<div class="row res-org">${boutonOrg('Créer une compétition')}</div>` : '')
       + ((S.histTab || 'parties') === 'comps' ? (live ? compsEnCours() : compsPlayed()) : gamesPlayed(list, live));
@@ -41,13 +41,13 @@
       + mrCols([
         { k: 'avenir', titre: 'À venir', couleur: 'var(--orange)', n: prep.length + avenir.length, html: prep.map(r => carteRonde(r, 'orange')).join('') + avenir.map(c => carteComp(c, 'avenir')).join(''), vide: 'Aucune compétition à venir.' },
         { k: 'encours', titre: 'En cours', couleur: 'var(--marque)', n: encours.length, html: encours.map(c => carteComp(c, 'encours')).join(''), vide: 'Aucune compétition en cours.' },
-        { k: 'finies', titre: 'Terminées', couleur: '#9aa69e', n: finies.length, html: finies.map(c => carteComp(c, 'fini')).join(''), vide: 'Aucune compétition terminée.' },
+        { k: 'finies', titre: 'Terminée', couleur: '#9aa69e', n: finies.length, html: finies.map(c => carteComp(c, 'fini')).join(''), vide: 'Aucune compétition terminée.' },
       ]);
   }
   // L'étiquette En cours / Terminée, collée au nom de la carte
   const etiqRes = (html, fini) => html.replace('</b>', `</b> <span class="org-prep res-etiq ${fini ? 'fini' : ''}">${fini ? 'Terminée' : 'En cours'}</span>`);
   function resultatsTout() {
-    $('#barTitle').textContent = 'Résultats';
+    $('#barTitle').textContent = 'Résultat';
     const enCours = S.historyList.filter(g => g.status !== 'terminée').sort((a, b) => b.createdAt - a.createdAt);
     const finies = S.historyList.filter(g => g.status === 'terminée').sort((a, b) => b.createdAt - a.createdAt);
     const comps = S.compList == null ? null : S.compList.slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
@@ -57,15 +57,15 @@
     let jouees = 0, victoires = 0, gains = 0;
     finies.forEach(g => { const k = (g.players || []).findIndex(p => moi.includes(L.norm(p.name || ''))); if (k < 0) return; jouees++;
       const tt = g.players.map((p, i) => ({ i, ...L.totals(g, i) })).filter(t => t.played), b = tt.slice().sort((a, c) => a.net - c.net)[0]; if (b && b.i === k) victoires++;
-      gains += gainsPartie(g)[k] || 0; });
+      if (!confEnAttente(g)) gains += gainsPartie(g)[k] || 0; });
     gains = Math.round(gains * 100) / 100;
-    return mrTete('Résultats', `${S.historyList.length} partie${S.historyList.length > 1 ? 's' : ''} · ${comps ? comps.length : '…'} compétition${comps && comps.length > 1 ? 's' : ''}`, '<button class="btn mr-creer" type="button" data-saison="ouvrir">🏆 La saison</button>')
-      + mrMoi('Mes résultats', [[jouees, `partie${jouees > 1 ? 's' : ''} jouée${jouees > 1 ? 's' : ''}`], [victoires, `victoire${victoires > 1 ? 's' : ''}`], [(gains > 0 ? '+' : gains < 0 ? '−' : '') + fmt$(Math.abs(gains)), 'au total', gains > 0]], '')
+    return mrTete('Résultat', `${S.historyList.length} partie${S.historyList.length > 1 ? 's' : ''} · ${comps ? comps.length : '…'} compétition${comps && comps.length > 1 ? 's' : ''}`, '<button class="btn mr-creer" type="button" data-saison="ouvrir">🏆 La saison</button>')
+      + mrMoi('Mon bilan', [[jouees, `partie${jouees > 1 ? 's' : ''} jouée${jouees > 1 ? 's' : ''}`], [victoires, `victoire${victoires > 1 ? 's' : ''}`], [(gains > 0 ? '+' : gains < 0 ? '−' : '') + fmt$(Math.abs(gains)), 'au total', gains > 0]], '')
       + mrCols([
         // Deux colonnes seulement, Parties et Compétitions ; chaque carte porte l'étiquette En cours ou Terminée (Francois, 8 décembre 2026).
         // Les compétitions à venir restent dans le menu Compétition.
-        { k: 'parties', titre: 'Parties', couleur: 'var(--orange)', n: enCours.length + finies.length, html: enCours.map(g => etiqRes(carteEnCours(g), false)).join('') + finies.slice(0, 12).map(g => etiqRes(carteTerminee(g), true)).join(''), vide: 'Aucune partie.' },
-        { k: 'comps', titre: 'Compétitions', couleur: 'var(--marque)', n: compsRes.length, html: compsRes.slice(0, 12).map(c => etiqRes(carteComp(c, etatComp(c)), etatComp(c) === 'fini')).join(''), vide: comps == null ? 'Chargement…' : 'Aucune compétition.' },
+        { k: 'parties', titre: 'Partie', couleur: 'var(--orange)', n: enCours.length + finies.length, html: enCours.map(g => etiqRes(carteEnCours(g), false)).join('') + finies.slice(0, 12).map(g => etiqRes(carteTerminee(g), true)).join(''), vide: 'Aucune partie.' },
+        { k: 'comps', titre: 'Compétition', couleur: 'var(--marque)', n: compsRes.length, html: compsRes.slice(0, 12).map(c => etiqRes(carteComp(c, etatComp(c)), etatComp(c) === 'fini')).join(''), vide: comps == null ? 'Chargement…' : 'Aucune compétition.' },
       ]);
   }
 

@@ -12,13 +12,17 @@
     const prochaine = avenir.length ? Math.min(...avenir) : null;
     return `<small class="pl-dates">Dernière partie : ${derniere ? esc(jour(derniere)) : 'aucune'} · Prochaine : ${prochaine ? esc(jour(prochaine)) : 'aucune'}</small>`;
   }
+  // L'enveloppe bêta (enveloppe-beta/, jamais chargée par la vraie app) : les outils prêtés à la visite et au programme bêta,
+  // dès le chargement (aussi quand l'app s'ouvre sur une invitation, ?offre=…, sans passer par MODULE.lien)
+  const outilsBeta = () => ({ S, L, ls, Store, go, render, canOrganize, nouvelleInvitation, openGame, neufGains, presKey });
+  if (window.EnveloppeBeta) EnveloppeBeta.outils = outilsBeta();
   const MODULE = {
     offreSansCompte: true,
     // Réglages du Fanion : le profil de golfeur (index, tertre, terrain principal, photo, carte de membre), qui
     // s'ouvrait par le bouton « Profil » de l'en-tête avant le menu commun (brief UI v2, 6 décembre 2026)
     // Profil = mon profil de golfeur, directement dans Réglages (Francois, 7 décembre 2026) ; la carte commune « Mon profil » est cachée (styles.css)
     reglagesPropres: () => { const b = $('#barTitle'), t = b && b.textContent, h = vProfil(); if (b) b.textContent = t; return `<div class="pf-reglages">${h}</div>`; },
-    vues: { home: vHome, gang: vGang, jeux: vJeux, jeuEdit: vJeuEdit, quatuors: vQuatuors, setup: vSetup, game: () => (S.game && S.game.status === 'terminée' ? partieTete(S.game) + resumePartie(S.game) : '') + vGame() + (S.game ? correctionsHtml(S.game) : '') + souvenirsHtml(S.game) + faireConnaitreAuBesoin(S.game), join: vJoin, history: vHistory, live: vHistory, comps: vComps, compOrg: vCompOrg, compEdit: vCompEdit, comp: vComp, compTv: vCompTv, regles: vRegles, etiquette: vEtiquette, academie: vAcademie, labo: vLabo, apprendre: vApprendre, histoire: vHistoire, offre: vOffreGolf, voyages: vVoyages, saison: vSaison, dispos: vDispos, ligue: vLigue, profil: vProfil, argent: vArgent, listes: vListes, vitrineOrg: vVitrineOrg, vitrinePlus: vVitrinePlus, forfaits: vForfaits },
+    vues: { home: vHome, gang: vGang, jeux: vJeux, jeuEdit: vJeuEdit, quatuors: vQuatuors, setup: vSetup, game: () => S.game && confEnAttente(S.game) && !isOwner() ? partieTete(S.game) + confirmationHtml(S.game) : (S.game ? confirmationHtml(S.game) : '') + (S.game && S.game.status === 'terminée' ? partieTete(S.game) + resumePartie(S.game) : '') + vGame() + (S.game ? correctionsHtml(S.game) : '') + souvenirsHtml(S.game) + faireConnaitreAuBesoin(S.game), join: vJoin, history: vHistory, live: vHistory, comps: vComps, compOrg: vCompOrg, compEdit: vCompEdit, comp: vComp, compTv: vCompTv, regles: vRegles, etiquette: vEtiquette, academie: vAcademie, labo: vLabo, apprendre: vApprendre, histoire: vHistoire, offre: vOffreGolf, voyages: vVoyages, saison: vSaison, dispos: vDispos, ligue: vLigue, profil: vProfil, argent: vArgent, listes: vListes, vitrineOrg: vVitrineOrg, vitrinePlus: vVitrinePlus, forfaits: vForfaits },
     // Première visite sans compte : une phrase devient une partie, des invitations et une carte de pointage (essai.js)
     essai: essaiGolf,
     // L'app selon l'appareil (appareil.js) : onglets, liste des parties (iPad paysage), détails de la partie (ordinateur)
@@ -53,7 +57,7 @@
     // Bouton retour : vrai si le module s'en occupe (sinon : accueil)
     retour() {
       // Sur ordinateur, ces écrans sont dans le menu de gauche : le retour va à l'accueil ; ailleurs, à la page Apprendre (l'étiquette : aux Règles)
-      if (['regles', 'etiquette', 'academie', 'labo', 'histoire'].includes(S.view) && !matchMedia('(min-width: 1100px)').matches) go(S.view === 'etiquette' ? 'regles' : 'apprendre');
+      if (['regles', 'etiquette', 'academie', 'labo', 'histoire'].includes(S.view) && !matchMedia('(min-width: 1100px)').matches) go('apprendre');
       else if (S.view === 'quatuors' && (S.rondeSel || S.rondeTab || (S.orgDraft && !S.orgDraft.comp))) { S.rondeSel = null; S.rondeTab = null; S.orgDraft = null; render(); }   // dossier d'une ronde → accueil de Ronde
       else if (S.view === 'listes' && (S.liSel || S.listeDraft)) { if (S.listeDraft) S.listeDraft = null; else S.liSel = null; render(); }   // page d'un pari → la liste des paris
       else if (S.view === 'compTv') go('comp');
@@ -79,11 +83,11 @@
     // Mes joueurs, au design « Mes rondes » (Francois, 7 décembre 2026) : en-tête, puis la bande du groupe avec ses chiffres
     // Réglages : le même haut de page que les autres menus (titre, puis la bande sombre)
     reglagesTete: () => { const g = (S.acctGroups || []).filter(x => !x.archived).length, f = modeBeta() || (organisateurPaye() && canOrganize() ? 'organisateur' : aParticipant() ? 'participant' : 'gratuit');
-      return mrTete('Réglages', 'Votre profil de golfeur, votre forfait, vos factures et vos données.', '')
-        + mrMoi('Mon compte Le Fanion', [[SPORT.ouvert ? 'Gratuit' : NF(f) || NF('gratuit'), 'forfait', f !== 'gratuit'], [g, `groupe${g > 1 ? 's' : ''}`]], ''); },
-    joueursTete: banque => { const n = S.players.length, sans = S.players.filter(p => !hasAccepted(p)).length, nom = (curGroup() || {}).name || 'Mon groupe';
-      return mrTete('Mes joueurs', 'Seuls les actifs reçoivent vos invitations. <span class="sans-compte">En rouge</span> : le joueur n’a pas encore créé son compte.', '<button class="btn mr-creer" data-ajoutj type="button" aria-label="Ajouter un joueur">＋ Ajouter un joueur</button>')
-        + mrBande(nom, 'Mon groupe', [[`${n} / ${planOf().max}`, `actif${n > 1 ? 's' : ''}`], [Math.max(0, banque - n), `inactif${banque - n > 1 ? 's' : ''}`], [sans, 'sans compte', sans > 0]]); },
+      return mrTete('Réglage', 'Ton profil de golfeur, ton forfait, tes factures et tes données.', '')
+        + mrMoi('Mon compte Le Fanion', [SPORT.ouvert ? ['Gratuit', 'pour l’instant', false] : [NF(f) || NF('gratuit'), 'forfait', f !== 'gratuit'], [g, `groupe${g > 1 ? 's' : ''}`]], ''); },
+    joueursTete: banque => { const n = S.players.length, sans = S.players.filter(p => !hasAccepted(p)).length;
+      return mrTete('Joueur', 'Seuls les actifs reçoivent tes invitations. <span class="sans-compte">En rouge</span> : le joueur n’a pas encore créé son compte.', '<button class="btn mr-creer" data-ajoutj type="button" aria-label="Ajouter un joueur">＋ Ajouter un joueur</button>')
+        + mrCompteurs([[`${n} / ${planOf().max}`, `actif${n > 1 ? 's' : ''}`], [Math.max(0, banque - n), `inactif${banque - n > 1 ? 's' : ''}`], [sans, 'sans compte', sans > 0]]); },
     // Une invitation qui vise une étiquette ne se voit que par ses invités (et par son organisateur)
     offreVisible: o => offreVisible(o),
     // Démarrage : copie gardée sur l'appareil, puis chargement à jour
@@ -103,7 +107,7 @@
     // Ouverture par un lien (?partie=…) ou par le raccourci Siri ; vrai si le module s'en occupe
     lien(params) {
       // L'enveloppe bêta (enveloppe-beta/, jamais chargée par la vraie app) : la visite guidée emprunte ces outils
-      if (window.EnveloppeBeta && EnveloppeBeta.prise({ S, L, ls, Store, go, render, canOrganize, nouvelleInvitation, openGame, neufGains, presKey }, params)) return true;
+      if (window.EnveloppeBeta && EnveloppeBeta.prise(outilsBeta(), params)) return true;
       const code = (params.get('partie') || params.get('code') || '').toUpperCase();
       if (code) openGame(code);
       else if (params.has('ecoute') || params.has('pelland')) {

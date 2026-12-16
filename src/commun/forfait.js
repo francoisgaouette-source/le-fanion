@@ -1,19 +1,32 @@
   // ---------------- Propriétaire et forfait du groupe ----------------
   // Forfait gardé dans players/_groupe_<g> : plan = 'groupe' (16 joueurs, payé) et paidUntil (ms). Sans forfait : Gratuit, 4 joueurs.
+  // Un seul nom par forfait (Francois, 13 décembre 2026) : un sport qui a ses prix (SPORT.offre, Le Fanion) dit Invité / Capitaine
+  // (SPORT.offre.noms) plutôt que les anciens forfaits à la saison (Gratuit, Groupe, Club, Ligue) ; L'Échange garde Gratuit et Groupe.
+  const NG = () => SPORT.offre ? NF('gratuit') : 'Gratuit', NP = () => SPORT.offre ? NF('organisateur') : 'Groupe';
   function planOf(gr) {
+    const p = planBrut(gr);
+    if (SPORT.offre && p.name !== 'Test') p.name = p.name === 'Gratuit' ? NF('gratuit') : NF('organisateur');
+    return p;
+  }
+  function planBrut(gr) {
     gr = gr || curGroup();
     // Limite donnée par Fanion (groupe de test, entente spéciale) : l'emporte sur le forfait
+    // Période d'ouverture (SPORT.ouvert, 10 décembre 2026) : tout est gratuit jusqu'à SPORT.ouvert.max joueurs actifs, même pour un groupe
+    // qui a un forfait dans la base (ex. bêta : « organisateur » à 500) ; « ouvert » le distingue d'un vrai forfait payé (16 décembre 2026)
+    if (SPORT.ouvert && !(Number(gr.maxJoueurs) > 0)) return { name: 'Gratuit', max: SPORT.ouvert.max, until: null, paid: true, ouvert: true };
     if (Number(gr.maxJoueurs) > 0) { const b = gr.plan === 'groupe' && (!gr.paidUntil || gr.paidUntil > Date.now()); return { name: b ? 'Groupe' : 'Test', max: Number(gr.maxJoueurs), until: b ? gr.paidUntil || null : null, paid: true }; }
     const f = forfaits().find(x => x.plan === gr.plan);
     if (f && (!gr.paidUntil || gr.paidUntil > Date.now())) return { name: f.nom, max: f.max, until: gr.paidUntil || null, paid: true, plan: f.plan };
-    // Période d'ouverture (SPORT.ouvert, 10 décembre 2026) : tout est gratuit ; « ouvert » le distingue d'un vrai forfait payé
-    if (SPORT.ouvert) return { name: 'Gratuit', max: SPORT.ouvert.max, until: null, paid: true, ouvert: true };
     return { name: 'Gratuit', max: 4, until: null, paid: false, expired: !!f };
   }
   // Forfaits payants du sport (L'Échange : le forfait Groupe de 16 joueurs)
   function forfaits() { return SPORT.forfaits || [{ plan: 'groupe', nom: 'Groupe', max: 16, prix: 49 }]; }
   // Le forfait suivant (plus de joueurs), ou rien si on a déjà le plus grand
-  function forfaitSuivant(pl) { pl = pl || planOf(); return forfaits().find(x => x.max > pl.max) || null; }
+  function forfaitSuivant(pl) {
+    pl = pl || planOf();
+    if (SPORT.offre) return pl.paid ? null : { ...(forfaits().find(x => x.plan === 'organisateur') || { plan: 'organisateur', max: 500 }), nom: NF('organisateur') };
+    return forfaits().find(x => x.max > pl.max) || null;
+  }
   // ---------------- Qui a accès à quoi (Le Fanion, décision de Francois, 6 décembre 2026) ----------------
   // Seulement si le sport a ses prix (SPORT.offre) ; L'Échange garde tout ouvert. Dans la base, seul Fanion change le
   // forfait d'un groupe (plan, paid_until) : la console, ou plus tard le paiement Stripe.
@@ -212,16 +225,16 @@
   function groupInfo(compact) {
     // Rôle dans le groupe : organisateur ou participant. Le propriétaire (forfait) se gère dans Mon compte.
     const own = (S.players || []).find(p => p.id === ownerId()), pl = planOf(), n = (S.players || []).length, over = n > pl.max;
-    const buy = !pl.paid && meId() && meId() === ownerId() ? ` <a class="linkbtn" href="${buyUrl()}" target="_blank" rel="noopener">Passer au forfait Groupe</a>` : '';
+    const buy = !pl.paid && meId() && meId() === ownerId() ? ` <a class="linkbtn" href="${buyUrl()}" target="_blank" rel="noopener">Passer au forfait ${NP()}</a>` : '';
     const orgId = (curGroup().organizers || [])[0], org = (S.players || []).find(p => p.id === orgId) || own;
     const me = (S.players || []).find(p => p.id === meId());
-    const tagO = '<span class="role-tag org" title="Prépare les parties">Organisateur</span>';
+    const tagO = `<span class="role-tag org" title="Prépare les parties">${SPORT.offre ? NF('organisateur') : 'Organisateur'}</span>`;
     const moiOrg = me && org && me.id === org.id;
     return `<div class="grp-info${compact ? ' compact' : ''}">
-      <div class="grp-info-k">Rôles dans ce groupe</div>
+      <div class="grp-info-k">Rôle dans ce groupe</div>
       ${moiOrg ? `<div class="who-line"><b>Tu es</b>${tagO}</div>`
         : `<div class="who-line"><b>${org ? esc(org.name) : 'Aucun organisateur'}</b>${org ? tagO : ''}</div>
-      ${me ? `<div class="who-line me-line"><b>Tu es</b><span class="role-tag part">Participant</span><button class="linkbtn" data-welcome type="button">Ce que je peux faire</button></div>` : ''}`}
+      ${me ? `<div class="who-line me-line"><b>Tu es</b><span class="role-tag part">${SPORT.offre ? NF('participant') : 'Participant'}</span><button class="linkbtn" data-welcome type="button">Ce que je peux faire</button></div>` : ''}`}
       ${over ? `<div class="plan-line"><small class="over">${n} / ${pl.max} joueurs : forfait dépassé</small>${buy}</div>` : ''}
     </div>`;
   }
@@ -251,12 +264,12 @@
     const pl = planOf(), own = (S.players || []).find(p => p.id === ownerId()), meOwner = !!meId() && meId() === ownerId();
     const left = Math.max(0, roomLeft());
     if (SPORT.forfaits) return limitSheetForfaits(wanted);
-    openSheet(`<h3>${pl.paid ? (SG() ? 'Ta liste est complète' : 'Le groupe est complet') : 'Passe au forfait Groupe'}</h3>
-      <p>${pl.paid ? `Le forfait ${pl.name} permet ${pl.max} joueurs.` : `Le forfait Gratuit permet ${pl.max} joueurs, pour essayer avec ${SPORT.gratuitPour}.`}${wanted ? ` Tu veux en ajouter ${wanted}, il reste ${left} place${left > 1 ? 's' : ''}.` : ''}</p>
+    openSheet(`<h3>${pl.paid ? (SG() ? 'Ta liste est complète' : 'Le groupe est complet') : `Passe au forfait ${NP()}`}</h3>
+      <p>${pl.paid ? `Le forfait ${pl.name} permet ${pl.max} joueurs.` : `Le forfait ${NG()} permet ${pl.max} joueurs, pour essayer avec ${SPORT.gratuitPour}.`}${wanted ? ` Tu veux en ajouter ${wanted}, il reste ${left} place${left > 1 ? 's' : ''}.` : ''}</p>
       ${pl.paid ? '<p class="note">Pour une ligue de plus de 16 joueurs, écris à ' + MARQUE.courriel + '.</p>'
         : `<ul class="info-list"><li>Jusqu’à 16 joueurs</li><li>Dates offertes, disponibilités et ${SPORT.quatuors}</li><li>49 $ + taxes pour la saison, au prix fondateur</li></ul>
       ${meOwner ? '' : `<p class="note">${SG() ? 'Seul l’organisateur' : 'Seul le propriétaire du groupe'}${own ? ', ' + esc(own.name) + ',' : ''} peut changer de forfait.</p>`}`}
-      <div class="sheet-actions">${!pl.paid && meOwner ? `<a class="btn" href="${buyUrl()}" target="_blank" rel="noopener">Passer au forfait Groupe</a>` : ''}<button class="btn ghost" data-close type="button">${!pl.paid && meOwner ? 'Plus tard' : 'Compris'}</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
+      <div class="sheet-actions">${!pl.paid && meOwner ? `<a class="btn" href="${buyUrl()}" target="_blank" rel="noopener">Passer au forfait ${NP()}</a>` : ''}<button class="btn ghost" data-close type="button">${!pl.paid && meOwner ? 'Plus tard' : 'Compris'}</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
   }
 
   // Le Fanion : la liste de joueurs actifs est pleine. On peut passer au forfait suivant, ou rendre un joueur inactif
@@ -277,8 +290,8 @@
   // Deuxième groupe avec le forfait Gratuit : même offre que pour un 5e joueur
   function deuxiemeGroupeSheet(g) {
     const url = MARQUE.site + '/achat.html?groupe=' + encodeURIComponent(g.id) + '&nom=' + encodeURIComponent(g.name || '');
-    openSheet(`<h3>Passe au forfait Groupe</h3>
-      <p>Le forfait Gratuit permet un groupe de 4 joueurs, pour essayer avec ${SPORT.gratuitPour}. Tu as déjà « ${esc(g.name)} » : pour créer un deuxième groupe, passe-le au forfait Groupe.</p>
+    openSheet(`<h3>Passe au forfait ${NP()}</h3>
+      <p>Le forfait ${NG()} permet un groupe de 4 joueurs, pour essayer avec ${SPORT.gratuitPour}. Tu as déjà « ${esc(g.name)} » : pour créer un deuxième groupe, passe-le au forfait ${NP()}.</p>
       <ul class="info-list"><li>Jusqu’à 16 joueurs</li><li>Dates offertes, disponibilités et ${SPORT.quatuors}</li>${SG() ? '' : '<li>Un autre groupe gratuit possible</li>'}<li>49 $ + taxes pour la saison, au prix fondateur</li></ul>
-      <div class="sheet-actions"><a class="btn" href="${url}" target="_blank" rel="noopener">Passer au forfait Groupe</a><button class="btn ghost" data-close type="button">Plus tard</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
+      <div class="sheet-actions"><a class="btn" href="${url}" target="_blank" rel="noopener">Passer au forfait ${NP()}</a><button class="btn ghost" data-close type="button">Plus tard</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
   }

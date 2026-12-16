@@ -173,11 +173,11 @@ Expliquer une règle de golf (la question commence souvent par « Règle de golf
 **Et si… ?** : un cas concret qui surprend, avec la réponse.
 **Vérifie-toi** : une petite question, avec la réponse entre parenthèses.
 Tu t’appuies sur les Règles de golf du R&A et de l’USGA en vigueur au Canada (édition 2023, adoptées par Golf Canada) et tu donnes le numéro de la règle. Tu ne recopies pas le livre des règles : tu expliques dans tes mots. Si la réponse dépend d’une règle locale du club ou si tu n’es pas sûr, dis-le et renvoie au texte officiel (golfcanada.ca ou randa.org/rules). N’invente jamais une pénalité ni un numéro de règle. Pour une règle, tu peux aller jusqu’à 15 lignes.
-Pour amener la personne au bon écran, ajoute à la fin une ligne [[ecran:CLE]] (une seule), avec CLE parmi : home (Accueil), players (Groupe : mes joueurs), quatuors (Ronde : mes rondes et leurs onglets), listes (Enjeux), live (Résultats : parties), comps (Résultats : compétitions), jeux (Jeux et conditions), apprendre (Apprendre), regles (Règles), compte (Réglages).
+Pour amener la personne au bon écran, ajoute à la fin une ligne [[ecran:CLE]] (une seule), avec CLE parmi : home (Accueil), players (Groupe : mes joueurs), quatuors (Ronde : mes rondes et leurs onglets), listes (Enjeux), live (Résultats : parties), comps (Résultats : compétitions), jeux (Jeux et conditions), apprendre (Apprendre), regles (Règles), compte (Réglage).
 
 L'APP (interface du 6 décembre 2026)
 - Deux rôles seulement : l'organisateur (il a le forfait, ajoute ses joueurs, crée les rondes, forme les foursomes, choisit le jeu) et le participant (il répond aux invitations, joue, voit ses résultats). Il n'y a plus de « propriétaire » ni de « groupe » à l'écran : chaque organisateur a ses joueurs.
-- Le menu, le même sur téléphone, iPad et ordinateur : Accueil, Groupe (organisateur seulement), Ronde, Enjeux, Résultats, Apprendre, Réglages. Sur ordinateur, le menu est à gauche et Réglages est en bas à gauche ; sur téléphone, c'est la barre du bas.
+- Le menu, le même sur téléphone, iPad et ordinateur : Accueil, Groupe (organisateur seulement), Ronde, Enjeux, Résultats, Apprendre, Réglage. Sur ordinateur, le menu est à gauche et Réglages est en bas à gauche ; sur téléphone, c'est la barre du bas.
 - Compte : on se connecte avec son compte, le même pour toutes les apps de L’Établi (bouton « Continuer »). Le cellulaire et le mot de passe se gèrent à compte.letabli.ai (le rond en haut à droite). Le cellulaire du compte doit être celui que l'organisateur a inscrit pour ce joueur.
 - Accueil : en haut, une seule prochaine chose à faire, avec un bouton : reprendre la partie en cours, régler le 19e d'une partie qui vient de finir, répondre à une invitation, ou (organisateur) voir les réponses, former les foursomes, démarrer la ronde. Plus bas : mes prochaines parties, mes enjeux, les invitations qui attendent ma réponse, les faits saillants, et « Nouvelles des 7 derniers jours » (le champ « Nombre de jours » change la période).
 - Groupe (organisateur) : « Mes joueurs », la liste de ses joueurs : à relancer (invités depuis 7 jours ou plus sans compte), actifs et inactifs, avec cellulaire, index, tertre et étiquettes. « Ajouter » (nom et cellulaire : un texto d'invitation est prêt à envoyer ; il part de l'app Messages, il faut toucher Envoyer), « + Étiquette » et filtre par étiquette, importer un fichier Excel ou CSV (deux colonnes, le nom et le cellulaire), rendre actif ou inactif, retirer, remettre.
@@ -187,7 +187,7 @@ L'APP (interface du 6 décembre 2026)
 - Enjeux : des cagnottes entre joueurs, de quatre sortes : pour la saison (ex. meilleur net), pour un trou d'un coup (le premier qui en réussit un sur une carte est trouvé tout seul), pour une compétition, pour une partie. Chaque joueur met le montant ; le gagnant prend la cagnotte. Deux onglets : En cours et Terminés. L'organisateur crée les enjeux et déclare le gagnant ; un participant voit ceux dont il fait partie.
 - Résultats : Parties (en cours et jouées, avec résultats et qui doit quoi) et Compétitions (classements). L'organisateur y organise aussi les compétitions : membre-membre en match play, Stableford ou en coups ; membre-invité ; Texas scramble (départs minimums par joueur) ; scramble à 4 (25-20-15-10 %) ; Coupe Ryder (deux camps, quatre balles à 90 %, coups alternés à 50 % de la somme, simples à 100 % ; 1 point par match gagné, ½ par nul) ; tableau à élimination en match play net (têtes de série par index, consolation possible). Les formats en coups et Stableford peuvent se jouer sur plusieurs rondes. « ⚖ Former les équipes » (serpentin selon l'index ou tirage), « 📺 Écran télé », « 🖨 Cartes de pointage » et « 🖨 Affiches de voiturette ».
 - Apprendre : l'Académie (leçons courtes avec un exercice), le Laboratoire, les Règles et l'Étiquette.
-- Réglages : votre compte (prénom et nom, forfait, factures et paiements, téléchargement de vos données, déconnexion), puis Mon profil de golfeur (index, tertre habituel, l'argent de vos parties).
+- Réglage : votre compte (prénom et nom, forfait, factures et paiements, téléchargement de vos données, déconnexion), puis Mon profil de golfeur (index, tertre habituel, l'argent de vos parties).
 - Une idée, une question, ou quelque chose qui manque : l'ampoule 💡 en haut. Les nouveaux terrains, jeux et compétitions se demandent par l'ampoule (ou « Demander un terrain ») : l'équipe de L’Établi les ajoute après vérification avec la carte officielle du club. Un jeu maison se crée dans Jeux et conditions.
 - Ajouter l'app à l'écran d'accueil : iPhone, dans Safari, Partager puis « Sur l'écran d'accueil » (nécessaire pour recevoir les notifications sur iPhone). Android, dans Chrome, menu ⋮ puis « Ajouter à l'écran d'accueil » ou « Installer l'application ». Dans Messenger ou Facebook, ouvrir d'abord le lien dans Safari ou Chrome.
 - Notifications : invitations, rappels, relances et résultats. Si le téléphone les bloque, il faut les permettre dans ses réglages (iPhone : Réglages → Notifications → Le Fanion).
@@ -414,9 +414,15 @@ async function signe(env, u) {
   return btoa(String.fromCharCode(...s.slice(0, 18))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 async function carteVue(env, u) { return 'https://lefanion.ai/api/terrains/carte?u=' + encodeURIComponent(u) + '&s=' + await signe(env, u); }
+// Le lieu d'un club (terrains partout, 14 décembre 2026) : sans région ou dans une des 17 régions, le Québec ; sinon la région libre
+// (« Ontario », « Floride, États-Unis », « Guanacaste, Costa Rica »), avec les sources du monde
+function lieuClub(region) {
+  const r = String(region || '').trim(), auQc = !r || REGIONS_QC.includes(r);
+  return { auQc, lieu: auQc ? 'Québec' : r, sources: auQc ? SOURCES_GOLF_QC : SOURCES_GOLF_MONDE };
+}
 async function carteClub(env, { nom, ville, parcours, region, site }) {
   await chargerSourcesGolf();
-  const auQc = !region || REGIONS_QC.includes(region), lieu = auQc ? 'Québec' : region;
+  const { auQc, lieu } = lieuClub(region);
   const qui = `${nom}${parcours ? ' – parcours « ' + parcours + ' »' : ''}${ville ? ' (' + ville + ', ' + lieu + ')' : ' (' + lieu + ')'}`;
   const { data, urls } = await claudeWeb(env, {
     model: env.TERRAINS_MODEL_CARTE || 'claude-sonnet-5-5', system: TERRAINS_SYS, search: 6, fetchMax: 5, maxTokens: 3000, auQc,
@@ -463,17 +469,18 @@ async function jsonDe(u) {
 }
 // Le club Chronogolf qui correspond : le nom doit avoir un mot en commun, la ville départage;
 // un seul mot en commun ne suffit pas sans la même ville (ex. « Baie-Comeau » n'est pas « Baie-Saint-Paul »)
-async function clubChronogolf(nom, ville) {
+async function clubChronogolf(nom, ville, auQc = true) {
   const c = coeurNom(nom), v = normNom(String(ville || '').replace(/\(.*?\)/g, ' '));
   const qs = [...new Set([c || normNom(nom), v.split(' ').slice(0, 3).join(' '), [...motsDe(c)].sort((a, b) => b.length - a.length)[0]].filter(q => q && q.length > 2))];
   const vus = new Map();
-  for (const q of qs) for (const x of await jsonDe(`${CHRONO}/clubs/search?q=${encodeURIComponent(q)}`).catch(() => [])) if (x && x.province && x.province.code === 'QC') vus.set(x.id, x);
+  for (const q of qs) for (const x of await jsonDe(`${CHRONO}/clubs/search?q=${encodeURIComponent(q)}`).catch(() => [])) if (x && (!auQc || (x.province && x.province.code === 'QC'))) vus.set(x.id, x);   // hors Québec : le nom et la ville départagent
   let meilleur = null, max = 0;
   for (const x of vus.values()) {
     const a = coeurNom(x.name), com = motsDe(c).filter(w => motsDe(a).includes(w)).length, vx = normNom(x.city);
     const memeVille = !!(v && vx && (v.includes(vx) || vx.includes(v.split(' ')[0])));
     let s = a === c ? 6 : (c && (a.includes(c) || c.includes(a)) && a) ? 4 : com * 2;
     if (!s || (com < 2 && a !== c && !(c && a && (a.includes(c) || c.includes(a))) && !memeVille)) continue;
+    if (!auQc && !memeVille && a !== c) continue;   // ailleurs dans le monde, sans filtre de province : la même ville ou le même nom
     if (memeVille) s += 2;
     if (s > max) { max = s; meilleur = x; }
   }
@@ -494,8 +501,8 @@ function parcoursDeChronogolf(co, sc) {
     return { name: String(t.name || t.color || 'Tertre').slice(0, 30), rating: decimal(t.rating), slope: entier(t.slope), yards: hs.map(h => entier(h.yards)) }; });
   return { nom: String(co.name || '').slice(0, 60), trous: n, holes, tees };
 }
-async function carteChronogolf(nom, ville) {
-  const club = await clubChronogolf(nom, ville);
+async function carteChronogolf(nom, ville, auQc = true) {
+  const club = await clubChronogolf(nom, ville, auQc);
   if (!club) return null;
   const courses = await jsonDe(`${CHRONO}/clubs/${club.id}/courses`).catch(() => []);
   const parcours = [];
@@ -630,11 +637,12 @@ async function siteChronogolf(page) {
   const u = m ? m[1].replace(/\\\//g, '/') : null;
   return u && !/chronogolf|lightspeed|facebook\.com|instagram\.com/i.test(u) ? u : null;
 }
-async function preparerClub(env, { nom, ville, site }) {
-  const qui = `${nom}${ville ? ' (' + ville + ', Québec)' : ''}`;
+async function preparerClub(env, { nom, ville, site, region }) {
+  const { auQc, lieu } = lieuClub(region);
+  const qui = `${nom}${ville ? ' (' + ville + ', ' + lieu + ')' : auQc ? '' : ' (' + lieu + ')'}`;
   const carte = { le: Date.now(), parcours: [], sources: [] };
   let jetons = { entree: 0, sortie: 0 }, note = '';
-  const ch = await carteChronogolf(nom, ville).catch(e => { note = 'Chronogolf ne répond pas (' + e.message + ').'; return null; });
+  const ch = await carteChronogolf(nom, ville, auQc).catch(e => { note = 'Chronogolf ne répond pas (' + e.message + ').'; return null; });
   if (ch && ch.parcours.length) { carte.parcours = ch.parcours; carte.chronogolf = ch.club; carte.sources.push('chronogolf'); }
   const incomplets = () => !carte.parcours.length || carte.parcours.some(p => manquesParcours(p).some(x => x !== 'verges'));
   if (!site && incomplets() && ch && ch.club && ch.club.page) { site = await siteChronogolf(ch.club.page).catch(() => null); if (site) carte.site = site; }
@@ -665,12 +673,13 @@ async function corrigerClub(env, club) {
   await chargerSourcesGolf();
   const avant = club.carte && Array.isArray(club.carte.parcours) ? club.carte : { parcours: [], sources: [] };
   const fiche = { nom: club.nom, ville: club.ville, site: club.site, adresse: club.adresse, descriptif: club.descriptif };
+  const { auQc, lieu, sources } = lieuClub(club.region);
   const { data, jetons } = await claudeWeb(env, {
-    model: env.TERRAINS_MODEL_CARTE || 'claude-sonnet-5-5', system: TERRAINS_SYS, search: 5, fetchMax: 5, maxTokens: 10000, auQc: true,
-    prompt: `Voici la fiche d'un terrain de golf du Québec : ${JSON.stringify(fiche)}
+    model: env.TERRAINS_MODEL_CARTE || 'claude-sonnet-5-5', system: TERRAINS_SYS, search: 5, fetchMax: 5, maxTokens: 10000, auQc,
+    prompt: `Voici la fiche d'un terrain de golf ${auQc ? 'du Québec' : 'situé ici : ' + lieu} : ${JSON.stringify(fiche)}
 Sa carte de pointage actuelle : ${JSON.stringify(avant.parcours)}
 L'équipe de l'app l'a regardée et demande ces corrections : « ${String(club.note).slice(0, 1500)} »
-Fais ces corrections. Cherche sur le web si tu as besoin de chiffres : ${club.site ? `le site du club (${club.site}), puis ` : ''}${SOURCES_GOLF_QC}, bluegolf, golfingrecord.com. Ne change que ce qui est demandé ou clairement faux; garde tout le reste tel quel, y compris "yards". N'invente rien : null pour ce que tu ne trouves pas.
+Fais ces corrections. Cherche sur le web si tu as besoin de chiffres : ${club.site ? `le site du club (${club.site}), puis ` : ''}${sources}, bluegolf, golfingrecord.com. Ne change que ce qui est demandé ou clairement faux; garde tout le reste tel quel, y compris "yards". N'invente rien : null pour ce que tu ne trouves pas.
 Réponds par : {"fiche":{"nom":"…","ville":"…","site":"…","adresse":"…","descriptif":"…"},"parcours":[{"nom":"…","holes":[{"par":4,"si":7}],"tees":[{"name":"Bleu","rating":71.2,"slope":128,"yards":[380]}]}],"notes":"en une ou deux phrases simples : ce que tu as corrigé, d'où viennent les chiffres, ce que tu n'as pas trouvé"}
 "fiche" : seulement les champs que l'équipe demande de changer, sinon {}. "parcours" : tous les parcours au complet (9 ou 18 trous chacun), corrigés ou non.`
   });
@@ -702,12 +711,13 @@ async function preparerSuivant(env, cle) {
 
 // Fiche d'un terrain approuvé : un petit descriptif et une photo du parcours, avec leur source. Rien ne s'affiche
 // avant que l'équipe du Fanion accepte (app : Terrains).
-async function ficheClub(env, { nom, ville, site }) {
+async function ficheClub(env, { nom, ville, site, region }) {
   await chargerSourcesGolf();
-  const qui = `${nom}${ville ? ' (' + ville + ')' : ''}${site ? ', site : ' + site : ''}`;
+  const { auQc, lieu, sources } = lieuClub(region);
+  const qui = `${nom}${ville ? ' (' + ville + (auQc ? '' : ', ' + lieu) + ')' : auQc ? '' : ' (' + lieu + ')'}${site ? ', site : ' + site : ''}`;
   const { data, urls } = await claudeWeb(env, {
-    model: env.TERRAINS_MODEL_CARTE || 'claude-sonnet-5-5', system: TERRAINS_SYS, search: 4, fetchMax: 4, maxTokens: 2000,
-    prompt: `Prépare la fiche du terrain de golf : ${qui}. Ouvre le site officiel du club, puis au besoin une autre source fiable (${SOURCES_GOLF_QC}).
+    model: env.TERRAINS_MODEL_CARTE || 'claude-sonnet-5-5', system: TERRAINS_SYS, search: 4, fetchMax: 4, maxTokens: 2000, auQc,
+    prompt: `Prépare la fiche du terrain de golf : ${qui}. Ouvre le site officiel du club, puis au besoin une autre source fiable (${sources}).
 1. "descriptif" : deux phrases au plus, 300 caractères au plus, en français du Québec, ton chaleureux et factuel. Seulement ce que tu as lu : type de parcours (boisé, links, vallonné, au bord de l'eau…), paysage, nombre de trous, ce qui le distingue. Pas de prix, pas de superlatif inventé.
 2. "photo_fichier" : l'adresse exacte d'une image (.jpg, .png, .webp) qui montre le parcours lui-même (allée, vert, paysage), vue dans les pages ouvertes, de préférence sur le site officiel du club. Pas de logo, pas de carte de pointage, pas de personne en gros plan. "photo_page" : la page où elle paraît. "photo_credit" : le photographe ou le titulaire s'il est indiqué. N'invente jamais une adresse : null si tu ne l'as pas vue.
 3. "acces" : "public" (tout le monde peut réserver), "semi_prive" (club de membres qui ouvre aussi des parties au public) ou "prive" (membres et invités seulement), d'après le site du club; null si ce n'est pas clair. "adresse" : l'adresse civique complète du club (numéro, rue, ville, code postal). "site" : l'adresse du site officiel.
@@ -827,7 +837,7 @@ export default {
         if (!who.console) return json({ error: 'Réservé à l’équipe.' }, 403, origin);
         if (String(data.nom || '').trim().length < 3) return json({ error: 'Nom du club manquant.' }, 400, origin);
         if (tooMany('terrains:' + who.sub, 250)) return json({ error: 'Beaucoup de recherches d’un coup : réessayez dans quelques minutes.' }, 429, origin);
-        try { return json(await preparerClub(env, { nom: String(data.nom).slice(0, 90), ville: String(data.ville || '').slice(0, 60), site: siteValide(String(data.site || '')) }), 200, origin); }
+        try { return json(await preparerClub(env, { nom: String(data.nom).slice(0, 90), ville: String(data.ville || '').slice(0, 60), site: siteValide(String(data.site || '')), region: data.region }), 200, origin); }
         catch (e) { return json({ error: 'Préparation impossible (' + e.message + ').' }, 502, origin); }
       }
       if (!['region', 'carte', 'fiche'].includes(data.action)) return json({ error: 'Action inconnue.' }, 400, origin);
@@ -849,7 +859,7 @@ export default {
       // L'équipe de la console fait le répertoire des terrains du Québec (des centaines de fiches) : plafond plus haut
       if (tooMany('terrains:' + (who.user_id || who.sub), who.console ? 250 : 40)) return json({ error: 'Beaucoup de recherches d’un coup : réessayez dans quelques minutes.' }, 429, origin);
       try {
-        const out = data.action === 'region' ? await clubsRegion(env, data.region) : data.action === 'fiche' ? await ficheClub(env, { nom: String(data.nom).slice(0, 90), ville: String(data.ville || '').slice(0, 60), site: String(data.site || '').replace(/[\s<>]/g, '').slice(0, 120) }) : await carteClub(env, { nom: String(data.nom).slice(0, 90), ville: String(data.ville || '').slice(0, 60), parcours: String(data.parcours || '').slice(0, 60), region: data.region, site: String(data.site || '').replace(/[\s<>`]/g, '').slice(0, 120) });
+        const out = data.action === 'region' ? await clubsRegion(env, data.region) : data.action === 'fiche' ? await ficheClub(env, { nom: String(data.nom).slice(0, 90), ville: String(data.ville || '').slice(0, 60), site: String(data.site || '').replace(/[\s<>]/g, '').slice(0, 120), region: data.region }) : await carteClub(env, { nom: String(data.nom).slice(0, 90), ville: String(data.ville || '').slice(0, 60), parcours: String(data.parcours || '').slice(0, 60), region: data.region, site: String(data.site || '').replace(/[\s<>`]/g, '').slice(0, 120) });
         if (out.carte) out.carte.vue = await carteVue(env, out.carte.url);
         if (out.photo) out.photo.vue = await carteVue(env, out.photo.url);
         if (ctx) ctx.waitUntil(cache.put(ck, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=1209600' } })));

@@ -43,8 +43,8 @@
 
   // ---------- Étiquette ----------
   function vEtiquette() {
-    $('#barTitle').textContent = 'Étiquette';
-    return `<div class="essai-sam regles-sam"><img class="essai-av" src="samuel.webp" alt="" width="56" height="56"><div>
+    $('#barTitle').textContent = 'Le code du golf';
+    return codeOnglets('etiquette') + `<div class="essai-sam regles-sam"><img class="essai-av" src="samuel.webp" alt="" width="56" height="56"><div>
         <p><b>Je prépare du nouveau contenu.</b> En attendant, pose-moi ta question.</p>
         <div class="chips regles-chips"><button class="chip alt" type="button" data-apprq="${esc('Étiquette : qu’est-ce qui se fait au golf quand on joue avec des inconnus ?')}">Jouer avec des inconnus</button><button class="chip alt" type="button" data-apprq="${esc('Étiquette : comment demander à un groupe lent de nous laisser passer ?')}">Un groupe lent devant</button></div>
       </div></div>`;
@@ -54,6 +54,13 @@
   // Contenu retiré le 10 décembre 2026 (demande de Francois : on recommence). Copie : docs/contenu-retire-2026-12-10/
   // Une leçon : { cle?, titre, idee, points, exercice, sources?, anim?, aApprouver? }
   const ACADEMIE = [];
+  // Pages vides : elles restent visibles dans le bêta (Francois, 13 décembre 2026, remplace la décision du 12).
+  // Le Laboratoire : chacun son golf, pour le Joueur et le Capitaine ; l'invité (sans compte ou forfait gratuit) n'y a pas accès.
+  const laboOuvert = () => !S.sansCompte && !Store.needLogin && aParticipant();
+  function pageCachee(v) {
+    if (v === 'labo') return !laboOuvert();
+    return false;
+  }
   // ---------- Animations à approuver (demande de Francois, 4 décembre 2026) ----------
   // Une leçon nouvelle porte une clé (cle) et aApprouver: true. Elle reste cachée tant que Francois ne l'a pas
   // approuvée dans la console de L'Établi (table « animations » du compte commun). La console montre l'aperçu :
@@ -72,17 +79,27 @@
   }
   const leconVue = x => !x.aApprouver || APPROB.statuts[x.cle] === 'approuvee';
   // Aperçu pour la console : ?apercu=<cle> montre seulement l'animation (sans connexion)
+  // L'écran de fin de l'aperçu (Francois, 16 décembre 2026 : « on dirait que c'est brisé », et pas de retour) :
+  // une carte de taille normale, centrée, le bouton « Revoir » et « ← Retour » vers là d'où il vient (ou l'accueil de l'app)
+  const retourApercu = '<button class="btn ghost small" type="button" data-apercu-retour>← Retour</button>';
+  const carteApercu = (etiquette, titre, texte) => `<section class="card apercu-fin"><span class="regle-n">${esc(etiquette)}</span><h3>${esc(titre)}</h3>${texte ? `<p>${esc(texte)}</p>` : ''}
+      <div class="row"><button class="btn small" type="button" data-apercu-rejouer><span aria-hidden="true">▶</span> Revoir l’animation</button>${retourApercu}</div></section>`;
+  function brancherApercu(voir) {
+    const r = $('[data-apercu-rejouer]'); if (r && voir) r.onclick = voir;
+    const b = $('[data-apercu-retour]'); if (b) b.onclick = () => { if (history.length > 1) history.back(); else location.href = location.pathname; };
+    if (voir) voir();
+  }
   function apercuAnimation(params) {
     const cle = params.get('apercu'); if (!cle) return false;
     const x = ACADEMIE.find(l => l.cle === cle) || REGLES_CANADA.find(r => r.cle === cle);
     const j = !x && animParCle(cle);
     if (j) {
-      $('#view').innerHTML = `<section class="card"><span class="regle-n">Aperçu · ${cle.startsWith('jeu-') ? 'Jeu' : 'Tournoi'}</span><h3>${esc(j.titre)}</h3><button class="btn small regle-anim" type="button" data-apercu-rejouer><span aria-hidden="true">▶</span> Revoir l’animation</button></section>`;
-      $('[data-apercu-rejouer]').onclick = () => animer(j); animer(j); return true;
+      $('#view').innerHTML = carteApercu(`Aperçu · ${cle.startsWith('jeu-') ? 'Jeu' : 'Tournoi'}`, j.titre, '');
+      brancherApercu(() => animer(j)); return true;
     }
-    $('#view').innerHTML = x ? `<section class="card"><span class="regle-n">Aperçu · ${esc(nomRegle(x) || 'Académie')}</span><h3>${esc(x.titre)}</h3><p><b>${esc(x.idee || x.texte)}</b></p><button class="btn small regle-anim" type="button" data-apercu-rejouer><span aria-hidden="true">▶</span> Revoir l’animation</button></section>`
-      : `<section class="card"><h3>Aperçu</h3><p class="note">Aucune animation ne porte la clé « ${esc(cle)} » dans cette version de l’app.</p></section>`;
-    if (x) { const voir = () => animApprendre(x.anim, x.titre); $('[data-apercu-rejouer]').onclick = voir; voir(); }
+    $('#view').innerHTML = x ? carteApercu(`Aperçu · ${nomRegle(x) || 'Académie'}`, x.titre, x.idee || x.texte)
+      : `<section class="card apercu-fin"><h3>Aperçu</h3><p class="note">Aucune animation ne porte la clé « ${esc(cle)} » dans cette version de l’app.</p>${retourApercu}</section>`;
+    brancherApercu(x ? () => animApprendre(x.anim, x.titre) : null);
     return true;
   }
   function vAcademie() {
@@ -152,26 +169,28 @@
       return '<p class="note">Chargement des parties…</p>';
     }
     const parties = S.laboList.filter(g => g.course && g.players && Object.keys(g.scores || {}).length);
-    const noms = [...new Map(parties.flatMap(g => g.players.map(p => [L.norm(p.name), p.name]))).values()].sort((x, y) => x.localeCompare(y, 'fr'));
+    // Seulement le propriétaire du compte : ses parties à lui, pas de choix de joueur (Francois, 12 décembre 2026)
     const moi = ls.get('pelland.me', '') || '';
-    if (!S.laboNom || !noms.some(x => L.norm(x) === L.norm(S.laboNom))) S.laboNom = noms.find(x => L.norm(x) === L.norm(moi)) || noms[0] || '';
+    const noms = moi ? [...new Set(parties.flatMap(g => g.players.map(p => p.name)).filter(x => L.norm(x) === L.norm(moi)))].slice(0, 1) : [];
+    S.laboNom = noms[0] || '';
     const intro = `<div class="essai-sam regles-sam"><img class="essai-av" src="samuel.webp" alt="" width="56" height="56"><div>
         <p><b>Le Laboratoire analyse tes parties.</b> Là où tu perds des coups, par normale et par trou, et ce qui vaut la peine d’être travaillé. Plus tu joues de parties dans l’app, plus l’analyse est juste.</p></div></div>`;
-    if (!noms.length) return intro + '<section class="card"><h2>Pas encore de parties</h2><p class="note">Joue une partie avec l’app (la carte de pointage) : son analyse apparaîtra ici.</p></section>';
+    if (!noms.length) return intro + '<section class="card"><h2>Pas encore de partie</h2><p class="note">Joue une partie avec l’app (la carte de pointage) : son analyse apparaîtra ici.</p></section>';
     const a = analyseJoueur(parties, S.laboNom);
     const par = k => moy(a.parType[k] || []), rondes = a.rondes, der = rondes.slice(-5), avant = rondes.slice(0, -5);
     const pires = Object.entries(a.parTrou).filter(([, l]) => l.length >= 2).map(([k, l]) => [k, moy(l), l.length]).sort((x, y) => y[1] - x[1]).slice(0, 3);
     const maxType = Math.max(1, ...a.types);
     const tendance = der.length && avant.length ? moy(der.map(r => r.sur18)) - moy(avant.map(r => r.sur18)) : null;
-    return intro + `<section class="card labo-choix"><label>Le joueur<select id="laboNom">${noms.map(x => `<option ${x === S.laboNom ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>
+    return intro + `<section class="card labo-choix">
         <p class="note">${a.trous} trous joués dans l’app · ${rondes.length} partie${rondes.length > 1 ? 's' : ''} complète${rondes.length > 1 ? 's' : ''}.</p></section>
       ${a.trous < 9 ? '<section class="card"><p class="note">Encore quelques trous à jouer avant une vraie analyse (au moins 9).</p></section>' : `
       <section class="card"><h2>Par normale</h2><p class="note">Coups au-dessus de la normale, en moyenne, sur chaque trou (au brut).</p>
         <div class="labo-chiffres">${[3, 4, 5].map(k => `<div><span>Normales ${k}</span><b>${ecartTxt(par(k))}</b><small>${(a.parType[k] || []).length} trous</small></div>`).join('')}</div></section>
-      <section class="card"><h2>Tes scores</h2><div class="labo-barres">${TYPES_SCORE.map(([nom], j) => `<div class="labo-barre"><span>${nom}</span><i style="--p:${Math.round(100 * a.types[j] / maxType)}%"></i><b>${Math.round(100 * a.types[j] / a.trous)} %</b></div>`).join('')}</div></section>
+      ${statsLaboHtml()}
+      <section class="card"><h2>Ton bilan</h2><div class="labo-barres">${TYPES_SCORE.map(([nom], j) => `<div class="labo-barre"><span>${nom}</span><i style="--p:${Math.round(100 * a.types[j] / maxType)}%"></i><b>${Math.round(100 * a.types[j] / a.trous)} %</b></div>`).join('')}</div></section>
       <section class="card"><h2>Aller et retour</h2><div class="labo-chiffres"><div><span>Trous 1 à 9</span><b>${ecartTxt(moy(a.aller))}</b><small>par trou</small></div><div><span>Trous 10 à 18</span><b>${ecartTxt(moy(a.retour))}</b><small>par trou</small></div>${a.roules.length ? `<div><span>Roulés</span><b>${moy(a.roules).toFixed(1).replace('.', ',')}</b><small>par trou (Snake)</small></div>` : ''}</div></section>
       ${rondes.length ? `<section class="card"><h2>Tendance</h2><p>${rondes.length} partie${rondes.length > 1 ? 's' : ''} complète${rondes.length > 1 ? 's' : ''}, en moyenne ${(m => `${Math.abs(m).toFixed(1).replace('.', ',')} coup${Math.abs(m) >= 2 ? 's' : ''} ${m >= 0 ? 'au-dessus' : 'sous'} de la normale`)(moy(rondes.map(r => r.sur18)))} sur 18 trous.${tendance != null ? ` Tes 5 dernières : ${tendance < 0 ? `<b>${Math.abs(tendance).toFixed(1).replace('.', ',')} coup${Math.abs(tendance) >= 2 ? 's' : ''} de mieux</b> qu’avant. Bravo !` : tendance > 0 ? `${tendance.toFixed(1).replace('.', ',')} coup${tendance >= 2 ? 's' : ''} de plus qu’avant.` : 'pareil qu’avant.'}` : ''}</p></section>` : ''}
-      ${pires.length ? `<section class="card"><h2>Les trous qui te coûtent le plus</h2><ul class="labo-trous">${pires.map(([k, m, c]) => `<li><b>${esc(k.replace(/^Club de golf /i, ''))}</b> : ${ecartTxt(m)} en moyenne (${c} fois)</li>`).join('')}</ul></section>` : ''}
+      ${pires.length ? `<section class="card"><h2>Le trou qui te coûte le plus</h2><ul class="labo-trous">${pires.map(([k, m, c]) => `<li><b>${esc(k.replace(/^Club de golf /i, ''))}</b> : ${ecartTxt(m)} en moyenne (${c} fois)</li>`).join('')}</ul></section>` : ''}
       <section class="card labo-conseils"><h2>Ce que ${esc(MARQUE.personnage)} te conseille</h2>
         ${conseils(a).map(([t, l]) => `<div class="labo-conseil"><p>${esc(t)}</p>${ACADEMIE[l] ? `<button class="linkbtn" type="button" data-acad-lecon="${l}">Leçon : ${esc(ACADEMIE[l].titre)}</button>` : ''}</div>`).join('')}
         <button class="btn small" type="button" data-labo-samuel>Demander à ${esc(MARQUE.personnage)} d’analyser mon jeu</button></section>`}`;
@@ -193,7 +212,6 @@
     const le = e.target.closest('[data-acad-lecon]'); if (le) { const i = +le.dataset.acadLecon; go('academie'); setTimeout(() => { const c = document.querySelector(`.lecon[data-lecon="${i}"]`); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'start' }); c.classList.add('lecon-vue'); } }, 60); return; }
     if (e.target.closest('[data-labo-samuel]')) openCaddie(resumeLabo());
   });
-  document.addEventListener('change', e => { if (e.target && e.target.id === 'laboNom') { S.laboNom = e.target.value; render(); } });
   document.addEventListener('submit', e => { if (e.target && e.target.id === 'acadQ') { e.preventDefault(); const i = $('#acadQIn'), v = i.value.trim(); if (v) openCaddie('Académie : ' + v); i.value = ''; } });
 
   // ---------- Apprendre : l'onglet du téléphone et de l'iPad, qui mène aux quatre écrans ----------
@@ -201,14 +219,14 @@
   // L'Étiquette reste dans le code, mais n'est pas affichée ici.
   const APPRENDRE = [
     { vue: 'academie', icone: 'academie', titre: 'Académie', texte: 'Bientôt du nouveau contenu. Pose tes questions sur ton jeu à ' + MARQUE.personnage + '.' },
-    { vue: 'regles', icone: 'regles', titre: 'Règles', texte: 'Bientôt du nouveau contenu. Pose tes questions sur les règles à ' + MARQUE.personnage + '.' },
+    { vue: 'regles', icone: 'regles', titre: 'Le code du golf', texte: 'Les règles et l’étiquette. Bientôt du nouveau contenu ; pose tes questions à ' + MARQUE.personnage + '.' },
     { vue: 'histoire', icone: 'histoire', titre: 'L’univers du golf', texte: 'Bientôt du nouveau contenu.' },
   ];
   function vApprendre() {
     $('#barTitle').textContent = 'Apprendre';
     // Au design « Mes rondes » (Francois, 7 décembre 2026) : en-tête, puis une carte par écran, la tuile porte l'icône
     return mrTete('Apprendre', 'Pour mieux connaître le golf.', '')
-      + `<div class="mr-grille-app">${APPRENDRE.map(x => `<button type="button" class="mr-carte" data-apprendre="${x.vue}"><span class="mr-date mr-tuile-ico">${icone(x.icone)}</span><span class="mr-corps"><b>${esc(x.titre)}</b><span class="mr-h">${esc(x.texte)}</span></span></button>`).join('')}</div>`;
+      + `<div class="mr-grille-app">${APPRENDRE.filter(x => !pageCachee(x.vue)).map(x => `<button type="button" class="mr-carte" data-apprendre="${x.vue}"><span class="mr-date mr-tuile-ico">${icone(x.icone)}</span><span class="mr-corps"><b>${esc(x.titre)}</b><span class="mr-h">${esc(x.texte)}</span></span></button>`).join('')}</div>`;
   }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-apprendre]'); if (b) go(b.dataset.apprendre); });
   // Contenu retiré le 10 décembre 2026 (demande de Francois : on recommence). Copie : docs/contenu-retire-2026-12-10/

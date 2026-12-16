@@ -2359,3 +2359,39 @@ main:has(> .regles-sam) { align-content: start; }
 #finis h1{overflow-wrap:anywhere}#finis .fp-nom{min-width:0;display:grid}#finis .fp-nom b{font:700 17px/1.25 var(--body);overflow-wrap:anywhere}#finis .fp-nom small{color:#cfd9c8;font-size:13px;line-height:1.3}
 #finis .fp-tab li{gap:8px;align-items:center;min-width:0}#finis .fp-arg{white-space:nowrap}#finis .fp-vert{max-height:96px}#finis .fp-passe{display:block;margin-bottom:4px}#finis .fp-note{font-size:15px;color:#cfd9c8;margin:8px 0 0}
 @media(max-height:720px) and (max-width:700px){#finis .fp-vert{max-height:56px}}
+
+/* La carte confirmée par chaque joueur et les quatre questions (confirmation.js, 13 décembre 2026) */
+.conf .conf-carte { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 14px; margin: 10px 0; font-variant-numeric: tabular-nums; }
+.conf .conf-carte td, .conf .conf-carte th { text-align: center; padding: 6px 0; border-bottom: 1px solid var(--douce); }
+.conf .conf-carte tr > :first-child { width: 78px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 4px; }
+.conf .conf-carte thead th { font-size: 12px; color: var(--muted, #6b6b6b); font-weight: 600; }
+.conf .conf-par td { color: var(--muted, #6b6b6b); font-size: 12px; }
+.conf .conf-moi td, .conf .conf-moi th { background: var(--douce); font-weight: 700; }
+.conf .conf-btns { margin-top: 12px; }
+.conf .conf-ok { font-weight: 700; color: var(--marque); margin: 12px 0 4px; }
+.conf .conf-erreur { display: grid; gap: 10px; margin-top: 12px; }
+.conf .conf-erreur label { display: grid; gap: 4px; }
+.conf-liste { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 8px; }
+.conf-liste li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.conf-liste li > b { width: 22px; text-align: center; }
+.conf-liste li.ok > b { color: var(--marque); }
+.conf-liste li.err > b { color: var(--orange, #c8501e); }
+.conf-q { margin-top: 14px; border-top: 1px solid var(--douce); padding-top: 12px; }
+.conf-q h3 { margin: 0 0 4px; }
+.conf-q-l { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; }
+.conf-q-l small { display: block; color: var(--muted, #6b6b6b); }
+.conf-cpt { display: flex; align-items: center; gap: 8px; }
+.conf-cpt b { min-width: 26px; text-align: center; font-size: 18px; }
+.conf-cpt .btn { min-width: 44px; min-height: 44px; }
+.conf-q-fait { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; }
+.conf-q-fait img { border-radius: 50%; flex: none; }
+/* « Le code du golf » : Règles et Étiquette en deux onglets (16 décembre 2026) */
+.seg.code-golf { max-width: 520px; margin: 6px 0 4px; }
+/* Mes joueurs : seulement les compteurs dans la bande (16 décembre 2026) */
+.mr-seuls-cpts .mr-moi-tete { margin-bottom: 0; } .mr-seuls-cpts .mr-cpts { margin-left: 0; justify-content: flex-start; }
+/* Aperçu d'une animation (?apercu=) : carte de taille normale, centrée, jamais étirée (16 décembre 2026) */
+#view > .apercu-fin { display: block; align-self: start; justify-self: center; width: 100%; max-width: 640px; height: auto; margin: 24px auto; }
+.apercu-fin h3 { margin: 6px 0 10px; }
+.apercu-fin p { margin: 0 0 16px; line-height: 1.5; }
+.apercu-fin .row { display: flex; flex-wrap: wrap; gap: 10px; }
+.apercu-fin .row .btn { width: auto; height: auto; }

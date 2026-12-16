@@ -1,3 +1,20 @@
+  // Renommer le groupe (Francois, 16 décembre 2026) : le crayon à côté du nom, dans Mes joueurs
+  function renommerGroupe() {
+    openSheet(`<h3>Nom du groupe</h3>
+          <label>Nom<input id="gnIn" type="text" autocapitalize="sentences" value="${esc(groupName())}"></label>
+          <p class="note">Le nom de ta gang paraît dans l’app et dans les invitations envoyées à tes joueurs.</p>
+          <div class="row"><button class="btn small" id="gnSave" type="button">Enregistrer</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
+        sh.querySelector('[data-close]').onclick = closeSheet;
+        sh.querySelector('#gnSave').onclick = async () => {
+          const nm = sh.querySelector('#gnIn').value.trim().replace(/\s+/g, ' ');
+          if (!nm) return toast('Écris un nom.');
+          try { await Store.saveGroup({ ...curGroup(), name: nm }); S.groups = await Store.listGroups(); closeSheet(); toast('Nom du groupe modifié.'); render(); }
+          catch (e) { toast('Impossible : ' + e.message); }
+        };
+        setTimeout(() => { const i = sh.querySelector('#gnIn'); if (i) { i.focus(); i.select(); } }, 50);
+      });
+  }
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-renommer-groupe]'); if (b) { e.preventDefault(); renommerGroupe(); } });
   // Interactions des écrans du golf
   Object.assign(bind, {
     jeux(v) {
@@ -88,19 +105,7 @@
       commonNav(v); const lo = $('#logout'); if (lo) lo.onclick = () => Store.logout();
       // Le Fanion : la visite de Samuel (leo.js, SPORT.visiteJoueur) remplace l’ancien écran « Bienvenue dans la gang » (4 décembre 2026)
       rememberCurrent();
-      const rg = $('#renameGroup'); if (rg) rg.onclick = () => openSheet(`<h3>Nom du groupe</h3>
-          <label>Nom<input id="gnIn" type="text" autocapitalize="sentences" value="${esc(groupName())}"></label>
-          <p class="note">Le nom paraît en haut de l’accueil et dans les textos envoyés aux joueurs.</p>
-          <div class="row"><button class="btn small" id="gnSave" type="button">Enregistrer</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
-        sh.querySelector('[data-close]').onclick = closeSheet;
-        sh.querySelector('#gnSave').onclick = async () => {
-          const nm = sh.querySelector('#gnIn').value.trim().replace(/\s+/g, ' ');
-          if (!nm) return toast('Entrez un nom.');
-          try { await Store.saveGroup({ ...curGroup(), name: nm }); S.groups = await Store.listGroups(); closeSheet(); toast('Nom du groupe modifié.'); render(); }
-          catch (e) { toast('Impossible : ' + e.message); }
-        };
-        setTimeout(() => { const i = sh.querySelector('#gnIn'); if (i) { i.focus(); i.select(); } }, 50);
-      });
+      const rg = $('#renameGroup'); if (rg) rg.onclick = renommerGroupe;
     },
     join(v) {
       $('#joinBtn').onclick = () => { const code = $('#code').value.trim().toUpperCase(); if (code) openGame(code); };
@@ -176,7 +181,7 @@
         let mode = '';
         const tailles = k => { const b = Math.floor(nb / k), p = nb % k; return Array.from({ length: k }, (_, i) => b + (i < p ? 1 : 0)).join(' + '); };
         const MODES = [['manuel', 'Manuel', 'Je place chaque joueur'], ['hasard', 'Aléatoire', 'Tirage au hasard'], ['intelligent', 'Intelligent', 'Tout le monde joue avec tout le monde']];
-        const dessin = k => `<h3>Les foursomes</h3><div class="samuel-prop"><img src="samuel.webp" alt="" width="40" height="40"><p><b>Samuel propose ${prop} foursome${prop > 1 ? 's' : ''}</b> : ${nb} joueur${nb > 1 ? 's ont' : ' a'} dit oui, ${nb ? tailles(prop) + ' joueurs' : 'personne pour l’instant'}.</p></div>
+        const dessin = k => `<h3>Foursome</h3><div class="samuel-prop"><img src="samuel.webp" alt="" width="40" height="40"><p><b>Samuel propose ${prop} foursome${prop > 1 ? 's' : ''}</b> : ${nb} joueur${nb > 1 ? 's ont' : ' a'} dit oui, ${nb ? tailles(prop) + ' joueurs' : 'personne pour l’instant'}.</p></div>
           <label>Nombre de foursomes<input id="npFsNb" type="number" inputmode="numeric" min="${mini}" max="${maxi}" value="${k}"></label>
           <p class="note" id="npFsTailles">${nb ? tailles(k) + ' joueurs' : ''}</p>
           <div class="lbl">Comment les former ?</div>
@@ -326,7 +331,7 @@
         const fields = f === 'pelland'
           ? `<div class="row" style="flex-wrap:nowrap">${inp('emStake', 'La game commence à', g.stake, '0')}${inp('emLcv', 'À chaque revirement', g.leadChangeValue, '0')}</div><div class="row" style="flex-wrap:nowrap">${inp('emPp', ppLabel, g.perPoint, '1')}${inp('emP3', 'Chaque normale 3', g.par3Value == null ? 5 : g.par3Value, '5')}</div>`
           : `<div class="row" style="flex-wrap:nowrap">${inp('emPp', ppLabel, g.perPoint, '1')}${f === 'perso' && c.mode === 'equipes' ? inp('emCs', 'Mise à l’équipe qui mène', c.stake, '0') : '<span style="flex:1"></span>'}</div>`;
-        openSheet(`<h3>Modifier les montants</h3>${fields}<p class="note">Tous les montants sont par joueur. Les gains sont recalculés pour toute la partie, y compris les trous déjà joués.</p>
+        openSheet(`<h3>Modifier la mise</h3>${fields}<p class="note">Tous les montants sont par joueur. Les gains sont recalculés pour toute la partie, y compris les trous déjà joués.</p>
           <div class="row"><button class="btn small" id="emSave" type="button">Enregistrer</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
           sh.querySelector('[data-close]').onclick = closeSheet;
           sh.querySelector('#emSave').onclick = async () => {
@@ -354,12 +359,8 @@
       };
       const inv = v.querySelector('[data-invite]'); if (inv) inv.onclick = () => invitePlayers(S.game);
       const fin = v.querySelector('[data-finish]'); if (fin) fin.onclick = async () => {
-        const ng = JSON.parse(JSON.stringify(S.game)); ng.status = 'terminée'; ng.finishedAt = Date.now();
-        try {
-          await Store.saveGame(ng); S.game = ng; toast('Partie terminée : elle est dans Parties jouées.'); ls.set('pelland.lastGame', null);
-          Push.notify({ title: 'Résultats de la partie', body: `${ng.course.name} : voyez les points et qui doit quoi.`, url: './?partie=' + ng.id, tag: 'partie-' + ng.id });
-          go('home');
-        } catch (e) { toast('Impossible de terminer : ' + e.message); }
+        // La carte confirmée par chaque joueur (Francois, 13 décembre 2026) : on envoie la carte, la partie se ferme ensuite (confirmation.js)
+        try { await envoyerCarte(S.game); render(); } catch (e) { toast('Impossible d’envoyer la carte : ' + e.message); }
       };
       const prs = v.querySelector('[data-partager-resume]'); if (prs) prs.onclick = () => partagerResume(S.game);
       const rv = v.querySelector('[data-revanche]'); if (rv) rv.onclick = () => { go('setup', { draft: revancheDraft(S.game) }); toast('La revanche : mêmes joueurs, même jeu. Vérifiez, puis créez la carte.'); };

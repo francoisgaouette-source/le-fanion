@@ -131,12 +131,19 @@ Chaque expérience a son interrupteur dans `EXPERIENCES` : « beta » (bêta seu
 
 Rien de tout cela n'est dans `app.js` : le serveur du bêta (`worker-beta.js`) l'ajoute à la page ; app.lefanion.ai ne le charge jamais.
 
-- `enveloppe-beta/` : le commun, pareil pour toutes les apps (porte, filet, visite, pastille, avis, serveur). Aucun mot de golf.
+- L'enveloppe commune, pareille pour toutes les apps (porte, filet, visite, programme, pastille, avis) : servie par enveloppe.letabli.ai
+  (dépôt `letabli-enveloppe`), jamais copiée ici. `enveloppe-serveur.js` est son petit serveur, copié tel quel (branchée le 16 décembre 2026).
 - `beta-fiche.js` : ce qui est propre au Fanion (Samuel, couleurs, adresses, choix de la pastille). `beta-visite.js` : les étapes et les textes.
 - Dans l'app : des repères `data-visite="…"`, et une seule ligne dans `golf/module.js` (`lien`) qui prête les outils de l'app à la visite si
   l'enveloppe est là.
 - La visite (`?visite=1`) tourne sur une mémoire vide et sans base : rien ne s'écrit, rien ne part. Seul `fanion.visite` reste sur l'appareil.
 - Lien personnel : `?ami=<code>&gang=<clé>&role=organisateur|participant` (sans rôle : organisateur). `?offre=…` : la vraie invitation, sans visite.
-- Essai avec une autre fiche : `node outils/essai-enveloppe.mjs` (fausse fiche « Commis », au vous).
 
 « Finis la partie » (`golf/finis-partie.js`) n'est plus montrée à l'arrivée ; elle reste dans l'essai sans compte et dans « Plus ».
+
+## Le programme bêta (13 décembre 2026, pilote du samedi 19 décembre)
+
+Le déroulement commun (enveloppe.letabli.ai : accueil, animation, bénéfices, missions, questions, départ dans une app vide) et `beta-programme.js` (Le Fanion : vidéo et résumé, missions `profil`, `gang`, `sortie`, `jeu`, `quatuors`, `labo`
+pour l'organisateur, `reponse` pour le participant, et comment la base confirme chacune). Les événements vont au compte commun (`beta_noter`) ; la console
+les montre dans Messages › Programme bêta. Dans l'app : `golf/module.js` prête ses outils à l'enveloppe dès le chargement (`EnveloppeBeta.outils`), et
+sur le bêta Samuel accompagne aussi le joueur gratuit (`commun/leo.js`). La vidéo finale de Samuel reste à fournir (voir `beta-programme.js`, `video.src`).

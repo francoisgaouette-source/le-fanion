@@ -54,7 +54,7 @@
         ${x.texte ? `<p class="sv-texte">${esc(x.texte)}</p>` : ''}
         <p class="sv-qui">${esc(x.auteur || '')}${x.trou ? ` · trou ${esc(String(x.trou))}` : ''} · ${esc(heure(x.at || Date.now()))}
           ${peutEffacer(x) ? ` · <button class="linkbtn" type="button" data-sv-effacer="${esc(x.id)}">${S.svConfirme === x.id ? 'Confirmer ?' : 'Effacer'}</button>` : ''}</p></div>`;
-    return `<section class="card sv-bloc"><h2>Photos et notes</h2>
+    return `<section class="card sv-bloc"><h2>Photo et note</h2>
       ${peutAjouterSouvenir() ? `<div class="row sv-boutons"><label class="btn small sv-btn">📷 Photo<input type="file" id="svPhoto" accept="image/*" hidden></label><button class="btn ghost small" type="button" data-sv-note>✏️ Note</button></div>` : ''}
       ${l == null ? '<p class="note">Chargement…</p>' : l.length ? `<div class="sv-liste">${l.map(item).join('')}</div>` : '<p class="note">Un trou d’un coup, une belle vue, un fou rire ? Ajoute une photo avec sa légende, ou une note. Tous les joueurs la voient.</p>'}
     </section>`;

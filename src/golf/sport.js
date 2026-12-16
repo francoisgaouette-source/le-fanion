@@ -14,19 +14,19 @@
     // Compte gratuit : répondre aux invitations et jouer ses parties, rien d'autre (forfait.js, vueFermee)
     titreEcran: true,
     // Réglages en sections, comme la maquette (6 décembre 2026) : sur ordinateur, un menu à gauche et une section à la fois
-    reglagesMenu: [['profil', 'Profil'], ['forfait', 'Mon forfait'], ['factures', 'Factures et paiements'], ['beta', 'Testeur bêta'], ['deconnexion', 'Se déconnecter']],   // « Se déconnecter » au menu (Francois, 7 décembre 2026)
+    reglagesMenu: [['profil', 'Profil'], ['forfait', 'Mon forfait'], ['factures', 'Facturation'], ['beta', 'Testeur bêta'], ['deconnexion', 'Se déconnecter']],   // « Se déconnecter » au menu (Francois, 7 décembre 2026)
     vuesGratuites: ['home', 'game', 'offre', 'join', 'compte', 'login', 'dispos', 'ligue'],
     // Le sondage « Recommanderiez-vous… » attend au moins 2 parties terminées (retour.js)
     assezUtilise: () => (S.historyList || []).filter(g => g.status === 'terminée').length >= 2,
     // Les prix du 6 décembre 2026 (décision de Francois) : ce que l'app affiche. Ils remplacent les forfaits à la saison
     // ci-dessus, qui servent encore au nombre de joueurs actifs jusqu'au paiement au mois (Stripe, compte commun).
     offre: {
-      // Les noms des forfaits (Francois, 8 décembre 2026) : Joueur (gratuit), Joueur Plus, Capitaine
-      noms: { gratuit: 'Joueur', participant: 'Joueur Plus', organisateur: 'Capitaine' },
+      // Les noms des forfaits (Francois, 13 décembre 2026) : Invité (gratuit), Joueur (payant), Capitaine
+      noms: { gratuit: 'Invité', participant: 'Joueur', organisateur: 'Capitaine' },
       lignes: [
-        { nom: 'Joueur', quoi: 'Répondre aux invitations et jouer.', prix: '0 $' },
-        { nom: 'Joueur Plus', quoi: 'Tout le reste pour un joueur : profil, résultats et argent, paris, Samuel, Apprendre.', prix: '5 $ par mois' },
-        { nom: 'Capitaine', quoi: 'Organiser les rondes et les compétitions. Vos joueurs actifs ont le Joueur Plus sans payer.', prix: '10 $ par mois + 1 $ par joueur actif' },
+        { nom: 'Invité', quoi: 'Répondre aux invitations et jouer.', prix: '0 $' },
+        { nom: 'Joueur', quoi: 'Tout le reste pour un joueur : profil, résultats et argent, paris, Samuel, Apprendre.', prix: '5 $ par mois' },
+        { nom: 'Capitaine', quoi: 'Organiser les rondes et les compétitions. Vos joueurs actifs ont le forfait Joueur sans payer.', prix: '10 $ par mois + 1 $ par joueur actif' },
       ],
       court: 'Jouer est gratuit. Capitaine : 10 $ par mois + 1 $ par joueur actif.',
       note: 'Plus taxes. Au mois, annulable en tout temps. Le paiement en ligne arrive bientôt : en attendant, écrivez-nous pour activer votre forfait.',
@@ -41,7 +41,7 @@
           mk: () => `<div class="mk"><div class="mk-f"><span>Compétition d’été</span><b>3e sur 12</b></div><div class="mk-f"><span>Prochaine ronde</span><b>Samedi, 8 h</b></div></div>` },
         { cle: 'listes', vues: ['listes', 'argent'], t: 'Pari', d: 'Les enjeux de chaque partie et l’argent : qui doit quoi à qui, sans calcul.',
           mk: () => `<div class="mk mk-jeu"><div class="mk-money"><span>Skins <b>+15 $</b></span><span>Nassau <b>−5 $</b></span><span>Total <b>+10 $</b></span></div><div class="mk-q"><span>Marc te doit 10 $</span></div></div>` },
-        { cle: 'live', vues: ['live', 'history'], t: 'Résultats', d: 'Tes parties jouées, tes points, tes gains et le classement des compétitions.',
+        { cle: 'live', vues: ['live', 'history'], t: 'Résultat', d: 'Tes parties jouées, tes points, tes gains et le classement des compétitions.',
           mk: () => `<div class="mk"><div class="mk-f"><span>Pinegrove, samedi</span><b>84 · 2 oiselets</b></div><div class="mk-f"><span>Compétition d’été</span><b>3e sur 12</b></div><div class="mk-f"><span>Gains de la saison</span><b>+45 $</b></div></div>` },
         { cle: 'profil', vues: ['profil'], t: 'Ton profil', d: 'Ton handicap, tes statistiques et les souvenirs de tes parties.',
           mk: () => `<div class="mk"><div class="mk-row"><span class="mk-av">TOI</span><b>Handicap 14,2</b><span class="mk-pill ok">en baisse</span></div><div class="mk-f"><span>Normales cette saison</span><b>38 %</b></div></div>` },
@@ -53,12 +53,12 @@
           mk: () => `<div class="mk"><div class="mk-q"><span>« Ma balle est dans l’eau, je fais quoi ? »</span></div><div class="mk-f"><span>Samuel</span><b>Un coup de pénalité, puis…</b></div></div>` },
       ],
       organisateur: [
-        { cle: 'players', t: 'Inviter tes joueurs', d: 'Ajoute chaque joueur avec son cellulaire : l’invitation part par texto.' },
-        { cle: 'quatuors', t: 'Préparer les rondes', d: 'Offre des dates : l’app voit qui est disponible et forme les quatuors.' },
-        { cle: 'setup', t: 'Créer les parties', d: 'Terrain, équipes, jeu et montants : tu lances la partie et tu entres les scores.' },
-        { cle: 'jeux', t: 'Choisir les jeux', d: 'Les règles et les montants de chaque jeu : la game à Pelland, Nassau, Vegas, skins…' },
-        { cle: 'comps', t: 'Organiser les compétitions', d: 'Crée une compétition sur une ou plusieurs rondes, invite tes joueurs et suis le classement.' },
-        { cle: 'listes', t: 'Lancer des paris', d: 'Crée un pari sur l’année, une compétition ou une partie, et invite qui tu veux.' },
+        { cle: 'players', t: 'Inviter un joueur', d: 'Ajoute chaque joueur avec son cellulaire : l’invitation part par texto.' },
+        { cle: 'quatuors', t: 'Préparer une ronde', d: 'Offre des dates : l’app voit qui est disponible et forme les quatuors.' },
+        { cle: 'setup', t: 'Créer une partie', d: 'Terrain, équipes, jeu et montants : tu lances la partie et tu entres les scores.' },
+        { cle: 'jeux', t: 'Choisir le jeu', d: 'Les règles et les montants de chaque jeu : la game à Pelland, Nassau, Vegas, skins…' },
+        { cle: 'comps', t: 'Organiser une compétition', d: 'Crée une compétition sur une ou plusieurs rondes, invite tes joueurs et suis le classement.' },
+        { cle: 'listes', t: 'Lancer un pari', d: 'Crée un pari sur l’année, une compétition ou une partie, et invite qui tu veux.' },
         { cle: 'etiquettes', t: 'Gérer ton groupe', d: 'Joueurs actifs ou inactifs, étiquettes, index et tertres de chacun.' },
       ],
     },
@@ -81,8 +81,8 @@
       <div class="mk-money"><span>Départ <b>10 $</b></span><span>Revirement <b>5 $</b></span><span>Normale 3 <b>5 $</b></span></div></div>`,
     },
     apercuInfos: {
-      players: { t: 'Inviter des joueurs', d: 'L’organisateur ajoute chaque joueur avec son cellulaire ; l’invitation part par texto.', you: 'Vous avez reçu cette invitation : votre compte est créé.' },
-      quatuors: { t: 'Parties à préparer', d: 'L’organisateur offre des dates ; l’app voit qui est disponible et forme les quatuors.', you: 'Vous recevez un texto avec un lien : cochez vos dates, c’est tout.' },
+      players: { t: 'Inviter un joueur', d: 'L’organisateur ajoute chaque joueur avec son cellulaire ; l’invitation part par texto.', you: 'Vous avez reçu cette invitation : votre compte est créé.' },
+      quatuors: { t: 'Partie à préparer', d: 'L’organisateur offre des dates ; l’app voit qui est disponible et forme les quatuors.', you: 'Vous recevez un texto avec un lien : cochez vos dates, c’est tout.' },
       setup: { t: 'Créer une partie', d: 'Terrain, joueurs, équipes, jeu et montants : l’organisateur lance la partie et entre les scores.', you: 'Vous suivez la partie en direct dans Parties en cours.' },
       jeux: { t: 'Banque de jeux', d: 'Les règles et les montants de chaque jeu : la game à Pelland, Nassau, Vegas, skins, Wolf…', you: 'Les règles détaillées sont aussi sur lefanion.ai/regles.' },
     },
@@ -98,7 +98,7 @@
     etapeOffre: 'Vos joueurs répondent par texto ; l’app forme les quatuors.',
     etapePartie: 'Choisissez le terrain et le jeu ; l’app compte tout, en direct.',
     // Samuel
-    ecrans: { home: 'Accueil', players: 'Groupe', quatuors: 'Ronde', listes: 'Pari', live: 'Résultats', comps: 'Compétition', jeux: 'Jeux et conditions', apprendre: 'Apprendre', histoire: 'L’univers du golf', regles: 'Règles', compte: 'Réglages' },
+    ecrans: { home: 'Accueil', players: 'Joueur', quatuors: 'Ronde', listes: 'Pari', live: 'Résultat', comps: 'Compétition', jeux: 'Jeu et mise', apprendre: 'Apprendre', histoire: 'L’univers du golf', regles: 'Le code du golf', compte: 'Réglage' },
     questionsLeo: ['Comment créer une ronde ?', 'Comment marche la press ?', 'Combien coûtent les forfaits ?'],
     leoAccueil: 'Posez-moi vos questions sur l’app, les règles des jeux ou les forfaits.',
     visite: nom => [

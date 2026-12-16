@@ -4,8 +4,8 @@
     if (Store.needLogin || !meId() || meId() !== ownerId()) return '';
     const mine = (S.groups || []).filter(g => g.ref === Store.gid), paid = mine.filter(g => planOf(g).paid && !planOf(g).ouvert && g.id !== 'pelland').length;
     return `<section class="card referral"><h3>Parraine un autre groupe</h3>
-      <p>Pour chaque groupe qui s’inscrit avec ton lien et passe au forfait Groupe, <b>tu obtiens 5 $ de rabais sur ta prochaine saison</b>. Les rabais s’additionnent.</p>
-      <div class="ref-stats"><span><b>${mine.length}</b> groupe${mine.length > 1 ? 's' : ''} inscrit${mine.length > 1 ? 's' : ''}</span><span><b>${paid}</b> au forfait Groupe</span></div>
+      <p>Envoie ton lien à ${SPORT.autreGroupe} : c’est gratuit pour commencer, et tu vois ici combien de groupes s’inscrivent grâce à toi.</p>
+      <div class="ref-stats"><span><b>${mine.length}</b> groupe${mine.length > 1 ? 's' : ''} inscrit${mine.length > 1 ? 's' : ''}</span><span><b>${paid}</b> au forfait ${NP()}</span></div>
       <div class="row"><button class="btn small" data-refshare type="button">Partager mon lien</button><button class="btn ghost small" data-refcopy type="button">Copier</button></div></section>`;
   }
   document.addEventListener('click', async e => {
