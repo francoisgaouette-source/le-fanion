@@ -34,7 +34,7 @@
         "<b>Les scores</b> font les résultats, et le règlement au 19e trou se calcule tout seul.",
         "<b>À toi d’essayer</b> avec des joueurs fictifs : rien ne part. Le Laboratoire t’attend aussi, si le cœur t’en dit.",
       ],
-      invitation: "Essaie d’abord dans la Pratique (des joueurs fictifs, rien ne part), ou va droit à tes missions.",
+      invitation: "Essaie d’abord dans la Pratique (des joueurs fictifs, rien ne part), ou va droit à tes Premiers pas.",
       apres: "À toi de jouer",
     },
     // Le concept, dit par Samuel, et les 3 bénéfices (textes approuvés par Francois le 13 décembre 2026) : l'accueil de l'enveloppe commune
