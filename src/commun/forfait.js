@@ -11,11 +11,12 @@
   function planBrut(gr) {
     gr = gr || curGroup();
     // Limite donnée par Fanion (groupe de test, entente spéciale) : l'emporte sur le forfait
+    // Période d'ouverture (SPORT.ouvert, 10 décembre 2026) : tout est gratuit jusqu'à SPORT.ouvert.max joueurs actifs, même pour un groupe
+    // qui a un forfait dans la base (ex. bêta : « organisateur » à 500) ; « ouvert » le distingue d'un vrai forfait payé (16 décembre 2026)
+    if (SPORT.ouvert && !(Number(gr.maxJoueurs) > 0)) return { name: 'Gratuit', max: SPORT.ouvert.max, until: null, paid: true, ouvert: true };
     if (Number(gr.maxJoueurs) > 0) { const b = gr.plan === 'groupe' && (!gr.paidUntil || gr.paidUntil > Date.now()); return { name: b ? 'Groupe' : 'Test', max: Number(gr.maxJoueurs), until: b ? gr.paidUntil || null : null, paid: true }; }
     const f = forfaits().find(x => x.plan === gr.plan);
     if (f && (!gr.paidUntil || gr.paidUntil > Date.now())) return { name: f.nom, max: f.max, until: gr.paidUntil || null, paid: true, plan: f.plan };
-    // Période d'ouverture (SPORT.ouvert, 10 décembre 2026) : tout est gratuit ; « ouvert » le distingue d'un vrai forfait payé
-    if (SPORT.ouvert) return { name: 'Gratuit', max: SPORT.ouvert.max, until: null, paid: true, ouvert: true };
     return { name: 'Gratuit', max: 4, until: null, paid: false, expired: !!f };
   }
   // Forfaits payants du sport (L'Échange : le forfait Groupe de 16 joueurs)
