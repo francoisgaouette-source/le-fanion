@@ -43,8 +43,8 @@
 
   // ---------- Étiquette ----------
   function vEtiquette() {
-    $('#barTitle').textContent = 'Étiquette';
-    return `<div class="essai-sam regles-sam"><img class="essai-av" src="samuel.webp" alt="" width="56" height="56"><div>
+    $('#barTitle').textContent = 'Le code du golf';
+    return codeOnglets('etiquette') + `<div class="essai-sam regles-sam"><img class="essai-av" src="samuel.webp" alt="" width="56" height="56"><div>
         <p><b>Je prépare du nouveau contenu.</b> En attendant, pose-moi ta question.</p>
         <div class="chips regles-chips"><button class="chip alt" type="button" data-apprq="${esc('Étiquette : qu’est-ce qui se fait au golf quand on joue avec des inconnus ?')}">Jouer avec des inconnus</button><button class="chip alt" type="button" data-apprq="${esc('Étiquette : comment demander à un groupe lent de nous laisser passer ?')}">Un groupe lent devant</button></div>
       </div></div>`;
@@ -209,7 +209,7 @@
   // L'Étiquette reste dans le code, mais n'est pas affichée ici.
   const APPRENDRE = [
     { vue: 'academie', icone: 'academie', titre: 'Académie', texte: 'Bientôt du nouveau contenu. Pose tes questions sur ton jeu à ' + MARQUE.personnage + '.' },
-    { vue: 'regles', icone: 'regles', titre: 'Règles', texte: 'Bientôt du nouveau contenu. Pose tes questions sur les règles à ' + MARQUE.personnage + '.' },
+    { vue: 'regles', icone: 'regles', titre: 'Le code du golf', texte: 'Les règles et l’étiquette. Bientôt du nouveau contenu ; pose tes questions à ' + MARQUE.personnage + '.' },
     { vue: 'histoire', icone: 'histoire', titre: 'L’univers du golf', texte: 'Bientôt du nouveau contenu.' },
   ];
   function vApprendre() {

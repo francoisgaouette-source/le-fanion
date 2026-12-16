@@ -6067,17 +6067,20 @@ ${SPORT.bienvenueVous}</ul></section>
         ${ANIMS_REGLES[i] ? `<button class="btn small regle-anim" type="button" data-regle-anim="${i}"><span aria-hidden="true">▶</span> Regarder l’animation</button>` : ''}
         <div class="regle-liens">${r.n ? `<a class="linkbtn" href="${lienRegle(r.n)}" target="_blank" rel="noopener">Lire la règle ${esc(r.n)} (R&amp;A)</a>` : ''}</div></section>`;
   const listeRegles = garde => REGLES_CANADA.map((r, i) => leconVue(r) && garde(r) ? carteRegle(r, i) : '').join('');
+  // « Le code du golf » (Francois, 16 décembre 2026) : les Règles et l'Étiquette dans une seule page, en deux onglets
+  const codeOnglets = v => `<div class="seg code-golf" role="tablist" aria-label="Le code du golf">${[['regles', 'Règles', 'Ce qui est permis'], ['etiquette', 'Étiquette', 'Ce qui se fait']]
+    .map(([k, t, st]) => `<button type="button" role="tab" data-apprendre="${k}" aria-pressed="${v === k}" aria-selected="${v === k}"><b>${t}</b><small>${st}</small></button>`).join('')}</div>`;
   function vRegles() {
-    $('#barTitle').textContent = 'Règles de golf';
+    $('#barTitle').textContent = 'Le code du golf';
     chargerApprobations();
-    return `<div class="essai-sam regles-sam"><img class="essai-av" src="samuel.webp" alt="" width="56" height="56"><div>
+    return codeOnglets('regles') + `<div class="essai-sam regles-sam"><img class="essai-av" src="samuel.webp" alt="" width="56" height="56"><div>
         <p><b>Je prépare du nouveau contenu.</b> En attendant, une question sur une règle ? Écris-la-moi.</p>
         <form class="regles-q" id="reglesQ"><label class="sr-only" for="reglesQIn">Le numéro de la règle (ou ta question)</label>
           <input id="reglesQIn" type="text" autocomplete="off" placeholder="Numéro de la règle, ex. : 8.1" enterkeyhint="send"><button class="btn small" type="submit">Envoyer</button></form>
         <div class="chips regles-chips">${QUESTIONS_REGLES.map(q => `<button class="chip alt" type="button" data-regleq="${esc(q)}">${esc(q)}</button>`).join('')}</div>
       </div></div>
       <div class="regles-liste">${listeRegles(r => r.vue !== 'histoire')}</div>
-      ${pageCachee('etiquette') ? '' : `<div class="row sans-menu-gauche"><button class="btn ghost small" type="button" data-apprendre="etiquette">L’étiquette : la bienséance au golf</button></div>`}`;
+`;
   }
   // La question part à Samuel, dans sa fenêtre (src/commun/caddie.js)
   const demanderRegle = q => { q = String(q || '').trim(); if (q) openCaddie('Règle de golf : ' + q); };
@@ -6415,8 +6418,8 @@ ${SPORT.bienvenueVous}</ul></section>
 
   // ---------- Étiquette ----------
   function vEtiquette() {
-    $('#barTitle').textContent = 'Étiquette';
-    return `<div class="essai-sam regles-sam"><img class="essai-av" src="samuel.webp" alt="" width="56" height="56"><div>
+    $('#barTitle').textContent = 'Le code du golf';
+    return codeOnglets('etiquette') + `<div class="essai-sam regles-sam"><img class="essai-av" src="samuel.webp" alt="" width="56" height="56"><div>
         <p><b>Je prépare du nouveau contenu.</b> En attendant, pose-moi ta question.</p>
         <div class="chips regles-chips"><button class="chip alt" type="button" data-apprq="${esc('Étiquette : qu’est-ce qui se fait au golf quand on joue avec des inconnus ?')}">Jouer avec des inconnus</button><button class="chip alt" type="button" data-apprq="${esc('Étiquette : comment demander à un groupe lent de nous laisser passer ?')}">Un groupe lent devant</button></div>
       </div></div>`;
@@ -6581,7 +6584,7 @@ ${SPORT.bienvenueVous}</ul></section>
   // L'Étiquette reste dans le code, mais n'est pas affichée ici.
   const APPRENDRE = [
     { vue: 'academie', icone: 'academie', titre: 'Académie', texte: 'Bientôt du nouveau contenu. Pose tes questions sur ton jeu à ' + MARQUE.personnage + '.' },
-    { vue: 'regles', icone: 'regles', titre: 'Règles', texte: 'Bientôt du nouveau contenu. Pose tes questions sur les règles à ' + MARQUE.personnage + '.' },
+    { vue: 'regles', icone: 'regles', titre: 'Le code du golf', texte: 'Les règles et l’étiquette. Bientôt du nouveau contenu ; pose tes questions à ' + MARQUE.personnage + '.' },
     { vue: 'histoire', icone: 'histoire', titre: 'L’univers du golf', texte: 'Bientôt du nouveau contenu.' },
   ];
   function vApprendre() {
@@ -9728,8 +9731,8 @@ ${SPORT.bienvenueVous}</ul></section>
       { titre: 'Résultats', icone: 'stats', actif: ['live', 'history'].includes(v) && hist === 'tout', action: () => go('live', { histTab: 'tout' }) },
       // Plus d'« Apprendre » ici (Francois, 10 décembre 2026) : ses écrans ont chacun leur entrée. Le téléphone et l'iPad gardent l'onglet Apprendre.
       { titre: 'L’univers du golf', icone: 'histoire', actif: v === 'histoire', action: () => go('histoire') },
-      { titre: 'Étiquette', vue: 'etiquette', icone: 'etiquette', actif: v === 'etiquette', action: () => go('etiquette') },
-      { titre: 'Règles', icone: 'regles', actif: v === 'regles', action: () => go('regles') },
+      // Règles et Étiquette réunies en une entrée, avec deux onglets (Francois, 16 décembre 2026 : « Le code du golf »)
+      { titre: 'Le code du golf', icone: 'regles', actif: v === 'regles' || v === 'etiquette', action: () => go('regles') },
       { titre: 'Académie', vue: 'academie', icone: 'academie', actif: v === 'academie', action: () => go('academie') },
       { titre: 'Laboratoire', icone: 'labo', vue: 'labo', actif: v === 'labo', action: () => go('labo') },
     ].filter(p => !pageCachee(p.vue || ''));
@@ -9810,7 +9813,7 @@ ${SPORT.bienvenueVous}</ul></section>
     // Bouton retour : vrai si le module s'en occupe (sinon : accueil)
     retour() {
       // Sur ordinateur, ces écrans sont dans le menu de gauche : le retour va à l'accueil ; ailleurs, à la page Apprendre (l'étiquette : aux Règles)
-      if (['regles', 'etiquette', 'academie', 'labo', 'histoire'].includes(S.view) && !matchMedia('(min-width: 1100px)').matches) go(S.view === 'etiquette' ? 'regles' : 'apprendre');
+      if (['regles', 'etiquette', 'academie', 'labo', 'histoire'].includes(S.view) && !matchMedia('(min-width: 1100px)').matches) go('apprendre');
       else if (S.view === 'quatuors' && (S.rondeSel || S.rondeTab || (S.orgDraft && !S.orgDraft.comp))) { S.rondeSel = null; S.rondeTab = null; S.orgDraft = null; render(); }   // dossier d'une ronde → accueil de Ronde
       else if (S.view === 'listes' && (S.liSel || S.listeDraft)) { if (S.listeDraft) S.listeDraft = null; else S.liSel = null; render(); }   // page d'un pari → la liste des paris
       else if (S.view === 'compTv') go('comp');

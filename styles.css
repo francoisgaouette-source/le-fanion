@@ -2385,3 +2385,5 @@ main:has(> .regles-sam) { align-content: start; }
 .conf-cpt .btn { min-width: 44px; min-height: 44px; }
 .conf-q-fait { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; }
 .conf-q-fait img { border-radius: 50%; flex: none; }
+/* « Le code du golf » : Règles et Étiquette en deux onglets (16 décembre 2026) */
+.seg.code-golf { max-width: 520px; margin: 6px 0 4px; }
