@@ -107,9 +107,9 @@
 
   // Le groupe vu par un joueur (Francois, 11 décembre 2026) : qui est là, sans numéros ni réglages
   function vGang() {
-    $('#barTitle').textContent = 'Groupe';
+    $('#barTitle').textContent = 'Joueurs';
     const l = (S.players || []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'fr'));
-    return mrTete(groupName() || 'Le groupe', `${l.length} joueur${l.length > 1 ? 's' : ''}`, '')
+    return mrTete('Les joueurs', `${l.length} joueur${l.length > 1 ? 's' : ''}`, '')
       + `<section class="card"><ul class="acc-noms">${l.map(p => `<li><span class="acc-av" aria-hidden="true">${esc(initiales(p.name))}</span><b>${esc(p.name)}</b>${p.id === meId() ? '<small>Toi</small>' : ''}</li>`).join('')}</ul></section>`;
   }
   // « Plus » : les écrans moins utilisés, hors de la barre du bas (Francois, 11 décembre 2026)

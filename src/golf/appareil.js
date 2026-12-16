@@ -17,7 +17,7 @@
     { texte: 'Accueil', vue: 'home', icone: 'accueil', vues: ['home', 'voyages', 'dispos'] },
     { texte: 'Ronde', vue: 'quatuors', icone: 'parties', vues: VUES_RONDE, action: allerRonde, racine: v => v === 'quatuors', visible: () => !voirVitrinePlus() },
     { texte: 'Résultats', vue: 'live', icone: 'stats', vues: VUES_RESULTATS, action: () => go('live', { histTab: 'tout' }), racine: v => ['live', 'history'].includes(v), visible: () => !voirVitrinePlus() },
-    { texte: 'Groupe', vue: 'players', icone: 'joueurs', vues: ['players', 'gang'], action: () => canOrganize() ? go('players', { pMode: 'banque' }) : go('gang'), racine: v => v === 'players' || v === 'gang' },
+    { texte: 'Joueurs', vue: 'players', icone: 'joueurs', vues: ['players', 'gang'], action: () => canOrganize() ? go('players', { pMode: 'banque' }) : go('gang'), racine: v => v === 'players' || v === 'gang' },
     { texte: `Découvrir ${NF('participant')}`, vue: 'vitrinePlus', icone: 'compte', vues: ['vitrinePlus'], visible: () => voirVitrinePlus() },
     { texte: 'Plus', icone: 'plus', vues: ['listes', 'argent', ...VUES_APPRENDRE, 'labo', 'vitrineOrg', 'compte', 'profil'], action: () => feuillePlus(), racine: v => ['listes', 'labo', 'apprendre', 'compte', 'vitrineOrg'].includes(v) },
   ];
@@ -90,7 +90,7 @@
       { titre: 'Accueil', icone: 'accueil', actif: v === 'home', action: () => go('home') },
       // « Découvrir Joueur Plus » et « Devenir Capitaine » : dans la barre du haut, à droite (Francois, 9 décembre 2026), voir barreOffres()
       // Groupe : « Gérer mes joueurs » (écran players). L'ancien tableau du Groupe est retiré (demande de Francois, 6 décembre 2026).
-      ...(!org ? [] : [{ titre: 'Groupe', icone: 'joueurs', actif: v === 'players', action: () => go('players', { pMode: 'banque' }) }]),
+      ...(!org ? [] : [{ titre: 'Joueurs', icone: 'joueurs', actif: v === 'players', action: () => go('players', { pMode: 'banque' }) }]),
       ...(plus ? [] : pages),
       // En bas à gauche, toujours visible
       { titre: 'Réglage', icone: 'reglages', bas: true, actif: v === 'compte' || v === 'profil', action: () => go('compte') },

@@ -114,7 +114,7 @@
     etapeOffre: 'Vos joueurs répondent par texto ; l’app forme les quatuors.',
     etapePartie: 'Choisissez le terrain et le jeu ; l’app compte tout, en direct.',
     // Samuel
-    ecrans: { home: 'Accueil', players: 'Groupe', quatuors: 'Ronde', listes: 'Pari', live: 'Résultats', comps: 'Compétition', jeux: 'Jeux et conditions', apprendre: 'Apprendre', histoire: 'L’univers du golf', regles: 'Règles', compte: 'Réglage' },
+    ecrans: { home: 'Accueil', players: 'Joueurs', quatuors: 'Ronde', listes: 'Pari', live: 'Résultats', comps: 'Compétition', jeux: 'Jeux et conditions', apprendre: 'Apprendre', histoire: 'L’univers du golf', regles: 'Le code du golf', compte: 'Réglage' },
     questionsLeo: ['Comment créer une ronde ?', 'Comment marche la press ?', 'Combien coûtent les forfaits ?'],
     leoAccueil: 'Posez-moi vos questions sur l’app, les règles des jeux ou les forfaits.',
     visite: nom => [
@@ -6036,9 +6036,9 @@ ${SPORT.bienvenueVous}</ul></section>
 
   // Le groupe vu par un joueur (Francois, 11 décembre 2026) : qui est là, sans numéros ni réglages
   function vGang() {
-    $('#barTitle').textContent = 'Groupe';
+    $('#barTitle').textContent = 'Joueurs';
     const l = (S.players || []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'fr'));
-    return mrTete(groupName() || 'Le groupe', `${l.length} joueur${l.length > 1 ? 's' : ''}`, '')
+    return mrTete('Les joueurs', `${l.length} joueur${l.length > 1 ? 's' : ''}`, '')
       + `<section class="card"><ul class="acc-noms">${l.map(p => `<li><span class="acc-av" aria-hidden="true">${esc(initiales(p.name))}</span><b>${esc(p.name)}</b>${p.id === meId() ? '<small>Toi</small>' : ''}</li>`).join('')}</ul></section>`;
   }
   // « Plus » : les écrans moins utilisés, hors de la barre du bas (Francois, 11 décembre 2026)
@@ -8040,8 +8040,8 @@ ${SPORT.bienvenueVous}</ul></section>
   const mrTete = (titre, sous, boutons) => `<div class="mr-tete"><div><h1>${esc(titre)}</h1>${sous ? `<p>${sous}</p>` : ''}</div>${boutons ? `<div class="mr-tete-btns">${boutons}</div>` : ''}</div>`;
   const mrBande = (nom, sous, cpts, corps) => `<section class="mr-moi"><div class="mr-moi-tete"><span class="mr-av" style="background:var(--orange)">${esc(mrInitiales(nom))}</span><div><h2>${esc(nom)}</h2><small>${esc(sous)}</small></div>
       <div class="mr-cpts">${cpts.map(([n, t, chaud]) => `<span class="mr-cpt ${chaud ? 'chaud' : ''}"><b>${n}</b> ${esc(t)}</span>`).join('')}</div></div>${corps || ''}</section>`;
-  // Le crayon à côté du nom du groupe (Francois, 16 décembre 2026) : seul l'organisateur peut renommer
-  const crayonGroupe = html => isProprio() ? html.replace('</h2>', ' <button type="button" class="mr-crayon" data-renommer-groupe aria-label="Renommer le groupe" title="Renommer le groupe">✎</button></h2>') : html;
+  // Mes joueurs : la bande ne garde que les compteurs (Francois, 16 décembre 2026 : plus de nom de groupe ni de « Mon groupe »)
+  const mrCompteurs = cpts => mrBande('', '', cpts).replace(/<span class="mr-av"[^>]*>[^<]*<\/span><div><h2>[^<]*<\/h2><small>[^<]*<\/small><\/div>/, '').replace('class="mr-moi"', 'class="mr-moi mr-seuls-cpts"');
   const mrMoi = (sous, cpts, corps) => { const nom = monNomDans() || ls.get('pelland.me', '') || 'Moi';
     return `<section class="mr-moi"><div class="mr-moi-tete"><span class="mr-av" style="background:var(--orange)">${esc(mrInitiales(nom))}</span><div><h2>${esc(nom)}</h2><small>${esc(sous)}</small></div>
       <div class="mr-cpts">${cpts.map(([n, t, chaud]) => `<span class="mr-cpt ${chaud ? 'chaud' : ''}"><b>${n}</b> ${esc(t)}</span>`).join('')}</div></div>${corps || ''}</section>`; };
@@ -9689,7 +9689,7 @@ ${SPORT.bienvenueVous}</ul></section>
     { texte: 'Accueil', vue: 'home', icone: 'accueil', vues: ['home', 'voyages', 'dispos'] },
     { texte: 'Ronde', vue: 'quatuors', icone: 'parties', vues: VUES_RONDE, action: allerRonde, racine: v => v === 'quatuors', visible: () => !voirVitrinePlus() },
     { texte: 'Résultats', vue: 'live', icone: 'stats', vues: VUES_RESULTATS, action: () => go('live', { histTab: 'tout' }), racine: v => ['live', 'history'].includes(v), visible: () => !voirVitrinePlus() },
-    { texte: 'Groupe', vue: 'players', icone: 'joueurs', vues: ['players', 'gang'], action: () => canOrganize() ? go('players', { pMode: 'banque' }) : go('gang'), racine: v => v === 'players' || v === 'gang' },
+    { texte: 'Joueurs', vue: 'players', icone: 'joueurs', vues: ['players', 'gang'], action: () => canOrganize() ? go('players', { pMode: 'banque' }) : go('gang'), racine: v => v === 'players' || v === 'gang' },
     { texte: `Découvrir ${NF('participant')}`, vue: 'vitrinePlus', icone: 'compte', vues: ['vitrinePlus'], visible: () => voirVitrinePlus() },
     { texte: 'Plus', icone: 'plus', vues: ['listes', 'argent', ...VUES_APPRENDRE, 'labo', 'vitrineOrg', 'compte', 'profil'], action: () => feuillePlus(), racine: v => ['listes', 'labo', 'apprendre', 'compte', 'vitrineOrg'].includes(v) },
   ];
@@ -9762,7 +9762,7 @@ ${SPORT.bienvenueVous}</ul></section>
       { titre: 'Accueil', icone: 'accueil', actif: v === 'home', action: () => go('home') },
       // « Découvrir Joueur Plus » et « Devenir Capitaine » : dans la barre du haut, à droite (Francois, 9 décembre 2026), voir barreOffres()
       // Groupe : « Gérer mes joueurs » (écran players). L'ancien tableau du Groupe est retiré (demande de Francois, 6 décembre 2026).
-      ...(!org ? [] : [{ titre: 'Groupe', icone: 'joueurs', actif: v === 'players', action: () => go('players', { pMode: 'banque' }) }]),
+      ...(!org ? [] : [{ titre: 'Joueurs', icone: 'joueurs', actif: v === 'players', action: () => go('players', { pMode: 'banque' }) }]),
       ...(plus ? [] : pages),
       // En bas à gauche, toujours visible
       { titre: 'Réglage', icone: 'reglages', bas: true, actif: v === 'compte' || v === 'profil', action: () => go('compte') },
@@ -9858,9 +9858,9 @@ ${SPORT.bienvenueVous}</ul></section>
     reglagesTete: () => { const g = (S.acctGroups || []).filter(x => !x.archived).length, f = modeBeta() || (organisateurPaye() && canOrganize() ? 'organisateur' : aParticipant() ? 'participant' : 'gratuit');
       return mrTete('Réglage', 'Ton profil de golfeur, ton forfait, tes factures et tes données.', '')
         + mrMoi('Mon compte Le Fanion', [SPORT.ouvert ? ['Gratuit', 'pour l’instant', false] : [NF(f) || NF('gratuit'), 'forfait', f !== 'gratuit'], [g, `groupe${g > 1 ? 's' : ''}`]], ''); },
-    joueursTete: banque => { const n = S.players.length, sans = S.players.filter(p => !hasAccepted(p)).length, nom = (curGroup() || {}).name || 'Mon groupe';
+    joueursTete: banque => { const n = S.players.length, sans = S.players.filter(p => !hasAccepted(p)).length;
       return mrTete('Mes joueurs', 'Seuls les actifs reçoivent tes invitations. <span class="sans-compte">En rouge</span> : le joueur n’a pas encore créé son compte.', '<button class="btn mr-creer" data-ajoutj type="button" aria-label="Ajouter un joueur">＋ Ajouter un joueur</button>')
-        + crayonGroupe(mrBande(nom, 'Mon groupe', [[`${n} / ${planOf().max}`, `actif${n > 1 ? 's' : ''}`], [Math.max(0, banque - n), `inactif${banque - n > 1 ? 's' : ''}`], [sans, 'sans compte', sans > 0]])); },
+        + mrCompteurs([[`${n} / ${planOf().max}`, `actif${n > 1 ? 's' : ''}`], [Math.max(0, banque - n), `inactif${banque - n > 1 ? 's' : ''}`], [sans, 'sans compte', sans > 0]]); },
     // Une invitation qui vise une étiquette ne se voit que par ses invités (et par son organisateur)
     offreVisible: o => offreVisible(o),
     // Démarrage : copie gardée sur l'appareil, puis chargement à jour

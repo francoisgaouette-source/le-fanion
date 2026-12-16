@@ -117,8 +117,8 @@
   const mrTete = (titre, sous, boutons) => `<div class="mr-tete"><div><h1>${esc(titre)}</h1>${sous ? `<p>${sous}</p>` : ''}</div>${boutons ? `<div class="mr-tete-btns">${boutons}</div>` : ''}</div>`;
   const mrBande = (nom, sous, cpts, corps) => `<section class="mr-moi"><div class="mr-moi-tete"><span class="mr-av" style="background:var(--orange)">${esc(mrInitiales(nom))}</span><div><h2>${esc(nom)}</h2><small>${esc(sous)}</small></div>
       <div class="mr-cpts">${cpts.map(([n, t, chaud]) => `<span class="mr-cpt ${chaud ? 'chaud' : ''}"><b>${n}</b> ${esc(t)}</span>`).join('')}</div></div>${corps || ''}</section>`;
-  // Le crayon à côté du nom du groupe (Francois, 16 décembre 2026) : seul l'organisateur peut renommer
-  const crayonGroupe = html => isProprio() ? html.replace('</h2>', ' <button type="button" class="mr-crayon" data-renommer-groupe aria-label="Renommer le groupe" title="Renommer le groupe">✎</button></h2>') : html;
+  // Mes joueurs : la bande ne garde que les compteurs (Francois, 16 décembre 2026 : plus de nom de groupe ni de « Mon groupe »)
+  const mrCompteurs = cpts => mrBande('', '', cpts).replace(/<span class="mr-av"[^>]*>[^<]*<\/span><div><h2>[^<]*<\/h2><small>[^<]*<\/small><\/div>/, '').replace('class="mr-moi"', 'class="mr-moi mr-seuls-cpts"');
   const mrMoi = (sous, cpts, corps) => { const nom = monNomDans() || ls.get('pelland.me', '') || 'Moi';
     return `<section class="mr-moi"><div class="mr-moi-tete"><span class="mr-av" style="background:var(--orange)">${esc(mrInitiales(nom))}</span><div><h2>${esc(nom)}</h2><small>${esc(sous)}</small></div>
       <div class="mr-cpts">${cpts.map(([n, t, chaud]) => `<span class="mr-cpt ${chaud ? 'chaud' : ''}"><b>${n}</b> ${esc(t)}</span>`).join('')}</div></div>${corps || ''}</section>`; };
