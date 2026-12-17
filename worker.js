@@ -242,6 +242,36 @@ function tooMany(uid, max = 40) {
   const now = Date.now(), r = (RATE.get(uid) || []).filter(t => now - t < 3600e3);
   r.push(now); RATE.set(uid, r); return r.length > max;
 }
+// Samuel des règles (« Le code du golf », Francois, 17 décembre 2026) : un modèle plus fort que le Samuel de tous les jours,
+// pour citer la bonne règle et la bonne pénalité. Environ 2 ¢ par question ; au plus 20 questions par jour et par compte.
+const REGLES_MODEL = 'claude-sonnet-5-5';
+const REGLES_SYSTEM = `
+
+Cette conversation porte sur les Règles de golf (R&A et USGA, appliquées par Golf Canada). Tu tutoies le joueur. Réponds comme un arbitre sympathique :
+1. La réponse courte d'abord (permis ou pas, avec ou sans pénalité, et laquelle : 1 coup, pénalité générale, etc.).
+2. La marche à suivre, en 2 à 4 étapes simples.
+3. Le numéro de la règle, en une ligne à la fin (ex. : « Règle 16.1 »).
+Si la situation n'est pas claire (où est la balle, partie par trous ou par coups), pose une seule question avant de trancher.
+Si tu n'es pas sûr, dis-le et conseille de demander au comité de l'épreuve. N'invente jamais un numéro de règle.`;
+const RATE_REGLES = new Map();
+function tropDeRegles(uid, max = 20) {
+  const now = Date.now(), r = (RATE_REGLES.get(uid) || []).filter(t => now - t < 864e5);
+  if (r.length >= max) return true; r.push(now); RATE_REGLES.set(uid, r); return false;
+}
+async function caddieRegles(env, messages, app) {
+  const msgs = (messages || []).slice(-12).map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '').slice(0, 1500) })).filter(m => m.content);
+  while (msgs.length && msgs[0].role !== 'user') msgs.shift();
+  if (!msgs.length) throw new Error('question manquante');
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'anthropic-beta': 'server-side-fallback-2026-07-01', 'content-type': 'application/json' },
+    body: JSON.stringify({ model: env.REGLES_MODEL || REGLES_MODEL, max_tokens: 4000, output_config: { effort: 'low' }, fallbacks: 'default', system: app.caddie + REGLES_SYSTEM, messages: msgs })
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((d.error && d.error.message) || 'API ' + r.status);
+  if (d.stop_reason === 'refusal') throw new Error('Samuel ne peut pas répondre à cette question. Essaie de la poser autrement.');
+  return (d.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n').trim();
+}
 async function caddie(env, messages, app = APPS.fanion) {
   const msgs = (messages || []).slice(-12).map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '').slice(0, 1500) })).filter(m => m.content);
   while (msgs.length && msgs[0].role !== 'user') msgs.shift();
@@ -873,11 +903,13 @@ export default {
       let who; try { who = await verifyToken(tk); } catch (e) { return json({ error: 'Connexion requise.' }, 401, origin); }
       if (tooMany(who.user_id || who.sub)) return json({ error: 'Beaucoup de questions d’un coup : réessayez dans quelques minutes.' }, 429, origin);
       let data; try { data = await req.json(); } catch (e) { return json({ error: 'requête invalide' }, 400, origin); }
+      const regles = data.sujet === 'regles' && app.id === 'fanion';
+      if (regles && tropDeRegles(who.user_id || who.sub)) return json({ error: 'Tu as posé 20 questions aujourd’hui. On reprend demain !' }, 429, origin);
       try {
-        const text = await caddie(env, data.messages, app);
+        const text = regles ? await caddieRegles(env, data.messages, app) : await caddie(env, data.messages, app);
         // La question et la réponse sont notées dans la console HoldingAI (sans retarder la réponse au joueur)
         const q = [...(data.messages || [])].reverse().find(m => m && m.role !== 'assistant');
-        if (ctx && q) ctx.waitUntil(fetch(JOURNAL_CADDIE, { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, body: JSON.stringify({ question: (app.id === 'fanion' ? '' : '[' + app.nom + '] ') + String(q.content || '').slice(0, 2000 - (app.id === 'fanion' ? 0 : app.nom.length + 3)), reponse: text.slice(0, 4000) }) }).catch(() => {}));
+        if (ctx && q) ctx.waitUntil(fetch(JOURNAL_CADDIE, { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, body: JSON.stringify({ question: (regles ? '[Règle] ' : app.id === 'fanion' ? '' : '[' + app.nom + '] ') + String(q.content || '').slice(0, 2000 - (regles ? 8 : app.id === 'fanion' ? 0 : app.nom.length + 3)), reponse: text.slice(0, 4000) }) }).catch(() => {}));
         return json({ text }, 200, origin);
       } catch (e) { return json({ error: e.message }, 502, origin); }
     }
