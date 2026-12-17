@@ -50,19 +50,19 @@
         <ul>${persoLines(j).map(r => `<li>${esc(r)}</li>`).join('')}<li>${esc(gainRule({ format: 'perso', custom: j, players: [], perPoint: j.pp }))}.</li><li>${HCP_TEXTE[j.hcp || 'choix']}.</li></ul>
         ${canOrganize() ? `<div class="row" style="margin-top:10px"><button class="btn small" data-jedit="${esc(j.id)}" type="button">Modifier</button><button class="btn ghost small" data-jdel="${esc(j.id)}" type="button">${S.confirmDelJ === j.id ? 'Confirmer' : 'Retirer'}</button></div>` : ''}</details>`;
     return mrTete('Jeu', `${GAMES_INFO.length + maison.length} jeux : leurs règles, combien de joueurs, et comment l’argent se règle.`,
-        canOrganize() ? '<button class="btn mr-creer" data-jnew type="button" aria-label="Ajouter un jeu">＋ Créer</button>' : '')
+        canOrganize() ? '<button class="btn mr-creer" data-jnew type="button" aria-label="Demander un jeu">Demander</button>' : '')
       + mrCompteurs([[partie.length, 'jeux de partie'], [plus.length, 'en plus du jeu'], [maison.length, 'jeux maison', maison.length > 0]])
       + mrCols([
         { k: 'partie', titre: 'Jeux de partie', couleur: 'var(--orange)', n: partie.length, html: partie.map(carte).join('') },
         { k: 'plus', titre: 'En plus du jeu', couleur: 'var(--green)', n: plus.length, html: plus.map(carte).join('') },
-        { k: 'maison', titre: 'Jeux maison', couleur: '#9aa39d', n: maison.length, html: maison.map(carteM).join(''), vide: canOrganize() ? 'Aucun jeu maison. Touchez « ＋ Créer ».' : 'Aucun jeu maison pour l’instant.' },
+        { k: 'maison', titre: 'Jeux maison', couleur: '#9aa39d', n: maison.length, html: maison.map(carteM).join(''), vide: canOrganize() ? 'Aucun jeu maison. Touchez « Demander » : l’équipe du Fanion ajoute le jeu.' : 'Aucun jeu maison pour l’instant.' },
       ]);
   }
   // Ajouter un jeu : on demande d'abord si les règles sont sur le web (adresse) ; sinon, on demande de l'expliquer
   // Demander un jeu (tout le monde, l'équipe comprise) : le nom, et un site web et/ou des explications ; la demande va
   // dans la console de L'Établi, et l'équipe du Fanion ajoute le jeu à la banque (décision de Francois, 1er décembre 2026)
   function askNewGame() {
-    openSheet(`<h3>Ajouter un jeu</h3>
+    openSheet(`<h3>Demander un jeu</h3>
       <p class="note">Donne le site web où les règles sont expliquées, ou explique le jeu toi-même (ou les deux). L’équipe du Fanion l’ajoute à la banque ; la réponse s’affiche dans l’app.</p>
       <label>Nom du jeu<input id="ngName" type="text" placeholder="ex. Le Bingo Bango Bongo"></label>
       <label>Site web avec les règles<input id="ngUrl" type="url" inputmode="url" placeholder="https://…"></label>

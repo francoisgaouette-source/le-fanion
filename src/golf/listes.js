@@ -103,7 +103,7 @@
         <p class="li-pot"><b>${fmt$(cagnotte(x))}</b> · ${(x.joueurs || []).length} joueur${(x.joueurs || []).length > 1 ? 's' : ''} à ${fmt$(+x.montant || 0)}</p>
         ${x.gagnant ? `<div class="li-gagnant">${gagne}</div>` : `<p class="note">${so.attente}</p>`}
         <p class="note">${esc((x.joueurs || []).join(', '))}</p>
-        ${!org ? '' : `<div class="row li-actions">${x.gagnant ? `<button class="btn ghost small" type="button" data-li-annulerg="${esc(x.id)}">${S.liAnnG === x.id ? 'Confirmer ?' : 'Annuler le gagnant'}</button>`
+        ${!org ? '' : `<div class="row li-actions">${x.gagnant ? `<button class="btn ghost small" type="button" data-li-annulerg="${esc(x.id)}">${S.liAnnG === x.id ? 'Confirmer ?' : 'Annuler'}</button>`
           : `<button class="btn small" type="button" data-li-declarer="${esc(x.id)}">${so.declarer}</button>`}
           <button class="btn ghost small" type="button" data-li-modifier="${esc(x.id)}">Modifier</button>
           <button class="btn ghost small" type="button" data-li-effacer="${esc(x.id)}">${conf ? 'Confirmer ?' : 'Effacer'}</button></div>`}</section>`;
@@ -176,7 +176,7 @@
         ${!g && monEtat === 'attente' ? `<div class="pari-invit"><p><b>Vous êtes invité à ce pari</b> : ${fmt$(+x.montant || 0)} chacun, le gagnant prend la cagnotte. Acceptez-vous?</p>${boutonsPari(x)}</div>` : ''}
         ${x.invitation ? `<p class="note">Chaque joueur reçoit une invitation et accepte le pari : seuls ceux qui acceptent sont dans la cagnotte.</p>` : ''}
         ${!g && x.invitation ? reponsesPari(x) : `<div class="org-invites"><ul>${j.map(n => `<li><b>${esc(n)}</b>${pastille(n)}</li>`).join('')}</ul></div>`}
-        ${!org ? '' : `<div class="row">${g ? `<button class="btn ghost small" type="button" data-li-annulerg="${esc(x.id)}">${S.liAnnG === x.id ? 'Confirmer ?' : 'Annuler le gagnant'}</button>`
+        ${!org ? '' : `<div class="row">${g ? `<button class="btn ghost small" type="button" data-li-annulerg="${esc(x.id)}">${S.liAnnG === x.id ? 'Confirmer ?' : 'Annuler'}</button>`
           : `<button class="btn small" type="button" data-li-declarer="${esc(x.id)}">${so.declarer}</button>`}<button class="btn ghost small" type="button" data-li-modifier="${esc(x.id)}">Modifier</button><button class="btn ghost small" type="button" data-li-effacer="${esc(x.id)}">${conf ? 'Confirmer ?' : 'Effacer'}</button></div>`}</section>`;
   }
   // Le formulaire « Créer un enjeu » (ou le modifier)
@@ -201,10 +201,10 @@
       <div class="org-2">${vise}<label>Montant par joueur ($)<input id="liMontant" type="text" inputmode="decimal" value="${esc(String(f.montant))}"></label></div>
       ${k === 'competition' && !comps.length && S.compList != null ? '<p class="note">Aucune compétition pour l’instant : créez-la d’abord (Compétition › Créer une compétition).</p>' : ''}
       ${k === 'partie' && !parties.length && S.historyList != null ? '<p class="note">Aucune partie en cours : le pari d’une partie se crée une fois la partie commencée.</p>' : ''}
-      <div class="lbl">Qui inviter (${f.joueurs.length}) · <button class="linkbtn" type="button" data-li-tous>${tous ? 'Tout décocher' : 'Tout cocher'}</button></div>
+      <div class="lbl">Qui inviter (${f.joueurs.length}) · <button class="linkbtn" type="button" data-li-tous>${tous ? 'Décocher' : 'Cocher'}</button></div>
       <div class="org-invites li-invites"><ul>${(S.players || []).map(p => { const on = f.joueurs.some(n => L.norm(n) === L.norm(p.name)); return `<li><label class="li-j"><input type="checkbox" data-li-j="${esc(p.name)}" ${on ? 'checked' : ''}> <b>${esc(p.name)}</b></label>${on ? '<span class="pl-st ok">Invité</span>' : ''}</li>`; }).join('') || '<li class="note">Aucun joueur pour l’instant.</li>'}</ul></div>
       <p class="note">Chacun reçoit une invitation et accepte (ou refuse) le pari. Cagnotte si tous acceptent : <b>${fmt$(f.joueurs.length * (+String(f.montant).replace(',', '.') || 0))}</b>.</p>
-      <div class="row"><button class="btn sms-btn" type="button" data-li-enreg>${f.id ? 'Enregistrer' : 'Envoyer l’invitation du pari'}</button><button class="btn ghost small" type="button" data-li-annuler>Annuler</button></div></section>`;
+      <div class="row"><button class="btn sms-btn" type="button" data-li-enreg>${f.id ? 'Enregistrer' : 'Envoyer'}</button><button class="btn ghost small" type="button" data-li-annuler>Annuler</button></div></section>`;
   }
   function lireListe() {
     const f = S.listeDraft; if (!f) return;

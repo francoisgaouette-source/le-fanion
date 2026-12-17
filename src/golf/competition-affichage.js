@@ -8,7 +8,7 @@
       <p class="ronde-infos"><span>📍 ${esc(c.course.name)}</span><span>📅 ${esc(c.periode ? fmtPeriode(c.periode).replace(/^./, x => x.toUpperCase()) : dateLong(c.date))}</span><span>🏆 ${esc(info + rounds)} · tertre ${esc(c.tee)}</span>${mot ? `<span class="org-prep ${et === 'fini' ? 'fini' : ''}">${mot}</span>` : ''}</p></div></section>`;
   }
   const tabsHtml = (tab, list) => `<div class="seg cm-tabs">${list.map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-ctab="${k}" type="button">${l}</button>`).join('')}</div>`;
-  const outilsHtml = () => `<div class="row cm-outils"><button class="btn ghost small" data-tv type="button">📺 Projeter</button><button class="btn ghost small" data-print="cartes" type="button">🖨 Carte de pointage</button><button class="btn ghost small" data-print="affiches" type="button">🖨 Affiche de voiturette</button></div>`;
+  const outilsHtml = () => `<div class="row cm-outils"><button class="btn ghost small" data-tv type="button">📺 Projeter</button><button class="btn ghost small" data-print="cartes" type="button">🖨 Carte</button><button class="btn ghost small" data-print="affiches" type="button">🖨 Affiche</button></div>`;
   const orgHtml = () => canOrganize() ? `<div class="row"><button class="btn ghost small" data-cedit type="button">Modifier</button>${!isProprio() ? '' : S.confirmDelComp ? '<button class="btn small" data-cdelok type="button" style="background:var(--red)">Confirmer</button>' : '<button class="btn ghost small" data-cdel type="button">Effacer</button>'}</div>` : '';
   function boardHtml(c, r) {
     const fl = compFlights(c, r), stb = eff(c) === 'stableford', multi = nRounds(c) > 1 && r == null;

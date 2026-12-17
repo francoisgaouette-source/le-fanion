@@ -63,7 +63,7 @@
       ${c.length === 2 ? '' : `<div class="ex-choix">${(c.length ? [autre] : ['fanion', 'centre']).map(k => `<button type="button" class="btn" data-exp-choix="${k}">${c.length ? 'Compare avec ' + EXP_NOM[k].toLowerCase() : EXP_NOM[k]}</button>`).join('')}</div>`}
       ${c.length ? `<div class="ex-reglages"><label for="expIdx">Ton index : <b id="expIdxV">${virg(expIndex())}</b></label>
         <input id="expIdx" type="range" min="0" max="36" step="1" value="${Math.round(expIndex())}">
-        <div class="row"><button type="button" class="btn ghost small" data-exp="rejouer">100 nouvelles balles</button><button type="button" class="btn ghost small" data-exp="recommencer">Recommencer</button></div></div>` : ''}
+        <div class="row"><button type="button" class="btn ghost small" data-exp="rejouer">Rejouer</button><button type="button" class="btn ghost small" data-exp="recommencer">Recommencer</button></div></div>` : ''}
       <details class="ex-source"><summary>D’où viennent ces chiffres ?</summary>
         <p>C’est une estimation, pas une mesure de tes coups. On part des chiffres de Shot Scope publiés par <a href="https://golflink.com/instruction/improve-150-200-yard-play" target="_blank" rel="noopener">GolfLink</a> : entre 150 et 175 verges, la balle finit en moyenne à 71 pieds du trou pour un index de 5, et à 106 pieds pour un index de 15.</p>
         <p>Ses limites : on ramène ces chiffres à 145 verges, on suppose que le nuage est rond et centré sur ta cible, et hors des index 5 à 15, on extrapole. Les deux choix utilisent les mêmes 100 élans. Le vent et la pente ne comptent pas.</p></details></section>

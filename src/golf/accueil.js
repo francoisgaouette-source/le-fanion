@@ -133,24 +133,24 @@
       <h2>${esc(titre)}</h2>${texte ? `<p class="note">${esc(texte)}</p>` : ''}${bouton || second ? `<div class="mp-action-btns">${bouton ? `<button class="btn" type="button" ${attr}>${esc(bouton)}</button>` : ''}${second || ''}</div>` : ''}</section>`;
     const g = enCours[0];
     if (g) { const n = Object.keys(g.scores || {}).filter(k => (g.scores[k] || []).some(v => v != null)).map(Number), h = n.length ? Math.max(...n) + 1 : (g.firstHole || 1);
-      return carte('Partie en cours · ' + court(g.course.name), 'Reprendre la partie', g.players.map(p => p.name.split(' ')[0]).join(', '), h <= 18 ? `Reprendre au trou ${h}` : 'Ouvrir la carte', `data-liste-partie="${esc(g.id)}"`, 'Partie en cours'); }
+      return carte('Partie en cours · ' + court(g.course.name), 'Reprendre la partie', g.players.map(p => p.name.split(' ')[0]).join(', '), h <= 18 ? `Reprendre au trou ${h}` : 'Ouvrir', `data-liste-partie="${esc(g.id)}"`, 'Partie en cours'); }
     // La partie finie : c'est la carte « Ta dernière partie » (derniereCarte) qui la montre, en tête si elle est d'aujourd'hui
     const r0 = aRepondre[0];
     if (r0) return carte('Invitation · ' + titreOffre(r0.o), 'Répondre à l’invitation', `${r0.dts.map(d => fmtDate(d, r0.o)).join(' · ')} : réponds avant le ${new Date(r0.o.deadline).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' })}.`, 'Répondre', `data-accueil-offre="${esc(r0.o.id)}"`, 'En attente de ta réponse');
     const ronde = canOrganize() ? mesRondes().find(r => monCoin(r.o)) : null;
     if (ronde) { const { o, dt } = ronde, cle = esc(o.id + '|' + dt), n = inscrits(o, dt).length, fs = (o.foursomes || {})[dt], et = etatRonde(o, dt), ouvert = etatOffre(o).ouvert;
       const aller = (tab, mot) => [mot, `data-accueil-ronde="${cle}|${tab}"`];
-      const [bouton, attr] = (o.cartes || {})[dt] ? aller('pointage', 'Ouvrir la carte')
-        : fs && dt - Date.now() < 36 * 3600e3 ? aller('pointage', 'Démarrer la ronde')
-        : fs ? aller('quatuors', 'Voir la répartition')
-        : !ouvert && n >= 2 ? aller('quatuors', 'Faire la répartition')
-        : aller('invites', 'Voir qui vient');
-      const titre = (o.cartes || {})[dt] ? 'La ronde est démarrée' : fs ? (dt - Date.now() < 36 * 3600e3 ? 'Démarrer la ronde' : 'Les foursomes sont formés') : !ouvert && n >= 2 ? 'Faire la répartition' : 'Les réponses arrivent';
+      const [bouton, attr] = (o.cartes || {})[dt] ? aller('pointage', 'Ouvrir')
+        : fs && dt - Date.now() < 36 * 3600e3 ? aller('pointage', 'Démarrer')
+        : fs ? aller('quatuors', 'Voir')
+        : !ouvert && n >= 2 ? aller('quatuors', 'Répartir')
+        : aller('invites', 'Voir');
+      const titre = (o.cartes || {})[dt] ? 'La ronde est démarrée' : fs ? (dt - Date.now() < 36 * 3600e3 ? 'Démarrer' : 'Les foursomes sont formés') : !ouvert && n >= 2 ? 'Répartir' : 'Les réponses arrivent';
       const texte = `${n} inscrit${n > 1 ? 's' : ''}${placesDe(o) ? ' sur ' + placesDe(o) : ''}. ${ouvert ? 'Date butoir : ' + fmtHeure(o.deadline) + '.' : 'Les inscriptions sont fermées.'}`;
       return carte(`${fmtDate(dt, o)} · ${court(o.course)}`, titre, texte, bouton, attr, et.t, `<button class="btn ghost" type="button" data-accueil-ronde="${cle}|invites">Ouvrir</button>`); }
     const a0 = aJouer[0];
-    if (a0) return carte(`${fmtDate(a0.dt, a0.o)} · ${court(a0.o.course)}`, 'Vous êtes inscrit', 'Votre foursome et votre tertre sont dans la ronde.', 'Voir ma ronde', `data-accueil-offre="${esc(a0.o.id)}"`, '');
-    return carte('Aucune ronde à venir', canOrganize() ? 'Préparer la prochaine ronde' : 'Pas de ronde pour l’instant', canOrganize() ? 'Dans Ronde, touchez « Créer une ronde » : un terrain, des dates, et vos joueurs répondent.' : 'L’organisateur envoie les invitations : vous les verrez ici.', canOrganize() ? 'Aller à Ronde' : '', 'data-go="quatuors"', '');
+    if (a0) return carte(`${fmtDate(a0.dt, a0.o)} · ${court(a0.o.course)}`, 'Vous êtes inscrit', 'Votre foursome et votre tertre sont dans la ronde.', 'Voir', `data-accueil-offre="${esc(a0.o.id)}"`, '');
+    return carte('Aucune ronde à venir', canOrganize() ? 'Préparer la prochaine ronde' : 'Pas de ronde pour l’instant', canOrganize() ? 'Dans Ronde, touchez « Créer une ronde » : un terrain, des dates, et vos joueurs répondent.' : 'L’organisateur envoie les invitations : vous les verrez ici.', canOrganize() ? 'Aller' : '', 'data-go="quatuors"', '');
   }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-accueil-ronde]'); if (!b) return; const [id, dt, tab] = b.dataset.accueilRonde.split('|'); go('quatuors', { rondeSel: id + '|' + dt, rondeTab: tab, orgDraft: null }); });
 

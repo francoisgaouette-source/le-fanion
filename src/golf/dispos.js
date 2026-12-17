@@ -50,8 +50,8 @@
       + `<section class="card org-form"><h2>${env ? 'Changer mon moment' : 'Quand as-tu le goût?'}</h2>
         <div class="org-2"><label>Jour<input type="date" id="enDate" min="${isoJour(Date.now())}" value="${env ? env.date : isoJour(sam)}"></label><label>Moment<select id="enMoment">${[['m', 'Le matin'], ['a', 'L’après-midi'], ['j', 'Toute la journée']].map(([k, t]) => `<option value="${k}" ${env && env.moment === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
         <div class="org-2"><label>Minutes de route, au plus<input type="number" id="enMin" inputmode="numeric" min="0" max="240" placeholder="ex. 40" value="${(env && env.min) || ''}"></label><label>Budget, au plus ($)<input type="number" id="enMax" inputmode="numeric" min="0" max="1000" placeholder="ex. 100" value="${(env && env.max) || ''}"></label></div>
-        <div class="row"><button class="btn" type="button" data-envie="dire">${env ? 'Enregistrer' : 'J’ai le goût de jouer'}</button></div></section>
-      ${autres.length ? `<section class="card"><h2>Ils ont le goût de jouer</h2><ul class="ar-liste">${autres.map(p => `<li><span class="ar-nom">${esc(p.name)}<small>${esc(mots(envieActive(p)))}</small></span>${env && memeMoment(env, envieActive(p)) ? '' : `<button class="btn ghost small" type="button" data-envie-avec="${esc(p.id)}">Se joindre</button>`}</li>`).join('')}</ul></section>` : ''}
+        <div class="row"><button class="btn" type="button" data-envie="dire">${env ? 'Enregistrer' : 'Proposer'}</button></div></section>
+      ${autres.length ? `<section class="card"><h2>Ils ont le goût de jouer</h2><ul class="ar-liste">${autres.map(p => `<li><span class="ar-nom">${esc(p.name)}<small>${esc(mots(envieActive(p)))}</small></span>${env && memeMoment(env, envieActive(p)) ? '' : `<button class="btn ghost small" type="button" data-envie-avec="${esc(p.id)}">Joindre</button>`}</li>`).join('')}</ul></section>` : ''}
       <section class="card org-form"><h2>Disponibilité habituelle</h2><p class="note">Ton organisateur les voit quand il prépare une ronde. Touche les moments où tu es libre d’habitude.</p>
         <div class="dispo-grille">${JOURS_DISPO.map(([j, t]) => `<span>${t}</span>${['m', 'a'].map(k => `<button type="button" data-dispo="${j}${k}" aria-pressed="${!!sem[j + k]}" aria-label="${t}, ${motMoment[k]}">${k === 'm' ? 'Matin' : 'Après-midi'}</button>`).join('')}`).join('')}</div>
         <div class="lbl">Mes absences</div>${abs.map(a => `<div class="dispo-abs"><span>Du ${esc(jourTxt(a.du))} au ${esc(jourTxt(a.au || a.du))}</span><button class="linkbtn" type="button" data-dispo-x="${esc(a.du)}|${esc(a.au || a.du)}">Retirer</button></div>`).join('')}
@@ -97,7 +97,7 @@
   // Sur l'Accueil
   function carteEnvie() {
     if (Store.needLogin || S.sansCompte || !meId()) return ''; const l = (S.players || []).filter(p => p.id !== meId() && envieActive(p));
-    return `<section class="card acc-carte acc-envie"><h2>J’ai le goût de jouer</h2><p class="note">${l.length ? `${esc(listeFr(l.slice(0, 4).map(p => prenomDe(p.name))))} ${l.length > 1 ? 'ont' : 'a'} le goût de jouer.` : 'Dis quand tu veux jouer : à trois, Le Fanion propose la partie.'}</p><button class="btn ghost small" type="button" data-envie-ouvrir>${l.length ? 'Voir' : 'Dire quand'}</button></section>`;
+    return `<section class="card acc-carte acc-envie"><h2>J’ai le goût de jouer</h2><p class="note">${l.length ? `${esc(listeFr(l.slice(0, 4).map(p => prenomDe(p.name))))} ${l.length > 1 ? 'ont' : 'a'} le goût de jouer.` : 'Dis quand tu veux jouer : à trois, Le Fanion propose la partie.'}</p><button class="btn ghost small" type="button" data-envie-ouvrir>${l.length ? 'Voir' : 'Proposer'}</button></section>`;
   }
   document.addEventListener('click', e => {
     if (!e.target.closest) return;

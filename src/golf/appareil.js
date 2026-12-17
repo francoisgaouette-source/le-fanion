@@ -59,8 +59,8 @@
   // Sur ordinateur seulement : au téléphone et à l'iPad, ils restent dans les onglets du bas.
   function barreOffres(plus, capitaine, v) {
     const el = $('#barOffres'); if (!el) return;
-    const h = (plus ? `<button type="button" class="bar-offre${v === 'vitrinePlus' ? ' actif' : ''}" data-bar-offre="vitrinePlus">${icone('compte')}<span>Découvrir ${esc(NF('participant'))}</span></button>` : '')
-      + (capitaine ? `<button type="button" class="bar-offre${v === 'vitrineOrg' ? ' actif' : ''}" data-bar-offre="vitrineOrg">${icone('joueurs')}<span>Devenir ${esc(NF('organisateur'))}</span></button>` : '');
+    const h = (plus ? `<button type="button" class="bar-offre${v === 'vitrinePlus' ? ' actif' : ''}" data-bar-offre="vitrinePlus">${icone('compte')}<span>Découvrir</span></button>` : '')
+      + (capitaine ? `<button type="button" class="bar-offre${v === 'vitrineOrg' ? ' actif' : ''}" data-bar-offre="vitrineOrg">${icone('joueurs')}<span>Devenir</span></button>` : '');
     if (el.innerHTML !== h) el.innerHTML = h;
   }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-bar-offre]'); if (!b) return;

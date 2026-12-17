@@ -29,7 +29,7 @@
         <p class="lk-d">${esc(x.d)}</p>
         <p class="lk-you"><b>Pour toi :</b> ${esc(x.you)}</p>
         <div class="sheet-actions"><button class="btn" data-close type="button">Compris</button></div>
-        <p class="lk-own">Envie d’organiser ta propre gang ? <button class="linkbtn" data-viral type="button">${SG() ? 'Organiser une partie, gratuit' : 'Créer mon groupe gratuit'}</button></p>
+        <p class="lk-own">Envie d’organiser ta propre gang ? <button class="linkbtn" data-viral type="button">${SG() ? 'Organiser' : 'Créer'}</button></p>
       </div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
   }
   document.addEventListener('click', async e => { const b = e.target.closest && e.target.closest('[data-copyuid]'); if (!b) return; try { await navigator.clipboard.writeText(b.dataset.copyuid); toast('Identifiant copié.'); } catch (x) { toast('Sélectionne le code pour le copier.'); } });
@@ -60,8 +60,8 @@ ${SPORT.bienvenueVous}</ul></section>
           <p>Ces tuiles sont grisées pour toi. Touches-en une pour voir à quoi elle sert.</p></section>
       </div>
       ${Push.supported() && !Push.needsInstall() && Push.perm() !== 'denied' ? `<label class="wl-notif"><input type="checkbox" id="wlNotif"> 🔔 M’avertir des nouvelles dates, des rappels et des résultats. Tu pourras les couper en tout temps.</label>` : ''}
-      <button class="btn wl-go" id="wlGo" type="button">${SG() ? 'Entrer' : 'Entrer dans le groupe'}</button>
-      <p class="wl-own">Envie d’organiser ta propre gang ? <button class="linkbtn" id="wlOwn" type="button">${SG() ? 'Organiser une partie, gratuit' : 'Créer mon groupe gratuit'}</button></p>
+      <button class="btn wl-go" id="wlGo" type="button">${SG() ? 'Entrer' : 'Entrer'}</button>
+      <p class="wl-own">Envie d’organiser ta propre gang ? <button class="linkbtn" id="wlOwn" type="button">${SG() ? 'Organiser' : 'Créer'}</button></p>
     </div>`;
     document.body.appendChild(wrap);
     const close = () => { try { ls.set(welcomeKey(), Date.now()); } catch (e) { } wrap.classList.add('out'); setTimeout(() => wrap.remove(), 250); };
