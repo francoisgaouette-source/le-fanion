@@ -22,12 +22,12 @@
     return { k: '', t: 'Préparation en cours' };
   }
   const jourCourt = dt => { const t = new Date(dt).toLocaleDateString('fr-CA', { weekday: 'short', day: 'numeric', month: 'short' }); return t.charAt(0).toUpperCase() + t.slice(1); };
-  const astuceIdee = texte => `<p class="astuce-idee"><span>${esc(texte)}</span><button class="linkbtn" type="button" data-idee>Demandez-le par l’ampoule 💡</button></p>`;
+  const astuceIdee = texte => `<p class="astuce-idee"><span>${esc(texte)}</span><button class="linkbtn" type="button" data-idee>Demander 💡</button></p>`;
 
   function barreRondes(l, sel) {
     return `<div class="rondes-barre"><button class="linkbtn rb-titre" type="button" data-ronde-accueil>‹ Ronde</button>
       <div class="rb-liste">${l.map(r => `<button class="rb-ronde" type="button" data-ronde-sel="${esc(r.cle)}" aria-current="${!!sel && sel.cle === r.cle && !S.orgDraft}"><b>${esc(jourCourt(r.dt))}</b><small>${esc(court(r.o.course))}</small></button>`).join('') || '<span class="note">Aucune ronde à venir</span>'}</div>
-      ${canOrganize() ? `<button class="btn small rb-creer" type="button" data-of="nouvelle">＋ Créer une ronde</button>` : boutonOrg('Créer une ronde', 'small rb-creer')}</div>`;
+      ${canOrganize() ? `<button class="btn small rb-creer" type="button" data-of="nouvelle">＋ Créer</button>` : boutonOrg('＋ Créer', 'small rb-creer')}</div>`;
   }
 
   function ongletInvites(o, dt, orga) {
@@ -35,7 +35,7 @@
     return `<section class="card"><h2>Invité</h2>
       <p class="note">${esc(etatTexte(o))}</p>
       ${invitesHtml(o, dt) || '<p class="note">Personne n’est invité pour l’instant.</p>'}
-      ${aRelancer ? `<div class="row"><button class="btn small" type="button" data-ronde-relancer="${esc(o.id)}">Relancer maintenant</button></div>` : ''}
+      ${aRelancer ? `<div class="row"><button class="btn small" type="button" data-ronde-relancer="${esc(o.id)}">Relancer</button></div>` : ''}
       ${orga ? `<p class="note">${+o.relanceH ? `Si des foursomes sont incomplets à la date butoir, vos joueurs sont relancés (notification et texto) et ont ${o.relanceH} h pour s’ajouter.` : 'Pas de relance prévue pour cette ronde.'} Pour ajouter quelqu’un à vos joueurs : Groupe.</p>` : ''}</section>`;
   }
   function ongletLieu(o, dt) {
@@ -56,13 +56,13 @@
   function ongletJeu(o, dt, orga) {
     if (o.comp) return `<section class="card"><h2>La compétition</h2><p>Format : ${esc(fmtName(o.comp.format))}</p>
       <p class="note">${orga ? 'Quand les réponses sont entrées, préparez la compétition : les inscrits sont cochés, vous formez les équipes et les cartes.' : 'L’organisateur forme les équipes à la date butoir.'}</p>
-      ${orga ? `<div class="row"><button class="btn small" type="button" data-org-comp="${esc(o.id)}|${dt}">${(o.cartes || {})[dt] ? 'Voir la compétition' : 'Préparer la compétition'}</button></div>` : ''}</section>`;
+      ${orga ? `<div class="row"><button class="btn small" type="button" data-org-comp="${esc(o.id)}|${dt}">${(o.cartes || {})[dt] ? 'Voir' : 'Préparer'}</button></div>` : ''}</section>`;
     const j = (o.jeux || {})[dt], ca = (o.cartes || {})[dt], prep = ca && ca.prep;
     const texte = j ? jeuTexte(j) : prep ? (prep.sansJeu ? 'Pas de jeu : on compte les coups, au brut et au net.' : jeuTexte(prep)) : '';
     return `<section class="card"><h2>Jeu et mise</h2>
       <p>${texte ? esc(texte) : 'Le jeu n’est pas encore choisi.'}</p>
       <p class="note">${orga ? 'Décidez du jeu, des montants et des extras tout de suite, ou en formant les quatuors. Tout se vérifie en préparant les cartes.' : 'L’organisateur choisit le jeu et les montants.'}</p>
-      ${orga ? `<div class="row"><button class="btn small" type="button" data-ronde-decider="${esc(o.id)}|${dt}">Décider du jeu</button><button class="btn small" type="button" data-ronde-tab="quatuors">Faire la répartition</button><button class="btn ghost small" type="button" data-ronde-jeux>Jeu maison</button></div>` : ''}
+      ${orga ? `<div class="row"><button class="btn small" type="button" data-ronde-decider="${esc(o.id)}|${dt}">Décider</button><button class="btn small" type="button" data-ronde-tab="quatuors">Répartir</button><button class="btn ghost small" type="button" data-ronde-jeux>Créer</button></div>` : ''}
       ${astuceIdee('Un jeu n’est pas dans la liste?')}</section>
 `;   // la carte « Les enjeux » est retirée (Francois, 7 décembre 2026)
   }
@@ -87,11 +87,11 @@
     if (ids.length) return `<section class="card"><h2>Pointage</h2>
       <p class="note">La ronde est démarrée : ${ids.length} carte${ids.length > 1 ? 's' : ''}. Le résultat, l’argent et le 19e trou s’affichent dans chaque carte, sous le pointage.</p>
       <div class="list">${ids.map((id, k) => `<button class="item" type="button" data-ronde-carte="${esc(id)}"><div><b>Départ ${k + 1}</b><span>${esc(nomCarte(k))}</span></div><span aria-hidden="true">›</span></button>`).join('')}</div>
-      ${orga ? `<div class="row"><button class="btn ghost small" type="button" data-org-preparer="${esc(o.id)}|${dt}">Modifier la carte</button></div>` : ''}</section>`;
+      ${orga ? `<div class="row"><button class="btn ghost small" type="button" data-org-preparer="${esc(o.id)}|${dt}">Modifier</button></div>` : ''}</section>`;
     return `<section class="card"><h2>Pointage</h2>
       ${orga ? `<p class="note">${br ? 'La préparation est sur pause : reprenez-la pour créer les cartes.' : 'Démarrer la ronde : Samuel remplit les cartes avec les foursomes, les tertres, l’index et le jeu. Vous vérifiez, puis vous créez les cartes.'}</p>
         <button class="btn" type="button" data-org-preparer="${esc(o.id)}|${dt}">${br ? 'Reprendre la préparation' : 'Démarrer la ronde'}</button>`
-      : monF && L.norm(monF.responsable || '') === me ? `<p class="note">Vous êtes responsable de votre foursome : la carte est déjà remplie.</p><button class="btn" type="button" data-ronde-commencer="${esc(o.id)}|${dt}">Commencer la partie</button>`
+      : monF && L.norm(monF.responsable || '') === me ? `<p class="note">Vous êtes responsable de votre foursome : la carte est déjà remplie.</p><button class="btn" type="button" data-ronde-commencer="${esc(o.id)}|${dt}">Commencer</button>`
       : '<p class="note">Les cartes ne sont pas encore créées. Le responsable de chaque foursome commence la partie le jour venu.</p>'}</section>`;
   }
 
@@ -196,7 +196,7 @@
     const inv = mesInvitations().filter(x => !x.o.comp), miens = inv.filter(x => x.rep === 'oui').map(x => ({ o: x.o, dt: x.dt }));
     const proch = miens.concat(l).sort((a, b) => a.dt - b.dt).find(x => x.dt > Date.now() - 6 * 3600e3);
     const col = (titre, couleur, xs, html, vide, k) => `<div class="mr-col" id="mr-${k}"><h3><span class="mr-point" style="background:${couleur}"></span>${titre} <span class="mr-pastille">${xs.length}</span></h3>${xs.length ? xs.map(html).join('') : `<p class="mr-note mr-col-vide">${vide}</p>`}</div>`;
-    return `<div class="mr-tete"><div><h1>Ronde</h1><p>${proch ? `Prochaine : ${esc(fmtDate(proch.dt, proch.o))}, ${esc(court(proch.o.course))}. ${esc(dansJours(proch.dt))}.` : 'Aucune ronde à venir pour l’instant.'}</p></div>${canOrganize() ? '<button class="btn mr-creer" type="button" data-of="nouvelle">＋ Créer une ronde</button>' : ''}</div>
+    return `<div class="mr-tete"><div><h1>Ronde</h1><p>${proch ? `Prochaine : ${esc(fmtDate(proch.dt, proch.o))}, ${esc(court(proch.o.course))}. ${esc(dansJours(proch.dt))}.` : 'Aucune ronde à venir pour l’instant.'}</p></div>${canOrganize() ? '<button class="btn mr-creer" type="button" data-of="nouvelle">＋ Créer</button>' : ''}</div>
       ${sectionMoi(inv)}
       <nav class="mr-sauts">${[['prep', 'En préparation', prep.length], ['attente', 'En attente de la partie', attente.length], ['finies', 'Terminée', finies.length]].map(([k, t, n]) => `<button type="button" data-mr-saut="${k}">${t} <b>${n}</b></button>`).join('')}</nav>
       <div class="mr-cols">${col('En préparation', 'var(--orange)', prep, r => carteRonde(r, 'orange'), canOrganize() ? 'Aucune ronde en préparation. Touchez « Créer une ronde ».' : 'Aucune ronde en préparation.', 'prep')}

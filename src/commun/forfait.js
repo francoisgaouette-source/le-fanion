@@ -83,18 +83,18 @@
     const o = SPORT.offre, prix = (o.lignes.find(x => x.nom === NF('participant')) || {}).prix || '';
     return `<section class="card incite-payant"><h2>Passe au forfait ${NF('participant')}</h2>
       <p class="note">Ton compte est gratuit : tu réponds aux invitations et tu joues. Avec le forfait ${NF('participant')}${prix ? ' (' + esc(prix) + ', plus taxes)' : ''}, tu as aussi ton profil, tes résultats et tes gains, les enjeux, Samuel et Apprendre.</p>
-      <div class="row"><a class="btn" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait ' + NF('participant'))}">Prendre le forfait ${NF('participant')}</a></div>
+      <div class="row"><a class="btn" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait ' + NF('participant'))}">Choisir</a></div>
       <p class="note" style="font-size:13px">Si ton organisateur a le forfait ${NF('organisateur')}, tu l’as sans payer. Annulable en tout temps.</p></section>`;
   }
   // Ce qu'on montre à la place d'un écran fermé (et sur l'accueil d'un compte gratuit)
   function verrouHtml(court) {
     const o = SPORT.offre, org = ownsAGroup(), ligne = k => o.lignes.find(x => x.nom === k) || {};
-    const mail = `<a class="btn${court ? ' ghost small' : ''}" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent(org ? 'Forfait ' + NF('organisateur') : 'Forfait ' + NF('participant'))}">Nous écrire</a>`;
+    const mail = `<a class="btn${court ? ' ghost small' : ''}" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent(org ? 'Forfait ' + NF('organisateur') : 'Forfait ' + NF('participant'))}">Écrire</a>`;
     const texte = org
       ? `Ton forfait ${NF('organisateur')} n’est pas encore actif. Il donne les rondes, les invitations, les quatuors, les paris et ton Groupe, et tes joueurs actifs ont tout le reste sans payer : ${ligne(NF('organisateur')).prix}, plus taxes.`
       : `Ton compte gratuit sert à répondre aux invitations et à jouer tes parties. Le profil, les résultats et l’argent, les paris, Samuel et Apprendre viennent avec le forfait ${NF('participant')}, ${ligne(NF('participant')).prix}, plus taxes. Si ton organisateur a le forfait ${NF('organisateur')}, tu l’as sans payer.`;
     return `<section class="card verrou"><h2>${org ? 'Organiser avec ' + esc(MARQUE.nom) : `Avec le forfait ${NF('participant')}`}</h2><p class="note">${esc(texte)}</p>
-      <p class="note">${esc(o.note.replace(/^Plus taxes\. /, ''))}</p><div class="row">${mail}${court ? '' : '<button class="btn ghost" type="button" data-go="home">Retour à l’accueil</button>'}</div></section>`;
+      <p class="note">${esc(o.note.replace(/^Plus taxes\. /, ''))}</p><div class="row">${mail}${court ? '' : '<button class="btn ghost" type="button" data-go="home">Revenir</button>'}</div></section>`;
   }
   // ---------------- Vitrine des forfaits (demande de Francois, 7 décembre 2026) ----------------
   // Compte gratuit : à la place d'un écran fermé, l'aperçu de cet écran et tout ce que le forfait Participant donnerait.
@@ -104,7 +104,7 @@
   function vitrineParticipant(view, court) {
     const V = (SPORT.vitrine || {}).participant; if (!V) return verrouHtml(court);
     const ici = V.find(x => (x.vues || []).includes(view)), prix = prixForfait(NF('participant'));
-    const mail = `<a class="btn" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait ' + NF('participant'))}">Prendre le forfait ${NF('participant')}</a>`;
+    const mail = `<a class="btn" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait ' + NF('participant'))}">Choisir</a>`;
     const carte = x => `<button type="button" class="vt-carte${ici && x === ici ? ' ici' : ''}" ${x.vues.length ? `data-go="${x.vues[0]}"` : 'data-vt-samuel'}>
         <span class="vt-tete"><b>${esc(x.t)}</b><span class="vt-cadenas">${CADENAS}${NF('participant')}</span></span><small>${esc(x.d)}</small>${court ? '' : `<span class="vt-shot" aria-hidden="true">${x.mk()}</span>`}</button>`;
     return `<section class="card vitrine"><h2>${ici ? esc(ici.t) + ` vient avec le forfait ${NF('participant')}` : view === 'vitrinePlus' ? `Ce que le forfait ${NF('participant')} ajoute` : `Avec le forfait ${NF('participant')}, tu aurais aussi`}</h2>
@@ -112,7 +112,7 @@
       ${court ? '' : boutonDemo('participant')}
       ${ici && !court ? `<div class="vt-focus"><div class="vt-shot" aria-hidden="true">${ici.mk()}</div><p>${esc(ici.d)}</p></div>` : ''}
       <div class="vt-grille">${V.filter(x => !(ici && x === ici && !court)).map(carte).join('')}</div>
-      <div class="row">${mail}${court ? '' : '<button class="btn ghost" type="button" data-go="home">Retour à l’accueil</button>'}</div>
+      <div class="row">${mail}${court ? '' : '<button class="btn ghost" type="button" data-go="home">Revenir</button>'}</div>
       <p class="note vt-note">Si ton organisateur a le forfait ${NF('organisateur')}, tu as le ${NF('participant')} sans payer. ${esc((SPORT.offre.note || '').replace(/^Plus taxes\. /, ''))}</p></section>`;
   }
   // Choisi au menu « Capitaine » : la carte de cette fonction est mise en évidence et amenée à l'écran
@@ -125,7 +125,7 @@
       ${boutonDemo('organisateur')}
       <div class="vt-grille vt-org">${V.map(x => `<div class="vt-carte${S.vtCle === x.cle ? ' ici' : ''}" data-vt-cle="${esc(x.cle)}"><span class="vt-tete"><b>${esc(x.t)}</b><span class="vt-cadenas">${CADENAS}${NF('organisateur')}</span></span><small>${esc(x.d)}</small>
         ${SPORT.apercus && SPORT.apercus[x.cle] ? `<span class="vt-shot" aria-hidden="true">${SPORT.apercus[x.cle]()}</span>` : ''}</div>`).join('')}</div>
-      <div class="row"><a class="btn" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait ' + NF('organisateur'))}">Prendre le forfait ${NF('organisateur')}</a><button class="btn ghost" type="button" data-go="home">Retour à l’accueil</button></div>
+      <div class="row"><a class="btn" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait ' + NF('organisateur'))}">Choisir</a><button class="btn ghost" type="button" data-go="home">Revenir</button></div>
       <p class="note vt-note">${esc((SPORT.offre.note || '').replace(/^Plus taxes\. /, ''))}</p></section>`;
   }
   // ---------------- La démo d'une minute (demande de Francois, 8 décembre 2026) ----------------
@@ -154,7 +154,7 @@
     const montrer = () => {
       const x = D[i];
       scene.innerHTML = x.intro ? `<div class="vd-diapo vd-intro"><span class="vt-cadenas">${CADENAS}${esc(NF(k))}</span><h2>${esc(x.t)}</h2><p>${esc(x.d)}</p></div>`
-        : x.fin ? `<div class="vd-diapo vd-fin"><h2>${esc(x.t)}</h2><p>${esc(x.d)}</p><a class="btn" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait ' + NF(k))}">Prendre le forfait ${esc(NF(k))}</a><button class="btn ghost" type="button" data-vd-revoir>Revoir la démo</button></div>`
+        : x.fin ? `<div class="vd-diapo vd-fin"><h2>${esc(x.t)}</h2><p>${esc(x.d)}</p><a class="btn" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait ' + NF(k))}">Choisir</a><button class="btn ghost" type="button" data-vd-revoir>Revoir</button></div>`
         : `<div class="vd-diapo"><small>${i} / ${D.length - 2}</small><h2>${esc(x.t)}</h2><p>${esc(x.d)}</p>${x.shot ? `<div class="vd-shot" aria-hidden="true">${x.shot}</div>` : ''}</div>`;
       barres.forEach((b, j) => { b.style.animation = 'none'; b.style.width = j < i ? '100%' : '0'; });
       const b = barres[i]; void b.offsetWidth; b.style.width = ''; b.style.animation = `vdBarre ${duree}ms linear forwards`;
@@ -190,7 +190,7 @@
       return `<div class="fo-bloc"><div class="fo-tete"><h3><span class="vt-cadenas">${CADENAS}${esc(NF(k))}</span></h3>${prix ? `<span class="fo-prix">${esc(prix)}, plus taxes</span>` : ''}</div>
         <p class="note">${phrase}</p>
         <ul class="fo-liste">${V.map(x => `<li><b>${esc(x.t)}</b><span>${esc(x.d)}</span></li>`).join('')}</ul>
-        <a class="btn" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait ' + NF(k))}">Prendre le forfait ${esc(NF(k))}</a></div>`; };
+        <a class="btn" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait ' + NF(k))}">Choisir</a></div>`; };
     if (voirVitrinePlus()) blocs.push(bloc('participant', vit.participant || [], `Pour jouer et suivre tout ton golf.`));
     if (voirVitrineOrg()) blocs.push(bloc('organisateur', vit.organisateur || [], `Pour organiser tes parties. Tes joueurs actifs ont le ${esc(NF('participant'))} sans payer.`));
     return `<section class="card vitrine forfaits"><h2>Ce que tu manques avec ton forfait ${aParticipant() ? esc(NF('participant')) : 'gratuit'}</h2>
@@ -225,7 +225,7 @@
   function groupInfo(compact) {
     // Rôle dans le groupe : organisateur ou participant. Le propriétaire (forfait) se gère dans Mon compte.
     const own = (S.players || []).find(p => p.id === ownerId()), pl = planOf(), n = (S.players || []).length, over = n > pl.max;
-    const buy = !pl.paid && meId() && meId() === ownerId() ? ` <a class="linkbtn" href="${buyUrl()}" target="_blank" rel="noopener">Passer au forfait ${NP()}</a>` : '';
+    const buy = !pl.paid && meId() && meId() === ownerId() ? ` <a class="linkbtn" href="${buyUrl()}" target="_blank" rel="noopener">Choisir</a>` : '';
     const orgId = (curGroup().organizers || [])[0], org = (S.players || []).find(p => p.id === orgId) || own;
     const me = (S.players || []).find(p => p.id === meId());
     const tagO = `<span class="role-tag org" title="Prépare les parties">${SPORT.offre ? NF('organisateur') : 'Organisateur'}</span>`;
@@ -234,7 +234,7 @@
       <div class="grp-info-k">Rôle dans ce groupe</div>
       ${moiOrg ? `<div class="who-line"><b>Tu es</b>${tagO}</div>`
         : `<div class="who-line"><b>${org ? esc(org.name) : 'Aucun organisateur'}</b>${org ? tagO : ''}</div>
-      ${me ? `<div class="who-line me-line"><b>Tu es</b><span class="role-tag part">${SPORT.offre ? NF('participant') : 'Participant'}</span><button class="linkbtn" data-welcome type="button">Ce que je peux faire</button></div>` : ''}`}
+      ${me ? `<div class="who-line me-line"><b>Tu es</b><span class="role-tag part">${SPORT.offre ? NF('participant') : 'Participant'}</span><button class="linkbtn" data-welcome type="button">Découvrir</button></div>` : ''}`}
       ${over ? `<div class="plan-line"><small class="over">${n} / ${pl.max} joueurs : forfait dépassé</small>${buy}</div>` : ''}
     </div>`;
   }
@@ -269,7 +269,7 @@
       ${pl.paid ? '<p class="note">Pour une ligue de plus de 16 joueurs, écris à ' + MARQUE.courriel + '.</p>'
         : `<ul class="info-list"><li>Jusqu’à 16 joueurs</li><li>Dates offertes, disponibilités et ${SPORT.quatuors}</li><li>49 $ + taxes pour la saison, au prix fondateur</li></ul>
       ${meOwner ? '' : `<p class="note">${SG() ? 'Seul l’organisateur' : 'Seul le propriétaire du groupe'}${own ? ', ' + esc(own.name) + ',' : ''} peut changer de forfait.</p>`}`}
-      <div class="sheet-actions">${!pl.paid && meOwner ? `<a class="btn" href="${buyUrl()}" target="_blank" rel="noopener">Passer au forfait ${NP()}</a>` : ''}<button class="btn ghost" data-close type="button">${!pl.paid && meOwner ? 'Plus tard' : 'Compris'}</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
+      <div class="sheet-actions">${!pl.paid && meOwner ? `<a class="btn" href="${buyUrl()}" target="_blank" rel="noopener">Choisir</a>` : ''}<button class="btn ghost" data-close type="button">${!pl.paid && meOwner ? 'Plus tard' : 'Compris'}</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
   }
 
   // Le Fanion : la liste de joueurs actifs est pleine. On peut passer au forfait suivant, ou rendre un joueur inactif
@@ -280,12 +280,12 @@
       <p>${pl.paid ? `${pl.ouvert ? 'Tu peux avoir' : 'Ton forfait permet'} ${pl.max} joueurs actifs` : `Le compte gratuit permet ${pl.max} joueurs actifs, pour essayer`}${left ? ` : il reste ${left} place${left > 1 ? 's' : ''}` : ''}. Les autres restent inactifs dans la réserve : échange-les autant que tu veux.</p>
       ${SPORT.ouvert ? '' : offreListe()}
       ${SPORT.ouvert || meOwner ? '' : `<p class="note">Seul l’organisateur${own ? ', ' + esc(own.name) + ',' : ''} peut changer de forfait.</p>`}
-      <div class="sheet-actions">${meOwner && !SPORT.ouvert ? `<a class="btn" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait Organisateur')}">Nous écrire</a>` : ''}<button class="btn ghost" data-close type="button">${meOwner ? 'Plus tard' : 'Compris'}</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
+      <div class="sheet-actions">${meOwner && !SPORT.ouvert ? `<a class="btn" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait Organisateur')}">Écrire</a>` : ''}<button class="btn ghost" data-close type="button">${meOwner ? 'Plus tard' : 'Compris'}</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
     openSheet(`<h3>Ta liste est complète</h3>
       <p>Le forfait ${pl.name} permet ${pl.max} joueurs actifs${left ? ` : il reste ${left} place${left > 1 ? 's' : ''}` : ''}. Les autres restent inactifs dans la réserve : échange-les autant que tu veux.</p>
       ${forfaitsListe()}
       ${!suiv ? `<p class="note">Pour plus de ${pl.max} joueurs actifs, écris à ${MARQUE.courriel}.</p>` : meOwner ? '' : `<p class="note">Seul l’organisateur${own ? ', ' + esc(own.name) + ',' : ''} peut changer de forfait.</p>`}
-      <div class="sheet-actions">${suiv && meOwner ? `<a class="btn" href="${buyUrl(suiv.plan)}" target="_blank" rel="noopener">Passer au forfait ${suiv.nom}</a>` : ''}<button class="btn ghost" data-close type="button">${suiv && meOwner ? 'Plus tard' : 'Compris'}</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
+      <div class="sheet-actions">${suiv && meOwner ? `<a class="btn" href="${buyUrl(suiv.plan)}" target="_blank" rel="noopener">Choisir</a>` : ''}<button class="btn ghost" data-close type="button">${suiv && meOwner ? 'Plus tard' : 'Compris'}</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
   }
   // Deuxième groupe avec le forfait Gratuit : même offre que pour un 5e joueur
   function deuxiemeGroupeSheet(g) {
@@ -293,5 +293,5 @@
     openSheet(`<h3>Passe au forfait ${NP()}</h3>
       <p>Le forfait ${NG()} permet un groupe de 4 joueurs, pour essayer avec ${SPORT.gratuitPour}. Tu as déjà « ${esc(g.name)} » : pour créer un deuxième groupe, passe-le au forfait ${NP()}.</p>
       <ul class="info-list"><li>Jusqu’à 16 joueurs</li><li>Dates offertes, disponibilités et ${SPORT.quatuors}</li>${SG() ? '' : '<li>Un autre groupe gratuit possible</li>'}<li>49 $ + taxes pour la saison, au prix fondateur</li></ul>
-      <div class="sheet-actions"><a class="btn" href="${url}" target="_blank" rel="noopener">Passer au forfait ${NP()}</a><button class="btn ghost" data-close type="button">Plus tard</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
+      <div class="sheet-actions"><a class="btn" href="${url}" target="_blank" rel="noopener">Choisir</a><button class="btn ghost" data-close type="button">Reporter</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
   }

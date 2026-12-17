@@ -618,6 +618,9 @@ label.check input { width: 22px; height: 22px; }
 .pl-row b { overflow: visible; } .pl-row b .owner-tag, .pl-row b .org-tag, .pl-row b .role-chip { display: inline-block; white-space: nowrap; margin-top: 4px; }
 /* Les jeux */
 .jeux { display: grid; gap: 10px; }
+/* Page Jeu (comme Compétition) : les cartes de jeu dans les colonnes */
+.mr-col .jeu { margin: 0 0 10px; }
+.mr-col .jeu summary b { font-size: 19px; }
 .jeu summary { cursor: pointer; list-style: none; display: grid; gap: 2px; position: relative; padding-right: 28px; }
 .jeu summary::-webkit-details-marker { display: none; }
 .jeu summary::after { content: '+'; position: absolute; right: 0; top: 0; font-family: var(--display); font-size: 26px; color: var(--green); }
@@ -2395,3 +2398,36 @@ main:has(> .regles-sam) { align-content: start; }
 .apercu-fin p { margin: 0 0 16px; line-height: 1.5; }
 .apercu-fin .row { display: flex; flex-wrap: wrap; gap: 10px; }
 .apercu-fin .row .btn { width: auto; height: auto; }
+/* Mon élan, automatique (17 décembre 2026) */
+.ea-vues { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 12px 0 6px; }
+.ea-vue { display: grid; gap: 4px; padding: 14px; border: 1px dashed var(--line); border-radius: 12px; cursor: pointer; background: var(--bg); }
+.ea-vue.prise { border-style: solid; border-color: var(--green); }
+.ea-vue small { color: var(--muted); line-height: 1.35; }
+.ea-vue .btn { justify-self: start; margin-top: 6px; pointer-events: none; }
+.ea-accord { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0 14px; font-size: 14px; line-height: 1.4; }
+.ea-accord input { margin-top: 3px; flex: none; }
+.ea-images { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ea-images figure { margin: 0; }
+.ea-images img { width: 100%; height: auto; border-radius: 8px; display: block; }
+.ea-images figcaption { font-size: 13px; color: var(--muted); margin-top: 3px; }
+.ea-mesures { list-style: none; padding: 0; margin: 12px 0 4px; display: grid; gap: 8px; }
+.ea-mesures small { display: block; color: var(--muted); }
+.ea-legende span { font-weight: 700; }
+.ea-main { margin-top: 14px; }
+.ea-main > summary { cursor: pointer; font-weight: 600; padding: 10px 0; }
+@media (max-width: 600px) { .ea-images { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1100px) { .ea-images { grid-template-columns: repeat(6, 1fr); } }
+/* Le code du golf : le clavardage des règles avec Samuel (17 décembre 2026) */
+.rchat { max-width: 760px; margin: 14px 0; }
+.rchat-tete { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
+.rchat-tete img { border-radius: 50%; }
+.rchat-tete small { display: block; color: var(--muted); }
+.rchat-fil { display: grid; gap: 8px; max-height: 420px; overflow-y: auto; padding: 4px 2px 8px; }
+.rchat-msg { padding: 10px 13px; border-radius: 16px; line-height: 1.45; max-width: 88%; }
+.rchat-msg.sam { background: var(--douce); color: #1d1b18; border-bottom-left-radius: 4px; justify-self: start; }
+.rchat-msg.moi { background: var(--green); color: #fff; border-bottom-right-radius: 4px; justify-self: end; }
+.rchat-attente { opacity: .7; font-style: italic; }
+.rchat-form { display: flex; gap: 8px; align-items: flex-end; margin-top: 8px; }
+.rchat-form textarea { flex: 1; width: auto; min-width: 0; resize: vertical; min-height: 52px; }
+.rchat-form .btn { flex: none; width: auto; }
+.rchat .chips { margin-top: 6px; }

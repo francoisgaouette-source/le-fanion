@@ -75,11 +75,11 @@
         + '<p class="fp-ctx">Tu joues au golf avec ' + esc(fpEt([1, 2, 3].map(nom))) + '. Il reste trois trous. ' + esc(meneur(r.argent)) + '</p>'
         + '<p class="fp-jeu"><small>Le jeu</small>' + jeu + '</p>' + tableau(r.argent)
         + sam('À chaque trou, choisis ton score. Tu verras tout de suite l’argent bouger : c’est moi qui compte.')
-        + '<button type="button" class="fp-btn" data-fp-go>Jouer le 16</button>';
+        + '<button type="button" class="fp-btn" data-fp-go>Jouer</button>';
       else if (fini) h += '<div class="fp-fin"><h1>' + (gagne ? 'Tu gagnes !' : r.argent[0] === tete1 ? 'Égalité en tête !' : 'Pas cette fois.') + '</h1><p class="fp-gros">' + fpArgent(r.argent[0]) + '</p></div>'
         + sam(esc(passe(der, true) + ' ' + (gagne ? 'Pas de calcul, pas de chicane : tout le monde voit qui doit quoi.' : meneur(r.argent) + ' On reprend le 18 ?')))
         + tableau(r.argent) + '<p class="fp-note">Skins à ' + FP_MISE + ' $. C’était une partie fictive : personne ne doit rien pour vrai.</p>'
-        + '<button type="button" class="fp-btn" data-fp-fin>' + esc(o.bouton || 'Continuer') + '</button><button type="button" class="fp-lien" data-fp-encore>' + (gagne ? 'Rejouer' : 'Reprendre le 18') + '</button>';
+        + '<button type="button" class="fp-btn" data-fp-fin>' + esc(o.bouton || 'Continuer') + '</button><button type="button" class="fp-lien" data-fp-encore>' + (gagne ? 'Rejouer' : 'Reprendre') + '</button>';
       else h += '<h1>Trou ' + t.n + ' <small>normale : ' + t.par + ' coups</small></h1>'
         + '<p class="fp-jeu"><small>Skins à ' + FP_MISE + ' $ · ' + r.enjeu * 3 * FP_MISE + ' $ en jeu sur ce trou</small>Le plus bas score, s’il est seul, gagne ' + r.enjeu * FP_MISE + ' $ de chacun.</p>'
         + verts(k) + tableau(r.argent, t) + sam((der ? '<span class="fp-passe">' + esc(passe(der)) + '</span> ' : '') + '<b>' + esc(consigne(t, r.enjeu)) + '</b>')

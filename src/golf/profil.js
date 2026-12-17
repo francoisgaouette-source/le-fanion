@@ -72,7 +72,7 @@
     return `<section class="card pf-beta"><h2>Mode bêta</h2><p class="note">Tu es testeur : essaie l’app comme chaque type de compte. Change quand tu veux.</p>
       <div class="seg fs-mode">${MODES_BETA.map(([k, tt, st]) => `<button type="button" data-pf-mode="${k}" aria-pressed="${m === k}"><b>${tt}</b><small>${st}</small></button>`).join('')}</div>
       ${m === 'payant' ? '<p class="note">Le compte payant est en préparation : pour l’instant, il donne la même chose que le gratuit.</p>' : ''}
-      ${m === 'organisateur' && ownerId() && meId() !== ownerId() ? '<p class="note">Pour organiser, il te faut ton propre groupe.</p><button class="btn small" type="button" data-pf-groupe>Créer mon groupe</button>' : ''}</section>`;
+      ${m === 'organisateur' && ownerId() && meId() !== ownerId() ? '<p class="note">Pour organiser, il te faut ton propre groupe.</p><button class="btn small" type="button" data-pf-groupe>Créer</button>' : ''}</section>`;
   }
   async function activerCode() {
     const c = ($('#pfCode') || {}).value || ''; if (!c.trim()) return toast('Entre ton code.');

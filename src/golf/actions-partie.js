@@ -11,7 +11,7 @@
     openSheet(`<h3>Inviter un joueur</h3>
       <p class="note">Envoyez ce lien aux autres joueurs. Il ouvre directement la partie sur leur iPhone.</p>
       <input id="invUrl" type="text" readonly value="${esc(url)}">
-      <div class="row"><button class="btn small" id="invCopy" type="button">Copier le lien</button>
+      <div class="row"><button class="btn small" id="invCopy" type="button">Copier</button>
       <a class="btn ghost small" style="display:grid;place-items:center;text-decoration:none" href="sms:&body=${encodeURIComponent(text + url)}">Texto</a>
       <button class="btn ghost small" data-close type="button">Fermer</button></div>
       <p class="note">Code de la partie : <b class="num" style="font-size:20px;letter-spacing:.15em">${esc(g.id)}</b></p>`, sh => {

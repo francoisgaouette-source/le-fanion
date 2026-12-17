@@ -13,8 +13,8 @@
   const nomRegle = r => r.n === 'E-5' ? 'Règle locale E-5' : r.n ? 'Règle ' + r.n : r.sec;
   // Pas de « Demander à Samuel » sur les cartes d'animation (Francois, 11 décembre 2026) : la question se pose en haut de l'écran
   const carteRegle = (r, i) => `<section class="card regle"><span class="regle-n">${esc(nomRegle(r))}</span><h3>${esc(r.titre)}</h3>${r.perso ? `<div class="regle-avec-perso"><p>${esc(r.texte)}</p><span class="regle-perso">${[].concat(r.perso).map(n => `<img src="personnages/samuel-${n}.webp" alt="" width="400" height="600" loading="lazy">`).join('')}</span></div>` : `<p>${esc(r.texte)}</p>`}
-        ${ANIMS_REGLES[i] ? `<button class="btn small regle-anim" type="button" data-regle-anim="${i}"><span aria-hidden="true">▶</span> Regarder l’animation</button>` : ''}
-        <div class="regle-liens">${r.n ? `<a class="linkbtn" href="${lienRegle(r.n)}" target="_blank" rel="noopener">Lire la règle ${esc(r.n)} (R&amp;A)</a>` : ''}</div></section>`;
+        ${ANIMS_REGLES[i] ? `<button class="btn small regle-anim" type="button" data-regle-anim="${i}"><span aria-hidden="true">▶</span> Regarder</button>` : ''}
+        <div class="regle-liens">${r.n ? `<a class="linkbtn" href="${lienRegle(r.n)}" target="_blank" rel="noopener">Lire</a>` : ''}</div></section>`;
   const listeRegles = garde => REGLES_CANADA.map((r, i) => leconVue(r) && garde(r) ? carteRegle(r, i) : '').join('');
   // « Le code du golf » (Francois, 16 décembre 2026) : les Règles et l'Étiquette dans une seule page, en deux onglets
   const codeOnglets = v => `<div class="seg code-golf" role="tablist" aria-label="Le code du golf">${[['regles', 'Règle', 'Ce qui est permis'], ['etiquette', 'Étiquette', 'Ce qui se fait']]
@@ -22,32 +22,47 @@
   function vRegles() {
     $('#barTitle').textContent = 'Le code du golf';
     chargerApprobations();
-    return codeOnglets('regles') + `<div class="essai-sam regles-sam"><img class="essai-av" src="samuel.webp" alt="" width="56" height="56"><div>
-        <p><b>Je prépare du nouveau contenu.</b> En attendant, une question sur une règle ? Écris-la-moi.</p>
-        <form class="regles-q" id="reglesQ"><label class="sr-only" for="reglesQIn">Le numéro de la règle (ou ta question)</label>
-          <input id="reglesQIn" type="text" autocomplete="off" placeholder="Numéro de la règle, ex. : 8.1" enterkeyhint="send"><button class="btn small" type="submit">Envoyer</button></form>
-        <div class="chips regles-chips">${QUESTIONS_REGLES.map(q => `<button class="chip alt" type="button" data-regleq="${esc(q)}">${esc(q)}</button>`).join('')}</div>
-      </div></div>
-      <div class="regles-liste">${listeRegles(r => r.vue !== 'histoire')}</div>
+    return codeOnglets('regles') + rchatHtml()
+      + `<div class="regles-liste">${listeRegles(r => r.vue !== 'histoire')}</div>
 `;
   }
-  // La question part à Samuel, dans sa fenêtre (src/commun/caddie.js)
-  const demanderRegle = q => { q = String(q || '').trim(); if (q) openCaddie('Règle de golf : ' + q); };
-  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-regleq]'); if (b) { e.preventDefault(); demanderRegle(b.dataset.regleq); } });
-  // Un numéro de règle : Samuel l'explique tout de suite ; s'il n'est pas dans la liste, la demande d'ajout part aussi
-  // dans la console de L'Établi (décision de Francois). Une phrase : c'est une question à Samuel, comme avant.
-  function envoyerRegle(v) {
-    v = String(v || '').trim(); if (!v) return;
-    const m = v.match(/^(?:r[eè]gles*)?(d{1,2}(?:.d{1,2})?[a-z]?)$/i);
-    if (!m) { demanderRegle(v); return; }
-    const n = m[1], principal = n.split('.')[0];
-    const connue = REGLES_CANADA.filter(leconVue).some(r => r.n === n || (!n.includes('.') && r.n.split('.')[0] === principal));
-    openCaddie('Règle de golf : explique-moi la règle ' + n);
-    if (!connue && Store.mode === 'cloud' && Store.uid) demanderAjout('Règle de golf', 'Règle ' + n, `Groupe : ${groupName()}
-À ajouter aux règles les plus utilisées (résumé et animation).`)
-      .then(() => toast(`C’est noté : je fais ajouter la règle ${n} à la liste.`)).catch(() => { });
+  // Le clavardage des règles, dans la page (Francois, 17 décembre 2026 : « ça devrait être un chat en temps réel ») :
+  // on écrit sa question en mots libres et Samuel répond tout de suite, avec un modèle plus fort (/api/caddie, sujet « regles »,
+  // worker.js). Chaque question est notée dans la console (« [Règle] ») : les plus fréquentes deviendront des animations.
+  const rchat = { msgs: [], occupe: false, erreur: '', brouillon: '' };
+  const rchatTexte = t => esc(String(t).replace(/\[\[[^\]]*\]\]/g, '').trim()).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+  function rchatHtml() {
+    const fil = rchat.msgs.length ? rchat.msgs.map(m => `<div class="rchat-msg ${m.role === 'user' ? 'moi' : 'sam'}">${rchatTexte(m.content)}</div>`).join('')
+      : `<div class="rchat-msg sam">Une question sur une règle ? Écris-la-moi comme tu la dirais sur le terrain : je te réponds tout de suite, avec le numéro de la règle.</div>`;
+    return `<section class="card rchat"><div class="rchat-tete"><img src="samuel.webp" alt="" width="44" height="44"><div><b>Demande à ${esc(MARQUE.personnage)}</b><small>Selon les Règles de golf (R&amp;A, Golf Canada)</small></div></div>
+      <div class="rchat-fil" id="rchatFil" aria-live="polite">${fil}${rchat.occupe ? `<div class="rchat-msg sam rchat-attente">${esc(MARQUE.personnage)} cherche la règle…</div>` : ''}</div>
+      ${rchat.msgs.length ? '' : `<div class="chips regles-chips">${QUESTIONS_REGLES.map(q => `<button class="chip alt" type="button" data-regleq="${esc(q)}">${esc(q)}</button>`).join('')}</div>`}
+      <form class="rchat-form" id="reglesQ"><label class="sr-only" for="reglesQIn">Ta question sur une règle</label>
+        <textarea id="reglesQIn" rows="2" maxlength="600" placeholder="Ex. : ma balle est dans une flaque sur l’allée, je peux la déplacer ?" enterkeyhint="send">${esc(rchat.brouillon)}</textarea>
+        <button class="btn" type="submit" ${rchat.occupe ? 'disabled' : ''}>Envoyer</button></form>
+      ${rchat.erreur ? `<p class="warn">${esc(rchat.erreur)}</p>` : ''}
+      ${rchat.msgs.length && !rchat.occupe ? '<button class="linkbtn" type="button" data-rchat="nouveau">Recommencer</button>' : ''}</section>`;
   }
-  document.addEventListener('submit', e => { if (e.target && e.target.id === 'reglesQ') { e.preventDefault(); const i = $('#reglesQIn'); envoyerRegle(i.value); i.value = ''; } });
+  async function envoyerRegle(q) {
+    q = String(q || '').trim(); if (!q || rchat.occupe) return;
+    if (Store.mode !== 'cloud' || Store.needLogin) { rchat.erreur = `Crée ton compte (c’est gratuit) pour poser tes questions à ${MARQUE.personnage}.`; render(); return; }
+    rchat.msgs.push({ role: 'user', content: q }); Object.assign(rchat, { occupe: true, erreur: '', brouillon: '' }); render(); rchatBas();
+    try {
+      const tok = await Store.token();
+      const r = await fetch(MARQUE.api + '/api/caddie', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ messages: rchat.msgs.slice(-12), sujet: 'regles' }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || `${MARQUE.personnage} n’a pas pu répondre.`);
+      rchat.msgs.push({ role: 'assistant', content: d.text || '' });
+    } catch (e) { rchat.msgs.pop(); rchat.brouillon = q; rchat.erreur = e.message || 'Pas de réseau pour l’instant. Réessaie dans un moment.'; }
+    rchat.occupe = false; if (S.view === 'regles') { render(); rchatBas(); }
+  }
+  const rchatBas = () => setTimeout(() => { const f = $('#rchatFil'); if (f) f.scrollTop = f.scrollHeight; }, 30);
+  document.addEventListener('click', e => { if (!e.target.closest) return;
+    const b = e.target.closest('[data-regleq]'); if (b) { e.preventDefault(); envoyerRegle(b.dataset.regleq); return; }
+    if (e.target.closest('[data-rchat="nouveau"]')) { Object.assign(rchat, { msgs: [], erreur: '', brouillon: '' }); render(); } });
+  document.addEventListener('submit', e => { if (e.target && e.target.id === 'reglesQ') { e.preventDefault(); const i = $('#reglesQIn'); envoyerRegle(i.value); } });
+  document.addEventListener('keydown', e => { if (e.target && e.target.id === 'reglesQIn' && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); envoyerRegle(e.target.value); } });
+  document.addEventListener('input', e => { if (e.target && e.target.id === 'reglesQIn') rchat.brouillon = e.target.value; });
 
   // ---------- Animations pas à pas (dans l'esprit de la fiche visuelle : le schéma se construit étape par étape) ----------
   // Chaque animation : un décor (fond) et une couche par étape ; l'étape en cours est pleine, les précédentes restent pâles.

@@ -58,7 +58,7 @@
   }
   function reservationSheet() {
     lireFormulaire();
-    openSheet(`<h3>Coller le courriel de réservation</h3><p class="note">Copie le courriel de confirmation du club et colle-le ici. Il reste dans ton appareil.</p><textarea id="resaTxt" rows="9" aria-label="Le courriel du club"></textarea><div class="row"><button class="btn" type="button" data-lire>Lire le courriel</button><button class="btn ghost small" type="button" data-close>Annuler</button></div>`, sh => {
+    openSheet(`<h3>Coller le courriel de réservation</h3><p class="note">Copie le courriel de confirmation du club et colle-le ici. Il reste dans ton appareil.</p><textarea id="resaTxt" rows="9" aria-label="Le courriel du club"></textarea><div class="row"><button class="btn" type="button" data-lire>Lire</button><button class="btn ghost small" type="button" data-close>Annuler</button></div>`, sh => {
       sh.querySelector('[data-close]').onclick = closeSheet;
       sh.querySelector('[data-lire]').onclick = () => { const txt = sh.querySelector('#resaTxt').value; if (txt.trim().length < 10) return toast('Colle d’abord le courriel.'); verifierReservation(lireReservation(txt, S.courses)); };
     });
@@ -70,7 +70,7 @@
       <label>Date<input type="date" id="rvD" value="${esc(r.date)}"></label><div class="org-2"><label>Premier départ<input type="time" id="rvH" value="${esc(r.heure)}"></label><label>Dernier départ<input type="time" id="rvF" value="${esc(r.fin)}"></label></div>
       <div class="org-2"><label>Foursomes réservés<input type="number" id="rvN" min="1" max="20" inputmode="numeric" value="${r.departs}"></label><label>Prix par joueur ($)<input type="number" id="rvP" min="0" step="0.01" inputmode="decimal" value="${esc(String(r.prix))}"></label></div>
       <label>Annulation possible jusqu’au<input type="datetime-local" id="rvA" value="${esc(r.annule)}"></label></div>
-      <div class="row"><button class="btn" type="button" data-ok>Remplir l’invitation</button><button class="btn ghost small" type="button" data-close>Annuler</button></div>`, sh => {
+      <div class="row"><button class="btn" type="button" data-ok>Remplir</button><button class="btn ghost small" type="button" data-close>Annuler</button></div>`, sh => {
       const v = s => sh.querySelector(s).value; sh.querySelector('[data-close]').onclick = closeSheet;
       sh.querySelector('[data-ok]').onclick = () => {
         const f = S.orgDraft; if (!f) return closeSheet(); if (!v('#rvT') || !v('#rvD') || !v('#rvH')) return toast('Il faut le terrain, la date et l’heure.');

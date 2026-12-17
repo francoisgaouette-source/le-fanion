@@ -8,7 +8,7 @@
     if (where === 'home' && !st.eligible) return '';
     return `<section class="card avis-card"><div class="av-stars" aria-hidden="true">★★★★★</div>
       <h3>${MARQUE.nomMaj} te plaît ?</h3><p>Dis-le en une phrase. Avec ton accord, ton commentaire pourra paraître sur ${MARQUE.domaine} pour aider d’autres groupes à se lancer.</p>
-      <div class="row"><button class="btn small" data-avis type="button">Donner mon avis</button><button class="btn ghost small" data-avislater type="button">Plus tard</button></div></section>`;
+      <div class="row"><button class="btn small" data-avis type="button">Évaluer</button><button class="btn ghost small" data-avislater type="button">Reporter</button></div></section>`;
   }
   const shortName = n => { const w = String(n || '').trim().split(/\s+/); return (w[0] || '') + (w.length > 1 ? ' ' + w[w.length - 1][0].toUpperCase() + '.' : ''); };
   async function avisSheet() {

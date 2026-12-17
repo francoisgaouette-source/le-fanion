@@ -37,19 +37,26 @@
     { f: 'bbb', nom: 'Bingo Bango Bongo', extra: true, who: '2 à 4 joueurs, chacun pour soi, avec n’importe quel jeu', rules: ['Trois points à gagner sur chaque trou, au brut.', 'Bingo : le premier dont la balle est sur le vert.', 'Bango : une fois toutes les balles sur le vert, la plus près du drapeau.', 'Bongo : le premier à entrer sa balle.', 'L’ordre de jeu est respecté : le plus loin du trou joue en premier.', 'Dans l’app : sur le trou en cours, on donne chaque point à un joueur (ou à personne).'],
       money: ['À la fin, chaque point d’écart entre deux joueurs vaut le montant.'] },
   ];
+  // La page Jeu reprend l'interface de Compétition (Francois, 17 décembre 2026) : l'en-tête avec « ＋ Créer »,
+  // la bande des compteurs, puis trois colonnes (jeux de partie, en plus du jeu, jeux maison)
   function vJeux() {
-    $('#barTitle').textContent = 'Banque de jeux';
+    $('#barTitle').textContent = 'Jeu';
     chargerApprobations();
-    return `<section class="card banque-tete"><div><h2>Banque de jeux</h2><p class="note">${GAMES_INFO.length + (S.jeux || []).length} jeux. Les jeux de partie, leurs règles et leur façon de compter. Pour chacun : combien de joueurs, et comment l’argent se règle.</p></div>
-        ${canOrganize() ? '<button class="btn" data-jnew type="button" aria-label="Ajouter un jeu">Ajouter</button>' : ''}</section>
-      <img class="jeux-quatuor" src="personnages/samuel-quatuor.webp" alt="Samuel et trois amis, prêts à jouer" width="900" height="600" loading="lazy">
-      <div class="jeux jeux-grille">${GAMES_INFO.map(x => `<details class="card jeu"><summary><b>${esc(x.nom || L.FORMATS[x.f])}${x.extra ? ' <span class="soon-tag">En plus du jeu</span>' : ''}</b><span>${esc(x.who)}</span><small class="jeu-bref">${esc(x.rules[0])}</small>${animJeuDe(x.f) ? `<button class="btn small jeu-anim" type="button" data-jeu-anim="${x.f}"><span aria-hidden="true">▶</span> Regarder l’animation</button>` : ''}</summary>
+    const partie = GAMES_INFO.filter(x => !x.extra), plus = GAMES_INFO.filter(x => x.extra), maison = S.jeux || [];
+    const carte = x => `<details class="card jeu"><summary><b>${esc(x.nom || L.FORMATS[x.f])}</b><span>${esc(x.who)}</span><small class="jeu-bref">${esc(x.rules[0])}</small>${animJeuDe(x.f) ? `<button class="btn small jeu-anim" type="button" data-jeu-anim="${x.f}"><span aria-hidden="true">▶</span> Regarder</button>` : ''}</summary>
         <h3>Règles</h3><ul>${x.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
-        <h3>L’argent</h3><ul>${x.money.map(r => `<li>${esc(r)}</li>`).join('')}</ul>${HCP_JEU[x.f] ? `<h3>Handicap</h3><p class="note">${HCP_TEXTE[HCP_JEU[x.f]]}.</p>` : ''}</details>`).join('')}</div>
-      ${(S.jeux || []).length ? `<h2 class="jeux-h">Jeu maison</h2>
-      <div class="jeux jeux-grille">${(S.jeux || []).map(j => `<details class="card jeu"><summary><b>${esc(j.name)}</b><span>${j.mode === 'equipes' ? '4 joueurs, en équipes de deux' : '3 ou 4 joueurs, chacun pour soi'}</span></summary>
+        <h3>L’argent</h3><ul>${x.money.map(r => `<li>${esc(r)}</li>`).join('')}</ul>${HCP_JEU[x.f] ? `<h3>Handicap</h3><p class="note">${HCP_TEXTE[HCP_JEU[x.f]]}.</p>` : ''}</details>`;
+    const carteM = j => `<details class="card jeu"><summary><b>${esc(j.name)}</b><span>${j.mode === 'equipes' ? '4 joueurs, en équipes de deux' : '3 ou 4 joueurs, chacun pour soi'}</span></summary>
         <ul>${persoLines(j).map(r => `<li>${esc(r)}</li>`).join('')}<li>${esc(gainRule({ format: 'perso', custom: j, players: [], perPoint: j.pp }))}.</li><li>${HCP_TEXTE[j.hcp || 'choix']}.</li></ul>
-        ${canOrganize() ? `<div class="row" style="margin-top:10px"><button class="btn small" data-jedit="${esc(j.id)}" type="button">Modifier</button><button class="btn ghost small" data-jdel="${esc(j.id)}" type="button">${S.confirmDelJ === j.id ? 'Confirmer' : 'Retirer'}</button></div>` : ''}</details>`).join('')}</div>` : ''}`;
+        ${canOrganize() ? `<div class="row" style="margin-top:10px"><button class="btn small" data-jedit="${esc(j.id)}" type="button">Modifier</button><button class="btn ghost small" data-jdel="${esc(j.id)}" type="button">${S.confirmDelJ === j.id ? 'Confirmer' : 'Retirer'}</button></div>` : ''}</details>`;
+    return mrTete('Jeu', `${GAMES_INFO.length + maison.length} jeux : leurs règles, combien de joueurs, et comment l’argent se règle.`,
+        canOrganize() ? '<button class="btn mr-creer" data-jnew type="button" aria-label="Ajouter un jeu">＋ Créer</button>' : '')
+      + mrCompteurs([[partie.length, 'jeux de partie'], [plus.length, 'en plus du jeu'], [maison.length, 'jeux maison', maison.length > 0]])
+      + mrCols([
+        { k: 'partie', titre: 'Jeux de partie', couleur: 'var(--orange)', n: partie.length, html: partie.map(carte).join('') },
+        { k: 'plus', titre: 'En plus du jeu', couleur: 'var(--green)', n: plus.length, html: plus.map(carte).join('') },
+        { k: 'maison', titre: 'Jeux maison', couleur: '#9aa39d', n: maison.length, html: maison.map(carteM).join(''), vide: canOrganize() ? 'Aucun jeu maison. Touchez « ＋ Créer ».' : 'Aucun jeu maison pour l’instant.' },
+      ]);
   }
   // Ajouter un jeu : on demande d'abord si les règles sont sur le web (adresse) ; sinon, on demande de l'expliquer
   // Demander un jeu (tout le monde, l'équipe comprise) : le nom, et un site web et/ou des explications ; la demande va
@@ -60,7 +67,7 @@
       <label>Nom du jeu<input id="ngName" type="text" placeholder="ex. Le Bingo Bango Bongo"></label>
       <label>Site web avec les règles<input id="ngUrl" type="url" inputmode="url" placeholder="https://…"></label>
       <label>Explications<textarea id="ngTxt" rows="6" placeholder="Combien de joueurs ? En équipes ou chacun pour soi ? Comment on gagne des points à chaque trou ? Comment l’argent se règle ?"></textarea></label>
-      <div class="row"><button class="btn small" id="ngSend" type="button">Envoyer la demande</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
+      <div class="row"><button class="btn small" id="ngSend" type="button">Envoyer</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
       const q = s => sh.querySelector(s);
       q('[data-close]').onclick = closeSheet;
       q('#ngSend').onclick = async () => {
@@ -98,5 +105,5 @@
       <section class="card"><h2>Handicap</h2><p class="note">Pour ce jeu, le bas handicap (le plus bas joue à 0, les autres reçoivent la différence) est :</p>
         <div class="seg">${[['oblige', 'Obligatoire', 'Pas de choix'], ['recommande', 'Recommandé', 'Proposé en premier'], ['choix', 'Au choix', 'Bas ou full']].map(([k, t, s]) => `<button type="button" data-jhcp="${k}" aria-pressed="${(j.hcp || 'choix') === k}"><b>${t}</b><small>${s}</small></button>`).join('')}</div></section>
       <section class="card"><h2>Résumé</h2><ul class="info-list" id="jSum">${persoLines(j).map(r => `<li>${esc(r)}</li>`).join('')}</ul></section>
-      <button class="btn" id="jSave" type="button">Enregistrer le jeu</button>`;
+      <button class="btn" id="jSave" type="button">Enregistrer</button>`;
   }
