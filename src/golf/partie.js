@@ -42,8 +42,8 @@
     if (!g || g.status !== 'terminée' || !g.course) return '';
     const r = resumeFaits(g), id = esc(g.id);
     const etiq = acc ? `Ta dernière partie · ${esc(String(g.course.name || '').replace(/^Club de golf /i, ''))} · ${esc(new Date(g.createdAt || g.finishedAt || Date.now()).toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' }))}` : 'Le 19e trou';
-    const btns = acc ? `<button class="btn" data-acc-partager="${id}" type="button">Partager le résumé</button><button class="btn ghost" data-acc-revanche="${id}" type="button">Proposer la revanche</button><button class="btn ghost" data-liste-partie="${id}" type="button">Voir la carte</button>`
-      : `<button class="btn" data-partager-resume type="button">Partager le résumé</button><button class="btn ghost" data-revanche type="button">Proposer la revanche</button>`;
+    const btns = acc ? `<button class="btn" data-acc-partager="${id}" type="button">Partager</button><button class="btn ghost" data-acc-revanche="${id}" type="button">Proposer</button><button class="btn ghost" data-liste-partie="${id}" type="button">Voir</button>`
+      : `<button class="btn" data-partager-resume type="button">Partager</button><button class="btn ghost" data-revanche type="button">Proposer</button>`;
     return `<section class="card resume-19${acc ? ' r19-acc' : ''}"><span class="r19-etiq">${etiq}</span>
       ${r.gagnant ? `<h2>🏆 ${esc(r.gagnantMoi || r.gagnant)}</h2>` : ''}
       ${r.decisif ? `<p class="r19-fait">🎯 ${esc(r.decisif)}</p>` : ''}${r.perso ? `<p class="r19-fait">⭐ ${esc(r.perso)}</p>` : ''}
@@ -60,7 +60,7 @@
   async function partagerResume(g) {
     const text = texteResume(g), url = inviteLink(g);
     if (navigator.share) { try { await navigator.share({ title: 'Le 19e trou', text: text + '\n', url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
-    openSheet(`<h3>Partager le résumé</h3><textarea id="r19Txt" rows="8">${esc(text + '\n' + url)}</textarea>
+    openSheet(`<h3>Partager</h3><textarea id="r19Txt" rows="8">${esc(text + '\n' + url)}</textarea>
       <div class="row"><button class="btn small" id="r19Copie" type="button">Copier</button><a class="btn ghost small" style="display:grid;place-items:center;text-decoration:none" href="sms:&body=${encodeURIComponent(text + '\n' + url)}">Texto</a><button class="btn ghost small" data-close type="button">Fermer</button></div>`, sh => {
       sh.querySelector('#r19Copie').onclick = async () => { try { await navigator.clipboard.writeText(sh.querySelector('#r19Txt').value); toast('Résumé copié.'); } catch (e) { sh.querySelector('#r19Txt').select(); toast('Texte sélectionné : copie-le.'); } };
       sh.querySelector('[data-close]').onclick = closeSheet; });
@@ -170,14 +170,14 @@
         <thead><tr><th>Trou</th><th>Norm.</th><th>Hcp</th>${colOrder.map(i => { const p = g.players[i]; return `<th class="pc tc${teamOf(g, i)}" title="${esc(p.name)}">${esc(ini[i])}</th>`; }).join('')}<th class="col-wide">Statut</th><th class="col-wide">Calcul</th><th class="tc0">Rouge</th><th class="tc1">Bleu</th></tr></thead>
         <tbody>${scoreRows(g, row, sumRow)}</tbody>
       </table></div>
-      <button class="btn sms-btn" data-sms type="button">Texto au groupe</button>
+      <button class="btn sms-btn" data-sms type="button">Texter</button>
       ${g.status === 'terminée' ? avisCard('game') + viralCard('game') : ''}
         ${owner ? `<div class="row game-actions bottom-actions">${g.status === 'terminée'
           ? '<span class="note">Partie terminée.</span><button class="btn ghost small" data-reopen type="button">Rouvrir</button>'
-          : '<button class="btn small" data-finish type="button">Envoyer la carte au groupe</button>'}
+          : '<button class="btn small" data-finish type="button">Envoyer</button>'}
           ${S.confirmDelGame === g.id
-            ? '<button class="btn small" data-delthis type="button" style="background:var(--red)">Confirmer l\'effacement</button><button class="btn ghost small" data-canceldelgame type="button">Annuler</button>'
-            : '<button class="btn ghost small" data-askdelthis type="button">Effacer la partie</button>'}</div>` : ''}
+            ? '<button class="btn small" data-delthis type="button" style="background:var(--red)">Confirmer</button><button class="btn ghost small" data-canceldelgame type="button">Annuler</button>'
+            : '<button class="btn ghost small" data-askdelthis type="button">Effacer</button>'}</div>` : ''}
       <div class="legend"><span>★ responsable de la partie (il entre les scores)</span><span>${BALL} coup reçu · petit chiffre = net</span><span>Calcul : ↓ plus bas net · ↑ plus haut net · R/B équipe qui reçoit · ×2 press · ×4 reroll · S skin · O oiselet · C cabane · $ normale 3 · = résultat net</span><span>Noms à la couleur de l'équipe : <b class="tc1">Bleus</b> · <b class="tc0">Rouges</b></span><span>${g.players.map((p, i) => `<b class="tc${teamOf(g, i)}">${esc(ini[i])}</b> ${esc(p.name)}`).join(' · ')}</span><span class="narrow-only">Sous chaque trou : statut (Normal, Press, Reroll) et calcul des points</span></div>`;
   }
 
@@ -186,6 +186,6 @@
     if (!(Store.mode === 'cloud' && Store.email)) return '';
     const r = g.players[g.responsable];
     return S.confirmClaim === g.id
-      ? `<div class="row game-actions"><button class="btn small" data-claim type="button">Oui, je deviens responsable</button><button class="btn ghost small" data-cancelclaim type="button">Annuler</button></div>`
-      : `<div class="row game-actions"><button class="btn ghost small light" data-askclaim type="button">Devenir responsable de cette partie</button>${note ? `<span class="note light">${r ? 'Responsable : ' + esc(r.name) + '. ' : ''}pour entrer les scores, la terminer ou l'effacer</span>` : ''}</div>`;
+      ? `<div class="row game-actions"><button class="btn small" data-claim type="button">Confirmer</button><button class="btn ghost small" data-cancelclaim type="button">Annuler</button></div>`
+      : `<div class="row game-actions"><button class="btn ghost small light" data-askclaim type="button">Diriger</button>${note ? `<span class="note light">${r ? 'Responsable : ' + esc(r.name) + '. ' : ''}pour entrer les scores, la terminer ou l'effacer</span>` : ''}</div>`;
   }

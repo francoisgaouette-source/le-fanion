@@ -18,7 +18,7 @@
         ${rest.length ? `<details class="tp-more" ${rest.some(r => r.on) ? 'open' : ''}><summary>Ajouter un joueur d’une autre partie</summary><div class="imp-list">${rest.map(r => item(r, idx(r))).join('')}</div></details>` : ''}
         <label>Message<textarea id="tpMsg" rows="5">${esc(msg.text)}</textarea></label>
         ${noPh.length ? `<p class="warn" style="margin:6px 0">Pas de numéro complet pour ${esc(noPh.map(r => r.p.name).join(', '))} : ajoutez-le dans Joueurs.</p>` : ''}
-        <div class="row"><button class="btn small" id="tpGo" type="button" ${sel.some(r => r.p.phone) ? '' : 'disabled'}>Envoyer le texto (${sel.filter(r => r.p.phone).length})</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`;
+        <div class="row"><button class="btn small" id="tpGo" type="button" ${sel.some(r => r.p.phone) ? '' : 'disabled'}>Envoyer (${sel.filter(r => r.p.phone).length})</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`;
       sh.querySelector('#tpMsg').oninput = e => { msg.text = e.target.value; };
       sh.querySelectorAll('[data-tp]').forEach(c => c.onchange = () => { rows[+c.dataset.tp].on = c.checked; draw(sh); });
       sh.querySelector('[data-close]').onclick = closeSheet;
@@ -55,7 +55,7 @@
       <table class="detail-t"><thead><tr><th>Joueur</th><th>Brut</th><th>Coups</th><th>Net</th></tr></thead><tbody>${rows}</tbody></table>
       <div class="detail-lines">${lines.map(l => `<p>${l}</p>`).join('')}</div>
       <p class="note">Calcul abrégé : ${esc(L.calcText(g, h).replace(/^ · /, ''))}</p>
-      <div class="sheet-actions">${isOwner() ? '<button class="btn ghost" data-edithole type="button">Modifier le trou (press, reroll, skin)</button>' : ''}<button class="btn" data-close type="button">Fermer</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; const eh = sh.querySelector('[data-edithole]'); if (eh) eh.onclick = () => { closeSheet(); setTimeout(() => holeSheet(h), 50); }; });
+      <div class="sheet-actions">${isOwner() ? '<button class="btn ghost" data-edithole type="button">Modifier</button>' : ''}<button class="btn" data-close type="button">Fermer</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; const eh = sh.querySelector('[data-edithole]'); if (eh) eh.onclick = () => { closeSheet(); setTimeout(() => holeSheet(h), 50); }; });
   }
   function allScoresSheet(h) {
     const g = S.game, P = g.players;

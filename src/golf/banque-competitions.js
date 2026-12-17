@@ -62,7 +62,7 @@
       <div class="jeux jeux-grille">${COMP_INFO.map(x => `<details class="card jeu"><summary><b>${esc(x.name)}${x.ready ? '' : ' <span class="soon-tag">Bientôt</span>'}</b><span>${esc(x.who)}</span>${x.duree ? `<span class="jeu-duree"><b>Durée :</b> ${esc(x.duree)}</span>` : ''}<small class="jeu-bref">${esc(x.rules[0])}</small>${animCompDe(x.f) ? `<button class="btn small jeu-anim" type="button" data-comp-anim="${x.f}"><span aria-hidden="true">▶</span> Regarder l’animation</button>` : ''}</summary>
         <h3>Règles</h3><ul>${x.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
         <h3>Le classement</h3><ul>${x.score.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
-        ${x.ready && isProprio() ? `<button class="btn small" data-compnew="${x.f}" type="button">Créer dans ce format</button>` : ''}</details>`).join('')}</div>
+        ${x.ready && isProprio() ? `<button class="btn small" data-compnew="${x.f}" type="button">Créer</button>` : ''}</details>`).join('')}</div>
       ${S.compList.length ? `<h2 class="jeux-h">Compétition créée</h2>
       <div class="list">${S.compList.map(compItem).join('')}</div>` : ''}`;
   }
@@ -73,7 +73,7 @@
       <label>Site web avec les règles (facultatif)<input id="nfSite" type="url" inputmode="url" placeholder="https://…"></label>
       <label>Comment ça se joue et comment on compte<textarea id="nfTxt" rows="6" placeholder="Équipes de combien ? Qui frappe, quelle balle compte ? Comment on classe ?"></textarea></label>
       <p class="note">L’équipe du Fanion ajoute le format ; la réponse s’affiche dans l’app.</p>
-      <div class="row"><button class="btn small" id="nfSend" type="button">Envoyer la demande</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
+      <div class="row"><button class="btn small" id="nfSend" type="button">Envoyer</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
       sh.querySelector('[data-close]').onclick = closeSheet;
       sh.querySelector('#nfSend').onclick = async () => {
         const n = sh.querySelector('#nfName').value.trim(), t = sh.querySelector('#nfTxt').value.trim(), site = sh.querySelector('#nfSite').value.trim();

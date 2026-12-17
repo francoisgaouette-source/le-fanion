@@ -119,7 +119,7 @@
         <p class="lecon-ex"><b>Exercice.</b> ${esc(x.exercice)}</p>
         ${x.sources ? `<p class="note">Source : ${x.sources.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ')}</p>` : ''}
         ${x.anim ? `<button class="btn small regle-anim" type="button" data-acad-anim="${i}"><span aria-hidden="true">▶</span> Regarder l’animation</button>` : ''}
-        ${x.anim ? '' : `<div class="regle-liens"><button class="linkbtn" type="button" data-apprq="${esc('Académie, leçon « ' + x.titre + ' » : ')}">Demander à ${esc(MARQUE.personnage)}</button></div>`}</section>`).join('')}</div>`;
+        ${x.anim ? '' : `<div class="regle-liens"><button class="linkbtn" type="button" data-apprq="${esc('Académie, leçon « ' + x.titre + ' » : ')}">Demander</button></div>`}</section>`).join('')}</div>`;
   }
 
   // ---------- Laboratoire : l'analyse des parties d'un joueur ----------
@@ -195,7 +195,7 @@
       ${pires.length ? `<section class="card"><h2>Le trou qui te coûte le plus</h2><ul class="labo-trous">${pires.map(([k, m, c]) => `<li><b>${esc(k.replace(/^Club de golf /i, ''))}</b> : ${ecartTxt(m)} en moyenne (${c} fois)</li>`).join('')}</ul></section>` : ''}
       <section class="card labo-conseils"><h2>Ce que ${esc(MARQUE.personnage)} te conseille</h2>
         ${conseils(a).map(([t, l]) => `<div class="labo-conseil"><p>${esc(t)}</p>${ACADEMIE[l] ? `<button class="linkbtn" type="button" data-acad-lecon="${l}">Leçon : ${esc(ACADEMIE[l].titre)}</button>` : ''}</div>`).join('')}
-        <button class="btn small" type="button" data-labo-samuel>Demander à ${esc(MARQUE.personnage)} d’analyser mon jeu</button></section>`}`;
+        <button class="btn small" type="button" data-labo-samuel>Demander</button></section>`}`;
   }
   // Le résumé envoyé à Samuel pour une analyse plus poussée
   function resumeLabo() {

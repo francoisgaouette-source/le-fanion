@@ -189,7 +189,7 @@
           ${r.mesures.length ? `<ul class="ea-mesures">${r.mesures.map(([n, x, aide]) => `<li><b>${esc(n)} : ${esc(x)}</b><small>${esc(aide)}</small></li>`).join('')}</ul>` : ''}`).join('')}
         </section>` : ''}
       ${ea.reponse ? `<section class="card elan-reponse"><h2>Ce que ${esc(MARQUE.personnage)} voit</h2><div class="elan-texte">${esc(ea.reponse).replace(/\n/g, '<br>')}</div>
-        <div class="row"><button class="btn small" type="button" data-ea="garder">Garder en note</button></div></section>`
+        <div class="row"><button class="btn small" type="button" data-ea="garder">Garder</button></div></section>`
         : ea.vues && ea.occupe ? `<section class="card"><p class="note">${esc(MARQUE.personnage)} regarde tes images…</p></section>`
         : ea.vues && !ea.accord ? `<section class="card"><p class="note">Coche la case plus haut et touche « Analyser » de nouveau pour que ${esc(MARQUE.personnage)} commente.</p></section>` : ''}
       ${ea.samuelErreur ? `<p class="warn">${esc(ea.samuelErreur)}</p>` : ''}`;

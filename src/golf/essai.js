@@ -22,13 +22,13 @@
     // « Le Versant » → « au Versant » (pas « au Le Versant »); « La Vallée » → « à la Vallée »; « Les Cèdres » → « aux Cèdres ».
     const lieu = E.terrain.replace(/^Centre de golf /, '').replace(/^Le /, 'au ').replace(/^La /, 'à la ').replace(/^Les /, 'aux ').replace(/^(?!au |à la |aux )/, 'au ');
     const invitation = `Samedi 7 h 30 ${lieu}, à ${E.ville}. On joue un Nassau à 2 $. Tu es là ? Réponds ici : app.lefanion.ai`;
-    return essaiHaut({ bouton: 'Créer une partie', carteTitre: 'Une invitation prête à partager', carteLignes: ['Samedi 7 h 30 · Le Versant', 'Marc, Julie et Simon, par texto'] }) + `
+    return essaiHaut({ bouton: 'Créer', carteTitre: 'Une invitation prête à partager', carteLignes: ['Samedi 7 h 30 · Le Versant', 'Marc, Julie et Simon, par texto'] }) + `
       <section class="essai-fiche" aria-labelledby="essai-fiche-titre">
         <h2 id="essai-fiche-titre">Finis la partie</h2>
         <p>Trois trous à jouer, une minute. Tu vois l’argent bouger à chaque score.</p>
-        <button class="btn" type="button" data-finis-partie>Jouer le 16</button>
+        <button class="btn" type="button" data-finis-partie>Jouer</button>
         <div class="essai-samuel"><img src="samuel.webp" alt="" width="48" height="48"><p><b>Une question sur les règles ?</b> Demande à ${esc(MARQUE.personnage)} : il t’explique un coup, un mot ou un jeu.</p>
-          <button class="btn small" type="button" data-act="samuel">Demander à ${esc(MARQUE.personnage)}</button></div>
+          <button class="btn small" type="button" data-act="samuel">Demander</button></div>
         <p class="note">Tu créeras ton compte pour lui écrire : c’est gratuit.</p>
       </section>
       <div class="essai-exemple" id="essai-exemple">
@@ -58,7 +58,7 @@
         <p><b>À ton tour.</b> Écris ta première partie et invite ta gang par texto.</p>
         <button class="btn" data-act="commencer" type="button">Commencer</button>
         <p class="note">${SPORT.ouvert ? SPORT.ouvert.court : SPORT.offre.court} Un seul compte pour toutes les apps de L’Établi.</p>
-        <p class="note"><button class="linkbtn" data-act="commencer" type="button">J’ai déjà un compte</button></p>
+        <p class="note"><button class="linkbtn" data-act="commencer" type="button">Se connecter</button></p>
       </section>
       </div>`;
   }

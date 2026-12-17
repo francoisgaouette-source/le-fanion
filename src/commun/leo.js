@@ -40,7 +40,7 @@
     if (!window.CaddieGuide) return;
     CaddieGuide.ouvrir({
       etapes: SPORT.visiteJoueur(firstName(ls.get('pelland.me', ''))),
-      fin: { titre: 'On commence par ton profil ?', texte: 'Une minute : ta photo, ton index et ton tertre par défaut. Une question ? Touche mon visage en bas à droite.', bouton: 'Bâtir mon profil',
+      fin: { titre: 'On commence par ton profil ?', texte: 'Une minute : ta photo, ton index et ton tertre par défaut. Une question ? Touche mon visage en bas à droite.', bouton: 'Bâtir',
         // Les notifications ne s'activent plus d'office : on les demande (carte « Être averti », Francois, 14 décembre 2026)
         action: () => go('profil') },
     });

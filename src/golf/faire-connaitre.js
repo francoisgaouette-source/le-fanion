@@ -29,7 +29,7 @@
     openSheet(`<div class="samuel-dit"><img src="samuel.webp" alt="" width="44" height="44" onerror="this.remove()"><p>Belle ronde! Vous voulez faire connaître Le Fanion ? Dites-moi le nom des personnes à qui vous aimeriez le faire découvrir.</p></div>
       <div class="row" style="flex-wrap:nowrap"><input id="fcNom" type="text" autocapitalize="words" placeholder="Nom (ex. Julie Tremblay)" style="flex:1"><button class="btn small" id="fcAjout" type="button">Ajouter</button></div>
       ${noms.length ? `<div class="chips">${noms.map((n, k) => `<button class="chip alt" type="button" data-fc-retirer="${k}" aria-label="Retirer ${esc(n)}">${esc(n)} ×</button>`).join('')}</div>` : ''}
-      <div class="row"><button class="btn" id="fcSuite" type="button" ${noms.length ? '' : 'disabled'}>Continuer</button><button class="btn ghost small" id="fcPlusTard" type="button">Pas maintenant</button></div>`, sh => {
+      <div class="row"><button class="btn" id="fcSuite" type="button" ${noms.length ? '' : 'disabled'}>Continuer</button><button class="btn ghost small" id="fcPlusTard" type="button">Reporter</button></div>`, sh => {
       const lire = () => { const i = sh.querySelector('#fcNom'), v = i.value.trim(); if (v) noms = noms.concat(v); return noms; };
       sh.querySelector('#fcAjout').onclick = () => fenetreConnaitre(g, lire());
       sh.querySelector('#fcNom').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); fenetreConnaitre(g, lire()); } };

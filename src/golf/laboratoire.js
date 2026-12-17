@@ -70,8 +70,8 @@
         </div>
         ${deux ? '<p class="note">Place chaque vidéo au même moment avec sa barre (par exemple à l’adresse), puis joue ou avance : les deux élans avancent ensemble.</p>' : ''}
         <div class="elan-ctrl">
-          <button class="btn ghost small${elan.trace ? ' actif' : ''}" type="button" data-elan="trace">✏️ ${elan.trace ? 'Tracer : en marche' : 'Tracer une ligne'}</button>
-          ${elan.lignes.length ? '<button class="btn ghost small" type="button" data-elan="effacer">Effacer le tracé</button>' : ''}
+          <button class="btn ghost small${elan.trace ? ' actif' : ''}" type="button" data-elan="trace">✏️ ${elan.trace ? 'Tracer : en marche' : 'Tracer'}</button>
+          ${elan.lignes.length ? '<button class="btn ghost small" type="button" data-elan="effacer">Effacer</button>' : ''}
         </div>
         <p class="note">${elan.trace ? 'Glisse le doigt sur la vidéo pour tracer une ligne (le plan du bâton, la ligne des épaules, la position de la tête).' : 'Avance image par image jusqu’au bon moment, puis touche l’image clé qui correspond.'}</p>
         <h3>Image clé</h3>
@@ -91,7 +91,7 @@
         ${elan.erreur ? `<p class="warn">${esc(elan.erreur)}</p>` : ''}
       </section>
       ${elan.reponse ? `<section class="card elan-reponse"><h2>Ce que ${esc(MARQUE.personnage)} voit</h2><div class="elan-texte">${esc(elan.reponse).replace(/\n/g, '<br>')}</div>
-        <div class="row"><button class="btn small" type="button" data-elan="garder">Garder en note</button></div></section>` : ''}</details>`;
+        <div class="row"><button class="btn small" type="button" data-elan="garder">Garder</button></div></section>` : ''}</details>`;
   }
   const vidsElan = () => [$('#elanVid'), elan.comp === 'video' ? $('#elanVidB') : null].filter(Boolean);
   // Branché après chaque affichage : les vidéos, les curseurs de position et le dessin des lignes
@@ -216,7 +216,7 @@
         ${etiq.length || toutes.some(n => n.terrain) ? `<div class="notes-filtre"><button type="button" class="chip${filtre || carnet ? '' : ' actif'}" data-note-filtre="">Tout</button>${toutes.some(n => n.terrain) ? `<button type="button" class="chip${carnet ? ' actif' : ''}" data-note-filtre="⛳">⛳ Carnet de terrain</button>` : ''}${etiq.map(x => `<button type="button" class="chip${L.norm(filtre) === L.norm(x.nom) ? ' actif' : ''}" data-note-filtre="${esc(x.nom)}">${esc(x.nom)} <small>${x.n}</small></button>`).join('')}</div>` : ''}
         ${liste.length ? liste.map(n => `<article class="note-carte"><div class="note-quand">${esc(quand(n.modifie_le || n.cree_le))}${n.terrain ? ` · <span class="note-lieu">⛳ ${esc(n.terrain.replace(/^Club de golf /i, ''))}${n.trou ? ` · trou ${n.trou}` : ''}</span>` : ''}</div><p class="note-texte">${esc(n.texte).replace(/\n/g, '<br>')}</p>
             ${(n.etiquettes || []).length ? `<div class="note-etiqs">${n.etiquettes.map(e => `<button type="button" class="chip" data-note-filtre="${esc(e)}">${esc(e)}</button>`).join('')}</div>` : ''}
-            <div class="row note-actions">${S.noteEfface === n.id ? `<span>Effacer cette note?</span><button class="btn small danger" type="button" data-note-effacer-oui="${esc(n.id)}">Oui, effacer</button><button class="btn ghost small" type="button" data-note="annuler-effacer">Non</button>`
+            <div class="row note-actions">${S.noteEfface === n.id ? `<span>Effacer cette note?</span><button class="btn small danger" type="button" data-note-effacer-oui="${esc(n.id)}">Effacer</button><button class="btn ghost small" type="button" data-note="annuler-effacer">Non</button>`
               : `<button class="linkbtn" type="button" data-note-modifier="${esc(n.id)}">Modifier</button><button class="linkbtn" type="button" data-note-effacer="${esc(n.id)}">Effacer</button>`}</div></article>`).join('')
           : `<p class="note">${toutes.length ? 'Aucune note ne correspond.' : 'Pas encore de note. Écris la première ci-dessus.'}</p>`}</section>`;
   }
@@ -235,7 +235,7 @@
     if (!g || !g.course || vueFermee('labo')) return '';
     if (S.notesLabo == null) { if (Store.mode !== 'cloud' || !Store.needLogin) setTimeout(chargerNotes, 0); return ''; }
     const l = S.notesLabo.filter(n => memeTerrain(n.terrain, g.course.name) && (n.trou === h || (!n.trou && h === (L.holeRange(g)[0] || 1))));
-    const ajout = `<button class="linkbtn" type="button" data-carnet-ajout="${h}">+ Note pour ce trou</button>`;
+    const ajout = `<button class="linkbtn" type="button" data-carnet-ajout="${h}">+ Noter</button>`;
     if (!l.length) return `<div class="carnet-trou vide">${ajout}</div>`;
     return `<div class="carnet-trou"><b>📝 Ton carnet${l.some(n => !n.trou) ? '' : ` · trou ${h}`}</b>${l.map(n => `<p>${n.trou ? '' : '<small>Tout le terrain : </small>'}${esc(n.texte).replace(/\n/g, '<br>')}</p>`).join('')}${ajout}</div>`;
   }

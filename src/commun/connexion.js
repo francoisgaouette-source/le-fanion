@@ -42,5 +42,5 @@
         <p class="note" id="acMsg"></p>
         <p class="note">${SG() ? 'Ajoute ensuite tes joueurs dans Mes joueurs' : 'Tu en seras le propriétaire. Ajoute ensuite tes joueurs dans Joueurs'} : ils reçoivent l’invitation par texto. ${SPORT.ouvert ? SPORT.ouvert.court : 'Gratuit jusqu’à 4 joueurs.'}</p>
       </section>
-      <p class="note" style="text-align:center"><button class="linkbtn" id="haiOut" type="button">Changer de compte</button></p>`;
+      <p class="note" style="text-align:center"><button class="linkbtn" id="haiOut" type="button">Changer</button></p>`;
   }

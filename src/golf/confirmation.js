@@ -39,12 +39,12 @@
       corps = `<form class="conf-erreur" data-conf-form><label>Le trou<select name="h">${opts.join('')}</select></label>
         <label>Ton bon score<input name="v" type="number" inputmode="numeric" min="1" max="15" required></label>
         <label>Un mot (si tu veux)<input name="mot" type="text" maxlength="140" placeholder="Ex. : j’ai fait 5, pas 6"></label>
-        <div class="row"><button class="btn" type="submit">Envoyer au responsable</button><button class="btn ghost small" type="button" data-conf-annuler>Annuler</button></div>
+        <div class="row"><button class="btn" type="submit">Envoyer</button><button class="btn ghost small" type="button" data-conf-annuler>Annuler</button></div>
         <p class="note">Rien ne change tout seul : le responsable corrige ou garde le score.</p></form>`;
     } else if (mine && mine.ok) corps = `<p class="conf-ok">✓ Tu as confirmé ta carte.</p>${questionsHtml(g)}`;
     else if (mine && mine.ok === false) corps = `<p class="note">Tu as signalé une erreur au trou ${mine.h} (${mine.v} au lieu de ${mine.de ?? '–'}). Le responsable va corriger ou garder le score.</p>
-      <div class="row"><button class="btn" type="button" data-conf-ok>Finalement, c’est bon ✓</button></div>`;
-    else corps = `<div class="row conf-btns"><button class="btn" type="button" data-conf-ok>C’est bon ✓</button><button class="btn ghost" type="button" data-conf-err>Il y a une erreur</button></div>`;
+      <div class="row"><button class="btn" type="button" data-conf-ok>Approuver ✓</button></div>`;
+    else corps = `<div class="row conf-btns"><button class="btn" type="button" data-conf-ok>Approuver ✓</button><button class="btn ghost" type="button" data-conf-err>Signaler</button></div>`;
     return `<section class="card conf"><h2>Ta carte</h2><p class="note">Vérifie tes scores et ceux de ton quatuor. Les montants viendront quand tout le monde aura confirmé (au plus tard ${esc(confHeure(fin))}).</p>
       ${carteSansMontants(g, mi)}${corps}</section>`;
   }
@@ -57,8 +57,8 @@
       <ul class="conf-liste">${g.players.map((p, i) => { const x = rep[i];
         if (x && x.ok) return `<li class="ok"><b>✓</b> ${esc(p.name)}${x.surPlace ? ' <small>(sur place)</small>' : ''}</li>`;
         if (x && x.ok === false) return `<li class="err"><b>!</b> ${esc(p.name)} propose <b>${x.v}</b> au trou ${x.h} (au lieu de ${x.de ?? '–'})${x.mot ? ` : « ${esc(x.mot)} »` : ''}
-          <span class="row"><button class="btn small" type="button" data-conf-corriger="${i}">Corriger</button><button class="btn ghost small" type="button" data-conf-garder="${i}">Garder ${x.de ?? ''}</button></span></li>`;
-        return `<li class="wait"><b>?</b> ${esc(p.name)} <button class="linkbtn" type="button" data-conf-place="${i}">Confirmé sur place</button></li>`; }).join('')}</ul></section>`;
+          <span class="row"><button class="btn small" type="button" data-conf-corriger="${i}">Corriger</button><button class="btn ghost small" type="button" data-conf-garder="${i}">Garder</button></span></li>`;
+        return `<li class="wait"><b>?</b> ${esc(p.name)} <button class="linkbtn" type="button" data-conf-place="${i}">Confirmer</button></li>`; }).join('')}</ul></section>`;
   }
 
   // En haut d'une partie : la confirmation (rien si la carte ne l'attend pas)
@@ -126,7 +126,7 @@
     S.statsBrouillon = { id: g.id, v };
     return `<div class="conf-q"><h3>Quatre questions pour ${esc(MARQUE.personnage)} ?</h3><p class="note">Pour toute la ronde, pas trou par trou. 20 secondes.</p>
       ${QUESTIONS.map(([k, t, d]) => `<div class="conf-q-l"><span><b>${t}</b><small>${d}</small></span><span class="conf-cpt"><button type="button" class="btn ghost small" data-stat-moins="${k}" aria-label="Moins">−</button><b>${v[k]}</b><button type="button" class="btn ghost small" data-stat-plus="${k}" aria-label="Plus">+</button></span></div>`).join('')}
-      <div class="row"><button class="btn" type="button" data-stat-ok>Envoyer à ${esc(MARQUE.personnage)}</button><button class="btn ghost small" type="button" data-stat-tard>Plus tard</button></div></div>`;
+      <div class="row"><button class="btn" type="button" data-stat-ok>Envoyer</button><button class="btn ghost small" type="button" data-stat-tard>Reporter</button></div></div>`;
   }
   // Dans le Laboratoire : « Ce qui te coûte des coups », les moyennes et la tendance
   function statsLaboHtml() {

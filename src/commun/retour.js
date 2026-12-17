@@ -48,17 +48,17 @@
       return `<section class="card retour-carte"><b>${i.statut === 'faite' ? '🎉 Ton idée est en ligne !' : '💬 L’équipe t’a répondu'}</b>
         <p class="note">Tu as écrit : « ${esc(i.texte.length > 140 ? i.texte.slice(0, 140) + '…' : i.texte)} » · <b>${esc(mot)}</b></p>
         ${i.reponse ? `<p>${esc(i.reponse)}</p>` : ''}
-        <div class="row"><button class="btn small" type="button" data-retour="vu-idee" data-id="${esc(i.id)}">Merci !</button><button class="btn ghost small" type="button" data-idee>Voir l’historique</button></div></section>`;
+        <div class="row"><button class="btn small" type="button" data-retour="vu-idee" data-id="${esc(i.id)}">Fermer</button><button class="btn ghost small" type="button" data-idee>Voir</button></div></section>`;
     }
     if (c.k === 'nouveaute') {
       const n = c.n;
       return `<section class="card retour-carte"><b>✨ Nouveau : ${esc(n.titre)}</b>${n.texte ? `<p>${esc(n.texte)}</p>` : ''}
-        <div class="row"><button class="btn small" type="button" data-retour="vu-nv" data-t="${new Date(n.cree).getTime()}">Super</button><button class="btn ghost small" type="button" data-idee>Proposer une idée</button></div></section>`;
+        <div class="row"><button class="btn small" type="button" data-retour="vu-nv" data-t="${new Date(n.cree).getTime()}">Super</button><button class="btn ghost small" type="button" data-idee>Proposer</button></div></section>`;
     }
     if (!R.sondage) return `<section class="card retour-carte"><b>Recommanderais-tu ${APP} à ${SPORT.amiJoueur} ?</b>
         <p class="note">0 = pas du tout, 10 = sans hésiter. Une seule question.</p>
         <div class="nps" role="group" aria-label="Note de 0 à 10">${Array.from({ length: 11 }, (_, n) => `<button type="button" class="nps-n" data-note="${n}">${n}</button>`).join('')}</div>
-        <div class="row"><button class="linkbtn" type="button" data-retour="sondage-plus-tard">Plus tard</button></div></section>`;
+        <div class="row"><button class="linkbtn" type="button" data-retour="sondage-plus-tard">Reporter</button></div></section>`;
     const n = R.sondage.note, q = n >= 9 ? 'Merci ! Qu’est-ce que tu aimes le plus ?' : n >= 7 ? (SG() ? 'Merci ! Qu’est-ce qui le rendrait parfait pour tes parties ?' : 'Merci ! Qu’est-ce qui le rendrait parfait pour ton groupe ?') : 'Merci de ta franchise. Qu’est-ce qui accroche le plus ?';
     return `<section class="card retour-carte"><b>${esc(q)}</b>
         <textarea id="sondageRaison" rows="3" maxlength="2000" placeholder="Facultatif, mais ça nous aide beaucoup"></textarea>
@@ -70,7 +70,7 @@
     if (raison) envoyerIdee({ type: n >= 9 ? 'aime' : n <= 6 ? 'probleme' : 'idee', texte: raison, source: 'sondage' }).catch(() => { });
     render();
     if (n >= 9) openSheet(`<h3>Merci, ça fait vraiment plaisir !</h3><p>Tu connais ${SPORT.autreGroupe} qui court après ses joueurs ? Envoie-lui ton lien : c’est gratuit pour ${SPORT.gratuitPour}${meId() === ownerId() ? ', et tu obtiens 5 $ de rabais sur ta prochaine saison s’il passe au forfait Groupe' : ''}.</p>
-      <div class="sheet-actions"><button class="btn" data-refshare type="button">Partager mon lien</button><button class="btn ghost" data-close type="button">Plus tard</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; sh.querySelector('[data-refshare]').addEventListener('click', () => setTimeout(closeSheet, 300)); });
+      <div class="sheet-actions"><button class="btn" data-refshare type="button">Partager</button><button class="btn ghost" data-close type="button">Reporter</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; sh.querySelector('[data-refshare]').addEventListener('click', () => setTimeout(closeSheet, 300)); });
     else toast('Merci ! Ta réponse est bien reçue. L’équipe la lit.');
   }
   // Demande d'ajout (terrain, jeu, format de compétition) : part dans la console de L'Établi pour approbation

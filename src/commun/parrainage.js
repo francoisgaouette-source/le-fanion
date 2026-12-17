@@ -6,7 +6,7 @@
     return `<section class="card referral"><h3>Parraine un autre groupe</h3>
       <p>Envoie ton lien à ${SPORT.autreGroupe} : c’est gratuit pour commencer, et tu vois ici combien de groupes s’inscrivent grâce à toi.</p>
       <div class="ref-stats"><span><b>${mine.length}</b> groupe${mine.length > 1 ? 's' : ''} inscrit${mine.length > 1 ? 's' : ''}</span><span><b>${paid}</b> au forfait ${NP()}</span></div>
-      <div class="row"><button class="btn small" data-refshare type="button">Partager mon lien</button><button class="btn ghost small" data-refcopy type="button">Copier</button></div></section>`;
+      <div class="row"><button class="btn small" data-refshare type="button">Partager</button><button class="btn ghost small" data-refcopy type="button">Copier</button></div></section>`;
   }
   document.addEventListener('click', async e => {
     const t = e.target.closest && e.target.closest('[data-refshare],[data-refcopy]'); if (!t) return;

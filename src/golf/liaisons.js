@@ -88,7 +88,7 @@
         const txt = `Rappel : ${x.name ? 'on joue à ' + x.name.replace(/ – groupe \d+$/, '') : x.date ? 'on joue ' + fmtDate(x.date) : 'partie à venir'}. Ton groupe : ${x.players.join(', ')}. À bientôt sur le terrain !`;
         openSheet(`<h3>Rappel au foursome</h3><p class="note">${esc(x.players.join(', '))}</p><label>Message<textarea id="qrMsg" rows="4">${esc(txt)}</textarea></label>
           ${ps.some(p => !p.phone) ? `<p class="warn" style="margin:6px 0">Pas de numéro pour ${esc(ps.filter(p => !p.phone).map(p => p.name).join(', '))}.</p>` : ''}
-          <div class="row"><button class="btn small" id="qrGo" type="button" ${ps.some(p => p.phone) ? '' : 'disabled'}>Envoyer le texto (${ps.filter(p => p.phone).length})</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
+          <div class="row"><button class="btn small" id="qrGo" type="button" ${ps.some(p => p.phone) ? '' : 'disabled'}>Envoyer (${ps.filter(p => p.phone).length})</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
           sh.querySelector('[data-close]').onclick = closeSheet;
           sh.querySelector('#qrGo').onclick = () => { const t = sh.querySelector('#qrMsg').value; closeSheet(); openSms(ps.filter(p => p.phone).map(p => p.phone), t); };
         });
@@ -187,7 +187,7 @@
           <div class="lbl">Comment les former ?</div>
           <div class="seg fs-mode">${MODES.map(([m, t, st]) => `<button type="button" data-npfs-mode="${m}" aria-pressed="${mode === m}"><b>${t}</b><small>${st}</small></button>`).join('')}</div>
           ${mode === 'intelligent' ? `<p class="note">Samuel regarde les ${nJeux} partie${nJeux > 1 ? 's' : ''} jouée${nJeux > 1 ? 's' : ''} depuis le 1<sup>er</sup> janvier et réunit le moins possible ceux qui ont déjà joué ensemble.</p>` : mode === 'manuel' ? '<p class="note">Les foursomes sont créés dans l’ordre des joueurs ; vous changez ensuite les noms dans chaque foursome.</p>' : ''}
-          <div class="row"><button class="btn" type="button" data-npfs-ok ${mode ? '' : 'disabled'}>Former ${k} foursome${k > 1 ? 's' : ''}</button><button class="btn ghost small" type="button" data-npfs-annuler>Annuler</button></div>`;
+          <div class="row"><button class="btn" type="button" data-npfs-ok ${mode ? '' : 'disabled'}>Former</button><button class="btn ghost small" type="button" data-npfs-annuler>Annuler</button></div>`;
         const ouvrir = k => openSheet(dessin(k), sh => {
           const inp = sh.querySelector('#npFsNb'), lu = () => Math.max(mini, Math.min(maxi, parseInt(inp.value, 10) || prop));
           inp.onchange = () => ouvrir(lu());
@@ -331,7 +331,7 @@
         const fields = f === 'pelland'
           ? `<div class="row" style="flex-wrap:nowrap">${inp('emStake', 'La game commence à', g.stake, '0')}${inp('emLcv', 'À chaque revirement', g.leadChangeValue, '0')}</div><div class="row" style="flex-wrap:nowrap">${inp('emPp', ppLabel, g.perPoint, '1')}${inp('emP3', 'Chaque normale 3', g.par3Value == null ? 5 : g.par3Value, '5')}</div>`
           : `<div class="row" style="flex-wrap:nowrap">${inp('emPp', ppLabel, g.perPoint, '1')}${f === 'perso' && c.mode === 'equipes' ? inp('emCs', 'Mise à l’équipe qui mène', c.stake, '0') : '<span style="flex:1"></span>'}</div>`;
-        openSheet(`<h3>Modifier la mise</h3>${fields}<p class="note">Tous les montants sont par joueur. Les gains sont recalculés pour toute la partie, y compris les trous déjà joués.</p>
+        openSheet(`<h3>Modifier</h3>${fields}<p class="note">Tous les montants sont par joueur. Les gains sont recalculés pour toute la partie, y compris les trous déjà joués.</p>
           <div class="row"><button class="btn small" id="emSave" type="button">Enregistrer</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
           sh.querySelector('[data-close]').onclick = closeSheet;
           sh.querySelector('#emSave').onclick = async () => {
@@ -346,7 +346,7 @@
       });
       const ho = v.querySelector('[data-handoff]'); if (ho) ho.onclick = () => {
         const g = S.game, cur = g.responsable;
-        openSheet(`<h3>Changer de responsable</h3><p class="note">Le responsable entre les scores, termine ou efface la partie. Choisissez qui prend la relève :</p>
+        openSheet(`<h3>Changer</h3><p class="note">Le responsable entre les scores, termine ou efface la partie. Choisissez qui prend la relève :</p>
           <div class="list">${g.players.map((p, i) => i === cur ? '' : `<button class="item" data-newresp="${i}" type="button"><b>${esc(p.name)}</b><span>Il ouvre la partie sur son téléphone et continue là où vous êtes.</span></button>`).join('')}</div>
           <div class="row"><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
           sh.querySelector('[data-close]').onclick = closeSheet;
