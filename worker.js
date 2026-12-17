@@ -778,6 +778,11 @@ async function preparerSuivant(env, cle) {
   let out;
   try { out = club.note ? await corrigerClub(env, club) : await preparerClub(env, club); }
   catch (e) { out = { carte: null, prep: { etat: 'erreur', le: Date.now(), note: String(e.message || e).slice(0, 300) } }; }
+  // La photo et le descriptif viennent avec la carte (Francois, 17 décembre 2026 : plus de bouton pour les demander)
+  if (!club.note && !club.ficheLe && out.prep.etat !== 'erreur') {
+    try { const f = await ficheClub(env, club); out.prep.fiche_auto = { descriptif: f.descriptif, photo: f.photo, acces: f.acces, adresse: f.adresse }; }
+    catch (e) { /* la fiche se refera à la prochaine préparation */ }
+  }
   await rpcFanion('terrains_prep_ecrire', { p_cle: cle, p_id: club.id, p_carte: out.carte, p_prep: out.prep });
   return { fait: 1, id: club.id, etat: out.prep.etat };
 }
@@ -915,6 +920,16 @@ export default {
       let who; try { who = await verifyToken(tk); } catch (e) { who = await equipeConsole(tk); }
       if (!who) return json({ error: 'Connexion requise.' }, 401, origin);
       let data; try { data = await req.json(); } catch (e) { return json({ error: 'requête invalide' }, 400, origin); }
+      // « Demander un autre terrain » (app, Francois, 17 décembre 2026) : le nom et le site entrent dans la banque, à la création ;
+      // Samuel prépare la carte, la photo et le descriptif (tâche de chaque minute). Avec le jeton du joueur : au plus 5 par jour.
+      if (data.action === 'demande') {
+        if (who.console) return json({ error: 'Réservé aux joueurs.' }, 403, origin);
+        const r = await fetch(`${SB}/rest/v1/rpc/terrains_demande_ajouter`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ p_nom: String(data.nom || ''), p_site: String(data.site || ''), p_par: String(data.par || ''), p_groupe: String(data.groupe || '') }) });
+        const d = await r.json().catch(() => null);
+        if (!r.ok) { const m = String((d && d.message) || ''); return json({ error: m === 'trop' ? 'Tu as fait 5 demandes aujourd’hui. On reprend demain !' : m === 'site' ? 'Donne le site web du club.' : m === 'nom' ? 'Donne le nom du terrain.' : 'Demande impossible pour l’instant.' }, m === 'trop' ? 429 : 400, origin); }
+        return json(d || {}, 200, origin);
+      }
       // Région : une des 17 régions du Québec, ou un lieu libre ailleurs (« Guanacaste, Costa Rica ») trouvé d'après la position du joueur ou tapé
       data.region = String(data.region || '').replace(/[\u0000-\u001f<>{}]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
       const cle = data.action === 'region' ? 'region:' + data.region.toLowerCase() : (data.action === 'fiche' ? 'fiche:' : 'carte:') + [data.nom, data.parcours, data.ville, data.region].map(x => String(x || '').trim().toLowerCase()).join('|');

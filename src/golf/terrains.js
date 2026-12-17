@@ -33,10 +33,20 @@
         if (deja) { closeSheet(); if (S.orgDraft) S.orgDraft.course = deja.name; toast(`${deja.name} est déjà dans la liste.`); render(); return; }
         const b = q('#dtEnvoyer'); b.disabled = true; b.textContent = 'Envoi…';
         try {
-          const ph = await photosPourVerif(photos), moi = (S.players.find(x => x.id === meId()) || {}).name || ls.get('pelland.me', '') || '';
-          await Store.proposeCourse({ name: nom, site, holes: [], tees: [], demande: true }, { proposePar: moi, groupeNom: groupName(), photos: ph });
-          await demanderAjout('Terrain', nom, `Site web : ${site}\nGroupe : ${groupName()}\nDemandé par : ${moi}\n${samuel ? 'À Samuel : préparer la carte de pointage à partir du site, puis l’approuver' : `Carte de pointage : ${ph.length} photo${ph.length > 1 ? 's' : ''}`}, dans la console de L’Établi (Le Fanion, Banque de terrains).`).catch(() => { });
-          closeSheet(); toast(samuel ? `Envoyé à Samuel : il prépare la carte de « ${nom} », puis l’équipe du Fanion la vérifie.` : 'Demande envoyée à l’équipe du Fanion. Merci !');
+          const moi = (S.players.find(x => x.id === meId()) || {}).name || ls.get('pelland.me', '') || '';
+          if (samuel) {
+            // Directement dans la banque de terrains, à la création : Samuel prépare la carte, la photo et le descriptif (worker.js)
+            if (Store.mode !== 'cloud' || Store.needLogin) throw new Error('crée ton compte (c’est gratuit) pour demander un terrain.');
+            const r = await fetch(MARQUE.api + '/api/terrains', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await Store.token() },
+              body: JSON.stringify({ action: 'demande', nom, site, par: moi, groupe: groupName() }) });
+            const d = await r.json().catch(() => ({}));
+            if (!r.ok) throw new Error(d.error || 'réessaie dans un moment.');
+          } else {
+            const ph = await photosPourVerif(photos);
+            await Store.proposeCourse({ name: nom, site, holes: [], tees: [], demande: true }, { proposePar: moi, groupeNom: groupName(), photos: ph });
+            await demanderAjout('Terrain', nom, `Site web : ${site}\nGroupe : ${groupName()}\nDemandé par : ${moi}\n${samuel ? 'À Samuel : préparer la carte de pointage à partir du site, puis l’approuver' : `Carte de pointage : ${ph.length} photo${ph.length > 1 ? 's' : ''}`}, dans la console de L’Établi (Le Fanion, Banque de terrains).`).catch(() => { });
+          }
+          closeSheet(); toast(samuel ? `Envoyé à Samuel : il prépare la carte, la photo et le descriptif de « ${nom} », puis l’équipe du Fanion vérifie.` : 'Demande envoyée à l’équipe du Fanion. Merci !');
         } catch (e) { b.disabled = false; b.textContent = 'Envoyer la demande'; toast('Envoi impossible : ' + e.message); }
       };
     });

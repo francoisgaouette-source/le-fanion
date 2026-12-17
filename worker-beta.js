@@ -8,6 +8,6 @@ export default serveurBeta({
   // + Samuel (l'IA : questions et analyse de l'élan), qui n'envoie rien à personne (Francois, 17 décembre 2026), et l'outil
   // qui repère le corps dans la vidéo de l'élan (MediaPipe : son code et son modèle, chargés par le téléphone)
   adresses: ["https://iuoaiambosdpsvsymupz.supabase.co/rest/v1/terrains", "https://lefanion.ai/api/elan", "https://lefanion.ai/api/caddie",
-    "https://lefanion.ai/api/caddie/status", "https://cdn.jsdelivr.net/npm/@mediapipe/", "https://storage.googleapis.com/mediapipe-models/"],
+    "https://lefanion.ai/api/caddie/status", "https://lefanion.ai/api/terrains", "https://cdn.jsdelivr.net/npm/@mediapipe/", "https://storage.googleapis.com/mediapipe-models/"],
   fiches: ["/beta-fiche.js", "/beta-visite.js", "/beta-programme.js"],
 });
