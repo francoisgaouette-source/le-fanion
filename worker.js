@@ -899,6 +899,14 @@ export default {
     if (url.pathname === '/api/ia/depense' && req.method === 'POST') {
       const who = await equipeConsole((req.headers.get('Authorization') || '').replace(/^Bearer /, ''));
       if (!who) return json({ error: 'Réservé à l’équipe de la console.' }, 401, origin);
+      let data = {}; try { data = await req.json(); } catch (e) { }
+      // « Texto d'essai » : vérifie que l'alerte arrive bien au cellulaire réglé dans ALERTE_TEL
+      if (data.essai) {
+        if (!env.ALERTE_TEL || !env.TWILIO_ACCOUNT_SID) return json({ error: 'Le texto d’alerte n’est pas branché.' }, 503, origin);
+        try { await sendSms(env, String(env.ALERTE_TEL).replace(/\D/g, '').slice(-10), 'Le Fanion : texto d’essai. C’est ici que tu recevras l’alerte quand l’IA aura dépensé 80 % de son plafond du mois.'); }
+        catch (e) { return json({ error: e.message }, 502, origin); }
+        return json({ envoye: true }, 200, origin);
+      }
       return json(await etatIA(env, APPS.fanion), 200, origin);
     }
     if (url.pathname === '/api/terrains' && req.method === 'POST') {
