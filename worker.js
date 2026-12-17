@@ -252,14 +252,14 @@ const moisIA = app => `ia:${app.id}:${new Date().toISOString().slice(0, 7)}`;
 async function depenseIA(env, app) { return env.COMPTEUR ? Number(await env.COMPTEUR.get(moisIA(app))) || 0 : 0; }
 async function plafondIA(env, app) { const p = PLAFOND_IA[app.id]; return !!p && (await depenseIA(env, app)) >= p; }
 async function compterIA(env, app, d) {
-  if (!env.COMPTEUR || !d || !d.usage) return;
+  if (!env.COMPTEUR || !d || !d.usage) { console.warn('compteur IA : rien à compter', !!env.COMPTEUR, !!(d && d.usage)); return; }
   try {
     const m = String(d.model || ''), prix = PRIX_IA.find(([k]) => m.startsWith(k)) || PRIX_IA[3], u = d.usage;
     const entree = (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) * 1.25 + (u.cache_read_input_tokens || 0) * 0.1;
     const recherches = (u.server_tool_use && u.server_tool_use.web_search_requests) || 0;   // 10 $ US les 1000 recherches web
     const cout = (entree * prix[1] + (u.output_tokens || 0) * prix[2]) / 1e6 + recherches * 0.01, k = moisIA(app);
     await env.COMPTEUR.put(k, String((Number(await env.COMPTEUR.get(k)) || 0) + cout), { expirationTtl: 400 * 86400 });
-  } catch (e) { /* le compteur ne doit jamais empêcher Samuel de répondre */ }
+  } catch (e) { console.warn('compteur IA :', e && e.message); }   // le compteur ne doit jamais empêcher Samuel de répondre
 }
 const MSG_PLAFOND = 'Samuel a beaucoup travaillé ce mois-ci : il se repose jusqu’au 1er du mois prochain.';
 
