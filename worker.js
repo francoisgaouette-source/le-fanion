@@ -242,6 +242,27 @@ function tooMany(uid, max = 40) {
   const now = Date.now(), r = (RATE.get(uid) || []).filter(t => now - t < 3600e3);
   r.push(now); RATE.set(uid, r); return r.length > max;
 }
+// Plafond de l'IA (Francois, 17 décembre 2026) : au plus 25 $ US par mois pour toute l'IA du Fanion (Samuel, les règles,
+// l'analyse de l'élan). Chaque réponse ajoute son coût (jetons × prix du modèle) au compteur du mois (KV « COMPTEUR ») ;
+// une fois le plafond atteint, Samuel se repose jusqu'au 1er du mois suivant. Compte approximatif (deux réponses
+// au même moment peuvent s'écraser), mais largement suffisant pour un plafond.
+const PLAFOND_IA = { fanion: 25 };
+const PRIX_IA = [['claude-haiku', 0.10, 0.50], ['claude-sonnet', 2, 10], ['claude-opus', 4, 20], ['claude-fable', 8, 40]];   // $ US par million de jetons
+const moisIA = app => `ia:${app.id}:${new Date().toISOString().slice(0, 7)}`;
+async function depenseIA(env, app) { return env.COMPTEUR ? Number(await env.COMPTEUR.get(moisIA(app))) || 0 : 0; }
+async function plafondIA(env, app) { const p = PLAFOND_IA[app.id]; return !!p && (await depenseIA(env, app)) >= p; }
+async function compterIA(env, app, d) {
+  if (!env.COMPTEUR || !d || !d.usage) return;
+  try {
+    const m = String(d.model || ''), prix = PRIX_IA.find(([k]) => m.startsWith(k)) || PRIX_IA[3], u = d.usage;
+    const entree = (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) * 1.25 + (u.cache_read_input_tokens || 0) * 0.1;
+    const recherches = (u.server_tool_use && u.server_tool_use.web_search_requests) || 0;   // 10 $ US les 1000 recherches web
+    const cout = (entree * prix[1] + (u.output_tokens || 0) * prix[2]) / 1e6 + recherches * 0.01, k = moisIA(app);
+    await env.COMPTEUR.put(k, String((Number(await env.COMPTEUR.get(k)) || 0) + cout), { expirationTtl: 400 * 86400 });
+  } catch (e) { /* le compteur ne doit jamais empêcher Samuel de répondre */ }
+}
+const MSG_PLAFOND = 'Samuel a beaucoup travaillé ce mois-ci : il se repose jusqu’au 1er du mois prochain.';
+
 // Samuel des règles (« Le code du golf », Francois, 17 décembre 2026) : un modèle plus fort que le Samuel de tous les jours,
 // pour citer la bonne règle et la bonne pénalité. Environ 2 ¢ par question ; au plus 20 questions par jour et par compte.
 const REGLES_MODEL = 'claude-sonnet-5-5';
@@ -269,6 +290,7 @@ async function caddieRegles(env, messages, app) {
   });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error((d.error && d.error.message) || 'API ' + r.status);
+  await compterIA(env, app, d);
   if (d.stop_reason === 'refusal') throw new Error('Samuel ne peut pas répondre à cette question. Essaie de la poser autrement.');
   return (d.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n').trim();
 }
@@ -283,6 +305,7 @@ async function caddie(env, messages, app = APPS.fanion) {
   });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error((d.error && d.error.message) || 'API ' + r.status);
+  await compterIA(env, app, d);
   return (d.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n').trim();
 }
 
@@ -307,6 +330,7 @@ async function analyseElan(env, images, note) {
   });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error((d.error && d.error.message) || 'API ' + r.status);
+  await compterIA(env, APPS.fanion, d);
   if (d.stop_reason === 'refusal') throw new Error('Samuel ne peut pas analyser ces images. Essaie avec une autre vidéo.');
   return (d.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n').trim();
 }
@@ -338,6 +362,7 @@ async function claudeWeb(env, { model, system, prompt, search = 6, fetchMax = 0,
     });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error((d.error && d.error.message) || 'API ' + r.status);
+    await compterIA(env, APPS.fanion, d);   // la banque de terrains compte aussi dans l'IA du Fanion
     const us = d.usage || {}; jetons.entree += (us.input_tokens || 0) + (us.cache_creation_input_tokens || 0) + (us.cache_read_input_tokens || 0); jetons.sortie += us.output_tokens || 0; jetons.recherches += (us.server_tool_use && us.server_tool_use.web_search_requests) || 0;
     if (d.stop_reason === 'pause_turn') { messages.push({ role: 'assistant', content: d.content }); continue; }
     const text = (d.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
@@ -628,6 +653,7 @@ Réponds par : {"meme_club":true,"parcours":[{"nom":"…","holes":[{"par":4,"si"
   });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error((d.error && d.error.message) || 'API ' + r.status);
+  await compterIA(env, APPS.fanion, d);
   const texte = (d.content || []).filter(c => c.type === 'text').map(c => c.text).join(''), m = texte.match(/\{[\s\S]*\}/);
   let data; try { data = m ? JSON.parse(m[0]) : null; } catch (e) { data = null; }
   const u = d.usage || {};
@@ -903,6 +929,7 @@ export default {
       let who; try { who = await verifyToken(tk); } catch (e) { return json({ error: 'Connexion requise.' }, 401, origin); }
       if (tooMany(who.user_id || who.sub)) return json({ error: 'Beaucoup de questions d’un coup : réessayez dans quelques minutes.' }, 429, origin);
       let data; try { data = await req.json(); } catch (e) { return json({ error: 'requête invalide' }, 400, origin); }
+      if (await plafondIA(env, app)) return json({ error: MSG_PLAFOND }, 429, origin);
       const regles = data.sujet === 'regles' && app.id === 'fanion';
       if (regles && tropDeRegles(who.user_id || who.sub)) return json({ error: 'Tu as posé 20 questions aujourd’hui. On reprend demain !' }, 429, origin);
       try {
@@ -922,6 +949,7 @@ export default {
       let data; try { data = await req.json(); } catch (e) { return json({ error: 'requête invalide' }, 400, origin); }
       const images = Array.isArray(data.images) ? data.images.filter(x => typeof x === 'string' && /^[A-Za-z0-9+/=]+$/.test(x) && x.length < 1.5e6).slice(0, 4) : [];
       if (images.length < 2) return json({ error: 'Choisis au moins deux images de ton élan.' }, 400, origin);
+      if (await plafondIA(env, APPS.fanion)) return json({ error: MSG_PLAFOND }, 429, origin);
       r.push(now); RATE_ELAN.set(uid, r);
       try { return json({ text: await analyseElan(env, images, String(data.note || '').slice(0, 500)) }, 200, origin); }
       catch (e) { return json({ error: e.message }, 502, origin); }
