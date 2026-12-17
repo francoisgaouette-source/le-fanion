@@ -9452,7 +9452,7 @@ ${SPORT.bienvenueVous}</ul></section>
   // Sur l'Accueil
   function carteEnvie() {
     if (Store.needLogin || S.sansCompte || !meId()) return ''; const l = (S.players || []).filter(p => p.id !== meId() && envieActive(p));
-    return `<section class="card acc-carte acc-envie"><h2>J’ai le goût de jouer</h2><p class="note">${l.length ? `${esc(listeFr(l.slice(0, 4).map(p => prenomDe(p.name))))} ${l.length > 1 ? 'ont' : 'a'} le goût de jouer.` : 'Dis quand tu veux jouer : à trois, Le Fanion propose la partie.'}</p><button class="btn ghost small" type="button" data-envie-ouvrir>${l.length ? 'Voir' : 'Dire quand'}</button></section>`;
+    return `<section class="card acc-carte acc-envie"><h2>J’ai le goût de jouer</h2><p class="note">${l.length ? `${esc(listeFr(l.slice(0, 4).map(p => prenomDe(p.name))))} ${l.length > 1 ? 'ont' : 'a'} le goût de jouer.` : 'Dis quand tu veux jouer : à trois, Le Fanion propose la partie.'}</p><button class="btn ghost small" type="button" data-envie-ouvrir>${l.length ? 'Voir' : 'Proposer'}</button></section>`;
   }
   document.addEventListener('click', e => {
     if (!e.target.closest) return;
