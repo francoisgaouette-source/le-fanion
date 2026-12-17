@@ -39,13 +39,32 @@
   ];
   // La page Jeu reprend l'interface de Compétition (Francois, 17 décembre 2026) : l'en-tête avec « ＋ Créer »,
   // la bande des compteurs, puis trois colonnes (jeux de partie, en plus du jeu, jeux maison)
+  // Les fiches vérifiées par Samuel et publiées par l'équipe (banque des jeux, 17 décembre 2026) : le format des animations
+  // (le but, les étapes, un exemple, l'argent). Sans fiche publiée, la page garde l'explication de l'app.
+  let FICHES_JEUX = null;
+  function chargerFichesJeux() {
+    if (FICHES_JEUX) return; FICHES_JEUX = [];
+    fetch(MARQUE.api + '/api/jeux').then(r => r.ok ? r.json() : null).then(d => {
+      FICHES_JEUX = (d && Array.isArray(d.fiches)) ? d.fiches : [];
+      if (FICHES_JEUX.length && S.view === 'jeux') render();
+    }).catch(() => { });
+  }
+  const ficheJeu = f => (FICHES_JEUX || []).find(x => x.f === f && x.but && (x.etapes || []).length);
   function vJeux() {
     $('#barTitle').textContent = 'Jeu';
-    chargerApprobations();
+    chargerApprobations(); chargerFichesJeux();
     const partie = GAMES_INFO.filter(x => !x.extra), plus = GAMES_INFO.filter(x => x.extra), maison = S.jeux || [];
-    const carte = x => `<details class="card jeu"><summary><b>${esc(x.nom || L.FORMATS[x.f])}</b><span>${esc(x.who)}</span><small class="jeu-bref">${esc(x.rules[0])}</small>${animJeuDe(x.f) ? `<button class="btn small jeu-anim" type="button" data-jeu-anim="${x.f}"><span aria-hidden="true">▶</span> Regarder</button>` : ''}</summary>
+    const hcp = x => HCP_JEU[x.f] ? `<h3>Handicap</h3><p class="note">${HCP_TEXTE[HCP_JEU[x.f]]}.</p>` : '';
+    const anim = x => animJeuDe(x.f) ? `<button class="btn small jeu-anim" type="button" data-jeu-anim="${x.f}"><span aria-hidden="true">▶</span> Regarder</button>` : '';
+    const carte = x => { const fi = ficheJeu(x.f);
+      return fi ? `<details class="card jeu"><summary><b>${esc(x.nom || L.FORMATS[x.f])}</b><span>${esc(fi.joueurs || x.who)}</span><small class="jeu-bref">${esc(fi.but)}</small>${anim(x)}</summary>
+        <h3>Le but</h3><p>${esc(fi.but)}</p>
+        <h3>Comment on joue</h3><ol class="jeu-etapes">${fi.etapes.map(e => `<li><b>${esc(e.titre)}</b> ${esc(e.texte)}</li>`).join('')}</ol>
+        ${fi.exemple ? `<h3>Exemple</h3><p>${esc(fi.exemple)}</p>` : ''}
+        <h3>L’argent</h3><ul>${(fi.argent || []).map(r => `<li>${esc(r)}</li>`).join('')}</ul>${hcp(x)}</details>`
+      : `<details class="card jeu"><summary><b>${esc(x.nom || L.FORMATS[x.f])}</b><span>${esc(x.who)}</span><small class="jeu-bref">${esc(x.rules[0])}</small>${anim(x)}</summary>
         <h3>Règles</h3><ul>${x.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
-        <h3>L’argent</h3><ul>${x.money.map(r => `<li>${esc(r)}</li>`).join('')}</ul>${HCP_JEU[x.f] ? `<h3>Handicap</h3><p class="note">${HCP_TEXTE[HCP_JEU[x.f]]}.</p>` : ''}</details>`;
+        <h3>L’argent</h3><ul>${x.money.map(r => `<li>${esc(r)}</li>`).join('')}</ul>${hcp(x)}</details>`; };
     const carteM = j => `<details class="card jeu"><summary><b>${esc(j.name)}</b><span>${j.mode === 'equipes' ? '4 joueurs, en équipes de deux' : '3 ou 4 joueurs, chacun pour soi'}</span></summary>
         <ul>${persoLines(j).map(r => `<li>${esc(r)}</li>`).join('')}<li>${esc(gainRule({ format: 'perso', custom: j, players: [], perPoint: j.pp }))}.</li><li>${HCP_TEXTE[j.hcp || 'choix']}.</li></ul>
         ${canOrganize() ? `<div class="row" style="margin-top:10px"><button class="btn small" data-jedit="${esc(j.id)}" type="button">Modifier</button><button class="btn ghost small" data-jdel="${esc(j.id)}" type="button">${S.confirmDelJ === j.id ? 'Confirmer' : 'Retirer'}</button></div>` : ''}</details>`;
@@ -77,8 +96,19 @@
         if (url && !urlOk) return toast('Vérifie l’adresse du site.');
         if (!urlOk && text.length < 20) return toast('Donne un site web ou explique le jeu en quelques phrases.');
         const req = { name, url: urlOk ? url : '', text, group: groupName(), groupId: Store.gid, by: ls.get('pelland.me', '') || '', at: Date.now() };
-        try { await Store.saveGameRequest(req); } catch (e) { }
         const b = q('#ngSend'); b.disabled = true;
+        // Avec un compte : la demande entre dans la banque des jeux; Samuel cherche le jeu sur le web et l'équipe vérifie (17 décembre 2026)
+        if (Store.mode === 'cloud' && !Store.needLogin) {
+          try {
+            const moi = (S.players.find(x => x.id === meId()) || {}).name || req.by;
+            const r = await fetch(MARQUE.api + '/api/jeux', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await Store.token() },
+              body: JSON.stringify({ action: 'demande', nom: name, site: req.url, texte: text, par: moi, groupe: req.group }) });
+            const d = await r.json().catch(() => ({}));
+            if (!r.ok) throw new Error(d.error || 'réessaie dans un moment.');
+            closeSheet(); return toast(d.deja ? `« ${name} » est déjà dans la banque des jeux : l’équipe s’en occupe.` : `Envoyé à Samuel : il cherche les règles de « ${name} », puis l’équipe du Fanion vérifie.`);
+          } catch (e) { b.disabled = false; return toast('Envoi impossible : ' + e.message); }
+        }
+        try { await Store.saveGameRequest(req); } catch (e) { }
         try { await demanderAjout('Jeu', name, `Groupe : ${req.group}\nDemandé par : ${req.by}` + (req.url ? `\nRègles sur le web : ${req.url}` : '') + (text ? `\nExplications :\n${text}` : '')); }
         catch (e) { b.disabled = false; return toast('Envoi impossible : ' + e.message); }
         closeSheet(); toast('Demande envoyée à l’équipe du Fanion. La réponse s’affichera dans l’app.');

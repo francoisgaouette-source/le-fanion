@@ -803,7 +803,7 @@ L’argent : ${(app.argent || []).map(x => '- ' + x).join('\n')}${app.handicap ?
   const corr = jeu.correction && jeu.correction.note ? `\nL’équipe du Fanion demande ceci pour cette nouvelle version : ${String(jeu.correction.note).slice(0, 1500)}` : '';
   const avant = jeu.fiche && jeu.fiche.etapes ? `\nTa fiche précédente (à améliorer, pas à jeter) : ${JSON.stringify(jeu.fiche).slice(0, 4000)}` : '';
   const { data, urls } = await claudeWeb(env, {
-    model: env.JEUX_MODEL || 'claude-sonnet-5-5', system: JEUX_SYS, search: 5, fetchMax: 3, maxTokens: 4000, auQc: false,
+    model: env.JEUX_MODEL || 'claude-sonnet-5-5', system: JEUX_SYS, search: 5, fetchMax: 3, maxTokens: 16000, auQc: false,
     prompt: `Le jeu : « ${jeu.nom} ».
 ${ref}${corr}${avant}
 

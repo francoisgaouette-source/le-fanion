@@ -103,3 +103,18 @@ insert into public.jeux_repertoire (id, data) values
 ('junk', '{"nom": "Junk (les extras)", "f": "junk", "etape": "creation", "ordre": 10, "extra": true, "sources": ["app"], "app": {"joueurs": "2 à 4 joueurs, avec n’importe quel jeu", "regles": ["Oiselet (ou mieux) au brut : compté tout seul par l’app.", "Sandy : la normale après être passé par une fosse de sable.", "Greenie : sur une normale 3, le plus près du drapeau sur le vert, et la normale.", "Chippy : la balle entre d’à côté du vert.", "Poley : un roulé réussi plus long que le drapeau.", "Barkie : la balle touche un arbre, et on fait quand même la normale.", "Dans l’app : on coche les exploits de chacun sur le trou en cours."], "argent": ["Chaque exploit vaut le montant, payé par chaque autre joueur."], "handicap": null}}'::jsonb),
 ('bbb', '{"nom": "Bingo Bango Bongo", "f": "bbb", "etape": "creation", "ordre": 11, "extra": true, "sources": ["app"], "app": {"joueurs": "2 à 4 joueurs, chacun pour soi, avec n’importe quel jeu", "regles": ["Trois points à gagner sur chaque trou, au brut.", "Bingo : le premier dont la balle est sur le vert.", "Bango : une fois toutes les balles sur le vert, la plus près du drapeau.", "Bongo : le premier à entrer sa balle.", "L’ordre de jeu est respecté : le plus loin du trou joue en premier.", "Dans l’app : sur le trou en cours, on donne chaque point à un joueur (ou à personne)."], "argent": ["À la fin, chaque point d’écart entre deux joueurs vaut le montant."], "handicap": null}}'::jsonb)
 on conflict (id) do nothing;
+
+-- jeux_prep_ecrire_produit : une fiche complète passe d'elle-même à « Produit » (à relire); partielle, elle reste en « Création »
+create or replace function public.jeux_prep_ecrire(p_cle text, p_id text, p_fiche jsonb, p_prep jsonb) returns boolean
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not prive.terrains_cle_ok(p_cle) then raise exception 'cle'; end if;
+  if p_prep is null or coalesce(p_prep->>'etat', '') not in ('complete', 'partielle', 'erreur') then raise exception 'etat'; end if;
+  if p_fiche is not null and (jsonb_typeof(p_fiche) <> 'object' or length(p_fiche::text) > 20000) then raise exception 'fiche'; end if;
+  update public.jeux_repertoire
+     set data = (case when p_fiche is not null then data || jsonb_build_object('fiche', p_fiche) else data end) - 'correction'
+              || jsonb_build_object('prep', p_prep)
+              || (case when p_prep->>'etat' = 'complete' then jsonb_build_object('etape', 'produit') else '{}'::jsonb end), maj = now()
+   where id = p_id and statut = 'a_verifier';
+  return found;
+end $$;
