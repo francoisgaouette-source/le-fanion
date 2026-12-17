@@ -1579,7 +1579,7 @@ ${SPORT.bienvenueVous}</ul></section>
       { k: 'joueurs', done: withPhone >= 3, t: 'Ajoute un joueur', d: withPhone ? SPORT.etapeJoueurs(withPhone) : 'Avec leur cellulaire : chacun reçoit son invitation par texto.', go: 'players', b: 'Joueurs' },
       { k: 'offre', done: !!onb.offre || (S.offres || []).length > 0, t: 'Offre une première date', d: SPORT.etapeOffre, go: SPORT.vueDates, b: 'Offrir' },
       { k: 'partie', done: !!onb.partie, t: 'Joue une première partie', d: SPORT.etapePartie, go: SPORT.vuePartie, b: 'Commencer' },
-      { k: 'ecran', done: standalone() || !!ls.get('pelland.onb.ecran', 0), t: 'Ajoute l’app à ton écran d’accueil', d: 'Elle s’ouvre ensuite comme une vraie app.', act: 'ecran', b: 'Comment' },
+      { k: 'ecran', done: standalone() || (window.Installer && Installer.estOrdi) || !!ls.get('pelland.onb.ecran', 0), t: 'Ajoute l’app à ton écran d’accueil', d: 'Elle s’ouvre ensuite comme une vraie app.', act: 'ecran', b: 'Comment' },
     ];
   }
   function onboardCard() {
