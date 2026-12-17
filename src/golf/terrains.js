@@ -8,8 +8,8 @@
   // site ; la demande va à Samuel dans la console, qui prépare la carte, et l'équipe l'approuve (l'approbation reste).
   function demanderTerrainSheet(samuel) {
     let photos = [];
-    openSheet(samuel ? `<h3>Ajouter un terrain</h3>
-      <p class="note">Samuel prépare la carte de pointage à partir du site du terrain. L’équipe du Fanion la vérifie, puis le terrain apparaît dans la liste.</p>
+    openSheet(samuel ? `<h3>Demander un autre terrain</h3>
+      <p class="note">Le nom et l’adresse du site web suffisent : Samuel cherche la carte de pointage, une photo et un descriptif. L’équipe du Fanion vérifie, puis le terrain apparaît dans la liste.</p>
       <label>Nom du terrain<input id="dtNom" type="text" maxlength="90" placeholder="ex. Reserva Conchal Golf Club" autocomplete="off"></label>
       <label>Site web du terrain<input id="dtSite" type="url" inputmode="url" maxlength="120" placeholder="ex. reservaconchal.com" autocomplete="off"></label>
       <div class="row"><button class="btn small" id="dtEnvoyer" type="button">Envoyer à Samuel</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`

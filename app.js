@@ -3489,8 +3489,8 @@ ${SPORT.bienvenueVous}</ul></section>
   // site ; la demande va à Samuel dans la console, qui prépare la carte, et l'équipe l'approuve (l'approbation reste).
   function demanderTerrainSheet(samuel) {
     let photos = [];
-    openSheet(samuel ? `<h3>Ajouter un terrain</h3>
-      <p class="note">Samuel prépare la carte de pointage à partir du site du terrain. L’équipe du Fanion la vérifie, puis le terrain apparaît dans la liste.</p>
+    openSheet(samuel ? `<h3>Demander un autre terrain</h3>
+      <p class="note">Le nom et l’adresse du site web suffisent : Samuel cherche la carte de pointage, une photo et un descriptif. L’équipe du Fanion vérifie, puis le terrain apparaît dans la liste.</p>
       <label>Nom du terrain<input id="dtNom" type="text" maxlength="90" placeholder="ex. Reserva Conchal Golf Club" autocomplete="off"></label>
       <label>Site web du terrain<input id="dtSite" type="url" inputmode="url" maxlength="120" placeholder="ex. reservaconchal.com" autocomplete="off"></label>
       <div class="row"><button class="btn small" id="dtEnvoyer" type="button">Envoyer à Samuel</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`
@@ -7688,8 +7688,8 @@ ${SPORT.bienvenueVous}</ul></section>
     return `<section class="card org-form"><h2>Nouvelle invitation</h2>${f.comp ? '' : '<button class="btn ghost small" type="button" data-resa>Coller le courriel de réservation</button>'}
       ${f.comp ? `<label>Format<select id="ofFmt">${FMT_COMP().map(x => `<option value="${x.f}" ${x.f === f.comp ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : ''}
       ${etiquettes().length ? `<label>Qui inviter<select id="ofEtiq"><option value="">Tous mes joueurs actifs (${invitesDe('').length})</option>${etiquettes().map(x => `<option value="${esc(x.id)}" ${f.etiquette === x.id ? 'selected' : ''}>${esc(x.nom)} (${invitesDe(x.id).length})</option>`).join('')}</select></label>` : ''}
-      <label>Terrain<span class="org-terrain-l"><select id="ofCourse">${(() => { const pr = terrainPrincipal(); return [...S.courses].sort((a, b) => (b.name === pr) - (a.name === pr)).map(c => `<option value="${esc(c.name)}" ${c.name === f.course ? 'selected' : ''}>${esc(c.name)}${c.name === pr ? ' ★ principal' : ''}</option>`).join(''); })()}</select>
-        <button type="button" class="btn ghost small" data-ofajoutterrain>＋ Ajouter un terrain</button></span></label>
+      <label>Terrain<span class="org-terrain-l"><select id="ofCourse">${(() => { const pr = terrainPrincipal(); return [...S.courses].sort((a, b) => (b.name === pr) - (a.name === pr)).map(c => `<option value="${esc(c.name)}" ${c.name === f.course ? 'selected' : ''}>${esc(c.name)}${c.name === pr ? ' ★ principal' : ''}</option>`).join(''); })()}<option value="__autre">＋ Demander un autre terrain…</option></select>
+</span></label>
       <div class="lbl">On joue</div>
       <div class="seg holes-seg">${[['18', '18 trous', '1 à 18'], ['front', '9 trous aller', '1 à 9'], ['back', '9 trous retour', '10 à 18']].map(([k, t, r]) => `<button type="button" data-oftrous="${k}" aria-pressed="${(f.trous || '18') === k}"><b>${t}</b><small>Trous ${r}</small></button>`).join('')}</div>
       ${f.comp ? `<div class="lbl">Période de la compétition</div>
@@ -8117,7 +8117,6 @@ ${SPORT.bienvenueVous}</ul></section>
   // ---------- Les clics ----------
   document.addEventListener('click', e => {
     if (!e.target.closest) return;
-    if (e.target.closest('[data-ofajoutterrain]') && S.orgDraft) { e.preventDefault(); lireFormulaire(); demanderTerrainSheet(true); return; }
     const of = e.target.closest('[data-of]');
     if (of) {
       const a = of.dataset.of;
@@ -8145,6 +8144,8 @@ ${SPORT.bienvenueVous}</ul></section>
     if (e.target.closest('[data-org-retour]')) { history.replaceState(null, '', location.pathname); go('home'); return; }
     const co = e.target.closest('[data-org-commencer]'); if (co) commencerPartie(S.offre, +co.dataset.orgCommencer);
   });
+  // « Demander un autre terrain » (Francois, 17 décembre 2026) : le dernier choix du menu des terrains ouvre la demande (nom et site)
+  document.addEventListener('change', e => { if (e.target && e.target.id === 'ofCourse' && e.target.value === '__autre' && S.orgDraft) { e.stopImmediatePropagation(); e.target.value = S.orgDraft.course || ''; lireFormulaire(); demanderTerrainSheet(true); } }, true);
   document.addEventListener('change', e => { if (e.target && ['ofDeparts', 'ofCourse'].includes(e.target.id) && S.orgDraft) { lireFormulaire(); render(); } });
   // ==== src/golf/ronde.js ====
   // =====================================================================
