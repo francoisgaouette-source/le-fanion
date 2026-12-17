@@ -29,9 +29,9 @@
     const compAuj = (S.compList || []).filter(c => c.date === today).length;
     const nbJ = (S.players || []).length;
     let texte, bouton = null, action = null;
-    if (live) { texte = `${live} partie${live > 1 ? 's' : ''} en cours${SG() ? '' : ' dans le groupe'}.`; bouton = 'Suivre en direct'; action = () => go('live'); }
-    else if (compAuj) { texte = `Une compétition se joue aujourd’hui. Bonne chance !`; bouton = 'Voir le classement'; action = () => go('live', { histTab: 'comps' }); }
-    else if (canOrganize() && nbJ < 4) { texte = `Il te faut au moins 4 joueurs pour ${SPORT.gratuitPour}. On les invite ?`; bouton = 'Inviter un joueur'; action = () => go('players', { pMode: 'banque' }); }
+    if (live) { texte = `${live} partie${live > 1 ? 's' : ''} en cours${SG() ? '' : ' dans le groupe'}.`; bouton = 'Suivre'; action = () => go('live'); }
+    else if (compAuj) { texte = `Une compétition se joue aujourd’hui. Bonne chance !`; bouton = 'Voir'; action = () => go('live', { histTab: 'comps' }); }
+    else if (canOrganize() && nbJ < 4) { texte = `Il te faut au moins 4 joueurs pour ${SPORT.gratuitPour}. On les invite ?`; bouton = 'Inviter'; action = () => go('players', { pMode: 'banque' }); }
     else if (canOrganize()) { texte = SPORT.leoProchaine; bouton = SPORT.leoBouton; action = () => go(SPORT.vueDates); }
     else texte = 'Tout est en ordre. Touche mon visage si tu as une question.';
     return { titre: `${salut}${nom ? ', ' + nom : ''} !`, texte, bouton, action, duree: 9000 };
