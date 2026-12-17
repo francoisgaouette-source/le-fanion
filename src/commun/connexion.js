@@ -38,7 +38,7 @@
       <section class="card"><h2>${SG() ? 'Organiser une partie' : 'Créer un groupe'}</h2>
         ${SG() ? '' : '<label>Nom du groupe<input id="ngName" type="text" placeholder="ex. Les lève-tôt du samedi"></label>'}
         <label>Ton prénom et nom<input id="ngMe" type="text" autocapitalize="words" value="${esc(nom)}"></label>
-        <button class="btn" id="ngCreate" type="button">${SG() ? 'Commencer' : 'Créer le groupe'}</button>
+        <button class="btn" id="ngCreate" type="button">${SG() ? 'Commencer' : 'Créer'}</button>
         <p class="note" id="acMsg"></p>
         <p class="note">${SG() ? 'Ajoute ensuite tes joueurs dans Mes joueurs' : 'Tu en seras le propriétaire. Ajoute ensuite tes joueurs dans Joueurs'} : ils reçoivent l’invitation par texto. ${SPORT.ouvert ? SPORT.ouvert.court : 'Gratuit jusqu’à 4 joueurs.'}</p>
       </section>

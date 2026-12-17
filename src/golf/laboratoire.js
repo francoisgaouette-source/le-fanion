@@ -64,7 +64,7 @@
         ${elan.url ? `<div class="${deux ? 'elan-duo' : ''}">${cadreA}${cadreB}</div>
         <div class="elan-ctrl">
           <button class="btn ghost small" type="button" data-elan="recule" aria-label="Une image en arrière">‹ 1 image</button>
-          <button class="btn small" type="button" data-elan="jouer">▶ ${deux ? 'Jouer les deux' : 'Jouer'}</button>
+          <button class="btn small" type="button" data-elan="jouer">▶ ${deux ? 'Jouer' : 'Jouer'}</button>
           <button class="btn ghost small" type="button" data-elan="avance" aria-label="Une image en avant">1 image ›</button>
           <label class="elan-vitesse">Vitesse <select id="elanVitesse">${[0.1, 0.25, 0.5, 1].map(v => `<option value="${v}" ${v === elan.vitesse ? 'selected' : ''}>${v === 1 ? 'normale' : String(v).replace('.', ',') + ' ×'}</option>`).join('')}</select></label>
         </div>
@@ -80,8 +80,8 @@
         ${tempoHtml()}
         <h3>Comparer</h3>
         <div class="elan-ctrl elan-comp">
-          <button class="btn ghost small${elan.comp === 'samuel' ? ' actif' : ''}" type="button" data-elan="comp-samuel">À côté de ${esc(MARQUE.personnage)}</button>
-          <button class="btn ghost small${elan.comp === 'video' ? ' actif' : ''}" type="button" data-elan="comp-video">Avec un autre de mes élans</button>
+          <button class="btn ghost small${elan.comp === 'samuel' ? ' actif' : ''}" type="button" data-elan="comp-samuel">${esc(MARQUE.personnage)}</button>
+          <button class="btn ghost small${elan.comp === 'video' ? ' actif' : ''}" type="button" data-elan="comp-video">Vidéo</button>
         </div>
         ${elan.comp === 'samuel' ? `<div class="elan-paires">${ELAN_CLES.map((n, i) => `<figure><div>${elan.cles[i] ? `<img src="data:image/jpeg;base64,${elan.cles[i]}" alt="Toi : ${n}">` : `<span class="elan-vide">Prends l’image « ${n} »</span>`}<img src="personnages/${ELAN_SAMUEL[i]}.webp" alt="${esc(MARQUE.personnage)} : ${n}"></div><figcaption>${n} : toi · ${esc(MARQUE.personnage)}</figcaption></figure>`).join('')}</div>` : ''}
         ${elan.comp === 'video' && !elan.b.url ? `<label class="btn ghost elan-choisir"><span aria-hidden="true">🎥</span> Choisir le deuxième élan<input id="elanFichierB" type="file" accept="video/*" hidden></label><p class="note">Par exemple ton élan du mois dernier, ou celui d’un ami. Les deux vidéos restent sur ton téléphone.</p>` : ''}
@@ -208,7 +208,7 @@
           <label>Trou<select id="noteTrou"><option value="">Tout le terrain</option>${Array.from({ length: 18 }, (_, i) => i + 1).map(n => `<option value="${n}" ${String(ed ? ed.trou || '' : S.noteTrouBrouillon || '') === String(n) ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
           <datalist id="noteTerrains">${terrainsConnus().map(t => `<option value="${esc(t)}">`).join('')}</datalist></div>
         ${etiq.length ? `<div class="notes-sugg">${etiq.slice(0, 12).map(x => `<button type="button" class="chip" data-note-ajout-etiq="${esc(x.nom)}">+ ${esc(x.nom)}</button>`).join('')}</div>` : ''}
-        <div class="row"><button class="btn" type="button" data-note="enregistrer">${ed ? 'Enregistrer' : 'Ajouter la note'}</button>${ed ? '<button class="btn ghost" type="button" data-note="annuler">Annuler</button>' : ''}</div>
+        <div class="row"><button class="btn" type="button" data-note="enregistrer">${ed ? 'Enregistrer' : 'Ajouter'}</button>${ed ? '<button class="btn ghost" type="button" data-note="annuler">Annuler</button>' : ''}</div>
         <p class="note">Avec un terrain et un trou, ta note apparaît sur la carte de pointage quand tu joues ce trou.</p>
         <p class="note">${Store.mode === 'cloud' ? 'Tes notes sont privées : toi seul les vois, sur tous tes appareils.' : 'En mode local, tes notes restent sur cet appareil.'}</p></section>
       <section class="card notes-liste"><div class="notes-tete"><h2>Note <small>${toutes.length}</small></h2>

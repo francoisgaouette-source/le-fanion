@@ -58,7 +58,7 @@
         <p><b>À ton tour.</b> Écris ta première partie et invite ta gang par texto.</p>
         <button class="btn" data-act="commencer" type="button">Commencer</button>
         <p class="note">${SPORT.ouvert ? SPORT.ouvert.court : SPORT.offre.court} Un seul compte pour toutes les apps de L’Établi.</p>
-        <p class="note"><button class="linkbtn" data-act="commencer" type="button">Se connecter</button></p>
+        <p class="note"><button class="linkbtn" data-act="commencer" type="button">Connecter</button></p>
       </section>
       </div>`;
   }

@@ -1033,7 +1033,7 @@
         <p class="lk-d">${esc(x.d)}</p>
         <p class="lk-you"><b>Pour toi :</b> ${esc(x.you)}</p>
         <div class="sheet-actions"><button class="btn" data-close type="button">Compris</button></div>
-        <p class="lk-own">Envie d’organiser ta propre gang ? <button class="linkbtn" data-viral type="button">${SG() ? 'Organiser une partie, gratuit' : 'Créer mon groupe gratuit'}</button></p>
+        <p class="lk-own">Envie d’organiser ta propre gang ? <button class="linkbtn" data-viral type="button">${SG() ? 'Organiser' : 'Créer'}</button></p>
       </div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
   }
   document.addEventListener('click', async e => { const b = e.target.closest && e.target.closest('[data-copyuid]'); if (!b) return; try { await navigator.clipboard.writeText(b.dataset.copyuid); toast('Identifiant copié.'); } catch (x) { toast('Sélectionne le code pour le copier.'); } });
@@ -1064,8 +1064,8 @@ ${SPORT.bienvenueVous}</ul></section>
           <p>Ces tuiles sont grisées pour toi. Touches-en une pour voir à quoi elle sert.</p></section>
       </div>
       ${Push.supported() && !Push.needsInstall() && Push.perm() !== 'denied' ? `<label class="wl-notif"><input type="checkbox" id="wlNotif"> 🔔 M’avertir des nouvelles dates, des rappels et des résultats. Tu pourras les couper en tout temps.</label>` : ''}
-      <button class="btn wl-go" id="wlGo" type="button">${SG() ? 'Entrer' : 'Entrer dans le groupe'}</button>
-      <p class="wl-own">Envie d’organiser ta propre gang ? <button class="linkbtn" id="wlOwn" type="button">${SG() ? 'Organiser une partie, gratuit' : 'Créer mon groupe gratuit'}</button></p>
+      <button class="btn wl-go" id="wlGo" type="button">${SG() ? 'Entrer' : 'Entrer'}</button>
+      <p class="wl-own">Envie d’organiser ta propre gang ? <button class="linkbtn" id="wlOwn" type="button">${SG() ? 'Organiser' : 'Créer'}</button></p>
     </div>`;
     document.body.appendChild(wrap);
     const close = () => { try { ls.set(welcomeKey(), Date.now()); } catch (e) { } wrap.classList.add('out'); setTimeout(() => wrap.remove(), 250); };
@@ -1212,24 +1212,24 @@ ${SPORT.bienvenueVous}</ul></section>
       <h2>${esc(titre)}</h2>${texte ? `<p class="note">${esc(texte)}</p>` : ''}${bouton || second ? `<div class="mp-action-btns">${bouton ? `<button class="btn" type="button" ${attr}>${esc(bouton)}</button>` : ''}${second || ''}</div>` : ''}</section>`;
     const g = enCours[0];
     if (g) { const n = Object.keys(g.scores || {}).filter(k => (g.scores[k] || []).some(v => v != null)).map(Number), h = n.length ? Math.max(...n) + 1 : (g.firstHole || 1);
-      return carte('Partie en cours · ' + court(g.course.name), 'Reprendre la partie', g.players.map(p => p.name.split(' ')[0]).join(', '), h <= 18 ? `Reprendre au trou ${h}` : 'Ouvrir la carte', `data-liste-partie="${esc(g.id)}"`, 'Partie en cours'); }
+      return carte('Partie en cours · ' + court(g.course.name), 'Reprendre la partie', g.players.map(p => p.name.split(' ')[0]).join(', '), h <= 18 ? `Reprendre au trou ${h}` : 'Ouvrir', `data-liste-partie="${esc(g.id)}"`, 'Partie en cours'); }
     // La partie finie : c'est la carte « Ta dernière partie » (derniereCarte) qui la montre, en tête si elle est d'aujourd'hui
     const r0 = aRepondre[0];
     if (r0) return carte('Invitation · ' + titreOffre(r0.o), 'Répondre à l’invitation', `${r0.dts.map(d => fmtDate(d, r0.o)).join(' · ')} : réponds avant le ${new Date(r0.o.deadline).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' })}.`, 'Répondre', `data-accueil-offre="${esc(r0.o.id)}"`, 'En attente de ta réponse');
     const ronde = canOrganize() ? mesRondes().find(r => monCoin(r.o)) : null;
     if (ronde) { const { o, dt } = ronde, cle = esc(o.id + '|' + dt), n = inscrits(o, dt).length, fs = (o.foursomes || {})[dt], et = etatRonde(o, dt), ouvert = etatOffre(o).ouvert;
       const aller = (tab, mot) => [mot, `data-accueil-ronde="${cle}|${tab}"`];
-      const [bouton, attr] = (o.cartes || {})[dt] ? aller('pointage', 'Ouvrir la carte')
-        : fs && dt - Date.now() < 36 * 3600e3 ? aller('pointage', 'Démarrer la ronde')
-        : fs ? aller('quatuors', 'Voir la répartition')
-        : !ouvert && n >= 2 ? aller('quatuors', 'Faire la répartition')
-        : aller('invites', 'Voir qui vient');
-      const titre = (o.cartes || {})[dt] ? 'La ronde est démarrée' : fs ? (dt - Date.now() < 36 * 3600e3 ? 'Démarrer la ronde' : 'Les foursomes sont formés') : !ouvert && n >= 2 ? 'Faire la répartition' : 'Les réponses arrivent';
+      const [bouton, attr] = (o.cartes || {})[dt] ? aller('pointage', 'Ouvrir')
+        : fs && dt - Date.now() < 36 * 3600e3 ? aller('pointage', 'Démarrer')
+        : fs ? aller('quatuors', 'Voir')
+        : !ouvert && n >= 2 ? aller('quatuors', 'Répartir')
+        : aller('invites', 'Voir');
+      const titre = (o.cartes || {})[dt] ? 'La ronde est démarrée' : fs ? (dt - Date.now() < 36 * 3600e3 ? 'Démarrer' : 'Les foursomes sont formés') : !ouvert && n >= 2 ? 'Répartir' : 'Les réponses arrivent';
       const texte = `${n} inscrit${n > 1 ? 's' : ''}${placesDe(o) ? ' sur ' + placesDe(o) : ''}. ${ouvert ? 'Date butoir : ' + fmtHeure(o.deadline) + '.' : 'Les inscriptions sont fermées.'}`;
       return carte(`${fmtDate(dt, o)} · ${court(o.course)}`, titre, texte, bouton, attr, et.t, `<button class="btn ghost" type="button" data-accueil-ronde="${cle}|invites">Ouvrir</button>`); }
     const a0 = aJouer[0];
-    if (a0) return carte(`${fmtDate(a0.dt, a0.o)} · ${court(a0.o.course)}`, 'Vous êtes inscrit', 'Votre foursome et votre tertre sont dans la ronde.', 'Voir ma ronde', `data-accueil-offre="${esc(a0.o.id)}"`, '');
-    return carte('Aucune ronde à venir', canOrganize() ? 'Préparer la prochaine ronde' : 'Pas de ronde pour l’instant', canOrganize() ? 'Dans Ronde, touchez « Créer une ronde » : un terrain, des dates, et vos joueurs répondent.' : 'L’organisateur envoie les invitations : vous les verrez ici.', canOrganize() ? 'Aller à Ronde' : '', 'data-go="quatuors"', '');
+    if (a0) return carte(`${fmtDate(a0.dt, a0.o)} · ${court(a0.o.course)}`, 'Vous êtes inscrit', 'Votre foursome et votre tertre sont dans la ronde.', 'Voir', `data-accueil-offre="${esc(a0.o.id)}"`, '');
+    return carte('Aucune ronde à venir', canOrganize() ? 'Préparer la prochaine ronde' : 'Pas de ronde pour l’instant', canOrganize() ? 'Dans Ronde, touchez « Créer une ronde » : un terrain, des dates, et vos joueurs répondent.' : 'L’organisateur envoie les invitations : vous les verrez ici.', canOrganize() ? 'Aller' : '', 'data-go="quatuors"', '');
   }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-accueil-ronde]'); if (!b) return; const [id, dt, tab] = b.dataset.accueilRonde.split('|'); go('quatuors', { rondeSel: id + '|' + dt, rondeTab: tab, orgDraft: null }); });
 
@@ -1486,7 +1486,7 @@ ${SPORT.bienvenueVous}</ul></section>
   // « Mon compte » sous le nom de la personne connectée (et, pour le propriétaire, le choix de l'organisateur)
   function acctAct(sameOrg) {
     const acct = '';   // Mon compte : bouton en haut à droite
-    const pick = sameOrg !== undefined ? `<button class="linkbtn" data-pickorg type="button">${sameOrg ? 'Nommer un organisateur' : 'Changer l’organisateur'}</button>` : '';
+    const pick = sameOrg !== undefined ? `<button class="linkbtn" data-pickorg type="button">${sameOrg ? 'Nommer' : 'Changer'}</button>` : '';
     return acct || pick ? `<div class="who-act">${[acct, pick].filter(Boolean).join('<span aria-hidden="true"> · </span>')}</div>` : '';
   }
   function groupInfo(compact) {
@@ -1536,7 +1536,7 @@ ${SPORT.bienvenueVous}</ul></section>
       ${pl.paid ? '<p class="note">Pour une ligue de plus de 16 joueurs, écris à ' + MARQUE.courriel + '.</p>'
         : `<ul class="info-list"><li>Jusqu’à 16 joueurs</li><li>Dates offertes, disponibilités et ${SPORT.quatuors}</li><li>49 $ + taxes pour la saison, au prix fondateur</li></ul>
       ${meOwner ? '' : `<p class="note">${SG() ? 'Seul l’organisateur' : 'Seul le propriétaire du groupe'}${own ? ', ' + esc(own.name) + ',' : ''} peut changer de forfait.</p>`}`}
-      <div class="sheet-actions">${!pl.paid && meOwner ? `<a class="btn" href="${buyUrl()}" target="_blank" rel="noopener">Choisir</a>` : ''}<button class="btn ghost" data-close type="button">${!pl.paid && meOwner ? 'Plus tard' : 'Compris'}</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
+      <div class="sheet-actions">${!pl.paid && meOwner ? `<a class="btn" href="${buyUrl()}" target="_blank" rel="noopener">Choisir</a>` : ''}<button class="btn ghost" data-close type="button">${!pl.paid && meOwner ? 'Reporter' : 'Compris'}</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
   }
 
   // Le Fanion : la liste de joueurs actifs est pleine. On peut passer au forfait suivant, ou rendre un joueur inactif
@@ -1547,12 +1547,12 @@ ${SPORT.bienvenueVous}</ul></section>
       <p>${pl.paid ? `${pl.ouvert ? 'Tu peux avoir' : 'Ton forfait permet'} ${pl.max} joueurs actifs` : `Le compte gratuit permet ${pl.max} joueurs actifs, pour essayer`}${left ? ` : il reste ${left} place${left > 1 ? 's' : ''}` : ''}. Les autres restent inactifs dans la réserve : échange-les autant que tu veux.</p>
       ${SPORT.ouvert ? '' : offreListe()}
       ${SPORT.ouvert || meOwner ? '' : `<p class="note">Seul l’organisateur${own ? ', ' + esc(own.name) + ',' : ''} peut changer de forfait.</p>`}
-      <div class="sheet-actions">${meOwner && !SPORT.ouvert ? `<a class="btn" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait Organisateur')}">Écrire</a>` : ''}<button class="btn ghost" data-close type="button">${meOwner ? 'Plus tard' : 'Compris'}</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
+      <div class="sheet-actions">${meOwner && !SPORT.ouvert ? `<a class="btn" href="mailto:${MARQUE.courriel}?subject=${encodeURIComponent('Forfait Organisateur')}">Écrire</a>` : ''}<button class="btn ghost" data-close type="button">${meOwner ? 'Reporter' : 'Compris'}</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
     openSheet(`<h3>Ta liste est complète</h3>
       <p>Le forfait ${pl.name} permet ${pl.max} joueurs actifs${left ? ` : il reste ${left} place${left > 1 ? 's' : ''}` : ''}. Les autres restent inactifs dans la réserve : échange-les autant que tu veux.</p>
       ${forfaitsListe()}
       ${!suiv ? `<p class="note">Pour plus de ${pl.max} joueurs actifs, écris à ${MARQUE.courriel}.</p>` : meOwner ? '' : `<p class="note">Seul l’organisateur${own ? ', ' + esc(own.name) + ',' : ''} peut changer de forfait.</p>`}
-      <div class="sheet-actions">${suiv && meOwner ? `<a class="btn" href="${buyUrl(suiv.plan)}" target="_blank" rel="noopener">Choisir</a>` : ''}<button class="btn ghost" data-close type="button">${suiv && meOwner ? 'Plus tard' : 'Compris'}</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
+      <div class="sheet-actions">${suiv && meOwner ? `<a class="btn" href="${buyUrl(suiv.plan)}" target="_blank" rel="noopener">Choisir</a>` : ''}<button class="btn ghost" data-close type="button">${suiv && meOwner ? 'Reporter' : 'Compris'}</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
   }
   // Deuxième groupe avec le forfait Gratuit : même offre que pour un 5e joueur
   function deuxiemeGroupeSheet(g) {
@@ -1609,7 +1609,7 @@ ${SPORT.bienvenueVous}</ul></section>
   // ==== src/commun/compte.js ====
   // ---------------- Mon compte : le compte de la personne et tous les groupes dont elle fait partie ----------------
   function groupRows(l, cur, base) {
-    return `<div class="acct-groups">${l.map((x, k) => [x, base ? base.indexOf(x) : k]).map(([x, i]) => `<div class="acct-g ${x.gid === cur ? 'cur' : ''}"><div><b><span class="g-k">Groupe :</span> ${esc(x.name)}</b><small>${esc(x.playerName)} · ${x.organizer ? 'organisateur' : 'participant'}</small></div>${x.gid === cur ? '<span class="acct-cur">Groupe actuel</span>' : `<button class="btn small" data-gopen="${i}" type="button">Ouvrir</button>`}${x.gid === cur && x.owner && !S.fromLogin ? `<div class="g-manage"><button class="btn ghost small" data-pickorg type="button">${(curGroup().organizers || []).length ? 'Changer l’organisateur' : 'Nommer un organisateur'}</button>${x.archived
+    return `<div class="acct-groups">${l.map((x, k) => [x, base ? base.indexOf(x) : k]).map(([x, i]) => `<div class="acct-g ${x.gid === cur ? 'cur' : ''}"><div><b><span class="g-k">Groupe :</span> ${esc(x.name)}</b><small>${esc(x.playerName)} · ${x.organizer ? 'organisateur' : 'participant'}</small></div>${x.gid === cur ? '<span class="acct-cur">Groupe actuel</span>' : `<button class="btn small" data-gopen="${i}" type="button">Ouvrir</button>`}${x.gid === cur && x.owner && !S.fromLogin ? `<div class="g-manage"><button class="btn ghost small" data-pickorg type="button">${(curGroup().organizers || []).length ? 'Changer' : 'Nommer'}</button>${x.archived
         ? '<button class="btn ghost small" data-grpstate="unarchive" type="button">Rétablir</button>'
         : '<button class="btn ghost small" data-grpstate="archive" type="button">Archiver</button>'}<button class="btn ghost small danger-txt" data-grpstate="delete" type="button">Supprimer</button>
         <small>Archiver : le groupe est mis de côté pour tous, rien n’est perdu et tu peux le rétablir. Supprimer : il disparaît pour tous avec ses parties, ses dates et ses compétitions, sans retour possible.</small></div>` : ''}</div>`).join('') || '<p class="note">Aucun groupe pour l’instant.</p>'}</div>`;
@@ -1640,7 +1640,7 @@ ${SPORT.bienvenueVous}</ul></section>
       ${S.acctGroups.some(x => x.archived) ? `<h3 class="acct-h">Groupe archivé (${S.acctGroups.filter(x => x.archived).length})</h3>
         ${groupRows(S.acctGroups.filter(x => x.archived), S.fromLogin ? null : Store.gid, S.acctGroups)}<p class="note">Un groupe archivé garde ses joueurs, ses parties et ses résultats. Son propriétaire peut le rétablir.</p>` : ''}
       <p class="note">Ce sont les groupes où ton cellulaire est inscrit. Pour en rejoindre un autre, demande à son organisateur de t’ajouter dans Joueurs.</p>`}
-      <button class="btn ghost danger-txt acct-logout" id="logout2" type="button">Se déconnecter</button>`;
+      <button class="btn ghost danger-txt acct-logout" id="logout2" type="button">Déconnecter</button>`;
   }
   // Ce qui est propre à l'app, sous « Réglages du Fanion » : forfait du groupe (nombre de joueurs), groupes, mode bêta.
   function reglagesPropresHtml() {
@@ -1681,12 +1681,12 @@ ${SPORT.bienvenueVous}</ul></section>
         ${detail ? `<p class="fo-detail">${detail}</p>` : ''}
         ${SPORT.offre.note && !SPORT.ouvert ? `<p class="note">${esc(SPORT.offre.note)}</p>` : ''}
       </div>
-      <h3 class="acct-h">Se désabonner</h3>
+      <h3 class="acct-h">Désabonner</h3>
       <div class="acct-box fo-desab">
         <p>Avant de partir, tu peux télécharger tes données du Fanion : un fichier à garder chez toi.</p>
         <p><b>Attention :</b> une fois désabonné, tes données du Fanion disparaissent. Si tu te reconnectes plus tard à ton compte, tu repartiras de zéro.</p>
         ${meOwner ? `<p>Ton groupe, lui, reste à tes joueurs : un autre organisateur, sinon un joueur qui a un compte, en devient le responsable. Si personne d’autre n’a de compte, le groupe disparaît.</p>` : ''}
-        <div class="row"><button class="btn ghost small" data-fo-telecharger type="button">Télécharger</button><button class="btn ghost small fo-rouge" data-fo-desab type="button">Se désabonner</button></div>
+        <div class="row"><button class="btn ghost small" data-fo-telecharger type="button">Télécharger</button><button class="btn ghost small fo-rouge" data-fo-desab type="button">Désabonner</button></div>
         <div data-fo-confirm></div>
       </div>`;
     }
@@ -1702,7 +1702,7 @@ ${SPORT.bienvenueVous}</ul></section>
   function aidesHtml() {
     if (!meId() || meId() !== ownerId()) return '';
     const aide = (S.players || []).find(p => p.id === (curGroup().organizers || [])[0]);
-    return `<h3 class="acct-h">Mon aide</h3><div class="acct-box acct-g"><div><b>${aide ? esc(aide.name) : 'Personne'}</b><small>Ton aide peut inviter tes joueurs et former les foursomes à ta place.</small></div><button class="btn ghost small" data-pickorg type="button">${aide ? 'Changer' : 'Nommer un aide'}</button></div>`;
+    return `<h3 class="acct-h">Mon aide</h3><div class="acct-box acct-g"><div><b>${aide ? esc(aide.name) : 'Personne'}</b><small>Ton aide peut inviter tes joueurs et former les foursomes à ta place.</small></div><button class="btn ghost small" data-pickorg type="button">${aide ? 'Changer' : 'Nommer'}</button></div>`;
   }
   function organiserMoiHtml() {
     if (ownsAGroup()) return '';
@@ -1783,7 +1783,7 @@ ${SPORT.bienvenueVous}</ul></section>
           b.click(); toast('Préparation du fichier…'); } };
         const fds = v.querySelector('[data-fo-desab]'); if (fds) fds.onclick = () => { const z = v.querySelector('[data-fo-confirm]'); if (!z) return;
           z.innerHTML = `<div class="rg-confirmer" role="alertdialog"><p>Es-tu certain ? Tes données du Fanion vont disparaître. Pense à les télécharger d’abord.</p>
-            <div class="row"><button class="btn small fo-rouge-plein" data-fo-oui type="button">Se désabonner</button><button class="btn ghost small" data-fo-non type="button">Garder</button></div></div>`;
+            <div class="row"><button class="btn small fo-rouge-plein" data-fo-oui type="button">Désabonner</button><button class="btn ghost small" data-fo-non type="button">Garder</button></div></div>`;
           z.querySelector('[data-fo-non]').onclick = () => { z.innerHTML = ''; };
           // Oui : Le Fanion efface tout ce qu'il garde au nom de la personne (effacer_mes_donnees), vide cet appareil,
           // puis le compte retire l'accès de l'app (bouton « Quitter » du bloc commun)
@@ -2021,7 +2021,7 @@ ${SPORT.bienvenueVous}</ul></section>
     return `<section class="card viral"><div class="viral-flag" aria-hidden="true"><svg width="26" height="26" viewBox="${MARQUE.logoVue}">${MARQUE.logo}</svg></div>
       <div><h3>Toi aussi, organise ta gang</h3>
       <p>${SG() ? 'Invite tes propres joueurs' : 'Crée ton propre groupe'} en une minute : ${SPORT.atouts}. <b>${SPORT.ouvert ? SPORT.ouvert.court : SPORT.offre ? SPORT.offre.court : 'Gratuit pour 4 joueurs.'}</b></p>
-      <div class="row"><button class="btn small" data-viral type="button">${SG() ? 'Organiser une partie' : 'Créer mon groupe'}</button>${where === 'home' ? '<button class="btn ghost small" data-viralhide type="button">Reporter</button>' : ''}</div>
+      <div class="row"><button class="btn small" data-viral type="button">${SG() ? 'Organiser' : 'Créer'}</button>${where === 'home' ? '<button class="btn ghost small" data-viralhide type="button">Reporter</button>' : ''}</div>
       ${SG() ? '<p class="note">Tu gardes les invitations que tu reçois déjà.</p>' : `<p class="note">Tu restes dans « ${esc(groupName())} » : passe d’un groupe à l’autre à l’accueil.</p>`}</div></section>`;
   }
   function myPhone() { const me = (S.players || []).find(p => p.id === meId()); return (me && me.phone) || ''; }
@@ -2030,7 +2030,7 @@ ${SPORT.bienvenueVous}</ul></section>
       ${SG() ? '' : '<label>Nom du groupe<input id="vgName" type="text" autocapitalize="sentences" placeholder="ex. Les lève-tôt du samedi"></label>'}
       <label>Ton prénom et nom<input id="vgMe" type="text" autocapitalize="words" value="${esc(ls.get('pelland.me', '') || '')}"></label>
       <p class="note" id="vgMsg">${SG() ? 'Ajoute ensuite tes joueurs dans Mes joueurs ; ils reçoivent l’invitation par texto. Tu gardes les invitations que tu reçois déjà. ' + (SPORT.ouvert ? SPORT.ouvert.court : 'Gratuit jusqu’à 4 joueurs.') : 'Même compte et même mot de passe : tu passeras d’un groupe à l’autre à l’accueil. Ajoute ensuite tes joueurs dans Joueurs ; ils reçoivent l’invitation par texto. Gratuit jusqu’à 4 joueurs.'}</p>
-      <div class="row"><button class="btn small" id="vgGo" type="button">${SG() ? 'Commencer' : 'Créer le groupe'}</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
+      <div class="row"><button class="btn small" id="vgGo" type="button">${SG() ? 'Commencer' : 'Créer'}</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
       sh.querySelector('[data-close]').onclick = closeSheet;
       const b = sh.querySelector('#vgGo');
       // Déjà un groupe gratuit : on le dit tout de suite, avec le passage au forfait Groupe
@@ -2722,8 +2722,8 @@ ${SPORT.bienvenueVous}</ul></section>
         <div class="step">${teamsUsed && !d.sansJeu ? 'Handicap et équipe' : 'Handicap'}</div>
         <div id="pv" class="preview">${previewHtml(d)}</div>
         <p class="note" id="missingNote">${manqueTout(d).length ? 'Il manque ' + esc(manqueTout(d).join(', ')) + '.' : ''}</p>
-        <button class="btn" id="create" type="button" ${manqueTout(d).length ? 'disabled' : ''}>${d.cartes ? (lotsFoursomes(d).length > 1 ? 'Enregistrer' : 'Enregistrer la carte') : d.groupes && lotsFoursomes(d).length > 1 ? 'Créer la carte de pointage' : 'Créer la carte de pointage'}</button>
-        ${d.offre && canOrganize() ? `<div class="row np-suite"><button class="btn ghost small" type="button" data-np-pause>Pause</button><button class="btn ghost small danger-txt" type="button" data-np-effacer>${S.confirmEffPrep ? 'Effacer pour de vrai ?' : 'Effacer'}</button></div>
+        <button class="btn" id="create" type="button" ${manqueTout(d).length ? 'disabled' : ''}>${d.cartes ? (lotsFoursomes(d).length > 1 ? 'Enregistrer' : 'Enregistrer') : d.groupes && lotsFoursomes(d).length > 1 ? 'Créer' : 'Créer'}</button>
+        ${d.offre && canOrganize() ? `<div class="row np-suite"><button class="btn ghost small" type="button" data-np-pause>Pause</button><button class="btn ghost small danger-txt" type="button" data-np-effacer>${S.confirmEffPrep ? 'Confirmer' : 'Effacer'}</button></div>
         <p class="note">Sur pause : tu reprends plus tard avec « Reprendre » dans Organiser. Effacer : on oublie cette préparation (l’invitation et les réponses restent).</p>` : ''}
       </section>`;
   }
@@ -2939,7 +2939,7 @@ ${SPORT.bienvenueVous}</ul></section>
     if (ev.reroll) meta.push('Reroll');
     else if (ev.rerollSet && (ev.presses || []).length) meta.push('Pas de reroll');
     if (hi.par === 3) { const x = L.par3Results(g).results.find(r => r.hole === h); if (x && x.status === 'pending') meta.push(`${x.value} $ en jeu`); }
-    { const st = L.skinTeam(g, h); if (st === 0 || st === 1) holeChips.push(`<span class="chip team t${st}">Skin · ${ev.skinPlayer != null ? esc(g.players[ev.skinPlayer].name) : L.TEAMS[st]}</span>`); else if (st === -1) holeChips.push('<span class="chip alt">Pas de skin</span>'); }
+    { const st = L.skinTeam(g, h); if (st === 0 || st === 1) holeChips.push(`<span class="chip team t${st}">Skin · ${ev.skinPlayer != null ? esc(g.players[ev.skinPlayer].name) : L.TEAMS[st]}</span>`); else if (st === -1) holeChips.push('<span class="chip alt">Aucun</span>'); }
 
     const p3 = L.par3Results(g);
     const colOrder = [...L.getTeams(g)[1], ...L.getTeams(g)[0]]; // Bleus puis Rouges
@@ -3079,7 +3079,7 @@ ${SPORT.bienvenueVous}</ul></section>
     const l = S.compList.slice(), par = k => l.filter(c => etatComp(c) === k);
     const avenir = par('avenir').sort((a, b) => (a.date || '').localeCompare(b.date || '')), encours = par('encours'), finies = par('fini').sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     const proch = avenir[0] || encours[0], prep = mesComps().filter(r => !(r.o.cartes || {})[r.dt]);   // les compétitions en préparation (invitations), comme les rondes
-    return mrTete('Compétition', !proch && prep[0] ? `En préparation : ${esc(titreOffre(prep[0].o))}, ${esc(fmtDate(prep[0].dt, prep[0].o))}.` : proch ? `Prochaine : ${esc(proch.name)}, ${esc(new Date(proch.date + 'T12:00').toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' }))}.` : 'Aucune compétition à venir pour l’instant.', '<button class="btn ghost mr-creer" type="button" data-ligue-ouvrir>La ligue du club</button>' + (canOrganize() ? '<button class="btn mr-creer" type="button" data-go-comporg>＋ Créer</button>' : ''))
+    return mrTete('Compétition', !proch && prep[0] ? `En préparation : ${esc(titreOffre(prep[0].o))}, ${esc(fmtDate(prep[0].dt, prep[0].o))}.` : proch ? `Prochaine : ${esc(proch.name)}, ${esc(new Date(proch.date + 'T12:00').toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' }))}.` : 'Aucune compétition à venir pour l’instant.', '<button class="btn ghost mr-creer" type="button" data-ligue-ouvrir>Ligue</button>' + (canOrganize() ? '<button class="btn mr-creer" type="button" data-go-comporg>＋ Créer</button>' : ''))
       // La bande sombre, comme Ronde, Pari et Résultats (Francois, 8 décembre 2026)
       + sectionMoi(mesInvitations().filter(x => x.o.comp), { sous: 'Mes invitations aux compétitions', vide: 'Aucune invitation à une compétition. Quand un organisateur vous invite, elle apparaît ici.' })   // les réponses aux compétitions restent ici (Francois, 8 décembre 2026)
       + mrCols([
@@ -3103,7 +3103,7 @@ ${SPORT.bienvenueVous}</ul></section>
       const tt = g.players.map((p, i) => ({ i, ...L.totals(g, i) })).filter(t => t.played), b = tt.slice().sort((a, c) => a.net - c.net)[0]; if (b && b.i === k) victoires++;
       if (!confEnAttente(g)) gains += gainsPartie(g)[k] || 0; });
     gains = Math.round(gains * 100) / 100;
-    return mrTete('Résultat', `${S.historyList.length} partie${S.historyList.length > 1 ? 's' : ''} · ${comps ? comps.length : '…'} compétition${comps && comps.length > 1 ? 's' : ''}`, '<button class="btn mr-creer" type="button" data-saison="ouvrir">🏆 La saison</button>')
+    return mrTete('Résultat', `${S.historyList.length} partie${S.historyList.length > 1 ? 's' : ''} · ${comps ? comps.length : '…'} compétition${comps && comps.length > 1 ? 's' : ''}`, '<button class="btn mr-creer" type="button" data-saison="ouvrir">🏆 Saison</button>')
       + mrMoi('Mon bilan', [[jouees, `partie${jouees > 1 ? 's' : ''} jouée${jouees > 1 ? 's' : ''}`], [victoires, `victoire${victoires > 1 ? 's' : ''}`], [(gains > 0 ? '+' : gains < 0 ? '−' : '') + fmt$(Math.abs(gains)), 'au total', gains > 0]], '')
       + mrCols([
         // Deux colonnes seulement, Parties et Compétitions ; chaque carte porte l'étiquette En cours ou Terminée (Francois, 8 décembre 2026).
@@ -3186,7 +3186,7 @@ ${SPORT.bienvenueVous}</ul></section>
       <section class="card"><h2>${SG() ? 'Organiser une partie' : 'Créer un groupe'}</h2>
         ${SG() ? '' : '<label>Nom du groupe<input id="ngName" type="text" placeholder="ex. Les lève-tôt du samedi"></label>'}
         <label>Ton prénom et nom<input id="ngMe" type="text" autocapitalize="words" value="${esc(nom)}"></label>
-        <button class="btn" id="ngCreate" type="button">${SG() ? 'Commencer' : 'Créer le groupe'}</button>
+        <button class="btn" id="ngCreate" type="button">${SG() ? 'Commencer' : 'Créer'}</button>
         <p class="note" id="acMsg"></p>
         <p class="note">${SG() ? 'Ajoute ensuite tes joueurs dans Mes joueurs' : 'Tu en seras le propriétaire. Ajoute ensuite tes joueurs dans Joueurs'} : ils reçoivent l’invitation par texto. ${SPORT.ouvert ? SPORT.ouvert.court : 'Gratuit jusqu’à 4 joueurs.'}</p>
       </section>
@@ -3422,7 +3422,7 @@ ${SPORT.bienvenueVous}</ul></section>
     // Le Fanion : actif ou inactif, avec ou sans compte (demande de Francois, 4 décembre 2026) ; un seul tableau d'inactifs
     if (SG()) return `${tete}${hors.length ? `<div class="list">${hors.map(p => ligne(p, `<button class="btn small" data-membre="${esc(p.id)}" type="button">Activer</button>${p.phone && !hasAccepted(p) && isProprio() ? `<button class="btn ghost small" data-reinv="${esc(p.id)}" type="button">Renvoyer</button>` : ''}${isProprio() && p.id !== ownerId() ? `<button class="btn ghost small" data-bankdel="${esc(p.id)}" type="button" aria-label="Enlever ${esc(p.name)} de la banque">✕</button>` : ''}`)).join('')}</div>` : '<p class="note">Aucun joueur inactif.</p>'}`;
     return `${tete}
-      ${conf.length ? `<div class="list">${conf.map(p => ligne(p, `<button class="btn small" data-membre="${esc(p.id)}" type="button">${SG() ? 'Activer' : 'Ajouter au groupe'}</button>${isProprio() && p.id !== ownerId() ? `<button class="btn ghost small" data-bankdel="${esc(p.id)}" type="button" aria-label="Enlever ${esc(p.name)} de la banque">✕</button>` : ''}`)).join('')}</div>` : (att.length && SG() ? '' : `<p class="note">${SG() ? 'Aucun joueur inactif.' : 'Aucun joueur confirmé hors du groupe.'}</p>`)}
+      ${conf.length ? `<div class="list">${conf.map(p => ligne(p, `<button class="btn small" data-membre="${esc(p.id)}" type="button">${SG() ? 'Activer' : 'Ajouter'}</button>${isProprio() && p.id !== ownerId() ? `<button class="btn ghost small" data-bankdel="${esc(p.id)}" type="button" aria-label="Enlever ${esc(p.name)} de la banque">✕</button>` : ''}`)).join('')}</div>` : (att.length && SG() ? '' : `<p class="note">${SG() ? 'Aucun joueur inactif.' : 'Aucun joueur confirmé hors du groupe.'}</p>`)}
       ${att.length ? `<h4 class="bank-h">En attente de confirmation (${att.length})</h4><p class="note">Ils doivent créer leur compte avec le texto d’invitation avant ${SG() ? 'd’être ajoutés à tes joueurs' : 'd’entrer dans le groupe'}.</p>
         <div class="list">${att.map(p => ligne(p, `${p.phone && isProprio() ? `<button class="btn ghost small" data-reinv="${esc(p.id)}" type="button">Renvoyer</button>` : ''}${isProprio() ? `<button class="btn ghost small" data-bankdel="${esc(p.id)}" type="button" aria-label="Enlever ${esc(p.name)} de la banque">✕</button>` : ''}`)).join('')}</div>` : ''}`;
   }
@@ -3444,10 +3444,10 @@ ${SPORT.bienvenueVous}</ul></section>
       ${(() => { const dups = duplicateMap(S.players); const nd = Object.keys(dups).length; return nd ? `<div class="warn">${nd} joueurs semblent en double. Vérifie les noms marqués « Doublon ? » et retire celui de trop.</div>` : ''; })()}
       ${!SG() && !ownerId() && S.players.length ? `<div class="warn">Le groupe n’a pas encore de propriétaire (la personne qui l’administre et paie l’abonnement). <button class="linkbtn" id="claimOwner" type="button">Choisir</button></div>` : ''}
       ${SG() && !inviter ? `<div class="row pl-head"><h2 class="pl-sec">Joueur actif <small>${S.players.length} / ${planOf().max}</small></h2>${canOrganize() && S.players.length ? `<button class="btn ghost small" data-selmode type="button">${S.selMode ? 'Terminer' : 'Sélectionner'}</button>` : ''}</div>` : ''}${S.players.length && !(SG() && !inviter) ? `<div class="row pl-head"><p class="pl-count"><b>${S.players.length}</b> joueur${S.players.length > 1 ? 's' : ''} ${SG() ? `actif${S.players.length > 1 ? 's' : ''} sur ${planOf().max}` : 'dans le groupe'}</p>${canOrganize() ? `<button class="btn ghost small" data-selmode type="button">${S.selMode ? 'Terminer' : 'Sélectionner'}</button>` : ''}</div>` : ''}
-      ${S.selMode ? (() => { const sel = S.sel || [], removable = S.players.filter(p => canRemove(p)); return `<div class="sel-bar"><button class="linkbtn" data-selall type="button">${sel.length === removable.length && removable.length ? 'Tout désélectionner' : 'Tout sélectionner'}</button><span class="note">${sel.length} sélectionné${sel.length > 1 ? 's' : ''}</span>${sel.length ? (S.confirmBulk ? `<button class="btn small" data-bulkdel type="button" style="background:var(--red)">Confirmer</button><button class="btn ghost small" data-bulkcancel type="button">Annuler</button>` : `<button class="btn small" data-bulkask type="button" style="background:var(--red)">Retirer (${sel.length})</button>`) : ''}</div>`; })() : ''}
+      ${S.selMode ? (() => { const sel = S.sel || [], removable = S.players.filter(p => canRemove(p)); return `<div class="sel-bar"><button class="linkbtn" data-selall type="button">${sel.length === removable.length && removable.length ? 'Désélectionner' : 'Sélectionner'}</button><span class="note">${sel.length} sélectionné${sel.length > 1 ? 's' : ''}</span>${sel.length ? (S.confirmBulk ? `<button class="btn small" data-bulkdel type="button" style="background:var(--red)">Confirmer</button><button class="btn ghost small" data-bulkcancel type="button">Annuler</button>` : `<button class="btn small" data-bulkask type="button" style="background:var(--red)">Retirer (${sel.length})</button>`) : ''}</div>`; })() : ''}
       <div class="list">${filtreEtiq(S.players).length ? (() => { const dups = duplicateMap(S.players); return filtreEtiq(S.players).map((p, n) => S.selMode ? `<label class="item pl-row sel-row ${dups[p.id] ? 'dup' : ''}">${canRemove(p) ? `<input type="checkbox" data-selp="${esc(p.id)}" ${(S.sel || []).includes(p.id) ? 'checked' : ''}>` : '<span class="sel-lock" title="Ne peut pas être retiré">—</span>'}<b><span class="pl-n">${n + 1}.</span> <span class="${SG() && !hasAccepted(p) ? 'sans-compte' : ''}">${esc(p.name)}</span>${p.id === ownerId() ? (SG() ? '' : ' <span class="owner-tag">Propriétaire</span>') : ''}${p.id === meId() ? ' <span class="note">(toi)</span>' : ''}</b></label>` : `<div class="item pl-row ${dups[p.id] ? 'dup' : ''}"><b><span class="pl-n">${n + 1}.</span> ${canOrganize() || p.id === meId() ? `<button class="name-btn${SG() && !hasAccepted(p) ? ' sans-compte' : ''}" data-rename="${esc(p.id)}" type="button">${esc(p.name)}</button>` : `<span class="${SG() && !hasAccepted(p) ? 'sans-compte' : ''}">${esc(p.name)}</span>`}${p.id === ownerId() ? (SG() ? '' : ' <span class="owner-tag">Propriétaire</span>') : !ownerId() || SG() ? '' : meId() === ownerId() ? ` <button class="role-chip ${isOrganizer(p.id) ? 'on' : ''}" data-org="${esc(p.id)}" type="button" ${!isOrganizer(p.id) && !hasAccepted(p) ? 'disabled title="Invitation pas encore acceptée"' : ''}>${isOrganizer(p.id) ? (SG() ? 'Aide ✓' : 'Organisateur ✓') : (SG() ? '+ Aide' : '+ Organisateur')}</button>` : isOrganizer(p.id) ? (SG() ? ' <span class="org-tag">Aide</span>' : ' <span class="org-tag">Organisateur</span>') : ''}${dups[p.id] ? ` <span class="dup-flag" title="Ressemble à ${esc(dups[p.id].join(', '))}">Doublon ?</span>` : ''}${plStatus(p)}${etiqChips(p)}${MODULE.joueurDates ? MODULE.joueurDates(p) : ''}</b>${S.confirmDel === p.id
         ? `<span class="row"><button class="btn small" data-delp="${esc(p.id)}" type="button" style="background:var(--red)">Confirmer</button><button class="btn ghost small" data-canceldel type="button">Annuler</button></span>`
-        : `<span class="row" style="flex-wrap:nowrap;flex:none"><button class="btn ghost small" data-phone="${esc(p.id)}" type="button">${p.phone ? '☎ ' + esc(fmtPhone(p.phone)) : p.authEmail ? '☎ ••' + esc(p.phoneHint || '') : '+ Téléphone'}</button>${MODULE.joueurInfo ? MODULE.joueurInfo(p) : ''}${SG() && isProprio() ? `<button class="btn ghost small" data-etiqj="${esc(p.id)}" type="button" aria-label="Étiquette de ${esc(p.name)}">Étiquette</button>` : ''}${!canOrganize() ? '' : p.id === ownerId() ? `<span class="btn ghost small moi-place"><i aria-hidden="true">${SG() ? 'Rendre inactif' : 'Retirer'}</i><span>C’est toi</span></span>` : `<button class="btn ghost small" data-askdel="${esc(p.id)}" type="button">${SG() ? 'Rendre inactif' : 'Retirer'}</button>`}</span>`}</div>`).join(''); })() : `<p class="note">${SG() ? (S.filtreEtiq && S.players.length ? 'Aucun joueur actif avec cette étiquette.' : 'Aucun joueur actif pour l’instant.') : 'Aucun joueur pour l\'instant.'}</p>`}</div>
+        : `<span class="row" style="flex-wrap:nowrap;flex:none"><button class="btn ghost small" data-phone="${esc(p.id)}" type="button">${p.phone ? '☎ ' + esc(fmtPhone(p.phone)) : p.authEmail ? '☎ ••' + esc(p.phoneHint || '') : '+ Téléphone'}</button>${MODULE.joueurInfo ? MODULE.joueurInfo(p) : ''}${SG() && isProprio() ? `<button class="btn ghost small" data-etiqj="${esc(p.id)}" type="button" aria-label="Étiquette de ${esc(p.name)}">Étiquette</button>` : ''}${!canOrganize() ? '' : p.id === ownerId() ? `<span class="btn ghost small moi-place"><i aria-hidden="true">${SG() ? 'Rendre inactif' : 'Retirer'}</i><span>C’est toi</span></span>` : `<button class="btn ghost small" data-askdel="${esc(p.id)}" type="button">${SG() ? 'Désactiver' : 'Retirer'}</button>`}</span>`}</div>`).join(''); })() : `<p class="note">${SG() ? (S.filtreEtiq && S.players.length ? 'Aucun joueur actif avec cette étiquette.' : 'Aucun joueur actif pour l’instant.') : 'Aucun joueur pour l\'instant.'}</p>`}</div>
       ${inviter ? '' : banqueHtml()}
       ${isProprio() && (S.retiredPl || []).length ? `<h3 class="acct-h">Joueur retiré (${S.retiredPl.length})</h3><p class="note"><b>Banque : ${S.players.length + S.retiredPl.length} / ${BANQUE_MAX} joueurs</b> (${SG() ? 'tes joueurs et les retirés' : 'groupe et retirés'} ; au-delà, les plus anciens retirés sont oubliés). Ils ne font plus partie du groupe : plus de notifications ni d’accès. Leur nom et leur cellulaire restent ici pour les remettre en un geste.</p>
         <div class="list">${S.retiredPl.map((x, i) => `<div class="item pl-row retire-row"><div><b>${esc(x.name)}</b><span>${x.phone ? '☎ ' + esc(fmtPhone(x.phone)) + ' · ' : ''}retiré le ${new Date(x.retireLe).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' })}</span></div>
@@ -5064,7 +5064,7 @@ ${SPORT.bienvenueVous}</ul></section>
       const T = d.tableau;
       body = `<section class="card"><h2>Joueur (${T.entrants.filter(e => e.name).length})</h2>
           <div class="cm-team">${T.entrants.map((p, j) => pRow('tb', j, p, 'Joueur ' + (j + 1))).join('')}</div>
-          <div class="row"><button class="btn ghost small" id="tbAdd" type="button">+ 4 joueurs</button><button class="btn ghost small" data-balance="tableau" type="button">Prendre</button></div>
+          <div class="row"><button class="btn ghost small" id="tbAdd" type="button">+ Quatuor</button><button class="btn ghost small" data-balance="tableau" type="button">Prendre</button></div>
           <label>Têtes de série<select id="tbSeed"><option value="index" ${T.seeding === 'index' ? 'selected' : ''}>Selon l’index (le plus bas est no 1)</option><option value="tirage" ${T.seeding === 'tirage' ? 'selected' : ''}>Tirage au sort</option><option value="ordre" ${T.seeding === 'ordre' ? 'selected' : ''}>Dans l’ordre de la liste</option></select></label>
           <label class="chk"><input id="tbConso" type="checkbox" ${T.consolation ? 'checked' : ''}> Tableau de consolation pour les perdants de la première ronde</label>
           <p class="note">Il faut au moins 3 joueurs. S’il en manque pour remplir le tableau (8, 16, 32), les meilleures têtes de série sont exemptées de la première ronde.</p></section>`;
@@ -5076,7 +5076,7 @@ ${SPORT.bienvenueVous}</ul></section>
           ${t.p.slice(0, n).map((p, j) => pRow('cm', i + '.' + j, p, ph(j))).join('')}
           <input class="cm-dep" data-cmdep="${i}" type="text" placeholder="Départ (ex. 8 h 10 ou trou 5)" value="${esc(t.dep || '')}"></div>`).join('')}</div></section>`;   // plus de « + Ajouter une équipe » (demande de Francois, 4 décembre 2026) : les équipes se forment avec le bouton du haut
     }
-    return base + body + `<div class="row"><button class="btn" id="cmSave" type="button">${d.id ? 'Enregistrer' : 'Créer la compétition'}</button><button class="btn ghost" id="cmCancel" type="button">Annuler</button></div>`;
+    return base + body + `<div class="row"><button class="btn" id="cmSave" type="button">${d.id ? 'Enregistrer' : 'Créer'}</button><button class="btn ghost" id="cmCancel" type="button">Annuler</button></div>`;
   }
 
   // Former les équipes : joueurs du groupe cochés, avec leur index ; équilibrées (A-B-C-D en serpentin) ou tirage au sort
@@ -5088,7 +5088,7 @@ ${SPORT.bienvenueVous}</ul></section>
       <p class="note">${kind === 'teams' ? `Cochez les joueurs (équipes de ${size}). Équilibrées : les joueurs sont classés par index et répartis en groupes A, B, C, D ; chaque équipe reçoit un joueur de chaque groupe, en serpentin, pour des handicaps d’équipe semblables.` : kind === 'ryder' ? 'Cochez les joueurs : ils sont classés par index et répartis en serpentin entre les deux camps.' : 'Cochez les joueurs du tableau.'}</p>
       <div class="bal-list">${(S.players || []).map((p, i) => `<label class="bal-row"><input type="checkbox" data-bk="${i}" ${!d.inscrits || d.inscrits.some(n => L.norm(n) === L.norm(p.name)) ? 'checked' : ''}><span>${esc(p.name)}</span><input data-bi="${i}" type="text" inputmode="decimal" placeholder="Index" value="${esc(idxOf(p.name))}"></label>`).join('') || '<p class="note">Aucun joueur pour l’instant.</p>'}</div>
       ${kind === 'teams' ? '<div class="seg bal-mode"><button class="on" data-bm="eq" type="button">Équilibré</button><button data-bm="tirage" type="button">Tirer</button></div>' : ''}
-      <div class="sheet-actions"><button class="btn" id="balGo" type="button">${kind === 'teams' ? 'Former les équipes' : kind === 'ryder' ? 'Répartir' : 'Ajouter au tableau'}</button><button class="btn ghost" data-close type="button">Annuler</button></div>`, sh => {
+      <div class="sheet-actions"><button class="btn" id="balGo" type="button">${kind === 'teams' ? 'Former' : kind === 'ryder' ? 'Répartir' : 'Ajouter'}</button><button class="btn ghost" data-close type="button">Annuler</button></div>`, sh => {
       let mode = 'eq';
       sh.querySelector('[data-close]').onclick = closeSheet;
       sh.querySelectorAll('[data-bm]').forEach(b => b.onclick = () => { mode = b.dataset.bm; sh.querySelectorAll('[data-bm]').forEach(x => x.classList.toggle('on', x === b)); });
@@ -5123,7 +5123,7 @@ ${SPORT.bienvenueVous}</ul></section>
       <p class="ronde-infos"><span>📍 ${esc(c.course.name)}</span><span>📅 ${esc(c.periode ? fmtPeriode(c.periode).replace(/^./, x => x.toUpperCase()) : dateLong(c.date))}</span><span>🏆 ${esc(info + rounds)} · tertre ${esc(c.tee)}</span>${mot ? `<span class="org-prep ${et === 'fini' ? 'fini' : ''}">${mot}</span>` : ''}</p></div></section>`;
   }
   const tabsHtml = (tab, list) => `<div class="seg cm-tabs">${list.map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-ctab="${k}" type="button">${l}</button>`).join('')}</div>`;
-  const outilsHtml = () => `<div class="row cm-outils"><button class="btn ghost small" data-tv type="button">📺 Projeter</button><button class="btn ghost small" data-print="cartes" type="button">🖨 Carte de pointage</button><button class="btn ghost small" data-print="affiches" type="button">🖨 Affiche de voiturette</button></div>`;
+  const outilsHtml = () => `<div class="row cm-outils"><button class="btn ghost small" data-tv type="button">📺 Projeter</button><button class="btn ghost small" data-print="cartes" type="button">🖨 Carte</button><button class="btn ghost small" data-print="affiches" type="button">🖨 Affiche</button></div>`;
   const orgHtml = () => canOrganize() ? `<div class="row"><button class="btn ghost small" data-cedit type="button">Modifier</button>${!isProprio() ? '' : S.confirmDelComp ? '<button class="btn small" data-cdelok type="button" style="background:var(--red)">Confirmer</button>' : '<button class="btn ghost small" data-cdel type="button">Effacer</button>'}</div>` : '';
   function boardHtml(c, r) {
     const fl = compFlights(c, r), stb = eff(c) === 'stableford', multi = nRounds(c) > 1 && r == null;
@@ -5774,8 +5774,8 @@ ${SPORT.bienvenueVous}</ul></section>
           return `<div class="as-row ${vals[pi] != null ? 'done' : ''}"><div class="as-name ${neuf ? '' : 'tc' + teamOf(g, pi)}">${esc(p.name)}${k ? ` <small class="as-k">${BALL.repeat(Math.max(0, k))}</small>` : ''}</div>
             <div class="as-opts">${opts.map(n => `<button type="button" class="as-n ${n === par ? 'par' : ''}" data-p="${pi}" data-n="${n}" aria-pressed="${vals[pi] === n}">${n}</button>`).join('')}<button type="button" class="as-n more" data-p="${pi}" data-plus="1" aria-label="Plus">+</button></div></div>`;
         }).join('')}</div>
-        ${isWolf ? `<div class="toggles"><div class="tg"><span>Le loup ${esc(P[wf].name)} joue avec…</span>${P.map((p, i) => i === wf ? '' : `<button type="button" class="pill" data-wolfp="${i}" aria-pressed="${!!wolf && wolf.partner === i}">${esc(p.name)}</button>`).join('')}<button type="button" class="pill" data-wolfp="lone" aria-pressed="${!!wolf && wolf.partner == null && !wolf.blind}">Seul (×2)</button><button type="button" class="pill" data-wolfp="blind" aria-pressed="${!!wolf && !!wolf.blind}">Seul à l’aveugle (×3)</button></div></div>` : ''}
-        ${neuf ? '' : `<div class="toggles"><div class="tg"><span>Skin à… (sans la normale, le point va à l’autre équipe)</span>${eligible.length ? eligible.map(pi => `<button type="button" class="pill team-pill t${teamOf(g, pi)}" data-skinp="${pi}" aria-pressed="${skinPlayer === pi}">${esc(P[pi].name)}</button>`).join('') : `<span class="note" style="width:auto">${vals.every(v => v == null) ? 'Entrez les scores d\'abord.' : 'Personne n\'a fait la normale.'}</span>`}<button type="button" class="pill" data-skinp="-1" aria-pressed="${skin === -1}">Pas de skin</button></div>
+        ${isWolf ? `<div class="toggles"><div class="tg"><span>Le loup ${esc(P[wf].name)} joue avec…</span>${P.map((p, i) => i === wf ? '' : `<button type="button" class="pill" data-wolfp="${i}" aria-pressed="${!!wolf && wolf.partner === i}">${esc(p.name)}</button>`).join('')}<button type="button" class="pill" data-wolfp="lone" aria-pressed="${!!wolf && wolf.partner == null && !wolf.blind}">Seul (×2)</button><button type="button" class="pill" data-wolfp="blind" aria-pressed="${!!wolf && !!wolf.blind}">Aveugle (×3)</button></div></div>` : ''}
+        ${neuf ? '' : `<div class="toggles"><div class="tg"><span>Skin à… (sans la normale, le point va à l’autre équipe)</span>${eligible.length ? eligible.map(pi => `<button type="button" class="pill team-pill t${teamOf(g, pi)}" data-skinp="${pi}" aria-pressed="${skinPlayer === pi}">${esc(P[pi].name)}</button>`).join('') : `<span class="note" style="width:auto">${vals.every(v => v == null) ? 'Entrez les scores d\'abord.' : 'Personne n\'a fait la normale.'}</span>`}<button type="button" class="pill" data-skinp="-1" aria-pressed="${skin === -1}">Aucun</button></div>
         <p class="note">${skin === 0 || skin === 1 ? (skinPlayer != null ? (vals[skinPlayer] != null && vals[skinPlayer] > L.holeInfo(g, h, skinPlayer).par ? `Skin à ${esc(P[skinPlayer].name)}, sans la normale : le point va aux ${L.TEAMS[1 - skin]}.` : `Skin à ${esc(P[skinPlayer].name)} (${L.TEAMS[skin]}).`) : `Skin pour les ${L.TEAMS[skin]}.`) : skin === -1 ? 'Pas de skin.' : 'Skin pas encore indiquée.'}</p></div>`}
         ${needSkin ? `<p class="warn" style="margin:0">${isWolf ? 'Indiquez le choix du loup avant d’enregistrer.' : 'Choisissez la skin (un joueur) ou « Pas de skin » avant d’enregistrer.'}</p>` : ''}
         <div class="sheet-foot"><button type="button" class="btn ghost small" data-close>Annuler</button><button type="button" class="btn" data-save ${needSkin ? 'disabled' : ''}>Enregistrer</button></div>`;
@@ -5821,13 +5821,13 @@ ${SPORT.bienvenueVous}</ul></section>
     const P = g.players;
     openSheet(`<h3>Trou ${h}</h3>
       <div class="toggles">
-        <div class="tg"><span>Aller à ce trou</span><button class="pill" data-goto>Trou courant</button></div>
+        <div class="tg"><span>Aller à ce trou</span><button class="pill" data-goto>Aller</button></div>
         <div class="tg"><span>Statut du trou</span>${(() => { const pt = L.pressTeamOf(g, h), st = e.reroll ? 'reroll' : (e.presses || []).length ? 'press' + (pt != null ? pt : '') : 'normal';
-          return `<button class="pill" data-status="normal" aria-pressed="${st === 'normal'}">Normal</button>` + [0, 1].map(k => `<button class="pill team-pill t${k}" data-status="press${k}" aria-pressed="${st === 'press' + k}">Pressé par les ${L.TEAMS[k]} (×2)</button>`).join('') + `<button class="pill" data-status="reroll" aria-pressed="${st === 'reroll'}" ${(e.presses || []).length ? '' : 'disabled'}>Reroll (×4)</button>`; })()}
+          return `<button class="pill" data-status="normal" aria-pressed="${st === 'normal'}">Normal</button>` + [0, 1].map(k => `<button class="pill team-pill t${k}" data-status="press${k}" aria-pressed="${st === 'press' + k}">${L.TEAMS[k]} (×2)</button>`).join('') + `<button class="pill" data-status="reroll" aria-pressed="${st === 'reroll'}" ${(e.presses || []).length ? '' : 'disabled'}>Reroll (×4)</button>`; })()}
           <span class="note" style="width:auto">Le reroll se choisit après la press.</span></div>
         ${isPar3 ? `<div class="tg"><span>Normale 3</span><span class="note" style="width:auto">Calculée automatiquement : l'équipe qui a la skin et fait la normale gagne l'argent.</span></div>` : ''}
         <div class="tg"><span>Skin à… (1 point, multiplié par la press ; sans la normale, le point va à l’autre équipe)</span>${(() => { const sp = e.skinPlayer, stt = L.skinTeam(g, h), el = P.map((p, i) => i).filter(i => L.getScore(g, h, i) != null);
-          return (el.length ? el.map(i => `<button class="pill team-pill t${teamOf(g, i)}" data-skinpl="${i}" aria-pressed="${sp === i}">${esc(P[i].name)}</button>`).join('') : [0, 1].map(k => `<button class="pill team-pill t${k}" data-skin="${k}" aria-pressed="${stt === k}">${L.TEAMS[k]}</button>`).join('')) + `<button class="pill" data-skin="-1" aria-pressed="${stt === -1}">Pas de skin</button>`; })()}</div>
+          return (el.length ? el.map(i => `<button class="pill team-pill t${teamOf(g, i)}" data-skinpl="${i}" aria-pressed="${sp === i}">${esc(P[i].name)}</button>`).join('') : [0, 1].map(k => `<button class="pill team-pill t${k}" data-skin="${k}" aria-pressed="${stt === k}">${L.TEAMS[k]}</button>`).join('')) + `<button class="pill" data-skin="-1" aria-pressed="${stt === -1}">Aucun</button>`; })()}</div>
       </div>
       <button class="btn ghost small" data-close>Fermer</button>`, s => {
       const done = acts => { closeSheet(); commit(acts, false); };
@@ -5939,7 +5939,7 @@ ${SPORT.bienvenueVous}</ul></section>
         <p><b>À ton tour.</b> Écris ta première partie et invite ta gang par texto.</p>
         <button class="btn" data-act="commencer" type="button">Commencer</button>
         <p class="note">${SPORT.ouvert ? SPORT.ouvert.court : SPORT.offre.court} Un seul compte pour toutes les apps de L’Établi.</p>
-        <p class="note"><button class="linkbtn" data-act="commencer" type="button">Se connecter</button></p>
+        <p class="note"><button class="linkbtn" data-act="commencer" type="button">Connecter</button></p>
       </section>
       </div>`;
   }
@@ -7089,7 +7089,7 @@ ${SPORT.bienvenueVous}</ul></section>
       ${c.length === 2 ? '' : `<div class="ex-choix">${(c.length ? [autre] : ['fanion', 'centre']).map(k => `<button type="button" class="btn" data-exp-choix="${k}">${c.length ? 'Compare avec ' + EXP_NOM[k].toLowerCase() : EXP_NOM[k]}</button>`).join('')}</div>`}
       ${c.length ? `<div class="ex-reglages"><label for="expIdx">Ton index : <b id="expIdxV">${virg(expIndex())}</b></label>
         <input id="expIdx" type="range" min="0" max="36" step="1" value="${Math.round(expIndex())}">
-        <div class="row"><button type="button" class="btn ghost small" data-exp="rejouer">100 nouvelles balles</button><button type="button" class="btn ghost small" data-exp="recommencer">Recommencer</button></div></div>` : ''}
+        <div class="row"><button type="button" class="btn ghost small" data-exp="rejouer">Rejouer</button><button type="button" class="btn ghost small" data-exp="recommencer">Recommencer</button></div></div>` : ''}
       <details class="ex-source"><summary>D’où viennent ces chiffres ?</summary>
         <p>C’est une estimation, pas une mesure de tes coups. On part des chiffres de Shot Scope publiés par <a href="https://golflink.com/instruction/improve-150-200-yard-play" target="_blank" rel="noopener">GolfLink</a> : entre 150 et 175 verges, la balle finit en moyenne à 71 pieds du trou pour un index de 5, et à 106 pieds pour un index de 15.</p>
         <p>Ses limites : on ramène ces chiffres à 145 verges, on suppose que le nuage est rond et centré sur ta cible, et hors des index 5 à 15, on extrapole. Les deux choix utilisent les mêmes 100 élans. Le vent et la pente ne comptent pas.</p></details></section>
@@ -7299,7 +7299,7 @@ ${SPORT.bienvenueVous}</ul></section>
           <b>${t}</b><small>${ea[k] ? esc(ea[k].nom) : esc(aide)}</small><span class="btn small ${ea[k] ? 'ghost' : ''}">${ea[k] ? 'Changer' : '🎥 Filmer ou choisir'}</span></label>`).join('')}</div>
         <p class="note">Tout ton corps et le bâton dans l’image, le téléphone immobile à la hauteur des mains, de l’adresse jusqu’à la fin de l’élan.</p>
         <label class="ea-accord"><input type="checkbox" id="eaAccord" ${ea.accord ? 'checked' : ''}> ${esc(MARQUE.personnage)} peut commenter : 12 images réduites (jamais la vidéo) partent chez Anthropic, aux États-Unis, le temps qu’il les regarde. Rien n’est gardé.</label>
-        <button class="btn" type="button" data-ea="analyser" ${!pret || ea.occupe ? 'disabled' : ''}>${ea.occupe ? esc(ea.progres || `${MARQUE.personnage} regarde ton élan…`) : 'Analyser mon élan'}</button>
+        <button class="btn" type="button" data-ea="analyser" ${!pret || ea.occupe ? 'disabled' : ''}>${ea.occupe ? esc(ea.progres || `${MARQUE.personnage} regarde ton élan…`) : 'Analyser'}</button>
         ${ea.erreur ? `<p class="warn">${esc(ea.erreur)}</p>` : ''}
       </section>
       ${ea.vues ? `<section class="card ea-resultats"><h2>Ton élan, image par image</h2>
@@ -7394,7 +7394,7 @@ ${SPORT.bienvenueVous}</ul></section>
         ${elan.url ? `<div class="${deux ? 'elan-duo' : ''}">${cadreA}${cadreB}</div>
         <div class="elan-ctrl">
           <button class="btn ghost small" type="button" data-elan="recule" aria-label="Une image en arrière">‹ 1 image</button>
-          <button class="btn small" type="button" data-elan="jouer">▶ ${deux ? 'Jouer les deux' : 'Jouer'}</button>
+          <button class="btn small" type="button" data-elan="jouer">▶ ${deux ? 'Jouer' : 'Jouer'}</button>
           <button class="btn ghost small" type="button" data-elan="avance" aria-label="Une image en avant">1 image ›</button>
           <label class="elan-vitesse">Vitesse <select id="elanVitesse">${[0.1, 0.25, 0.5, 1].map(v => `<option value="${v}" ${v === elan.vitesse ? 'selected' : ''}>${v === 1 ? 'normale' : String(v).replace('.', ',') + ' ×'}</option>`).join('')}</select></label>
         </div>
@@ -7410,8 +7410,8 @@ ${SPORT.bienvenueVous}</ul></section>
         ${tempoHtml()}
         <h3>Comparer</h3>
         <div class="elan-ctrl elan-comp">
-          <button class="btn ghost small${elan.comp === 'samuel' ? ' actif' : ''}" type="button" data-elan="comp-samuel">À côté de ${esc(MARQUE.personnage)}</button>
-          <button class="btn ghost small${elan.comp === 'video' ? ' actif' : ''}" type="button" data-elan="comp-video">Avec un autre de mes élans</button>
+          <button class="btn ghost small${elan.comp === 'samuel' ? ' actif' : ''}" type="button" data-elan="comp-samuel">${esc(MARQUE.personnage)}</button>
+          <button class="btn ghost small${elan.comp === 'video' ? ' actif' : ''}" type="button" data-elan="comp-video">Vidéo</button>
         </div>
         ${elan.comp === 'samuel' ? `<div class="elan-paires">${ELAN_CLES.map((n, i) => `<figure><div>${elan.cles[i] ? `<img src="data:image/jpeg;base64,${elan.cles[i]}" alt="Toi : ${n}">` : `<span class="elan-vide">Prends l’image « ${n} »</span>`}<img src="personnages/${ELAN_SAMUEL[i]}.webp" alt="${esc(MARQUE.personnage)} : ${n}"></div><figcaption>${n} : toi · ${esc(MARQUE.personnage)}</figcaption></figure>`).join('')}</div>` : ''}
         ${elan.comp === 'video' && !elan.b.url ? `<label class="btn ghost elan-choisir"><span aria-hidden="true">🎥</span> Choisir le deuxième élan<input id="elanFichierB" type="file" accept="video/*" hidden></label><p class="note">Par exemple ton élan du mois dernier, ou celui d’un ami. Les deux vidéos restent sur ton téléphone.</p>` : ''}
@@ -7538,7 +7538,7 @@ ${SPORT.bienvenueVous}</ul></section>
           <label>Trou<select id="noteTrou"><option value="">Tout le terrain</option>${Array.from({ length: 18 }, (_, i) => i + 1).map(n => `<option value="${n}" ${String(ed ? ed.trou || '' : S.noteTrouBrouillon || '') === String(n) ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
           <datalist id="noteTerrains">${terrainsConnus().map(t => `<option value="${esc(t)}">`).join('')}</datalist></div>
         ${etiq.length ? `<div class="notes-sugg">${etiq.slice(0, 12).map(x => `<button type="button" class="chip" data-note-ajout-etiq="${esc(x.nom)}">+ ${esc(x.nom)}</button>`).join('')}</div>` : ''}
-        <div class="row"><button class="btn" type="button" data-note="enregistrer">${ed ? 'Enregistrer' : 'Ajouter la note'}</button>${ed ? '<button class="btn ghost" type="button" data-note="annuler">Annuler</button>' : ''}</div>
+        <div class="row"><button class="btn" type="button" data-note="enregistrer">${ed ? 'Enregistrer' : 'Ajouter'}</button>${ed ? '<button class="btn ghost" type="button" data-note="annuler">Annuler</button>' : ''}</div>
         <p class="note">Avec un terrain et un trou, ta note apparaît sur la carte de pointage quand tu joues ce trou.</p>
         <p class="note">${Store.mode === 'cloud' ? 'Tes notes sont privées : toi seul les vois, sur tous tes appareils.' : 'En mode local, tes notes restent sur cet appareil.'}</p></section>
       <section class="card notes-liste"><div class="notes-tete"><h2>Note <small>${toutes.length}</small></h2>
@@ -7799,7 +7799,7 @@ ${SPORT.bienvenueVous}</ul></section>
       ${fs ? `${departsHtml(fs, 'Foursome')}
         ${jeu ? `<p class="note">${esc(jeuTexte(jeu))}</p>` : ''}` : ''}
       ${orga && o.comp ? `<div class="row"><button class="btn small org-preparer" type="button" data-org-comp="${esc(o.id)}|${dt}">${(o.cartes || {})[dt] ? 'Voir' : 'Préparer'}</button></div>`
-      : orga ? `<div class="row">${noms.length >= 2 && !(o.cartes || {})[dt] ? `<button class="btn small" type="button" data-org-former="${esc(o.id)}|${dt}">${fs ? 'Modifier la répartition' : 'Faire la répartition'}</button>` : ''}<button class="btn small org-preparer" type="button" data-org-preparer="${esc(o.id)}|${dt}">${(o.brouillons || {})[dt] ? 'Reprendre' : (o.cartes || {})[dt] ? 'Modifier la carte' : 'Préparer'}</button></div>` : ''}</div>`;
+      : orga ? `<div class="row">${noms.length >= 2 && !(o.cartes || {})[dt] ? `<button class="btn small" type="button" data-org-former="${esc(o.id)}|${dt}">${fs ? 'Modifier' : 'Répartir'}</button>` : ''}<button class="btn small org-preparer" type="button" data-org-preparer="${esc(o.id)}|${dt}">${(o.brouillons || {})[dt] ? 'Reprendre' : (o.cartes || {})[dt] ? 'Modifier' : 'Préparer'}</button></div>` : ''}</div>`;
   }
   function jeuTexte(j) {
     const x = j.extras || {}, plus = [x.snake && 'Snake ' + fmt$(x.snake), x.junk && 'Junk ' + fmt$(x.junk), x.bbb && 'Bingo Bango Bongo ' + fmt$(x.bbb)].filter(Boolean);
@@ -8245,7 +8245,7 @@ ${SPORT.bienvenueVous}</ul></section>
         : `<p class="note">${noms.length >= 2 ? 'Les foursomes ne sont pas encore formés.' : 'Il faut au moins deux inscrits pour former un foursome.'}</p>`}
       ${attente.length ? `<p class="note">En attente : ${esc(attente.join(', '))}</p>` : ''}
       ${!o.comp && (o.jeux || {})[dt] ? `<p class="note">${esc(jeuTexte((o.jeux || {})[dt]))}</p>` : ''}
-      ${orga && noms.length >= 2 && !ca ? `<div class="row"><button class="btn small" type="button" data-org-former="${esc(o.id)}|${dt}">${fs ? 'Modifier la répartition' : 'Faire la répartition'}</button></div>` : ''}</section>
+      ${orga && noms.length >= 2 && !ca ? `<div class="row"><button class="btn small" type="button" data-org-former="${esc(o.id)}|${dt}">${fs ? 'Modifier' : 'Répartir'}</button></div>` : ''}</section>
       ${o.comp ? ongletJeu(o, dt, orga) : l || ca ? ongletPointage(o, dt, orga) : ''}`;   // l'onglet Pointage n'est plus affiché : démarrer la ronde et ouvrir les cartes se font ici
   }
   function ongletPointage(o, dt, orga) {
@@ -8259,7 +8259,7 @@ ${SPORT.bienvenueVous}</ul></section>
       ${orga ? `<div class="row"><button class="btn ghost small" type="button" data-org-preparer="${esc(o.id)}|${dt}">Modifier</button></div>` : ''}</section>`;
     return `<section class="card"><h2>Pointage</h2>
       ${orga ? `<p class="note">${br ? 'La préparation est sur pause : reprenez-la pour créer les cartes.' : 'Démarrer la ronde : Samuel remplit les cartes avec les foursomes, les tertres, l’index et le jeu. Vous vérifiez, puis vous créez les cartes.'}</p>
-        <button class="btn" type="button" data-org-preparer="${esc(o.id)}|${dt}">${br ? 'Reprendre la préparation' : 'Démarrer la ronde'}</button>`
+        <button class="btn" type="button" data-org-preparer="${esc(o.id)}|${dt}">${br ? 'Reprendre' : 'Démarrer'}</button>`
       : monF && L.norm(monF.responsable || '') === me ? `<p class="note">Vous êtes responsable de votre foursome : la carte est déjà remplie.</p><button class="btn" type="button" data-ronde-commencer="${esc(o.id)}|${dt}">Commencer</button>`
       : '<p class="note">Les cartes ne sont pas encore créées. Le responsable de chaque foursome commence la partie le jour venu.</p>'}</section>`;
   }
@@ -8481,7 +8481,7 @@ ${SPORT.bienvenueVous}</ul></section>
         <div class="row"><label style="flex:1">Date<input type="date" data-voy-d="${i}" value="${esc(j.date)}"></label><label style="flex:2">Terrain<select data-voy-c="${i}">${S.courses.map(c => `<option value="${esc(c.id)}" ${c.id === j.courseId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label></div></div>`).join('')}
       <button class="btn ghost small" type="button" data-voy="jour">+ Ajouter</button>
       <div class="row"><button class="btn" type="button" data-voy="enregistrer">Enregistrer</button><button class="btn ghost small" type="button" data-voy="annuler">Annuler</button></div>
-      ${f.id && canOrganize() ? `<div class="row"><button class="btn ghost small danger-txt" type="button" data-voy="effacer">${S.confirmEffVoy ? 'Effacer pour de vrai ?' : 'Effacer ce voyage'}</button></div>` : ''}</section>`;
+      ${f.id && canOrganize() ? `<div class="row"><button class="btn ghost small danger-txt" type="button" data-voy="effacer">${S.confirmEffVoy ? 'Confirmer' : 'Effacer'}</button></div>` : ''}</section>`;
   }
   function lireVoyage() {
     const f = S.voyageEdit; if (!f) return;
@@ -8601,7 +8601,7 @@ ${SPORT.bienvenueVous}</ul></section>
     const t = Store.testeur;
     if (!t || !t.testeur) return `<section class="card pf-beta"><h2>Testeur bêta</h2>
         ${S.pfCodeOuvert ? `<div class="row pf-code"><input id="pfCode" type="text" autocapitalize="characters" autocomplete="off" placeholder="ex. BETA-7K2Q" aria-label="Code de testeur"><button class="btn small" type="button" data-pf-code>Activer</button></div>
-          <p class="note">Le code reçu de l’équipe du Fanion. Il s’entre une seule fois.</p>` : '<button class="linkbtn" type="button" data-pf-codeouvrir>J’ai un code de testeur</button>'}</section>`;
+          <p class="note">Le code reçu de l’équipe du Fanion. Il s’entre une seule fois.</p>` : '<button class="linkbtn" type="button" data-pf-codeouvrir>Tester</button>'}</section>`;
     if (SPORT.ouvert) return '';   // tout est gratuit : pas de forfait à essayer (n° 16, 14 décembre 2026)
     const m = t.mode() || 'organisateur';
     return `<section class="card pf-beta"><h2>Mode bêta</h2><p class="note">Tu es testeur : essaie l’app comme chaque type de compte. Change quand tu veux.</p>
@@ -8881,7 +8881,7 @@ ${SPORT.bienvenueVous}</ul></section>
         <p class="li-pot"><b>${fmt$(cagnotte(x))}</b> · ${(x.joueurs || []).length} joueur${(x.joueurs || []).length > 1 ? 's' : ''} à ${fmt$(+x.montant || 0)}</p>
         ${x.gagnant ? `<div class="li-gagnant">${gagne}</div>` : `<p class="note">${so.attente}</p>`}
         <p class="note">${esc((x.joueurs || []).join(', '))}</p>
-        ${!org ? '' : `<div class="row li-actions">${x.gagnant ? `<button class="btn ghost small" type="button" data-li-annulerg="${esc(x.id)}">${S.liAnnG === x.id ? 'Confirmer ?' : 'Annuler le gagnant'}</button>`
+        ${!org ? '' : `<div class="row li-actions">${x.gagnant ? `<button class="btn ghost small" type="button" data-li-annulerg="${esc(x.id)}">${S.liAnnG === x.id ? 'Confirmer ?' : 'Annuler'}</button>`
           : `<button class="btn small" type="button" data-li-declarer="${esc(x.id)}">${so.declarer}</button>`}
           <button class="btn ghost small" type="button" data-li-modifier="${esc(x.id)}">Modifier</button>
           <button class="btn ghost small" type="button" data-li-effacer="${esc(x.id)}">${conf ? 'Confirmer ?' : 'Effacer'}</button></div>`}</section>`;
@@ -8954,7 +8954,7 @@ ${SPORT.bienvenueVous}</ul></section>
         ${!g && monEtat === 'attente' ? `<div class="pari-invit"><p><b>Vous êtes invité à ce pari</b> : ${fmt$(+x.montant || 0)} chacun, le gagnant prend la cagnotte. Acceptez-vous?</p>${boutonsPari(x)}</div>` : ''}
         ${x.invitation ? `<p class="note">Chaque joueur reçoit une invitation et accepte le pari : seuls ceux qui acceptent sont dans la cagnotte.</p>` : ''}
         ${!g && x.invitation ? reponsesPari(x) : `<div class="org-invites"><ul>${j.map(n => `<li><b>${esc(n)}</b>${pastille(n)}</li>`).join('')}</ul></div>`}
-        ${!org ? '' : `<div class="row">${g ? `<button class="btn ghost small" type="button" data-li-annulerg="${esc(x.id)}">${S.liAnnG === x.id ? 'Confirmer ?' : 'Annuler le gagnant'}</button>`
+        ${!org ? '' : `<div class="row">${g ? `<button class="btn ghost small" type="button" data-li-annulerg="${esc(x.id)}">${S.liAnnG === x.id ? 'Confirmer ?' : 'Annuler'}</button>`
           : `<button class="btn small" type="button" data-li-declarer="${esc(x.id)}">${so.declarer}</button>`}<button class="btn ghost small" type="button" data-li-modifier="${esc(x.id)}">Modifier</button><button class="btn ghost small" type="button" data-li-effacer="${esc(x.id)}">${conf ? 'Confirmer ?' : 'Effacer'}</button></div>`}</section>`;
   }
   // Le formulaire « Créer un enjeu » (ou le modifier)
@@ -8979,10 +8979,10 @@ ${SPORT.bienvenueVous}</ul></section>
       <div class="org-2">${vise}<label>Montant par joueur ($)<input id="liMontant" type="text" inputmode="decimal" value="${esc(String(f.montant))}"></label></div>
       ${k === 'competition' && !comps.length && S.compList != null ? '<p class="note">Aucune compétition pour l’instant : créez-la d’abord (Compétition › Créer une compétition).</p>' : ''}
       ${k === 'partie' && !parties.length && S.historyList != null ? '<p class="note">Aucune partie en cours : le pari d’une partie se crée une fois la partie commencée.</p>' : ''}
-      <div class="lbl">Qui inviter (${f.joueurs.length}) · <button class="linkbtn" type="button" data-li-tous>${tous ? 'Tout décocher' : 'Tout cocher'}</button></div>
+      <div class="lbl">Qui inviter (${f.joueurs.length}) · <button class="linkbtn" type="button" data-li-tous>${tous ? 'Décocher' : 'Cocher'}</button></div>
       <div class="org-invites li-invites"><ul>${(S.players || []).map(p => { const on = f.joueurs.some(n => L.norm(n) === L.norm(p.name)); return `<li><label class="li-j"><input type="checkbox" data-li-j="${esc(p.name)}" ${on ? 'checked' : ''}> <b>${esc(p.name)}</b></label>${on ? '<span class="pl-st ok">Invité</span>' : ''}</li>`; }).join('') || '<li class="note">Aucun joueur pour l’instant.</li>'}</ul></div>
       <p class="note">Chacun reçoit une invitation et accepte (ou refuse) le pari. Cagnotte si tous acceptent : <b>${fmt$(f.joueurs.length * (+String(f.montant).replace(',', '.') || 0))}</b>.</p>
-      <div class="row"><button class="btn sms-btn" type="button" data-li-enreg>${f.id ? 'Enregistrer' : 'Envoyer l’invitation du pari'}</button><button class="btn ghost small" type="button" data-li-annuler>Annuler</button></div></section>`;
+      <div class="row"><button class="btn sms-btn" type="button" data-li-enreg>${f.id ? 'Enregistrer' : 'Envoyer'}</button><button class="btn ghost small" type="button" data-li-annuler>Annuler</button></div></section>`;
   }
   function lireListe() {
     const f = S.listeDraft; if (!f) return;
@@ -9405,8 +9405,8 @@ ${SPORT.bienvenueVous}</ul></section>
       + `<section class="card org-form"><h2>${env ? 'Changer mon moment' : 'Quand as-tu le goût?'}</h2>
         <div class="org-2"><label>Jour<input type="date" id="enDate" min="${isoJour(Date.now())}" value="${env ? env.date : isoJour(sam)}"></label><label>Moment<select id="enMoment">${[['m', 'Le matin'], ['a', 'L’après-midi'], ['j', 'Toute la journée']].map(([k, t]) => `<option value="${k}" ${env && env.moment === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
         <div class="org-2"><label>Minutes de route, au plus<input type="number" id="enMin" inputmode="numeric" min="0" max="240" placeholder="ex. 40" value="${(env && env.min) || ''}"></label><label>Budget, au plus ($)<input type="number" id="enMax" inputmode="numeric" min="0" max="1000" placeholder="ex. 100" value="${(env && env.max) || ''}"></label></div>
-        <div class="row"><button class="btn" type="button" data-envie="dire">${env ? 'Enregistrer' : 'J’ai le goût de jouer'}</button></div></section>
-      ${autres.length ? `<section class="card"><h2>Ils ont le goût de jouer</h2><ul class="ar-liste">${autres.map(p => `<li><span class="ar-nom">${esc(p.name)}<small>${esc(mots(envieActive(p)))}</small></span>${env && memeMoment(env, envieActive(p)) ? '' : `<button class="btn ghost small" type="button" data-envie-avec="${esc(p.id)}">Se joindre</button>`}</li>`).join('')}</ul></section>` : ''}
+        <div class="row"><button class="btn" type="button" data-envie="dire">${env ? 'Enregistrer' : 'Proposer'}</button></div></section>
+      ${autres.length ? `<section class="card"><h2>Ils ont le goût de jouer</h2><ul class="ar-liste">${autres.map(p => `<li><span class="ar-nom">${esc(p.name)}<small>${esc(mots(envieActive(p)))}</small></span>${env && memeMoment(env, envieActive(p)) ? '' : `<button class="btn ghost small" type="button" data-envie-avec="${esc(p.id)}">Joindre</button>`}</li>`).join('')}</ul></section>` : ''}
       <section class="card org-form"><h2>Disponibilité habituelle</h2><p class="note">Ton organisateur les voit quand il prépare une ronde. Touche les moments où tu es libre d’habitude.</p>
         <div class="dispo-grille">${JOURS_DISPO.map(([j, t]) => `<span>${t}</span>${['m', 'a'].map(k => `<button type="button" data-dispo="${j}${k}" aria-pressed="${!!sem[j + k]}" aria-label="${t}, ${motMoment[k]}">${k === 'm' ? 'Matin' : 'Après-midi'}</button>`).join('')}`).join('')}</div>
         <div class="lbl">Mes absences</div>${abs.map(a => `<div class="dispo-abs"><span>Du ${esc(jourTxt(a.du))} au ${esc(jourTxt(a.au || a.du))}</span><button class="linkbtn" type="button" data-dispo-x="${esc(a.du)}|${esc(a.au || a.du)}">Retirer</button></div>`).join('')}
@@ -9533,7 +9533,7 @@ ${SPORT.bienvenueVous}</ul></section>
     if (o.comp || dt < Date.now() || !(o.foursomes || {})[dt] || !orga) return ''; const n = placesFoursomes(o, dt); if (!n) return '';
     const r = (o.remplace || {})[dt] || {}, pa = r.partants || [], no = r.noms || [];
     return `<section class="card remplace"><h2>${n === 1 ? 'Une place à combler' : `${n} places à combler`}</h2><p class="note">${pa.length ? `${esc(listeFr(pa))} ne ${pa.length > 1 ? 'viennent' : 'vient'} plus. ` : ''}${no.length ? `Place offerte à ${esc(listeFr(no.map(prenomDe)))} : le premier qui dit Oui l’a.` : 'Offre la place à tes remplaçants : le premier qui dit Oui l’a.'}</p>
-      <div class="row"><button class="btn small" type="button" data-remplacer="${esc(o.id)}|${dt}">${no.length ? 'Offrir à un autre joueur' : 'Trouver un remplaçant'}</button></div></section>`;
+      <div class="row"><button class="btn small" type="button" data-remplacer="${esc(o.id)}|${dt}">${no.length ? 'Offrir' : 'Remplacer'}</button></div></section>`;
   }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-remplacer]'); if (!b) return; const [id, dt] = b.dataset.remplacer.split('|'), o = (S.offres || []).find(x => x.id === id); if (o) trouverRemplacant(o, +dt); });
   // ==== src/golf/reservation.js ====
@@ -9688,7 +9688,7 @@ ${SPORT.bienvenueVous}</ul></section>
         <div class="row"><button class="btn" type="button" data-ligue="creer">Créer</button></div></section>` : '<section class="card"><p class="note">Ton organisateur n’a pas de ligue pour l’instant.</p></section>');
     const c1 = couleurOk(l.coul1, '#14503c'), c2 = couleurOk(l.coul2, '#e0a030'), cl = classementLigue(l), so = l.soirees || [], sel = so.find(x => x.id === S.ligueSoir), moi = mesNoms(Store.gid), reg = l.joueurs.filter(j => !j.remp);
     const tete = `<section class="ligue-tete" style="background:${c1};color:${encreSur(c1)};border-color:${c2}"><small>${esc(l.club)}</small><h2>${esc(l.nom)}</h2><p>${so.filter(x => x.etat === 'valide').length} / ${SOIREES_ESSAI} soirées jouées · ${reg.length} joueurs</p></section>`;
-    if (sel && (org || sel.etat !== 'prevu')) return mrTete('La ligue du club', '', '<button class="btn ghost mr-creer" type="button" data-ligue="liste">‹ La ligue</button>') + tete + soireeHtml(l, sel, org);
+    if (sel && (org || sel.etat !== 'prevu')) return mrTete('La ligue du club', '', '<button class="btn ghost mr-creer" type="button" data-ligue="liste">‹ Ligue</button>') + tete + soireeHtml(l, sel, org);
     return mrTete('La ligue du club', '', retour + (org ? '<button class="btn mr-creer" type="button" data-ligue="partager">Partager</button>' : '')) + tete
       + blocCarte('Soirée', (so.length ? `<ul class="ar-liste">${so.map(s => `<li><span class="ar-nom">${esc(jourTxt(s.date))}<small>${s.etat === 'valide' ? 'Classement validé' : s.etat === 'publie' ? 'Départs publiés' : 'En préparation'} · ${idsSoiree(s).length} joueurs</small></span>${org || s.etat !== 'prevu' ? `<button class="btn ghost small" type="button" data-ligue-soir="${s.id}">Ouvrir</button>` : ''}</li>`).join('')}</ul>` : '<p class="note">Aucune soirée pour l’instant.</p>')
         + (!org ? '' : so.length >= SOIREES_ESSAI ? `<p class="note"><b>Les ${SOIREES_ESSAI} soirées d’essai sont créées.</b> Pour continuer la saison, écris-nous avec l’ampoule 💡.</p>` : reg.length < 2 ? '<p class="note">Importe d’abord tes joueurs, plus bas.</p>'
@@ -9903,7 +9903,7 @@ ${SPORT.bienvenueVous}</ul></section>
     const tel = auTelephone(), moi = ls.get('pelland.me', '') || Store.nom || '';
     openSheet(`<div class="samuel-dit"><img src="samuel.webp" alt="" width="44" height="44" onerror="this.remove()"><p>Voici ${noms.length > 1 ? 'les textos' : 'le texto'}. ${tel ? 'Touchez « Ouvrir Messages » : le texte est déjà écrit, vous choisissez la personne et vous envoyez.' : 'Copiez-le et envoyez-le de votre téléphone.'}</p></div>
       ${noms.map((n, k) => `<div class="fc-texto"><div class="fc-texto-h"><b>${esc(n)}</b>${faits.includes(k) ? `<span class="org-prep">${tel ? 'Ouvert dans Messages' : 'Copié'}</span>` : ''}</div>
-        <p>${esc(texteConnaitre(n, moi))}</p><button class="btn small" type="button" data-fc-texto="${k}">${tel ? 'Ouvrir Messages' : 'Copier le texto'}</button></div>`).join('')}
+        <p>${esc(texteConnaitre(n, moi))}</p><button class="btn small" type="button" data-fc-texto="${k}">${tel ? 'Ouvrir' : 'Copier'}</button></div>`).join('')}
       <p class="note">Le Fanion n’envoie rien lui-même : c’est vous qui envoyez, de votre numéro.</p>
       <div class="row"><button class="btn" id="fcFini" type="button">Terminé</button></div>`, sh => {
       sh.querySelector('#fcFini').onclick = () => finConnaitre(g);
@@ -9977,8 +9977,8 @@ ${SPORT.bienvenueVous}</ul></section>
   // Sur ordinateur seulement : au téléphone et à l'iPad, ils restent dans les onglets du bas.
   function barreOffres(plus, capitaine, v) {
     const el = $('#barOffres'); if (!el) return;
-    const h = (plus ? `<button type="button" class="bar-offre${v === 'vitrinePlus' ? ' actif' : ''}" data-bar-offre="vitrinePlus">${icone('compte')}<span>Découvrir ${esc(NF('participant'))}</span></button>` : '')
-      + (capitaine ? `<button type="button" class="bar-offre${v === 'vitrineOrg' ? ' actif' : ''}" data-bar-offre="vitrineOrg">${icone('joueurs')}<span>Devenir ${esc(NF('organisateur'))}</span></button>` : '');
+    const h = (plus ? `<button type="button" class="bar-offre${v === 'vitrinePlus' ? ' actif' : ''}" data-bar-offre="vitrinePlus">${icone('compte')}<span>Découvrir</span></button>` : '')
+      + (capitaine ? `<button type="button" class="bar-offre${v === 'vitrineOrg' ? ' actif' : ''}" data-bar-offre="vitrineOrg">${icone('joueurs')}<span>Devenir</span></button>` : '');
     if (el.innerHTML !== h) el.innerHTML = h;
   }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-bar-offre]'); if (!b) return;

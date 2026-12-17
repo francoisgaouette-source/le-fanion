@@ -179,7 +179,7 @@
           <b>${t}</b><small>${ea[k] ? esc(ea[k].nom) : esc(aide)}</small><span class="btn small ${ea[k] ? 'ghost' : ''}">${ea[k] ? 'Changer' : '🎥 Filmer ou choisir'}</span></label>`).join('')}</div>
         <p class="note">Tout ton corps et le bâton dans l’image, le téléphone immobile à la hauteur des mains, de l’adresse jusqu’à la fin de l’élan.</p>
         <label class="ea-accord"><input type="checkbox" id="eaAccord" ${ea.accord ? 'checked' : ''}> ${esc(MARQUE.personnage)} peut commenter : 12 images réduites (jamais la vidéo) partent chez Anthropic, aux États-Unis, le temps qu’il les regarde. Rien n’est gardé.</label>
-        <button class="btn" type="button" data-ea="analyser" ${!pret || ea.occupe ? 'disabled' : ''}>${ea.occupe ? esc(ea.progres || `${MARQUE.personnage} regarde ton élan…`) : 'Analyser mon élan'}</button>
+        <button class="btn" type="button" data-ea="analyser" ${!pret || ea.occupe ? 'disabled' : ''}>${ea.occupe ? esc(ea.progres || `${MARQUE.personnage} regarde ton élan…`) : 'Analyser'}</button>
         ${ea.erreur ? `<p class="warn">${esc(ea.erreur)}</p>` : ''}
       </section>
       ${ea.vues ? `<section class="card ea-resultats"><h2>Ton élan, image par image</h2>

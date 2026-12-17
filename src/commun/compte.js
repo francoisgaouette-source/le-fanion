@@ -1,6 +1,6 @@
   // ---------------- Mon compte : le compte de la personne et tous les groupes dont elle fait partie ----------------
   function groupRows(l, cur, base) {
-    return `<div class="acct-groups">${l.map((x, k) => [x, base ? base.indexOf(x) : k]).map(([x, i]) => `<div class="acct-g ${x.gid === cur ? 'cur' : ''}"><div><b><span class="g-k">Groupe :</span> ${esc(x.name)}</b><small>${esc(x.playerName)} · ${x.organizer ? 'organisateur' : 'participant'}</small></div>${x.gid === cur ? '<span class="acct-cur">Groupe actuel</span>' : `<button class="btn small" data-gopen="${i}" type="button">Ouvrir</button>`}${x.gid === cur && x.owner && !S.fromLogin ? `<div class="g-manage"><button class="btn ghost small" data-pickorg type="button">${(curGroup().organizers || []).length ? 'Changer l’organisateur' : 'Nommer un organisateur'}</button>${x.archived
+    return `<div class="acct-groups">${l.map((x, k) => [x, base ? base.indexOf(x) : k]).map(([x, i]) => `<div class="acct-g ${x.gid === cur ? 'cur' : ''}"><div><b><span class="g-k">Groupe :</span> ${esc(x.name)}</b><small>${esc(x.playerName)} · ${x.organizer ? 'organisateur' : 'participant'}</small></div>${x.gid === cur ? '<span class="acct-cur">Groupe actuel</span>' : `<button class="btn small" data-gopen="${i}" type="button">Ouvrir</button>`}${x.gid === cur && x.owner && !S.fromLogin ? `<div class="g-manage"><button class="btn ghost small" data-pickorg type="button">${(curGroup().organizers || []).length ? 'Changer' : 'Nommer'}</button>${x.archived
         ? '<button class="btn ghost small" data-grpstate="unarchive" type="button">Rétablir</button>'
         : '<button class="btn ghost small" data-grpstate="archive" type="button">Archiver</button>'}<button class="btn ghost small danger-txt" data-grpstate="delete" type="button">Supprimer</button>
         <small>Archiver : le groupe est mis de côté pour tous, rien n’est perdu et tu peux le rétablir. Supprimer : il disparaît pour tous avec ses parties, ses dates et ses compétitions, sans retour possible.</small></div>` : ''}</div>`).join('') || '<p class="note">Aucun groupe pour l’instant.</p>'}</div>`;
@@ -31,7 +31,7 @@
       ${S.acctGroups.some(x => x.archived) ? `<h3 class="acct-h">Groupe archivé (${S.acctGroups.filter(x => x.archived).length})</h3>
         ${groupRows(S.acctGroups.filter(x => x.archived), S.fromLogin ? null : Store.gid, S.acctGroups)}<p class="note">Un groupe archivé garde ses joueurs, ses parties et ses résultats. Son propriétaire peut le rétablir.</p>` : ''}
       <p class="note">Ce sont les groupes où ton cellulaire est inscrit. Pour en rejoindre un autre, demande à son organisateur de t’ajouter dans Joueurs.</p>`}
-      <button class="btn ghost danger-txt acct-logout" id="logout2" type="button">Se déconnecter</button>`;
+      <button class="btn ghost danger-txt acct-logout" id="logout2" type="button">Déconnecter</button>`;
   }
   // Ce qui est propre à l'app, sous « Réglages du Fanion » : forfait du groupe (nombre de joueurs), groupes, mode bêta.
   function reglagesPropresHtml() {
@@ -72,12 +72,12 @@
         ${detail ? `<p class="fo-detail">${detail}</p>` : ''}
         ${SPORT.offre.note && !SPORT.ouvert ? `<p class="note">${esc(SPORT.offre.note)}</p>` : ''}
       </div>
-      <h3 class="acct-h">Se désabonner</h3>
+      <h3 class="acct-h">Désabonner</h3>
       <div class="acct-box fo-desab">
         <p>Avant de partir, tu peux télécharger tes données du Fanion : un fichier à garder chez toi.</p>
         <p><b>Attention :</b> une fois désabonné, tes données du Fanion disparaissent. Si tu te reconnectes plus tard à ton compte, tu repartiras de zéro.</p>
         ${meOwner ? `<p>Ton groupe, lui, reste à tes joueurs : un autre organisateur, sinon un joueur qui a un compte, en devient le responsable. Si personne d’autre n’a de compte, le groupe disparaît.</p>` : ''}
-        <div class="row"><button class="btn ghost small" data-fo-telecharger type="button">Télécharger</button><button class="btn ghost small fo-rouge" data-fo-desab type="button">Se désabonner</button></div>
+        <div class="row"><button class="btn ghost small" data-fo-telecharger type="button">Télécharger</button><button class="btn ghost small fo-rouge" data-fo-desab type="button">Désabonner</button></div>
         <div data-fo-confirm></div>
       </div>`;
     }
@@ -93,7 +93,7 @@
   function aidesHtml() {
     if (!meId() || meId() !== ownerId()) return '';
     const aide = (S.players || []).find(p => p.id === (curGroup().organizers || [])[0]);
-    return `<h3 class="acct-h">Mon aide</h3><div class="acct-box acct-g"><div><b>${aide ? esc(aide.name) : 'Personne'}</b><small>Ton aide peut inviter tes joueurs et former les foursomes à ta place.</small></div><button class="btn ghost small" data-pickorg type="button">${aide ? 'Changer' : 'Nommer un aide'}</button></div>`;
+    return `<h3 class="acct-h">Mon aide</h3><div class="acct-box acct-g"><div><b>${aide ? esc(aide.name) : 'Personne'}</b><small>Ton aide peut inviter tes joueurs et former les foursomes à ta place.</small></div><button class="btn ghost small" data-pickorg type="button">${aide ? 'Changer' : 'Nommer'}</button></div>`;
   }
   function organiserMoiHtml() {
     if (ownsAGroup()) return '';
@@ -174,7 +174,7 @@
           b.click(); toast('Préparation du fichier…'); } };
         const fds = v.querySelector('[data-fo-desab]'); if (fds) fds.onclick = () => { const z = v.querySelector('[data-fo-confirm]'); if (!z) return;
           z.innerHTML = `<div class="rg-confirmer" role="alertdialog"><p>Es-tu certain ? Tes données du Fanion vont disparaître. Pense à les télécharger d’abord.</p>
-            <div class="row"><button class="btn small fo-rouge-plein" data-fo-oui type="button">Se désabonner</button><button class="btn ghost small" data-fo-non type="button">Garder</button></div></div>`;
+            <div class="row"><button class="btn small fo-rouge-plein" data-fo-oui type="button">Désabonner</button><button class="btn ghost small" data-fo-non type="button">Garder</button></div></div>`;
           z.querySelector('[data-fo-non]').onclick = () => { z.innerHTML = ''; };
           // Oui : Le Fanion efface tout ce qu'il garde au nom de la personne (effacer_mes_donnees), vide cet appareil,
           // puis le compte retire l'accès de l'app (bouton « Quitter » du bloc commun)

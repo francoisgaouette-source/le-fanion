@@ -43,7 +43,7 @@
     const tel = auTelephone(), moi = ls.get('pelland.me', '') || Store.nom || '';
     openSheet(`<div class="samuel-dit"><img src="samuel.webp" alt="" width="44" height="44" onerror="this.remove()"><p>Voici ${noms.length > 1 ? 'les textos' : 'le texto'}. ${tel ? 'Touchez « Ouvrir Messages » : le texte est déjà écrit, vous choisissez la personne et vous envoyez.' : 'Copiez-le et envoyez-le de votre téléphone.'}</p></div>
       ${noms.map((n, k) => `<div class="fc-texto"><div class="fc-texto-h"><b>${esc(n)}</b>${faits.includes(k) ? `<span class="org-prep">${tel ? 'Ouvert dans Messages' : 'Copié'}</span>` : ''}</div>
-        <p>${esc(texteConnaitre(n, moi))}</p><button class="btn small" type="button" data-fc-texto="${k}">${tel ? 'Ouvrir Messages' : 'Copier le texto'}</button></div>`).join('')}
+        <p>${esc(texteConnaitre(n, moi))}</p><button class="btn small" type="button" data-fc-texto="${k}">${tel ? 'Ouvrir' : 'Copier'}</button></div>`).join('')}
       <p class="note">Le Fanion n’envoie rien lui-même : c’est vous qui envoyez, de votre numéro.</p>
       <div class="row"><button class="btn" id="fcFini" type="button">Terminé</button></div>`, sh => {
       sh.querySelector('#fcFini').onclick = () => finConnaitre(g);
