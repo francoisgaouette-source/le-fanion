@@ -7114,7 +7114,7 @@ ${SPORT.bienvenueVous}</ul></section>
   }
   const eaAttendre = (v, ev, ms = 4000) => new Promise(ok => { let fini = false; const f = () => { if (!fini) { fini = true; v.removeEventListener(ev, f); ok(); } }; v.addEventListener(ev, f); setTimeout(f, ms); });
 
-  // Une vidéo : chaque image passe à l'outil (30 par seconde de vidéo, 240 au plus)
+  // Une vidéo : chaque image passe à l'outil (30 par seconde de vidéo, 180 au plus)
   async function eaLire(url, avance) {
     const v = document.createElement('video');
     Object.assign(v, { muted: true, playsInline: true, preload: 'auto', src: url });
@@ -7122,9 +7122,11 @@ ${SPORT.bienvenueVous}</ul></section>
     document.body.appendChild(v);
     await eaAttendre(v, 'loadeddata', 8000);
     try { await v.play(); v.pause(); } catch (e) { /* iPhone : la lecture prépare les images */ }
+    // Certaines vidéos (WebM) ne disent pas leur durée : on va au bout pour la connaître
+    if (v.duration === Infinity) { v.currentTime = 1e7; await eaAttendre(v, 'seeked'); v.currentTime = 0; await eaAttendre(v, 'seeked'); }
     if (!v.duration || !isFinite(v.duration) || !v.videoWidth) { v.remove(); throw new Error('Je n’arrive pas à lire cette vidéo. Essaie de la filmer de nouveau avec l’appareil photo.'); }
     const outil = await eaOutil();
-    const n = Math.min(240, Math.max(30, Math.round(v.duration * 30))), pas = v.duration / n, poses = [];
+    const n = Math.min(180, Math.max(30, Math.round(v.duration * 30))), pas = v.duration / n, poses = [];
     for (let i = 0; i < n; i++) {
       v.currentTime = Math.min(v.duration - 0.01, i * pas); await eaAttendre(v, 'seeked');
       let lm = null; try { const r = outil.detectForVideo(v, ++eaTs); lm = r && r.landmarks && r.landmarks[0]; } catch (e) { lm = null; }
