@@ -30,7 +30,7 @@
   // on écrit sa question en mots libres et Samuel répond tout de suite, avec un modèle plus fort (/api/caddie, sujet « regles »,
   // worker.js). Chaque question est notée dans la console (« [Règle] ») : les plus fréquentes deviendront des animations.
   const rchat = { msgs: [], occupe: false, erreur: '', brouillon: '' };
-  const rchatTexte = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+  const rchatTexte = t => esc(String(t).replace(/\[\[[^\]]*\]\]/g, '').trim()).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
   function rchatHtml() {
     const fil = rchat.msgs.length ? rchat.msgs.map(m => `<div class="rchat-msg ${m.role === 'user' ? 'moi' : 'sam'}">${rchatTexte(m.content)}</div>`).join('')
       : `<div class="rchat-msg sam">Une question sur une règle ? Écris-la-moi comme tu la dirais sur le terrain : je te réponds tout de suite, avec le numéro de la règle.</div>`;
