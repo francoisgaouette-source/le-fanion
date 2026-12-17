@@ -13,7 +13,7 @@
     // Le sport peut ranger les Réglages en sections (Le Fanion, comme la maquette : sur ordinateur, un menu à gauche et une section à la fois)
     // Le module peut mettre un en-tête au-dessus (Le Fanion : titre et bande sombre, comme les autres menus ; Francois, 8 décembre 2026)
     if (!S.fromLogin) return (MODULE.reglagesTete ? MODULE.reglagesTete() : '') + (SPORT.reglagesMenu
-      ? `<div class="rg-cadre"><nav class="rg-menu" aria-label="Menu du réglage">${SPORT.reglagesMenu.map(([k, t]) => `<button type="button" data-rg-sec="${k}">${esc(k === 'forfait' && SPORT.ouvert ? 'Gratuit pour l’instant' : t)}</button>`).join('')}</nav><div id="rgCommuns"></div></div>`
+      ? `<div class="rg-cadre"><nav class="rg-menu" aria-label="Menu du réglage">${SPORT.reglagesMenu.map(([k, t]) => `<button type="button" data-rg-sec="${k}">${esc(k === 'forfait' && SPORT.ouvert ? 'Gratuit' : t)}</button>`).join('')}</nav><div id="rgCommuns"></div></div>`
       : '<div id="rgCommuns"></div>');
     if (S.acctGroups == null) { Store.myGroupList().then(l => { S.acctGroups = l; S.myPlayers = l; if (S.view === 'compte') render(); }).catch(() => { S.acctGroups = []; render(); }); return '<p class="note">Chargement…</p>'; }
     const u = { uid: Store.uid }, cell = (Store.e164 || '').replace(/^\+1/, '');
@@ -66,7 +66,7 @@
         return `<div class="fo-tuile${moi ? ' moi' : ''}"><div class="fo-t-h"><b>${esc(NF(k))}</b>${moi ? '<span class="fo-actuel">Mon forfait</span>' : ''}</div>
           <span class="fo-t-prix">${esc(x.prix || '')}</span><small>${esc(x.quoi || '')}</small>${moi || k === 'gratuit' ? '' : choisir(k)}</div>`; };
       const detail = meOwner ? `${n} joueur${n > 1 ? 's' : ''} actif${n > 1 ? 's' : ''} dans ton groupe.` : !SPORT.ouvert && f === 'participant' && aParticipant() ? 'Offert par ton organisateur.' : '';
-      return `<h3 class="acct-h">${SPORT.ouvert ? 'Gratuit pour l’instant' : 'Mon forfait'}</h3>
+      return `<h3 class="acct-h">${SPORT.ouvert ? 'Gratuit' : 'Mon forfait'}</h3>
       <div class="acct-box fo-reg">
         ${SPORT.ouvert ? `<p>Tout Le Fanion est ouvert, jusqu’à ${SPORT.ouvert.max} joueurs actifs. Aucun paiement, et on te préviendra avant que ça change.</p>${ownsAGroup() ? '' : '<div class="row"><button class="btn small" data-viral type="button">Organiser une partie</button></div>'}` : `<div class="fo-grille3">${cles.map(tuile).join('')}</div>`}
         ${detail ? `<p class="fo-detail">${detail}</p>` : ''}

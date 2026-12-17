@@ -22,7 +22,7 @@
     sansGroupe: true,
     // Tout est ouvert gratuitement jusqu'à l'ouverture des paiements (décision de Francois, 10 décembre 2026).
     // Pour remettre les forfaits : enlever cette ligne (rien d'autre à défaire ; les vrais forfaits payés ne sont pas touchés).
-    ouvert: { max: 32, court: 'Gratuit pour l’instant : tout est ouvert.' },
+    ouvert: { max: 32, court: 'Gratuit : tout est ouvert.' },
     // Forfaits payants : le nombre de joueurs actifs (décision de Francois, 3 décembre 2026). Le Gratuit : 4.
     // « plan » est la valeur que l'équipe inscrit dans la base après le paiement.
     // Les forfaits à la saison (Groupe, Club, Ligue) restent reconnus pour ceux qui les ont payés ; « organisateur » = le forfait au mois (6 décembre 2026)
@@ -1622,7 +1622,7 @@ ${SPORT.bienvenueVous}</ul></section>
     // Le sport peut ranger les Réglages en sections (Le Fanion, comme la maquette : sur ordinateur, un menu à gauche et une section à la fois)
     // Le module peut mettre un en-tête au-dessus (Le Fanion : titre et bande sombre, comme les autres menus ; Francois, 8 décembre 2026)
     if (!S.fromLogin) return (MODULE.reglagesTete ? MODULE.reglagesTete() : '') + (SPORT.reglagesMenu
-      ? `<div class="rg-cadre"><nav class="rg-menu" aria-label="Menu du réglage">${SPORT.reglagesMenu.map(([k, t]) => `<button type="button" data-rg-sec="${k}">${esc(k === 'forfait' && SPORT.ouvert ? 'Gratuit pour l’instant' : t)}</button>`).join('')}</nav><div id="rgCommuns"></div></div>`
+      ? `<div class="rg-cadre"><nav class="rg-menu" aria-label="Menu du réglage">${SPORT.reglagesMenu.map(([k, t]) => `<button type="button" data-rg-sec="${k}">${esc(k === 'forfait' && SPORT.ouvert ? 'Gratuit' : t)}</button>`).join('')}</nav><div id="rgCommuns"></div></div>`
       : '<div id="rgCommuns"></div>');
     if (S.acctGroups == null) { Store.myGroupList().then(l => { S.acctGroups = l; S.myPlayers = l; if (S.view === 'compte') render(); }).catch(() => { S.acctGroups = []; render(); }); return '<p class="note">Chargement…</p>'; }
     const u = { uid: Store.uid }, cell = (Store.e164 || '').replace(/^\+1/, '');
@@ -1675,7 +1675,7 @@ ${SPORT.bienvenueVous}</ul></section>
         return `<div class="fo-tuile${moi ? ' moi' : ''}"><div class="fo-t-h"><b>${esc(NF(k))}</b>${moi ? '<span class="fo-actuel">Mon forfait</span>' : ''}</div>
           <span class="fo-t-prix">${esc(x.prix || '')}</span><small>${esc(x.quoi || '')}</small>${moi || k === 'gratuit' ? '' : choisir(k)}</div>`; };
       const detail = meOwner ? `${n} joueur${n > 1 ? 's' : ''} actif${n > 1 ? 's' : ''} dans ton groupe.` : !SPORT.ouvert && f === 'participant' && aParticipant() ? 'Offert par ton organisateur.' : '';
-      return `<h3 class="acct-h">${SPORT.ouvert ? 'Gratuit pour l’instant' : 'Mon forfait'}</h3>
+      return `<h3 class="acct-h">${SPORT.ouvert ? 'Gratuit' : 'Mon forfait'}</h3>
       <div class="acct-box fo-reg">
         ${SPORT.ouvert ? `<p>Tout Le Fanion est ouvert, jusqu’à ${SPORT.ouvert.max} joueurs actifs. Aucun paiement, et on te préviendra avant que ça change.</p>${ownsAGroup() ? '' : '<div class="row"><button class="btn small" data-viral type="button">Organiser une partie</button></div>'}` : `<div class="fo-grille3">${cles.map(tuile).join('')}</div>`}
         ${detail ? `<p class="fo-detail">${detail}</p>` : ''}
@@ -9855,9 +9855,9 @@ ${SPORT.bienvenueVous}</ul></section>
     joueurDates: p => joueurDates(p),
     // Mes joueurs, au design « Mes rondes » (Francois, 7 décembre 2026) : en-tête, puis la bande du groupe avec ses chiffres
     // Réglages : le même haut de page que les autres menus (titre, puis la bande sombre)
-    reglagesTete: () => { const g = (S.acctGroups || []).filter(x => !x.archived).length, f = modeBeta() || (organisateurPaye() && canOrganize() ? 'organisateur' : aParticipant() ? 'participant' : 'gratuit');
+    reglagesTete: () => { const f = modeBeta() || (organisateurPaye() && canOrganize() ? 'organisateur' : aParticipant() ? 'participant' : 'gratuit');
       return mrTete('Réglage', 'Ton profil de golfeur, ton forfait, tes factures et tes données.', '')
-        + mrMoi('Mon compte Le Fanion', [SPORT.ouvert ? ['Gratuit', 'pour l’instant', false] : [NF(f) || NF('gratuit'), 'forfait', f !== 'gratuit'], [g, `groupe${g > 1 ? 's' : ''}`]], ''); },
+        + mrMoi('Mon compte Le Fanion', [SPORT.ouvert ? ['Gratuit', '', false] : [NF(f) || NF('gratuit'), 'forfait', f !== 'gratuit'], [(S.players || []).length, 'joueur']], ''); },
     joueursTete: banque => { const n = S.players.length, sans = S.players.filter(p => !hasAccepted(p)).length;
       return mrTete('Joueur', 'Seuls les actifs reçoivent tes invitations. <span class="sans-compte">En rouge</span> : le joueur n’a pas encore créé son compte.', '<button class="btn mr-creer" data-ajoutj type="button" aria-label="Ajouter un joueur">＋ Ajouter un joueur</button>')
         + mrCompteurs([[`${n} / ${planOf().max}`, `actif${n > 1 ? 's' : ''}`], [Math.max(0, banque - n), `inactif${banque - n > 1 ? 's' : ''}`], [sans, 'sans compte', sans > 0]]); },
