@@ -219,7 +219,7 @@
   }
   function organiserHtml() {
     const actives = offresActives(false);
-    return `${S.orgDraft && !S.orgDraft.comp ? formulaireHtml(S.orgDraft) : canOrganize() ? `<section class="card banque-tete"><div><h2>Organiser</h2><p class="note">${actives.length} partie${actives.length > 1 ? 's' : ''} en préparation. Propose un terrain et des dates : tes joueurs voient les inscriptions en direct. À la date butoir, tu formes les foursomes.</p></div>
+    return `${S.orgDraft && !S.orgDraft.comp ? formulaireHtml(S.orgDraft) : canOrganize() ? `<section class="card banque-tete"><div><h2>Organiser une partie</h2><p class="note">${actives.length} partie${actives.length > 1 ? 's' : ''} en préparation. Propose un terrain et des dates : tes joueurs voient les inscriptions en direct. À la date butoir, tu formes les foursomes.</p></div>
         <button class="btn" type="button" data-of="nouvelle" aria-label="Ajouter une invitation">Ajouter</button></section>` : ''}
       ${actives.length ? actives.map(invitationHtml).join('') : S.orgDraft ? '' : `<section class="card"><p class="note">Aucune partie en préparation.${canOrganize() ? '' : ' L’organisateur envoie les invitations.'}</p></section>`}`;
   }
@@ -249,7 +249,7 @@
     const j0 = (o.jeux || {})[dt] || {};
     const jeu = { format: j0.format || 'pelland', stake: j0.stake || '', perPoint: j0.perPoint || '1', leadChangeValue: j0.leadChangeValue || '', par3Value: j0.par3Value || '5', extras: { ...(j0.extras || {}) } };
     const formats = gamesFor(4);
-    const draw = () => openSheet(`<h3>Décider</h3><p class="note">${esc(court(o.course))} · ${esc(fmtDate(dt, o))}</p>
+    const draw = () => openSheet(`<h3>Décider du jeu</h3><p class="note">${esc(court(o.course))} · ${esc(fmtDate(dt, o))}</p>
       <label>Le jeu<select id="fJeu">${formats.map(k => `<option value="${esc(k)}" ${k === jeu.format ? 'selected' : ''}>${esc(fmtLabel(k))}</option>`).join('')}</select></label>
       ${liensJeux(formats)}
       <div class="org-2"><label>La game (mise)<span class="money-in"><input id="fStake" type="text" inputmode="decimal" value="${esc(jeu.stake)}" placeholder="0"><i>$</i></span></label>

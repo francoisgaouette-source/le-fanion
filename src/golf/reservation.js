@@ -58,7 +58,7 @@
   }
   function reservationSheet() {
     lireFormulaire();
-    openSheet(`<h3>Coller</h3><p class="note">Copie le courriel de confirmation du club et colle-le ici. Il reste dans ton appareil.</p><textarea id="resaTxt" rows="9" aria-label="Le courriel du club"></textarea><div class="row"><button class="btn" type="button" data-lire>Lire</button><button class="btn ghost small" type="button" data-close>Annuler</button></div>`, sh => {
+    openSheet(`<h3>Coller le courriel de réservation</h3><p class="note">Copie le courriel de confirmation du club et colle-le ici. Il reste dans ton appareil.</p><textarea id="resaTxt" rows="9" aria-label="Le courriel du club"></textarea><div class="row"><button class="btn" type="button" data-lire>Lire</button><button class="btn ghost small" type="button" data-close>Annuler</button></div>`, sh => {
       sh.querySelector('[data-close]').onclick = closeSheet;
       sh.querySelector('[data-lire]').onclick = () => { const txt = sh.querySelector('#resaTxt').value; if (txt.trim().length < 10) return toast('Colle d’abord le courriel.'); verifierReservation(lireReservation(txt, S.courses)); };
     });
