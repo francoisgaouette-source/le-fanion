@@ -787,6 +787,60 @@ async function preparerSuivant(env, cle) {
   return { fait: 1, id: club.id, etat: out.prep.etat };
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// Banque des jeux (Francois, 17 décembre 2026) : comme les terrains. Samuel cherche le jeu sur le web et écrit sa fiche
+// au format des animations : le but, des étapes simples, un exemple, l'argent. Ce que l'app compte (club.app) reste
+// la référence : Samuel n'invente pas d'autre façon de compter, il signale les écarts avec l'usage habituel.
+const JEUX_SYS = 'Tu es Samuel, le caddie du Fanion, une app de golf québécoise. Tu expliques les jeux de golf à des golfeurs ordinaires, en français du Québec, '
+  + 'en tutoyant. Tes explications sont simples, courtes, faciles à suivre et vraies : tu vérifies sur le web et tu n’inventes rien. '
+  + 'Tu réponds UNIQUEMENT par un objet JSON valide, sans texte autour.';
+async function ficheJeu(env, jeu) {
+  const app = jeu.app && typeof jeu.app === 'object' ? jeu.app : null;
+  const ref = app ? `Voici comment l’app du Fanion compte ce jeu (c’est la référence : ta fiche doit dire exactement la même chose) :
+Joueurs : ${app.joueurs || '?'}
+Règles : ${(app.regles || []).map(x => '- ' + x).join('\n')}
+L’argent : ${(app.argent || []).map(x => '- ' + x).join('\n')}${app.handicap ? '\nHandicap : ' + app.handicap : ''}` : `Ce jeu n’est pas encore dans l’app : un joueur l’a demandé.${jeu.site ? ' Site donné : ' + jeu.site + '.' : ''}${jeu.texte ? ' Ses explications : ' + String(jeu.texte).slice(0, 1500) : ''}`;
+  const corr = jeu.correction && jeu.correction.note ? `\nL’équipe du Fanion demande ceci pour cette nouvelle version : ${String(jeu.correction.note).slice(0, 1500)}` : '';
+  const avant = jeu.fiche && jeu.fiche.etapes ? `\nTa fiche précédente (à améliorer, pas à jeter) : ${JSON.stringify(jeu.fiche).slice(0, 4000)}` : '';
+  const { data, urls } = await claudeWeb(env, {
+    model: env.JEUX_MODEL || 'claude-sonnet-5-5', system: JEUX_SYS, search: 5, fetchMax: 3, maxTokens: 4000, auQc: false,
+    prompt: `Le jeu : « ${jeu.nom} ».
+${ref}${corr}${avant}
+
+1. Cherche ce jeu sur le web (sites de golf reconnus : USGA, Golf Digest, Golf Monthly, Golfpass, Golf Canada…) pour vérifier les règles et le vocabulaire. Une « game » maison peut ne pas exister sur le web : dis-le, et appuie-toi sur la référence de l’app.
+2. Écris la fiche au format des animations du Fanion :
+- "joueurs" : combien de joueurs et comment (ex. « 4 joueurs, en équipes de deux »).
+- "but" : une phrase, ce qu’on cherche à faire pour gagner.
+- "etapes" : 3 à 6 étapes, dans l’ordre où on les vit sur le terrain. Chacune : "titre" (2 à 4 mots) et "texte" (une ou deux phrases courtes, 30 mots au plus).
+- "exemple" : un trou raconté avec des prénoms (Marc, Julie, Simon et toi) et des scores, pour montrer le calcul. Trois phrases au plus.
+- "argent" : 1 à 3 phrases courtes : comment l’argent se règle à la fin.
+- "handicap" : une phrase sur le handicap, ou null.
+Mots simples, phrases courtes. Termes de golf du Québec : normale (par), oiselet (birdie), vert (green), roulé (putt), tertre (tee), coup de départ. Un mot anglais du jeu (skin, press, wolf…) s’explique la première fois.
+Ne contredis jamais la référence de l’app. Si l’usage habituel sur le web est différent, écris-le dans "ecarts" (et pas dans la fiche).
+3. "verifie" : 2 à 5 points de la fiche confirmés sur le web, chacun avec l’adresse de la page. "confiance" : "haute" (la fiche est juste et complète), "moyenne" (un détail reste incertain) ou "basse" (on ne peut pas expliquer ce jeu correctement).
+Réponds par : {"joueurs":"…","but":"…","etapes":[{"titre":"…","texte":"…"}],"exemple":"…","argent":["…"],"handicap":null,"verifie":[{"point":"…","source":"https://…"}],"ecarts":"…","confiance":"haute","notes":"ce qui manque ou semble douteux"}`
+  });
+  const t = (x, n) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, n);
+  const http = u => (typeof u === 'string' && /^https?:\/\/[^\s]+$/i.test(u) && u.length < 600 ? u : '');
+  const etapes = (Array.isArray(data.etapes) ? data.etapes : []).map(e => ({ titre: t(e && e.titre, 60), texte: t(e && e.texte, 320) })).filter(e => e.titre && e.texte).slice(0, 7);
+  const fiche = { joueurs: t(data.joueurs, 120), but: t(data.but, 260), etapes, exemple: t(data.exemple, 600),
+    argent: (Array.isArray(data.argent) ? data.argent : [data.argent]).map(x => t(x, 300)).filter(Boolean).slice(0, 4), handicap: data.handicap ? t(data.handicap, 200) : '',
+    verifie: (Array.isArray(data.verifie) ? data.verifie : []).map(v => ({ point: t(v && v.point, 200), source: http(v && v.source) })).filter(v => v.point).slice(0, 6),
+    ecarts: t(data.ecarts, 600), confiance: ['haute', 'moyenne', 'basse'].includes(data.confiance) ? data.confiance : 'basse', sources: urls.slice(0, 8), le: Date.now() };
+  const complete = fiche.confiance !== 'basse' && fiche.but && etapes.length >= 3 && fiche.argent.length;
+  return { fiche, prep: { etat: complete ? 'complete' : 'partielle', le: Date.now(), note: t(data.notes, 300) } };
+}
+async function preparerJeuSuivant(env, cle) {
+  const jeu = await rpcFanion('jeux_prep_suivant', { p_cle: cle });
+  if (!jeu) return { fait: 0 };
+  let out;
+  try { out = await ficheJeu(env, jeu); }
+  catch (e) { out = { fiche: null, prep: { etat: 'erreur', le: Date.now(), note: String(e.message || e).slice(0, 300) } }; }
+  await rpcFanion('jeux_prep_ecrire', { p_cle: cle, p_id: jeu.id, p_fiche: out.fiche, p_prep: out.prep });
+  return { fait: 1, id: jeu.id, etat: out.prep.etat };
+}
+let JEUX_PUBLIES = null;   // { le, fiches } : les fiches publiées, gardées 5 minutes
+
 // Fiche d'un terrain approuvé : un petit descriptif et une photo du parcours, avec leur source. Rien ne s'affiche
 // avant que l'équipe du Fanion accepte (app : Terrains).
 async function ficheClub(env, { nom, ville, site, region }) {
@@ -899,6 +953,34 @@ export default {
       if (cle.length < 40) return json({ error: 'Clé requise.' }, 401, origin);
       try { return json(await preparerSuivant(env, cle), 200, origin); }
       catch (e) { return json({ error: String(e.message || e).slice(0, 200) }, /cle/.test(e.message) ? 401 : 502, origin); }
+    }
+    if (url.pathname === '/api/jeux/preparer' && req.method === 'POST') {
+      const cle = req.headers.get('x-cle') || '';
+      if (cle.length < 40) return json({ error: 'Clé requise.' }, 401, origin);
+      try { return json(await preparerJeuSuivant(env, cle), 200, origin); }
+      catch (e) { return json({ error: String(e.message || e).slice(0, 200) }, /cle/.test(e.message) ? 401 : 502, origin); }
+    }
+    // Les fiches de jeux publiées (page Jeu de l'app, aussi celle du bêta) et « Demander un jeu »
+    if (url.pathname === '/api/jeux' && req.method === 'GET') {
+      if (!JEUX_PUBLIES || Date.now() - JEUX_PUBLIES.le > 300000) {
+        const r = await fetch(`${SB}/rest/v1/jeux_repertoire?select=id,data&statut=eq.publie&limit=200`, { headers: { apikey: SB_KEY } });
+        const l = r.ok ? await r.json().catch(() => []) : [];
+        JEUX_PUBLIES = { le: Date.now(), fiches: l.map(x => ({ id: x.id, f: x.data.f || '', nom: x.data.nom, extra: !!x.data.extra, ordre: x.data.ordre ?? 99, ...(x.data.fiche || {}), verifie: undefined, ecarts: undefined, sources: undefined })) };
+      }
+      return json({ fiches: JEUX_PUBLIES.fiches }, 200, origin);
+    }
+    if (url.pathname === '/api/jeux' && req.method === 'POST') {
+      const tk = (req.headers.get('Authorization') || '').replace(/^Bearer /, '');
+      let who; try { who = await verifyToken(tk); } catch (e) { who = null; }
+      if (!who) return json({ error: 'Connexion requise.' }, 401, origin);
+      let data; try { data = await req.json(); } catch (e) { return json({ error: 'requête invalide' }, 400, origin); }
+      if (data.action !== 'demande') return json({ error: 'Action inconnue.' }, 400, origin);
+      const r = await fetch(`${SB}/rest/v1/rpc/jeux_demande_ajouter`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_nom: String(data.nom || ''), p_site: String(data.site || ''), p_texte: String(data.texte || ''), p_par: String(data.par || ''), p_groupe: String(data.groupe || '') }) });
+      const d = await r.json().catch(() => null);
+      if (!r.ok) { const m = String((d && d.message) || ''); if (!['trop', 'site', 'nom'].includes(m)) console.warn('demande de jeu :', r.status, JSON.stringify(d).slice(0, 300));
+        return json({ error: m === 'trop' ? 'Tu as fait 5 demandes aujourd’hui. On reprend demain !' : m === 'site' ? 'Vérifie l’adresse du site.' : m === 'nom' ? 'Donne le nom du jeu.' : 'Demande impossible pour l’instant.' }, m === 'trop' ? 429 : 400, origin); }
+      return json(d || {}, 200, origin);
     }
     // Console de L'Établi : dépense d'IA du mois du Fanion et son plafond (équipe de la console seulement)
     if (url.pathname === '/api/ia/depense' && req.method === 'POST') {
