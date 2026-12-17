@@ -6414,6 +6414,8 @@ ${SPORT.bienvenueVous}</ul></section>
     histoire: '<path d="M6 3h12M6 21h12M7.5 3v3.5c0 3 4.5 3.7 4.5 5.5s-4.5 2.5-4.5 5.5V21M16.5 3v3.5c0 3-4.5 3.7-4.5 5.5s4.5 2.5 4.5 5.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
     etiquette: '<path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
     academie: '<path d="M2.5 9 12 4.5 21.5 9 12 13.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M6.5 11v4.5c0 1.6 2.5 3 5.5 3s5.5-1.4 5.5-3V11M21.5 9v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+    // Jeu (Francois, 17 décembre 2026) : deux dés
+    jeu: '<rect x="3" y="7" width="10.5" height="10.5" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M11.5 4.6l6.3-1.4a2 2 0 0 1 2.4 1.5l1.5 6.6a2 2 0 0 1-1.5 2.4l-4.7 1.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="6.3" cy="10.3" r="1" fill="currentColor"/><circle cx="10.2" cy="14.2" r="1" fill="currentColor"/><circle cx="8.25" cy="12.25" r="1" fill="currentColor"/><circle cx="17.6" cy="7.6" r="1" fill="currentColor"/>',
     labo: '<path d="M9 3.5h6M10 3.5v5.5L4.8 18.2A1.8 1.8 0 0 0 6.4 21h11.2a1.8 1.8 0 0 0 1.6-2.8L14 9V3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.5 15h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   });
   // Petits dessins communs
@@ -9979,8 +9981,10 @@ ${SPORT.bienvenueVous}</ul></section>
     const pages = [
       // Plus de sous-menus (demande de Francois, 7 décembre 2026) : chaque rubrique est un seul bouton qui ouvre sa page ;
       // les choix (onglets de la ronde, En cours / Terminés / Argent…) sont dans la page elle-même
-      { titre: 'Ronde', icone: 'parties', actif: VUES_RONDE.includes(v) && !compOuverte(), action: () => go('quatuors', { rondeSel: null, rondeTab: null, orgDraft: null }) },
+      { titre: 'Ronde', icone: 'parties', actif: VUES_RONDE.includes(v) && !['jeux', 'jeuEdit'].includes(v) && !compOuverte(), action: () => go('quatuors', { rondeSel: null, rondeTab: null, orgDraft: null }) },
       { titre: 'Compétition', icone: 'trophee', actif: (['live', 'history'].includes(v) && hist === 'comps') || ['comp', 'comps', 'compEdit', 'compOrg'].includes(v) || (v === 'quatuors' && compOuverte()), action: () => go('live', { histTab: 'comps' }) },
+      // La banque de jeux dans le menu (Francois, 17 décembre 2026) ; elle n'était qu'un lien dans Ronde
+      { titre: 'Jeu', icone: 'jeu', actif: v === 'jeux' || v === 'jeuEdit', action: () => go('jeux') },
       { titre: 'Pari', icone: 'enjeux', actif: v === 'listes' || v === 'argent', action: () => go('listes') },
       { titre: 'Résultat', icone: 'stats', actif: ['live', 'history'].includes(v) && hist === 'tout', action: () => go('live', { histTab: 'tout' }) },
       // Plus d'« Apprendre » ici (Francois, 10 décembre 2026) : ses écrans ont chacun leur entrée. Le téléphone et l'iPad gardent l'onglet Apprendre.
