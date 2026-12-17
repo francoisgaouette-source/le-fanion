@@ -927,7 +927,7 @@ export default {
         const r = await fetch(`${SB}/rest/v1/rpc/terrains_demande_ajouter`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' },
           body: JSON.stringify({ p_nom: String(data.nom || ''), p_site: String(data.site || ''), p_par: String(data.par || ''), p_groupe: String(data.groupe || '') }) });
         const d = await r.json().catch(() => null);
-        if (!r.ok) { const m = String((d && d.message) || ''); return json({ error: m === 'trop' ? 'Tu as fait 5 demandes aujourd’hui. On reprend demain !' : m === 'site' ? 'Donne le site web du club.' : m === 'nom' ? 'Donne le nom du terrain.' : 'Demande impossible pour l’instant.' }, m === 'trop' ? 429 : 400, origin); }
+        if (!r.ok) { const m = String((d && d.message) || ''); if (!['trop', 'site', 'nom'].includes(m)) console.warn('demande de terrain :', r.status, JSON.stringify(d).slice(0, 300)); return json({ error: m === 'trop' ? 'Tu as fait 5 demandes aujourd’hui. On reprend demain !' : m === 'site' ? 'Donne le site web du club.' : m === 'nom' ? 'Donne le nom du terrain.' : 'Demande impossible pour l’instant.' }, m === 'trop' ? 429 : 400, origin); }
         return json(d || {}, 200, origin);
       }
       // Région : une des 17 régions du Québec, ou un lieu libre ailleurs (« Guanacaste, Costa Rica ») trouvé d'après la position du joueur ou tapé

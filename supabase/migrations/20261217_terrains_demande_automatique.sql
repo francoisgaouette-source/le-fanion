@@ -3,3 +3,4 @@
 -- dans la banque à l'étape « création ». public.terrains_prep_ecrire garde aussi prep.fiche_auto (photo, descriptif, accès, adresse)
 -- et public.terrains_prep_suivant rend ficheLe et passe les demandes en premier.
 -- Le texte complet est celui appliqué par apply_migration (même nom) : le relire dans Supabase › Database › Migrations.
+-- Correctif « terrains_demande_region_vide » : la région d'un terrain demandé est une chaîne vide (la colonne n'accepte pas null).
