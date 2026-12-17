@@ -2395,3 +2395,21 @@ main:has(> .regles-sam) { align-content: start; }
 .apercu-fin p { margin: 0 0 16px; line-height: 1.5; }
 .apercu-fin .row { display: flex; flex-wrap: wrap; gap: 10px; }
 .apercu-fin .row .btn { width: auto; height: auto; }
+/* Mon élan, automatique (17 décembre 2026) */
+.ea-vues { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 12px 0 6px; }
+.ea-vue { display: grid; gap: 4px; padding: 14px; border: 1px dashed var(--line); border-radius: 12px; cursor: pointer; background: var(--bg); }
+.ea-vue.prise { border-style: solid; border-color: var(--green); }
+.ea-vue small { color: var(--muted); line-height: 1.35; }
+.ea-vue .btn { justify-self: start; margin-top: 6px; pointer-events: none; }
+.ea-accord { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0 14px; font-size: 14px; line-height: 1.4; }
+.ea-accord input { margin-top: 3px; flex: none; }
+.ea-images { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ea-images figure { margin: 0; }
+.ea-images img { width: 100%; height: auto; border-radius: 8px; display: block; }
+.ea-images figcaption { font-size: 13px; color: var(--muted); margin-top: 3px; }
+.ea-mesures { list-style: none; padding: 0; margin: 12px 0 4px; display: grid; gap: 8px; }
+.ea-mesures small { display: block; color: var(--muted); }
+.ea-legende span { font-weight: 700; }
+.ea-main { margin-top: 14px; }
+.ea-main > summary { cursor: pointer; font-weight: 600; padding: 10px 0; }
+@media (max-width: 600px) { .ea-images { grid-template-columns: repeat(2, 1fr); } }

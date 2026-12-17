@@ -55,7 +55,8 @@
         <input id="elanPos" class="elan-pos" type="range" min="0" max="1000" value="0" aria-label="Position dans la vidéo"></div>`;
     const cadreB = deux ? `<div class="elan-un"><b class="elan-qui">Élan 2 <label class="linkbtn">changer<input id="elanFichierB" type="file" accept="video/*" hidden></label></b><div class="elan-cadre"><video id="elanVidB" src="${elan.b.url}" playsinline muted preload="auto"></video></div>
         <input id="elanPosB" class="elan-pos" type="range" min="0" max="1000" value="0" aria-label="Position dans la deuxième vidéo"></div>` : '';
-    return `<div class="essai-sam regles-sam"><img class="essai-av" src="samuel.webp" alt="" width="56" height="56"><div>
+    // L'analyse automatique d'abord (golf/elan-auto.js, 17 décembre 2026) ; les outils à la main restent, repliés
+    return eaHtml() + `<details class="ea-main"${elan.url ? ' open' : ''}><summary>Regarder et tracer à la main</summary><div class="essai-sam regles-sam"><img class="essai-av" src="samuel.webp" alt="" width="56" height="56"><div>
         <p><b>Filme ton élan, je te dis quoi travailler.</b> Filme de côté ou de face, à hauteur des mains, avec tout ton corps et le bâton dans l’image. Choisis ensuite les 4 images clés : je mesure ton tempo, je te montre mes poses à côté des tiennes, et je te dis quoi travailler.</p>
         <p class="note">Ta vidéo reste sur ton téléphone. Seules les images clés me sont envoyées, et je ne les garde pas.</p></div></div>
       <section class="card elan">
@@ -90,7 +91,7 @@
         ${elan.erreur ? `<p class="warn">${esc(elan.erreur)}</p>` : ''}
       </section>
       ${elan.reponse ? `<section class="card elan-reponse"><h2>Ce que ${esc(MARQUE.personnage)} voit</h2><div class="elan-texte">${esc(elan.reponse).replace(/\n/g, '<br>')}</div>
-        <div class="row"><button class="btn small" type="button" data-elan="garder">Garder en note</button></div></section>` : ''}`;
+        <div class="row"><button class="btn small" type="button" data-elan="garder">Garder en note</button></div></section>` : ''}</details>`;
   }
   const vidsElan = () => [$('#elanVid'), elan.comp === 'video' ? $('#elanVidB') : null].filter(Boolean);
   // Branché après chaque affichage : les vidéos, les curseurs de position et le dessin des lignes

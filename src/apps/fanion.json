@@ -84,6 +84,7 @@
     "golf/animations-regles.js",
     "golf/experiences-moteur.js",
     "golf/experiences.js",
+    "golf/elan-auto.js",
     "golf/laboratoire.js",
     "golf/organiser.js",
     "golf/ronde.js",
