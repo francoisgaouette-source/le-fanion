@@ -3,35 +3,126 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Le Fanion arrive bientôt</title>
+<title>Le Fanion</title>
 <meta name="theme-color" content="#2D562B">
-<meta name="robots" content="noindex">
-<link rel="icon" href="favicon.svg?v=20261201" type="image/svg+xml">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Le Fanion">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest?v=20261201">
 <link rel="apple-touch-icon" href="icon-180.png?v=20261201">
+<link rel="icon" href="favicon.svg?v=20261201" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,800&family=Barlow:wght@400;500;600&display=swap">
-<!-- Vraie app fermée jusqu'à la fin du bêta (décision de Francois, 12 décembre 2026; equipe-produit/fermeture-des-apps.md).
-     Le bêta (beta.lefanion.ai) et le site (lefanion.ai) restent ouverts. Pour rouvrir : annuler ce commit sur main (git revert). -->
-<style>
-  * { box-sizing: border-box; }
-  html, body { margin: 0; min-height: 100%; }
-  body { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 32px 20px;
-    background: #0C2416; color: #F7F5EC; font: 400 18px/1.5 Barlow, system-ui, sans-serif; text-align: center; }
-  main { max-width: 440px; }
-  img { width: 72px; height: 72px; border-radius: 18px; display: block; margin: 0 auto 24px; }
-  h1 { font: 800 clamp(30px, 8vw, 40px)/1.1 Fraunces, Georgia, serif; margin: 0 0 14px; }
-  p { margin: 0 0 28px; color: #DFDFCE; }
-  a { display: inline-block; color: #F7F5EC; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; padding: 10px 4px; }
-  a:focus-visible { outline: 3px solid #DFDFCE; outline-offset: 4px; border-radius: 6px; }
-</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="styles.css?v=20261217f">
 </head>
-<body>
-<main>
-  <img src="icon-192.png?v=20261201" alt="" width="72" height="72">
-  <h1>Le Fanion arrive bientôt.</h1>
-  <p>On la peaufine avec nos testeurs.</p>
-  <a href="https://letabli.ai">Découvrir L’Établi</a>
-</main>
+<body class="no-dock ui-v2">
+<script>
+/* Pas de clignotement au démarrage : la mise en page « connecté » (menu latéral, onglets du bas) de la dernière visite
+   est posée avant le premier affichage ; gabarit.js la corrige ensuite si l'état a changé. */
+try { if (localStorage.getItem('etabli.gabarit') === 'connecte') document.body.classList.add('connecte'); } catch (e) { }
+</script>
+<!-- L'app selon l'appareil (gabarit commun de L'Établi) : menu latéral (ordinateur), liste à gauche (iPad paysage),
+     espace de travail, détail à droite (ordinateur), barre d'onglets en bas (téléphone). Menus remplis par src/commun/gabarit.js. -->
+<div class="cadre">
+  <nav class="menu-lateral" id="menuLateral" aria-label="Menu"></nav>
+  <div class="espace">
+    <header class="bar">
+      <button class="bar-back" id="back" hidden aria-label="Retour">‹</button>
+      <span class="ent-symbole"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><ellipse cx="32" cy="54" rx="22" ry="6" fill="#2D562B"/><ellipse cx="32" cy="53.5" rx="4" ry="1.6" fill="#FAF3E6"/><rect x="29.5" y="10" width="3" height="44" rx="1.5" fill="#2D562B"/><circle cx="31" cy="9" r="2.6" fill="#2D562B"/><path d="M32.5 11c6 0 10 3 18 3-4 3-6 5-6 7-5-1-8-2-12-2z" fill="#2D562B"/></svg></span>
+      <div class="ent-id"><div class="ent-nom" aria-hidden="true">Le Fanion</div><div class="bar-title" id="barTitle">Le Fanion</div><div class="ent-promesse">Du premier départ au dernier dollar.</div></div>
+      <div class="bar-badge" id="dbBadge"></div>
+      <button class="bar-acct" id="acctBtn" type="button" hidden aria-label="Mon compte"><span id="acctIni"></span></button>
+      <img class="ent-visage ent-visage-tache" src="samuel.webp" alt="Samuel" width="36" height="36">
+      <div class="bar-offres" id="barOffres"></div>
+      <button type="button" class="aide-btn" data-aide="idee" aria-label="Une idée?" title="Une idée?"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button type="button" class="aide-btn" data-aide="question" aria-label="Questions et problèmes" title="Questions et problèmes"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.4-2.7 4.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.2" fill="currentColor"/></svg></button>
+      <!-- Le bouton « Profil » est remplacé par Réglages dans le menu (brief UI v2, 6 décembre 2026) -->
+      <a class="rond" href="https://compte.letabli.ai/compte?app=fanion" aria-label="Votre compte" title="Votre compte"><img src="etabli-symbole.svg" alt="" width="30" height="30"></a>
+    </header>
+    <div class="espace-in">
+      <aside class="liste-gauche" id="listeGauche" aria-label="Liste"></aside>
+      <main id="view"></main>
+      <aside class="detail" id="detail" aria-label="Détail" aria-live="polite"></aside>
+    </div>
+  </div>
+</div>
+<nav class="onglets-bas" id="ongletsBas" aria-label="Menu"></nav>
+
+<section class="dock" id="dock" hidden>
+  <div class="dock-lines">
+    <div class="heard" id="heard">Appuyez sur le micro et parlez.</div>
+    <div class="reply" id="reply"></div>
+  </div>
+  <form class="dock-row" id="typeForm" autocomplete="off">
+    <button type="button" class="wake" id="wakeBtn" aria-pressed="false" title="Écoute continue du mot « Pelland »">
+      <span class="wake-dot"></span><span>Pelland</span>
+    </button>
+    <input id="typeInput" type="text" placeholder="Ou écrivez / dictez ici" enterkeyhint="send">
+    <button type="button" class="mic" id="micBtn" aria-label="Parler">
+      <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path fill="currentColor" d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 1 0-7 0v6A3.5 3.5 0 0 0 12 15Zm6-3.5a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.91V20H8.5a1 1 0 1 0 0 2h7a1 1 0 1 0 0-2H13v-2.59A6 6 0 0 0 18 11.5Z"/></svg>
+    </button>
+  </form>
+</section>
+
+<div class="sheet-wrap" id="sheetWrap" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<!-- Firebase (base de données partagée). Sans configuration, l'app fonctionne en mode local sur ce téléphone. -->
+<script src="installer.js?v=20261217ordi"></script>
+<script src="aide.js?v=20261208n"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="config.js?v=20261207c"></script>
+<script src="holdingai.js?v=20261204a"></script>
+<script src="reglages.js?v=20261217b"></script>
+<script src="https://compte.letabli.ai/porte.js" charset="utf-8" defer></script>
+<script src="logic.js?v=20261202b"></script>
+<script src="caddie-guide.js?v=20261201b"></script>
+<script src="app.js?v=20261217ordi"></script>
+<script>if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});</script>
+<script>
+/* Mise à jour automatique : l'app installée sur l'écran d'accueil reste ouverte en arrière-plan pendant des jours.
+   À chaque retour dans l'app (et aux 30 minutes), on regarde si une nouvelle version est en ligne ; si oui, on recharge.
+   On attend si la personne est en train d'écrire ou si une fenêtre est ouverte. */
+(function () {
+  if (location.protocol === 'file:' || !window.fetch) return;
+  var ENTETES = ['./'], TEXTES = [], OUVERT = '#sheetWrap:not([hidden]), #welcome';
+  var base = null, dernier = 0, attente = null;
+  function lire() {
+    var e = ENTETES.map(function (f) { return fetch(f, { method: 'HEAD', cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return (r.headers.get('etag') || r.headers.get('last-modified') || '').replace(/^W\//, ''); }); });
+    var t = TEXTES.map(function (f) { return fetch(f, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.text(); }); });
+    return Promise.all(e.concat(t)).then(function (a) { return a.join('|'); });
+  }
+  function occupe() {
+    var a = document.activeElement;
+    if (a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return true;
+    return !!document.querySelector(OUVERT);
+  }
+  function recharger(sig) {
+    if (occupe()) { clearTimeout(attente); attente = setTimeout(function () { recharger(sig); }, 20000); return; }
+    try {
+      var d = JSON.parse(sessionStorage.getItem('maj.auto') || '{}');
+      // Jamais deux fois pour la même version, ni plus d'une fois aux 5 minutes : pas de boucle possible
+      if (d.sig === sig || Date.now() - (d.t || 0) < 300000) return;
+      sessionStorage.setItem('maj.auto', JSON.stringify({ sig: sig, t: Date.now() }));
+    } catch (x) { return; }
+    location.reload();
+  }
+  function verifier() {
+    if (document.visibilityState !== 'visible' || navigator.onLine === false || Date.now() - dernier < 60000) return;
+    dernier = Date.now();
+    lire().then(function (sig) {
+      if (!sig.replace(/\|/g, '')) return;
+      if (base === null) { base = sig; return; }
+      if (sig !== base) recharger(sig);
+    }).catch(function () { dernier = 0; });
+  }
+  window.addEventListener('load', verifier);
+  document.addEventListener('visibilitychange', verifier);
+  window.addEventListener('pageshow', function (e) { if (e.persisted) verifier(); });
+  window.addEventListener('online', verifier);
+  setInterval(verifier, 1800000);
+})();
+</script>
 </body>
 </html>
