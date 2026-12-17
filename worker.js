@@ -258,8 +258,25 @@ async function compterIA(env, app, d) {
     const entree = (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) * 1.25 + (u.cache_read_input_tokens || 0) * 0.1;
     const recherches = (u.server_tool_use && u.server_tool_use.web_search_requests) || 0;   // 10 $ US les 1000 recherches web
     const cout = (entree * prix[1] + (u.output_tokens || 0) * prix[2]) / 1e6 + recherches * 0.01, k = moisIA(app);
-    await env.COMPTEUR.put(k, String((Number(await env.COMPTEUR.get(k)) || 0) + cout), { expirationTtl: 400 * 86400 });
+    const avant = Number(await env.COMPTEUR.get(k)) || 0, apres = avant + cout;
+    await env.COMPTEUR.put(k, String(apres), { expirationTtl: 400 * 86400 });
+    // Alerte à 80 % du plafond (Francois, 17 décembre 2026) : notée une seule fois par mois ; la console l'affiche en rouge,
+    // et un texto part à Francois si le secret ALERTE_TEL (10 chiffres) est réglé dans Cloudflare.
+    const p = PLAFOND_IA[app.id];
+    if (p && avant < p * SEUIL_ALERTE_IA && apres >= p * SEUIL_ALERTE_IA && !(await env.COMPTEUR.get(k + ':alerte'))) {
+      await env.COMPTEUR.put(k + ':alerte', new Date().toISOString(), { expirationTtl: 400 * 86400 });
+      if (env.ALERTE_TEL && env.TWILIO_ACCOUNT_SID) await sendSms(env, String(env.ALERTE_TEL).replace(/\D/g, '').slice(-10),
+        `Le Fanion : l’IA a dépensé ${apres.toFixed(2).replace('.', ',')} $ US ce mois-ci, ${Math.round(apres / p * 100)} % du plafond de ${p} $. Au plafond, Samuel se met en pause jusqu’au 1er du mois.`);
+    }
   } catch (e) { console.warn('compteur IA :', e && e.message); }   // le compteur ne doit jamais empêcher Samuel de répondre
+}
+const SEUIL_ALERTE_IA = 0.8;
+// Pour la console (Finance › Coût) : la dépense du mois, le plafond et l'alerte
+async function etatIA(env, app) {
+  const p = PLAFOND_IA[app.id] || null, k = moisIA(app);
+  const depense = env.COMPTEUR ? Number(await env.COMPTEUR.get(k)) || 0 : 0, alerte = env.COMPTEUR ? await env.COMPTEUR.get(k + ':alerte') : null;
+  return { app: app.id, mois: k.split(':').pop(), depense_usd: Math.round(depense * 10000) / 10000, plafond_usd: p, seuil_alerte: SEUIL_ALERTE_IA,
+    alerte_le: alerte, texto_alerte: !!env.ALERTE_TEL, en_pause: !!p && depense >= p };
 }
 const MSG_PLAFOND = 'Samuel a beaucoup travaillé ce mois-ci : il se repose jusqu’au 1er du mois prochain.';
 
@@ -877,6 +894,12 @@ export default {
       if (cle.length < 40) return json({ error: 'Clé requise.' }, 401, origin);
       try { return json(await preparerSuivant(env, cle), 200, origin); }
       catch (e) { return json({ error: String(e.message || e).slice(0, 200) }, /cle/.test(e.message) ? 401 : 502, origin); }
+    }
+    // Console de L'Établi : dépense d'IA du mois du Fanion et son plafond (équipe de la console seulement)
+    if (url.pathname === '/api/ia/depense' && req.method === 'POST') {
+      const who = await equipeConsole((req.headers.get('Authorization') || '').replace(/^Bearer /, ''));
+      if (!who) return json({ error: 'Réservé à l’équipe de la console.' }, 401, origin);
+      return json(await etatIA(env, APPS.fanion), 200, origin);
     }
     if (url.pathname === '/api/terrains' && req.method === 'POST') {
       if (!env.ANTHROPIC_API_KEY) return json({ error: 'La recherche de terrains n’est pas encore configurée.' }, 503, origin);
