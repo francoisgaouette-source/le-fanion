@@ -1,4 +1,4 @@
-// Le programme bêta du Fanion (lot 1, pilote du samedi 19 décembre 2026) : la vidéo et son résumé, les missions et leurs vérifications.
+// Le programme bêta du Fanion (lot 1, pilote reporté au samedi 2 janvier 2027, jusqu’au 9 janvier (Francois, 18 décembre 2026)) : la vidéo et son résumé, les missions et leurs vérifications.
 // Le déroulement commun (journal, accueil, missions une à une, questions de sortie) est dans l’enveloppe commune (enveloppe.letabli.ai).
 // Chargé seulement par le serveur du bêta (worker-beta.js), jamais par app.lefanion.ai.
 // Une mission est réussie seulement quand la base le confirme (lecture de la base d'essai par les outils de l'app, EnveloppeBeta.outils),

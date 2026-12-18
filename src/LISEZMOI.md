@@ -141,7 +141,7 @@ Rien de tout cela n'est dans `app.js` : le serveur du bêta (`worker-beta.js`) l
 
 « Finis la partie » (`golf/finis-partie.js`) n'est plus montrée à l'arrivée ; elle reste dans l'essai sans compte et dans « Plus ».
 
-## Le programme bêta (13 décembre 2026, pilote du samedi 19 décembre)
+## Le programme bêta (13 décembre 2026, pilote reporté : du samedi 2 au samedi 9 janvier 2027)
 
 Le déroulement commun (enveloppe.letabli.ai : accueil, animation, bénéfices, missions, questions, départ dans une app vide) et `beta-programme.js` (Le Fanion : vidéo et résumé, missions `profil`, `gang`, `sortie`, `jeu`, `quatuors`, `labo`
 pour l'organisateur, `reponse` pour le participant, et comment la base confirme chacune). Les événements vont au compte commun (`beta_noter`) ; la console
