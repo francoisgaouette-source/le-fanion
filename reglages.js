@@ -3,7 +3,7 @@
 // Ne pas modifier dans une seule app : un changement se reporte partout.
 //
 // Les six blocs, dans l’ordre et avec les mêmes mots : Mon profil, Mon forfait, Facturation,
-// Annuler mon abonnement (seulement si payant), Confidentialité, Se déconnecter. Puis « Ajouter à l’écran d’accueil »
+// Annuler mon abonnement (seulement si payant), Confidentialité, Déconnecter. Puis « Ajouter à l’écran d’accueil »
 // (facultatif, jamais obligatoire : Francois, 9 décembre 2026; étapes dans installer.js), puis « Réglage de <l’app> ».
 // Titres et boutons toujours au singulier (Francois, 16 décembre 2026; charte U13).
 // Rien n’est gardé ici : tout vient du compte commun (holdingai.js, forfait_actif, fonction paiement)
@@ -19,7 +19,11 @@
 //     propres: (el) => {} ou "<html>",    // les réglages propres à l’app, sous « Réglage de <l’app> » (facultatif;
 //                                         // une app qui garde ses réglages dans sa page met plutôt son propre titre après)
 //     notifications: true,                // seulement si l’app envoie des notifications (sur iPhone : écran d’accueil requis)
-//     effacer: async () => {},            // seulement si l’app a déjà une fonction serveur d’effacement testée et approuvée;
+//     effacer: async ({ apres }) => {},   // seulement si l’app a déjà une fonction serveur d’effacement testée et approuvée.
+//                                         // apres absent ou null : effacer tout de suite (« Effacer », ou « Annuler » au gratuit);
+//                                         // apres = date ISO : effacer à cette date, fin de la période payée (« Annuler » au payant),
+//     effacerApres: true,                 // seulement si o.effacer sait planifier l'effacement à une date (sinon, au payant,
+//                                         // « Annuler » arrête l'abonnement et dit que les données restent);
 //                                         // sinon, l’effacement se demande par courriel (texte affiché d’emblée)
 //   });
 //   Reglages.oublier()                    // vide la mémoire (forfait, factures) : à appeler après un paiement
@@ -125,6 +129,7 @@
     if (/[?&]paiement=/.test(location.search)) memoire = {};   // retour de Stripe : relire le forfait et les factures
     const m = mots(o);
     const lienCompte = `${PAGE_COMPTE}?app=${encodeURIComponent(o.app)}`;
+    let etatForfait = { paye: false, fin: "" };
     el.classList.add("rg");
     el.innerHTML = `
       <section class="rg-bloc" data-rg="profil"><h2>Mon profil</h2><p class="rg-doux">Un instant…</p></section>
@@ -135,19 +140,19 @@
         <p class="rg-doux">Ce que ${m.tu ? "tu crées" : "vous créez"} dans ${esc(o.nom)} ${m.tu ? "t’appartient" : "vous appartient"}.</p>
         <p>${m.tu ? "Télécharge" : "Téléchargez"} tout ce que ${esc(o.nom)} garde à ${m.tu ? "ton" : "votre"} nom, dans un fichier lisible.</p>
         <div class="rg-actions">
-          <button type="button" class="rg-btn" data-rg-action="telecharger">Télécharger une copie</button>
-          <button type="button" class="rg-btn" data-rg-action="quitter">Quitter ${esc(o.nom)}</button>
+          <button type="button" class="rg-btn" data-rg-action="telecharger">Télécharger</button>
+          <button type="button" class="rg-btn" data-rg-action="quitter">Quitter</button>
         </div>
         <div data-rg-zone="quitter"></div>
         ${typeof o.effacer === "function"
-          ? `<div class="rg-actions"><button type="button" class="rg-btn" data-rg-action="effacer">Tout effacer</button></div><div data-rg-zone="effacer"></div>`
+          ? `<div class="rg-actions"><button type="button" class="rg-btn" data-rg-action="effacer">Effacer</button></div><div data-rg-zone="effacer"></div>`
           : `<p class="rg-doux" style="margin-top:10px">Pour effacer ${m.tes} données ${esc(m.de)}, ${m.tu ? "écris" : "écrivez"} à
-          <a class="rg-lien" href="mailto:${COURRIEL}?subject=${encodeURIComponent("Effacer mes données " + m.de)}">${COURRIEL}</a>. Ce n’est pas encore possible en ligne.</p>`}
+          <a class="rg-lien" href="mailto:${COURRIEL}?subject=${encodeURIComponent("Effacer mes données " + m.de)}">${COURRIEL}</a>.</p>`}
         <p class="rg-avis" role="status" data-rg-avis="donnees"></p>
       </section>
-      <section class="rg-bloc" data-rg="deconnexion"><h2>Se déconnecter</h2>
+      <section class="rg-bloc" data-rg="deconnexion"><h2>Déconnecter</h2>
         <p class="rg-doux">${m.tu ? "Tes" : "Vos"} données restent dans ${m.ton} compte.</p>
-        <div class="rg-actions"><button type="button" class="rg-btn" data-rg-action="deconnexion">Se déconnecter de cet appareil</button></div>
+        <div class="rg-actions"><button type="button" class="rg-btn" data-rg-action="deconnexion">Déconnecter</button></div>
       </section>
       <section class="rg-bloc" data-rg="installer" hidden></section>
       ${o.propres ? `<section class="rg-propres"><h2>Réglage ${esc(m.de)}</h2><div data-rg-propres></div></section>` : ""}`;
@@ -173,8 +178,38 @@
         "Continuer", () => { location.href = lienCompte; });
       if (a === "effacer") return confirmer($('[data-rg-zone="effacer"]'),
         `Tout ce que ${esc(o.nom)} garde à ${m.ton} nom disparaît, sans retour possible. ${maj(m.ton)} compte reste, pour ${m.tes} autres apps.`,
-        "Tout effacer", async () => { try { await o.effacer(); } catch (err) { avis("donnees", `L’effacement n’a pas fonctionné. ${m.tu ? "Réessaie" : "Réessayez"} dans un instant.`); } });
-      if (a === "annuler") return confirmer($('[data-rg-zone="annuler"]'), b.dataset.rgTexte, "Continuer vers Stripe", () => ouvrirPortail(b));
+        "Effacer", async () => { try { await o.effacer(); } catch (err) { avis("donnees", `L’effacement n’a pas fonctionné. ${m.tu ? "Réessaie" : "Réessayez"} dans un instant.`); } });
+      if (a === "changer") {
+        const z = $('[data-rg-zone="changer"]'); if (!z) return;
+        const forfaits = etatForfait.paye || typeof o.forfaits === "function";
+        // « Annuler » efface vraiment les données (Francois, 18 déc. 2026 : « Oui, efface-les ») : offert seulement si l'app
+        // fournit o.effacer (sa fonction serveur testée), ou au payant (l'abonnement s'arrête chez Stripe dans tous les cas).
+        const annuler = etatForfait.paye || typeof o.effacer === "function";
+        if (!forfaits && !annuler) { z.innerHTML = `<p class="rg-doux">${m.tu ? "Tu es" : "Vous êtes"} au forfait gratuit.</p>`; return; }
+        z.innerHTML = `<div class="rg-confirmer"><div class="rg-actions">${forfaits ? `<button type="button" class="rg-btn" data-rg-action="forfaits">Forfaits</button>` : ""}${annuler ? `<button type="button" class="rg-btn" data-rg-action="annuler">Annuler</button>` : ""}</div><div data-rg-zone="annuler"></div></div>`;
+        return;
+      }
+      if (a === "forfaits") return etatForfait.paye ? ouvrirPortail(b) : o.forfaits();
+      if (a === "annuler") {
+        // Au payant, l'effacement à la fin de la période n'est promis que si l'app sait le planifier (effacerApres: true)
+        const efface = typeof o.effacer === "function" && (!etatForfait.paye || o.effacerApres === true);
+        const perte = efface
+          ? `${m.tu ? "Toutes tes" : "Toutes vos"} données ${esc(m.de)} seront perdues, sans retour possible. ${m.tu ? "Télécharge" : "Téléchargez"} une copie avant, dans Confidentialité.`
+          : `${maj(m.tes)} données ${esc(m.de)} restent; pour les effacer, ${m.tu ? "écris" : "écrivez"} à ${COURRIEL}.`;
+        return confirmer($('[data-rg-zone="annuler"]'),
+          etatForfait.paye
+            ? `${maj(m.ton)} forfait reste actif jusqu’au ${esc(etatForfait.fin || "dernier jour payé")}. Ensuite, ${perte.charAt(0).toLowerCase() + perte.slice(1)} ${m.tu ? "Tu confirmeras" : "Vous confirmerez"} sur la page sécurisée de Stripe.`
+            : perte,
+          "Annuler", async () => {
+            // o.effacer({ apres }) : apres = null → effacer maintenant; apres = date ISO → l'app efface à cette date (fin de la période payée)
+            if (efface) {
+              try { await o.effacer({ apres: etatForfait.paye ? (etatForfait.finIso || null) : null }); }
+              catch (err) { avis("donnees", `L’effacement n’a pas fonctionné. ${m.tu ? "Réessaie" : "Réessayez"} dans un instant.`); return; }
+            }
+            if (etatForfait.paye) return ouvrirPortail(b);
+            memoire = {}; location.href = lienCompte;   // au compte : retirer l'accès de l'app
+          });
+      }
       if (a === "deconnexion") {
         try { HoldingAI.deconnexion(); } catch (err) { /* rien */ }
         memoire = {};
@@ -185,7 +220,7 @@
     function confirmer(zone, texte, oui, faire) {
       if (!zone) return;
       zone.innerHTML = `<div class="rg-confirmer" role="alertdialog" aria-live="polite"><p>${texte}</p>
-        <div class="rg-actions"><button type="button" class="rg-btn rg-plein" data-c="oui">${esc(oui)}</button><button type="button" class="rg-btn" data-c="non">Garder comme c’est</button></div></div>`;
+        <div class="rg-actions"><button type="button" class="rg-btn rg-plein" data-c="oui">${esc(oui)}</button><button type="button" class="rg-btn" data-c="non">Garder</button></div></div>`;
       zone.querySelector('[data-c="oui"]').onclick = (e) => { e.stopPropagation(); faire(); };
       zone.querySelector('[data-c="non"]').onclick = (e) => { e.stopPropagation(); zone.innerHTML = ""; };
       zone.querySelector('[data-c="oui"]').focus();
@@ -219,7 +254,7 @@
       ${session ? `<div class="rg-ligne"><span>Prénom et nom</span><b>${esc(session.nom || "—")}</b></div>
       <div class="rg-ligne"><span>Cellulaire</span><b class="rg-chiffre">${esc(tel(session.phone) || "—")}</b></div>`
       : `<p>${m.tu ? "Tu n’es" : "Vous n’êtes"} pas connecté sur cet appareil.</p>`}
-      <div class="rg-actions"><a class="rg-btn" href="${esc(lienCompte)}">Modifier dans votre compte</a></div>`;
+      <div class="rg-actions"><a class="rg-btn" href="${esc(lienCompte)}">Modifier</a></div>`;
 
     // 2. Mon forfait (+ utilisation), 3. Factures, 4. Annuler
     let f = { forfait: "gratuit" };
@@ -244,20 +279,26 @@
         : `<p><b>Gratuit</b></p>`}
       ${utilisation}
       ${f.erreur ? `<p class="rg-doux">Le compte ne répond pas pour l’instant : le forfait affiché peut être incomplet.</p>` : ""}
-      ${paye ? `<div class="rg-actions"><button type="button" class="rg-btn" data-rg-action="portail">Changer de forfait</button></div>` : ""}`;
+      ${paye && f.annule_fin_periode
+        ? `<div class="rg-actions"><button type="button" class="rg-btn" data-rg-action="portail">Reprendre</button></div>`
+        : `<div class="rg-actions"><button type="button" class="rg-btn" data-rg-action="changer">Changer</button></div><div data-rg-zone="changer"></div>`}`;
+    // « Changer » (Francois, 17 déc. 2026) : on y change de forfait ou on annule. Annuler dit clairement que les données sont perdues.
+    etatForfait = { paye, fin, finIso: f.fin_periode || null };
 
     if (!paye) {
       bloc("factures").innerHTML = `<h2>Facturation</h2><p class="rg-doux">${esc(m.expliqueFacturesGratuit)}</p><p>Aucun paiement : ${esc(m.gratuit)}</p><p class="rg-avis" role="status" data-rg-avis="factures"></p>`;
       return;
     }
-    // Annuler (abonnement payant seulement)
-    const an = bloc("annuler"); an.hidden = false;
+    // L'annulation est maintenant dans « Changer » (bloc Mon forfait) ; l'ancien bloc « Annuler mon abonnement » reste caché.
+    const an = bloc("annuler"); an.hidden = true;
+    if (false) {
     an.innerHTML = f.annule_fin_periode
       ? `<h2>Annuler mon abonnement</h2><p>Votre forfait reste actif jusqu’au <span class="rg-chiffre">${esc(fin)}</span>.</p>
-         <div class="rg-actions"><button type="button" class="rg-btn" data-rg-action="portail">Reprendre mon abonnement</button></div>`
+         <div class="rg-actions"><button type="button" class="rg-btn" data-rg-action="portail">Reprendre</button></div>`
       : `<h2>Annuler mon abonnement</h2><p class="rg-doux">${m.tu ? "Tu gardes" : "Vous gardez"} ${m.ton} forfait jusqu’à la fin de la période payée${fin ? `, le <span class="rg-chiffre">${esc(fin)}</span>` : ""}.</p>
-         <div class="rg-actions"><button type="button" class="rg-btn" data-rg-action="annuler" data-rg-texte="${esc(`${m.tu ? "Tu iras" : "Vous irez"} sur la page sécurisée de Stripe pour confirmer. ${maj(m.ton)} forfait reste actif jusqu’au ${fin || "dernier jour payé"}; ensuite, ${o.nom} revient au forfait gratuit. Rien n’est effacé.`)}">Annuler mon abonnement</button></div>
+         <div class="rg-actions"><button type="button" class="rg-btn" data-rg-action="annuler" data-rg-texte="${esc(`${m.tu ? "Tu iras" : "Vous irez"} sur la page sécurisée de Stripe pour confirmer. ${maj(m.ton)} forfait reste actif jusqu’au ${fin || "dernier jour payé"}; ensuite, ${o.nom} revient au forfait gratuit. Rien n’est effacé.`)}">Annuler</button></div>
          <div data-rg-zone="annuler"></div>`;
+    }
     // Factures : lues chez Stripe (fonction paiement, action factures), seulement les lignes de cette app.
     let F = null;
     try { F = await memo("factures", () => paiement({ action: "factures" })); } catch (err) { F = null; }
@@ -269,7 +310,7 @@
         : F ? `<p class="rg-doux">Aucun paiement à venir.</p>` : `<p class="rg-doux">${fin && !f.annule_fin_periode ? `Prochain paiement : <span class="rg-chiffre">${esc(fin)}</span>.` : "Les reçus ne se chargent pas pour l’instant."}</p>`}
       ${factures.length ? `<ul class="rg-factures">${factures.map((x) => `<li><span><span class="rg-chiffre">${esc(dateFr(x.date))}</span> · <span class="rg-chiffre">${esc(argent(x.total, x.devise))}</span></span>
         <span>${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">Reçu</a>` : ""}${x.pdf ? `<a href="${esc(x.pdf)}" target="_blank" rel="noopener">PDF</a>` : ""}</span></li>`).join("")}</ul>` : ""}
-      <div class="rg-actions"><button type="button" class="rg-btn" data-rg-action="portail">Moyen de paiement</button></div>
+      <div class="rg-actions"><button type="button" class="rg-btn" data-rg-action="portail">Gérer</button></div>
       <p class="rg-avis" role="status" data-rg-avis="factures"></p>`;
   }
 
