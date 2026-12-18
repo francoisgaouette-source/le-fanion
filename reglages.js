@@ -22,6 +22,8 @@
 //     effacer: async ({ apres }) => {},   // seulement si l’app a déjà une fonction serveur d’effacement testée et approuvée.
 //                                         // apres absent ou null : effacer tout de suite (« Effacer », ou « Annuler » au gratuit);
 //                                         // apres = date ISO : effacer à cette date, fin de la période payée (« Annuler » au payant),
+//     effacement: true,                   // le moteur commun (commun/effacement.sql) est dans la base de l'app : remplace
+//                                         // effacer et effacerApres (appelle effacement_demander et effacement_annuler);
 //     effacerApres: true,                 // seulement si o.effacer sait planifier l'effacement à une date (sinon, au payant,
 //                                         // « Annuler » arrête l'abonnement et dit que les données restent);
 //                                         // sinon, l’effacement se demande par courriel (texte affiché d’emblée)
@@ -125,6 +127,15 @@
   async function monter(el, o) {
     if (!el) return;
     o = Object.assign({ tu: true, feminin: /^La\s/i.test((o && o.nom) || "") }, o || {});
+    // Moteur d'effacement commun (commun/effacement.sql dans la base de l'app) : effacement: true suffit.
+    if (o.effacement === true && o.base && o.base.url && typeof o.effacer !== "function") {
+      o.effacer = async ({ apres } = {}) => {
+        const r = await rpc(o.base.url, o.base.cle, "effacement_demander", { p_apres: apres || null, p_app: o.app }, o.base.jeton);
+        if (r !== "efface" && r !== "prevu") throw new Error("effacement_indisponible");   // moteur absent : ne rien promettre
+        return r;
+      };
+      o.effacerApres = true;
+    }
     style();
     if (/[?&]paiement=/.test(location.search)) memoire = {};   // retour de Stripe : relire le forfait et les factures
     const m = mots(o);
@@ -172,6 +183,10 @@
       const b = e.target.closest("[data-rg-action]"); if (!b || !el.contains(b)) return;
       const a = b.dataset.rgAction;
       if (a === "portail") return ouvrirPortail(b);
+      if (a === "reprendre") {   // reprendre l'abonnement : l'effacement prévu est annulé
+        if (o.effacement === true && o.base && o.base.url) { try { await rpc(o.base.url, o.base.cle, "effacement_annuler", { p_app: o.app }, o.base.jeton); } catch (err) { /* rien */ } }
+        return ouvrirPortail(b);
+      }
       if (a === "telecharger") return telecharger(b);
       if (a === "quitter") return confirmer($('[data-rg-zone="quitter"]'),
         `${m.tu ? "Tu iras" : "Vous irez"} dans ${m.ton} compte pour retirer l’accès ${esc(m.de)}. ${esc(o.nom)} ne recevra plus rien de ${m.ton} compte; ${m.tes} données ${esc(m.de)} restent là tant que ${m.tu ? "tu ne demandes" : "vous ne demandez"} pas de les effacer.`,
@@ -280,7 +295,7 @@
       ${utilisation}
       ${f.erreur ? `<p class="rg-doux">Le compte ne répond pas pour l’instant : le forfait affiché peut être incomplet.</p>` : ""}
       ${paye && f.annule_fin_periode
-        ? `<div class="rg-actions"><button type="button" class="rg-btn" data-rg-action="portail">Reprendre</button></div>`
+        ? `<div class="rg-actions"><button type="button" class="rg-btn" data-rg-action="reprendre">Reprendre</button></div>`
         : `<div class="rg-actions"><button type="button" class="rg-btn" data-rg-action="changer">Changer</button></div><div data-rg-zone="changer"></div>`}`;
     // « Changer » (Francois, 17 déc. 2026) : on y change de forfait ou on annule. Annuler dit clairement que les données sont perdues.
     etatForfait = { paye, fin, finIso: f.fin_periode || null };
@@ -294,7 +309,7 @@
     if (false) {
     an.innerHTML = f.annule_fin_periode
       ? `<h2>Annuler mon abonnement</h2><p>Votre forfait reste actif jusqu’au <span class="rg-chiffre">${esc(fin)}</span>.</p>
-         <div class="rg-actions"><button type="button" class="rg-btn" data-rg-action="portail">Reprendre</button></div>`
+         <div class="rg-actions"><button type="button" class="rg-btn" data-rg-action="reprendre">Reprendre</button></div>`
       : `<h2>Annuler mon abonnement</h2><p class="rg-doux">${m.tu ? "Tu gardes" : "Vous gardez"} ${m.ton} forfait jusqu’à la fin de la période payée${fin ? `, le <span class="rg-chiffre">${esc(fin)}</span>` : ""}.</p>
          <div class="rg-actions"><button type="button" class="rg-btn" data-rg-action="annuler" data-rg-texte="${esc(`${m.tu ? "Tu iras" : "Vous irez"} sur la page sécurisée de Stripe pour confirmer. ${maj(m.ton)} forfait reste actif jusqu’au ${fin || "dernier jour payé"}; ensuite, ${o.nom} revient au forfait gratuit. Rien n’est effacé.`)}">Annuler</button></div>
          <div data-rg-zone="annuler"></div>`;
