@@ -1763,7 +1763,7 @@ ${SPORT.bienvenueVous}</ul></section>
       const rg = v.querySelector('#rgCommuns');
       if (rg && window.Reglages) {
         if (S.acctGroups == null) Store.myGroupList().then(l => { S.acctGroups = l; S.myPlayers = l; if (S.view === 'compte') render(); }).catch(() => { S.acctGroups = []; });
-        Reglages.monter(rg, { app: (window.APP_CONFIG.HOLDINGAI || {}).app, nom: MARQUE.nomApp, feminin: MARQUE.id === 'lechange' ? false : undefined, tu: true,
+        Reglages.monter(rg, { effacement: true, app: (window.APP_CONFIG.HOLDINGAI || {}).app, nom: MARQUE.nomApp, feminin: MARQUE.id === 'lechange' ? false : undefined, tu: true,
           base: { url: window.APP_CONFIG.supabaseUrl, cle: window.APP_CONFIG.supabaseKey },
           surDeconnexion: () => Store.logout(), notifications: true,   // notifications push : sur iPhone, l'écran d'accueil (bloc commun des Réglages)
           propres: el => { el.innerHTML = S.acctGroups == null ? '<p class="note">Chargement…</p>' : reglagesPropresHtml(); } });
