@@ -621,6 +621,7 @@ label.check input { width: 22px; height: 22px; }
 /* Page Jeu (comme Compétition) : les cartes de jeu dans les colonnes */
 .mr-col .jeu { margin: 0 0 10px; }
 .mr-col .jeu summary b { font-size: 19px; }
+.jeu-etapes { margin: 6px 0 10px; padding-left: 22px; } .jeu-etapes li { margin: 0 0 8px; line-height: 1.45; } .jeu-etapes li b { display: block; }
 .jeu summary { cursor: pointer; list-style: none; display: grid; gap: 2px; position: relative; padding-right: 28px; }
 .jeu summary::-webkit-details-marker { display: none; }
 .jeu summary::after { content: '+'; position: absolute; right: 0; top: 0; font-family: var(--display); font-size: 26px; color: var(--green); }
