@@ -1563,15 +1563,15 @@ ${SPORT.bienvenueVous}</ul></section>
       <div class="sheet-actions"><a class="btn" href="${url}" target="_blank" rel="noopener">Choisir</a><button class="btn ghost" data-close type="button">Reporter</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
   }
   // ==== src/commun/demarrer.js ====
-  // ---------------- Bien démarrer : 4 premiers pas pour un nouveau groupe (propriétaire et organisateur) ----------------
-  // Le progrès est gardé sur le groupe (onb), donc le même sur tous les téléphones ; l'écran d'accueil est propre à chaque téléphone.
+  // ---------------- Bien démarrer : 3 premiers pas pour un nouveau groupe (propriétaire et organisateur) ----------------
+  // Le progrès est gardé sur le groupe (onb), donc le même sur tous les téléphones.
+  // L'écran d'accueil n'est plus un pas : il s'explique seulement dans Réglage (installer.js, rubrique commune; Francois, 18 décembre 2026).
   async function markStep(key) {
     const gr = curGroup(); if ((gr.onb || {})[key]) return;
     const ng = { ...gr, onb: { ...(gr.onb || {}), [key]: Date.now() } };
     S.groups = (S.groups || []).map(g => g.id === ng.id ? ng : g);
     try { await Store.saveGroup(ng); } catch (e) { }
   }
-  const standalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
   function onboardSteps() {
     const onb = curGroup().onb || {}, me = meId();
     const withPhone = (S.players || []).filter(p => p.id !== me && (p.phone || p.authEmail)).length;
@@ -1579,7 +1579,6 @@ ${SPORT.bienvenueVous}</ul></section>
       { k: 'joueurs', done: withPhone >= 3, t: 'Ajoute un joueur', d: withPhone ? SPORT.etapeJoueurs(withPhone) : 'Avec leur cellulaire : chacun reçoit son invitation par texto.', go: 'players', b: 'Joueurs' },
       { k: 'offre', done: !!onb.offre || (S.offres || []).length > 0, t: 'Offre une première date', d: SPORT.etapeOffre, go: SPORT.vueDates, b: 'Offrir' },
       { k: 'partie', done: !!onb.partie, t: 'Joue une première partie', d: SPORT.etapePartie, go: SPORT.vuePartie, b: 'Commencer' },
-      { k: 'ecran', done: standalone() || (window.Installer && Installer.estOrdi) || !!ls.get('pelland.onb.ecran', 0), t: 'Ajoute l’app à ton écran d’accueil', d: 'Elle s’ouvre ensuite comme une vraie app.', act: 'ecran', b: 'Comment' },
     ];
   }
   function onboardCard() {
@@ -1596,15 +1595,9 @@ ${SPORT.bienvenueVous}</ul></section>
     const t = e.target.closest && e.target.closest('[data-onbact],[data-onbhide]'); if (!t) return;
     e.preventDefault();
     if (t.hasAttribute('data-onbhide')) { ls.set('pelland.onb.hide.' + Store.gid, 1); return render(); }
-    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
-    openSheet(`<h3>${MARQUE.nomMaj} sur ton écran d’accueil</h3>
-      <ol class="info-list">${ios ? '<li>Ouvre ' + APP + ' dans <b>Safari</b>.</li><li>Touche le bouton <b>Partager</b> (le carré avec une flèche vers le haut).</li><li>Choisis <b>Sur l’écran d’accueil</b>, puis <b>Ajouter</b>.</li>'
-        : '<li>Ouvre ' + APP + ' dans <b>Chrome</b>.</li><li>Touche le menu <b>⋮</b> en haut à droite.</li><li>Choisis <b>Ajouter à l’écran d’accueil</b> (ou <b>Installer l’application</b>).</li>'}</ol>
-      <p class="note">${MARQUE.icone} apparaît avec tes autres apps. Partage ces étapes avec tes joueurs.</p>
-      <div class="sheet-actions"><button class="btn" data-ecranok type="button">Terminer</button><button class="btn ghost" data-close type="button">Reporter</button></div>`, sh => {
-      sh.querySelector('[data-close]').onclick = closeSheet;
-      sh.querySelector('[data-ecranok]').onclick = () => { ls.set('pelland.onb.ecran', 1); closeSheet(); render(); };
-    });
+    // data-onbact="ecran" (carte « Être averti » sur iPhone) : on mène à la rubrique commune de Réglage
+    go('compte');
+    setTimeout(() => { const r = document.querySelector('[data-rg="installer"]:not([hidden])'); if (r) r.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 300);
   });
   // ==== src/commun/compte.js ====
   // ---------------- Mon compte : le compte de la personne et tous les groupes dont elle fait partie ----------------
@@ -5564,7 +5557,7 @@ ${SPORT.bienvenueVous}</ul></section>
     return `<section class="card push-card"><span class="push-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 3a6 6 0 0 0-6 6v3.6L4.3 15.4A1 1 0 0 0 5.2 17h13.6a1 1 0 0 0 .9-1.6L18 12.6V9a6 6 0 0 0-6-6z" fill="currentColor"/><path d="M9.5 19a2.5 2.5 0 0 0 5 0" fill="currentColor"/></svg></span>
       <div><h3>Être averti</h3><p>Si tu veux, les notifications t’avertissent des nouvelles dates, des rappels, du début des parties et des résultats. Tu peux les couper en tout temps.</p>
       ${bloque ? '<p class="note"><b>Elles sont bloquées sur ce téléphone.</b> Permets-les dans les réglages : iPhone, Réglages → Notifications → ' + APP + ' ; Android, appui long sur l’icône ' + MARQUE.duNom + ' → Infos sur l’appli → Notifications. Puis rouvre l’app.</p>'
-        : `<div class="row">${install ? '<button class="btn small" data-onbact="ecran" type="button">Installer</button>' : '<button class="btn small" data-pushon type="button">Activer</button>'}</div>`}
+        : `<div class="row">${install ? '<button class="btn small" data-onbact="ecran" type="button">Comment</button>' : '<button class="btn small" data-pushon type="button">Activer</button>'}</div>`}
       ${install ? '<p class="note">Sur iPhone, les notifications fonctionnent une fois l’app ajoutée à l’écran d’accueil. Ouvre-la ensuite par son icône.</p>' : ''}</div></section>`;
   }
   document.addEventListener('click', async e => {
