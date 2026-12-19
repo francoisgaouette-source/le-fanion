@@ -7970,6 +7970,7 @@ ${SPORT.bienvenueVous}</ul></section>
     const avecResp = (gs, ancien) => gs.map(g => { const a = (ancien || []).find(x => x.joueurs.includes(x.responsable) && g.includes(x.responsable)); return { joueurs: g, responsable: a ? a.responsable : g[0] }; });
     const former = () => { const r = groupesDeparts(dans, departs, mode === 'hasard' ? null : pc); attente = r.waiting; groupes = avecResp(r.groups); };
     let groupes = deja ? deja.map(g => ({ joueurs: g.joueurs.slice(), responsable: g.responsable })) : [];
+    const places = new Set();   // les joueurs que la personne a déjà placés à la main : un échange ne les déplace plus (Banc d'essai CF8)
     if (!deja) former(); else attente = dans.filter(n => !deja.some(g => g.joueurs.includes(n)));
     const j0 = (o.jeux || {})[dt] || {};
     const jeu = { format: j0.format || 'pelland', stake: j0.stake || '', perPoint: j0.perPoint || '1', leadChangeValue: j0.leadChangeValue || '', par3Value: j0.par3Value || '5', extras: { ...(j0.extras || {}) } };
@@ -8025,12 +8026,15 @@ ${SPORT.bienvenueVous}</ul></section>
         // sans détour par « En attente » (Banc d'essai CF5, 19 décembre 2026)
         const de = groupes.findIndex(g => g.joueurs.includes(n));
         if (k >= 0 && k !== de && groupes[k].joueurs.length >= 4) {
-          const g = groupes[k], autre = g.joueurs[g.joueurs.length - 1];
-          g.joueurs[g.joueurs.length - 1] = n; if (g.responsable === autre) g.responsable = n;
+          // On sort le dernier joueur pas encore placé à la main (sinon le dernier) : les échanges ne tournent plus en rond
+          const g = groupes[k], libres = g.joueurs.filter(x => !places.has(x)), autre = (libres.length ? libres : g.joueurs)[(libres.length ? libres : g.joueurs).length - 1];
+          places.add(n);
+          g.joueurs = g.joueurs.map(x => x === autre ? n : x); if (g.responsable === autre) g.responsable = n;
           if (de >= 0) { const d = groupes[de]; d.joueurs = d.joueurs.map(x => x === n ? autre : x); if (d.responsable === n) d.responsable = autre; }
           else attente = attente.map(x => x === n ? autre : x);
           toast(`${n} et ${autre} ont changé de place.`); return draw();
         }
+        if (k >= 0) places.add(n); else places.delete(n);
         groupes.forEach(g => { g.joueurs = g.joueurs.filter(x => x !== n); if (g.responsable === n) g.responsable = g.joueurs[0] || ''; }); attente = attente.filter(x => x !== n);
         if (k >= 0) { groupes[k].joueurs.push(n); if (!groupes[k].responsable) groupes[k].responsable = n; } else attente.push(n);
         draw(); });
