@@ -71,6 +71,25 @@
       { titre: "Des quatuors qui se mélangent", texte: "Samuel forme les groupes en variant les partenaires d’une semaine à l’autre." },
       { titre: "Les comptes sans calculatrice", texte: "Les scores font les résultats et « Les comptes du 19e », confirmés par tous." },
     ],
+    // Le parcours d'arrivée commun en 7 étapes (approuvé par Francois le 16 décembre 2026, bêta du 2 janvier 2027) : l'enveloppe commune
+    // (letabli-enveloppe, parcours.js) reprend l'accueil (video), les bénéfices et la démo (animation) de cette fiche, et ajoute ces trois blocs.
+    parcours: {
+      objectifs: "Organiser une partie de golf avec ta gang, c’est souvent une chaîne de textos, des quatuors à refaire et des comptes à la calculatrice. Le Fanion règle tout ça au même endroit, de l’invitation jusqu’au 19e trou.",
+      concepts: [
+        ["Ta gang", "Le groupe de golfeurs avec qui tu joues : leurs noms, leur index et leurs coordonnées."],
+        ["Une partie", "Une ronde à une date, sur un terrain, avec les joueurs qui ont dit oui."],
+        ["L’invitation", "Le « Qui joue samedi ? » : chacun répond Oui ou Non, sans avoir besoin d’un compte."],
+        ["Le quatuor", "Le groupe de quatre qui part ensemble ; Samuel varie les partenaires d’une semaine à l’autre."],
+        ["Le jeu", "La formule de la partie (Best Ball, Skins, Vegas…) et ce que vaut chaque point."],
+        ["Le 19e trou", "Le règlement d’après-ronde : qui paie qui, calculé à partir des cartes confirmées."],
+      ],
+      fonctions: [
+        ["Inviter", "Une invitation pour ta gang ; les réponses arrivent toutes dans l’app."],
+        ["Former les quatuors", "Samuel propose les groupes ; tu les changes d’un geste si tu veux."],
+        ["Pointer la ronde", "Chacun entre ses scores trou par trou, puis confirme sa carte."],
+        ["Régler les comptes", "L’app calcule les gains selon le jeu choisi : personne ne sort la calculatrice."],
+      ],
+    },
     attente: "Quand quelqu’un t’invite, l’invitation apparaît ici. En attendant, la Pratique te montre comment répondre.",
     missions: {
       organisateur: [
