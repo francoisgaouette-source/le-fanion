@@ -131,6 +131,9 @@
     if (et && !liste.length) return toast(`Aucun joueur actif n’a l’étiquette « ${et.nom} ».`);
     const o = { id: Date.now().toString(36), course: f.course, place: '', dates, deadline, departs: f.departs, rappels: RAPPELS.filter(r => f.rappels.includes(r.k)).map(r => r.k), relanceH: f.relanceH, trous: f.trous || '18', ...(!f.comp && Object.keys(plages).length ? { plages } : {}), tertreChoix: 'joueur', tertres: teesDu(f.course),   // chaque joueur donne son tertre en répondant Oui ; l'organisateur décide dans Préparer
       by: ls.get('pelland.me', '') || '', groupId: Store.gid, createdAt: Date.now(), invites: liste.map(p => p.name), ...(et ? { etiquette: { id: et.id, nom: et.nom } } : {}), ...(!f.comp && f.prix ? { prix: f.prix } : {}), ...(!f.comp && f.annule ? { annule: new Date(f.annule).getTime() } : {}), ...(f.comp ? { comp: { format: f.comp }, periode: { du: f.du, au: f.au } } : {}) };
+    // Celui qui organise est inscrit d'office : Oui à chaque date, qu'il peut changer comme tout le monde (Francois, 19 décembre 2026)
+    const moi = !f.comp && (monNomDans(Store.gid) || o.by);
+    if (moi) { o['rep_' + presKey(moi)] = { name: moi, dates: dates.slice().sort(), non: [], at: Date.now() }; if (!o.invites.some(n => L.norm(n) === L.norm(moi))) o.invites.push(moi); }
     try {
       await Store.saveOffre(o); S.offres = [o].concat(S.offres || []); S.orgDraft = null; markStep('offre'); render();
       Push.notify({ title: (o.comp ? 'Nouvelle compétition – ' : 'Nouvelles parties – ') + court(o.course), body: `${o.dates.length > 1 ? o.dates.length + ' dates' : fmtDate(o.dates[0], o)}. Inscris-toi avant le ${fmtHeure(o.deadline)}.`, url: './?offre=' + o.id, tag: 'offre-' + o.id, playerIds: idsInvites(o) });
