@@ -7990,7 +7990,16 @@ ${SPORT.bienvenueVous}</ul></section>
         if (mode === 'manuel') { while (groupes.length > departs) attente = attente.concat(groupes.pop().joueurs); while (groupes.length < departs) groupes.push({ joueurs: [], responsable: '' }); } else former(); draw(); };
       // Manuellement : chaque joueur va au départ choisi (4 au plus)
       sh.querySelectorAll('[data-fplace]').forEach(s => s.onchange = () => { lire(); const n = s.dataset.fplace, k = +s.value;
-        if (k >= 0 && groupes[k].joueurs.length >= 4) { toast(`Le départ ${k + 1} a déjà 4 joueurs.`); return draw(); }
+        // Départ plein : on échange avec son dernier joueur, qui prend la place laissée (autre départ ou « En attente »),
+        // sans détour par « En attente » (Banc d'essai CF5, 19 décembre 2026)
+        const de = groupes.findIndex(g => g.joueurs.includes(n));
+        if (k >= 0 && k !== de && groupes[k].joueurs.length >= 4) {
+          const g = groupes[k], autre = g.joueurs[g.joueurs.length - 1];
+          g.joueurs[g.joueurs.length - 1] = n; if (g.responsable === autre) g.responsable = n;
+          if (de >= 0) { const d = groupes[de]; d.joueurs = d.joueurs.map(x => x === n ? autre : x); if (d.responsable === n) d.responsable = autre; }
+          else attente = attente.map(x => x === n ? autre : x);
+          toast(`${n} et ${autre} ont changé de place.`); return draw();
+        }
         groupes.forEach(g => { g.joueurs = g.joueurs.filter(x => x !== n); if (g.responsable === n) g.responsable = g.joueurs[0] || ''; }); attente = attente.filter(x => x !== n);
         if (k >= 0) { groupes[k].joueurs.push(n); if (!groupes[k].responsable) groupes[k].responsable = n; } else attente.push(n);
         draw(); });
