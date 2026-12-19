@@ -7778,6 +7778,9 @@ ${SPORT.bienvenueVous}</ul></section>
     if (et && !liste.length) return toast(`Aucun joueur actif n’a l’étiquette « ${et.nom} ».`);
     const o = { id: Date.now().toString(36), course: f.course, place: '', dates, deadline, departs: f.departs, rappels: RAPPELS.filter(r => f.rappels.includes(r.k)).map(r => r.k), relanceH: f.relanceH, trous: f.trous || '18', ...(!f.comp && Object.keys(plages).length ? { plages } : {}), tertreChoix: 'joueur', tertres: teesDu(f.course),   // chaque joueur donne son tertre en répondant Oui ; l'organisateur décide dans Préparer
       by: ls.get('pelland.me', '') || '', groupId: Store.gid, createdAt: Date.now(), invites: liste.map(p => p.name), ...(et ? { etiquette: { id: et.id, nom: et.nom } } : {}), ...(!f.comp && f.prix ? { prix: f.prix } : {}), ...(!f.comp && f.annule ? { annule: new Date(f.annule).getTime() } : {}), ...(f.comp ? { comp: { format: f.comp }, periode: { du: f.du, au: f.au } } : {}) };
+    // Celui qui organise est inscrit d'office : Oui à chaque date, qu'il peut changer comme tout le monde (Francois, 19 décembre 2026)
+    const moi = !f.comp && (monNomDans(Store.gid) || o.by);
+    if (moi) { o['rep_' + presKey(moi)] = { name: moi, dates: dates.slice().sort(), non: [], at: Date.now() }; if (!o.invites.some(n => L.norm(n) === L.norm(moi))) o.invites.push(moi); }
     try {
       await Store.saveOffre(o); S.offres = [o].concat(S.offres || []); S.orgDraft = null; markStep('offre'); render();
       Push.notify({ title: (o.comp ? 'Nouvelle compétition – ' : 'Nouvelles parties – ') + court(o.course), body: `${o.dates.length > 1 ? o.dates.length + ' dates' : fmtDate(o.dates[0], o)}. Inscris-toi avant le ${fmtHeure(o.deadline)}.`, url: './?offre=' + o.id, tag: 'offre-' + o.id, playerIds: idsInvites(o) });
@@ -7990,7 +7993,16 @@ ${SPORT.bienvenueVous}</ul></section>
         if (mode === 'manuel') { while (groupes.length > departs) attente = attente.concat(groupes.pop().joueurs); while (groupes.length < departs) groupes.push({ joueurs: [], responsable: '' }); } else former(); draw(); };
       // Manuellement : chaque joueur va au départ choisi (4 au plus)
       sh.querySelectorAll('[data-fplace]').forEach(s => s.onchange = () => { lire(); const n = s.dataset.fplace, k = +s.value;
-        if (k >= 0 && groupes[k].joueurs.length >= 4) { toast(`Le départ ${k + 1} a déjà 4 joueurs.`); return draw(); }
+        // Départ plein : on échange avec son dernier joueur, qui prend la place laissée (autre départ ou « En attente »),
+        // sans détour par « En attente » (Banc d'essai CF5, 19 décembre 2026)
+        const de = groupes.findIndex(g => g.joueurs.includes(n));
+        if (k >= 0 && k !== de && groupes[k].joueurs.length >= 4) {
+          const g = groupes[k], autre = g.joueurs[g.joueurs.length - 1];
+          g.joueurs[g.joueurs.length - 1] = n; if (g.responsable === autre) g.responsable = n;
+          if (de >= 0) { const d = groupes[de]; d.joueurs = d.joueurs.map(x => x === n ? autre : x); if (d.responsable === n) d.responsable = autre; }
+          else attente = attente.map(x => x === n ? autre : x);
+          toast(`${n} et ${autre} ont changé de place.`); return draw();
+        }
         groupes.forEach(g => { g.joueurs = g.joueurs.filter(x => x !== n); if (g.responsable === n) g.responsable = g.joueurs[0] || ''; }); attente = attente.filter(x => x !== n);
         if (k >= 0) { groupes[k].joueurs.push(n); if (!groupes[k].responsable) groupes[k].responsable = n; } else attente.push(n);
         draw(); });
