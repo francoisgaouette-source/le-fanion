@@ -295,7 +295,11 @@
     const avecResp = (gs, ancien) => gs.map(g => { const a = (ancien || []).find(x => x.joueurs.includes(x.responsable) && g.includes(x.responsable)); return { joueurs: g, responsable: a ? a.responsable : g[0] }; });
     const former = () => { const r = groupesDeparts(dans, departs, mode === 'hasard' ? null : pc); attente = r.waiting; groupes = avecResp(r.groups); };
     let groupes = deja ? deja.map(g => ({ joueurs: g.joueurs.slice(), responsable: g.responsable })) : [];
-    const places = new Set();   // les joueurs que la personne a déjà placés à la main : un échange ne les déplace plus (Banc d'essai CF8)
+    // Les choix de départ d'un joueur. Un départ plein (autre que le sien) se choisit avec le joueur à échanger :
+    // « Départ 2 · avec Gilles ». La personne décide qui sort ; l'app ne devine plus (Banc d'essai CF8, 19 décembre 2026).
+    const choixDepart = i => groupes.map((g, k) => k !== i && g.joueurs.length >= 4
+      ? `<optgroup label="Départ ${k + 1} (complet)">${g.joueurs.map((x, j) => `<option value="${k}.${j}">Départ ${k + 1} · avec ${esc(x)}</option>`).join('')}</optgroup>`
+      : `<option value="${k}" ${k === i ? 'selected' : ''}>Départ ${k + 1}</option>`).join('');
     if (!deja) former(); else attente = dans.filter(n => !deja.some(g => g.joueurs.includes(n)));
     const j0 = (o.jeux || {})[dt] || {};
     const jeu = { format: j0.format || 'pelland', stake: j0.stake || '', perPoint: j0.perPoint || '1', leadChangeValue: j0.leadChangeValue || '', par3Value: j0.par3Value || '5', extras: { ...(j0.extras || {}) } };
@@ -313,9 +317,9 @@
       <div class="seg fs-mode">${[['manuel', 'Manuellement', 'Je place chaque joueur'], ['hasard', 'Au hasard', 'Tirage aléatoire'], ['intelligent', 'Intelligemment', 'Tout le monde joue avec tout le monde']].map(([k, t, s]) => `<button type="button" data-fmode="${k}" aria-pressed="${mode === k}"><b>${t}</b><small>${s}</small></button>`).join('')}</div>
       ${mode === 'intelligent' ? `<p class="note">L’app regarde les ${nJeux} partie${nJeux > 1 ? 's' : ''} jouée${nJeux > 1 ? 's' : ''} depuis le 1<sup>er</sup> janvier dans ce groupe et réunit le moins possible ceux qui ont déjà joué ensemble.</p>` : ''}
       <div class="org-fs-edit">${groupes.map((g, i) => `<div class="auto-g"><b>Départ ${i + 1}${g.joueurs.length !== 4 ? ` (${g.joueurs.length} joueur${g.joueurs.length > 1 ? 's' : ''})` : ''}</b>
-        ${mode === 'manuel' ? `<div class="fs-manuel">${g.joueurs.map(n => `<label class="fs-j"><span>${esc(n)}</span><select data-fplace="${esc(n)}">${groupes.map((_, k) => `<option value="${k}" ${k === i ? 'selected' : ''}>Départ ${k + 1}</option>`).join('')}<option value="-1">En attente</option></select></label>`).join('')}</div>` : `<span>${g.joueurs.map(esc).join(', ')}</span>`}
+        ${mode === 'manuel' ? `<div class="fs-manuel">${g.joueurs.map(n => `<label class="fs-j"><span>${esc(n)}</span><select data-fplace="${esc(n)}">${choixDepart(i)}<option value="-1">En attente</option></select></label>`).join('')}</div>` : `<span>${g.joueurs.map(esc).join(', ')}</span>`}
         ${g.joueurs.length ? `<label>Responsable<select data-fresp="${i}">${g.joueurs.map(n => `<option ${n === g.responsable ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` : '<span class="note">Personne pour l’instant</span>'}</div>`).join('')}
-        ${attente.length ? `<div class="auto-g wait"><b>En attente</b>${mode === 'manuel' ? `<div class="fs-manuel">${attente.map(n => `<label class="fs-j"><span>${esc(n)}</span><select data-fplace="${esc(n)}">${groupes.map((_, k) => `<option value="${k}">Départ ${k + 1}</option>`).join('')}<option value="-1" selected>En attente</option></select></label>`).join('')}</div>` : `<span>${attente.map(esc).join(', ')}</span>`}</div>` : ''}</div>
+        ${attente.length ? `<div class="auto-g wait"><b>En attente</b>${mode === 'manuel' ? `<div class="fs-manuel">${attente.map(n => `<label class="fs-j"><span>${esc(n)}</span><select data-fplace="${esc(n)}">${choixDepart(-1)}<option value="-1" selected>En attente</option></select></label>`).join('')}</div>` : `<span>${attente.map(esc).join(', ')}</span>`}</div>` : ''}</div>
       ${mode !== 'manuel' ? '<div class="row"><button class="btn small" type="button" data-fredo>Refaire</button></div>' : ''}
       ${o.comp ? '' : `      <div class="samuel-prop"><img src="samuel.webp" alt="" width="40" height="40"><p><b>Samuel propose les jeux qui se jouent à ${tailleTexte() || '4 joueurs'}</b>${tailles().length > 1 ? ' : les départs n’ont pas tous le même nombre de joueurs, alors seulement les jeux qui marchent pour chacun.' : '.'}${jeuChange ? ` ${esc(fmtLabel(jeuChange))} ne se joue pas ainsi : il passe à ${esc(fmtLabel(jeu.format))}.` : ''}</p></div>
       <label>Le jeu<select id="fJeu">${formats.map(k => `<option value="${esc(k)}" ${k === jeu.format ? 'selected' : ''}>${esc(fmtLabel(k))}</option>`).join('')}</select></label>
@@ -346,20 +350,17 @@
       q('#fDeparts').onchange = () => { lire(); departs = Math.max(1, Math.min(Math.floor(dans.length / 2) || 1, parseInt(q('#fDeparts').value, 10) || 1));
         if (mode === 'manuel') { while (groupes.length > departs) attente = attente.concat(groupes.pop().joueurs); while (groupes.length < departs) groupes.push({ joueurs: [], responsable: '' }); } else former(); draw(); };
       // Manuellement : chaque joueur va au départ choisi (4 au plus)
-      sh.querySelectorAll('[data-fplace]').forEach(s => s.onchange = () => { lire(); const n = s.dataset.fplace, k = +s.value;
-        // Départ plein : on échange avec son dernier joueur, qui prend la place laissée (autre départ ou « En attente »),
-        // sans détour par « En attente » (Banc d'essai CF5, 19 décembre 2026)
+      sh.querySelectorAll('[data-fplace]').forEach(s => s.onchange = () => { lire(); const n = s.dataset.fplace, [k, avec] = s.value.split('.').map(Number);
+        // Départ plein : on échange avec le joueur choisi, qui prend la place laissée (autre départ ou « En attente »),
+        // sans détour par « En attente » (Banc d'essai CF5 et CF8, 19 décembre 2026)
         const de = groupes.findIndex(g => g.joueurs.includes(n));
         if (k >= 0 && k !== de && groupes[k].joueurs.length >= 4) {
-          // On sort le dernier joueur pas encore placé à la main (sinon le dernier) : les échanges ne tournent plus en rond
-          const g = groupes[k], libres = g.joueurs.filter(x => !places.has(x)), autre = (libres.length ? libres : g.joueurs)[(libres.length ? libres : g.joueurs).length - 1];
-          places.add(n);
+          const g = groupes[k], autre = g.joueurs[avec >= 0 && avec < g.joueurs.length ? avec : g.joueurs.length - 1];
           g.joueurs = g.joueurs.map(x => x === autre ? n : x); if (g.responsable === autre) g.responsable = n;
           if (de >= 0) { const d = groupes[de]; d.joueurs = d.joueurs.map(x => x === n ? autre : x); if (d.responsable === n) d.responsable = autre; }
           else attente = attente.map(x => x === n ? autre : x);
           toast(`${n} et ${autre} ont changé de place.`); return draw();
         }
-        if (k >= 0) places.add(n); else places.delete(n);
         groupes.forEach(g => { g.joueurs = g.joueurs.filter(x => x !== n); if (g.responsable === n) g.responsable = g.joueurs[0] || ''; }); attente = attente.filter(x => x !== n);
         if (k >= 0) { groupes[k].joueurs.push(n); if (!groupes[k].responsable) groupes[k].responsable = n; } else attente.push(n);
         draw(); });
