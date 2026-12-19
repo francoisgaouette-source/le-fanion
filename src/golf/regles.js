@@ -324,7 +324,25 @@
     const n = (ANIMS_NOUVELLES[cle] || []).filter(x => st[x.cle] === 'approuvee').pop();
     return n ? n.anim : base && (!st[cle] || st[cle] === 'approuvee') ? base : null;
   };
-  const animJeuDe = f => animPubliee('jeu-' + f, ANIMS_JEUX[f]);
+  // L'animation écrite par Samuel avec la fiche du jeu (banque des jeux, 19 décembre 2026) : chaque scène a son texte et un
+  // dessin simple (les joueurs et leur score, une ou deux boîtes, un mot en gros), au style des animations ci-dessus.
+  // Publiée dans la console avec la fiche (le geste « Publier » de Francois tient lieu d'approbation), elle remplace l'ancienne.
+  function animDeFiche(fi) {
+    const sc = fi && fi.anim && Array.isArray(fi.anim.scenes) ? fi.anim.scenes.filter(x => x && x.texte) : [];
+    if (sc.length < 2) return null;
+    const XJ = [60, 160, 250, 340];
+    const dessin = x => {
+      const eq = !!x.equipes, jo = (Array.isArray(x.joueurs) ? x.joueurs : []).slice(0, 4), bo = (Array.isArray(x.boites) ? x.boites : []).filter(Boolean).slice(0, 2);
+      const jy = eq ? 85 : 60, by = jo.length ? jy + 42 : 70, gy = bo.length ? by + 72 : jo.length ? jy + 75 : 130;
+      return (eq ? AEQ : '')
+        + jo.map((j, i) => AJ(jo.length === 4 ? XJ[i] : 200 - (jo.length - 1) * 50 + i * 100, jy, esc(String(j.nom || '').slice(0, 10)), esc(String(j.note == null ? '' : j.note).slice(0, 8)), eq ? (i < 2 ? 0 : 1) : 2)).join('')
+        + (bo.length === 1 ? ABOX(90, by, 220, 38, esc(String(bo[0]).slice(0, 26))) : bo.map((t, i) => ABOX(i ? 215 : 25, by, 160, 38, esc(String(t).slice(0, 20)))).join(''))
+        + (x.gros ? AT(200, Math.min(gy, 215), esc(String(x.gros).slice(0, 28)), 'gros') : '');
+    };
+    return { titre: fi.nom || (fi.anim.titre || 'Le jeu'), vue: '0 0 400 230', fond: AJ_FOND, etapes: sc.slice(0, 9).map(x => ({ texte: esc(String(x.texte).slice(0, 260)), svg: dessin(x) })) };
+  }
+  const animFicheJeu = f => typeof FICHES_JEUX !== 'undefined' && animDeFiche((FICHES_JEUX || []).find(x => x.f === f && x.anim));
+  const animJeuDe = f => animFicheJeu(f) || animPubliee('jeu-' + f, ANIMS_JEUX[f]);
   const animCompDe = f => animPubliee('comp-' + f, ANIMS_COMPS[f]);
   const animJeu = f => { const a = animJeuDe(f); if (a) animer(a); };
   const animComp = f => { const a = animCompDe(f); if (a) animer(a); };

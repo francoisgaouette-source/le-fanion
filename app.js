@@ -6420,7 +6420,25 @@ ${SPORT.bienvenueVous}</ul></section>
     const n = (ANIMS_NOUVELLES[cle] || []).filter(x => st[x.cle] === 'approuvee').pop();
     return n ? n.anim : base && (!st[cle] || st[cle] === 'approuvee') ? base : null;
   };
-  const animJeuDe = f => animPubliee('jeu-' + f, ANIMS_JEUX[f]);
+  // L'animation écrite par Samuel avec la fiche du jeu (banque des jeux, 19 décembre 2026) : chaque scène a son texte et un
+  // dessin simple (les joueurs et leur score, une ou deux boîtes, un mot en gros), au style des animations ci-dessus.
+  // Publiée dans la console avec la fiche (le geste « Publier » de Francois tient lieu d'approbation), elle remplace l'ancienne.
+  function animDeFiche(fi) {
+    const sc = fi && fi.anim && Array.isArray(fi.anim.scenes) ? fi.anim.scenes.filter(x => x && x.texte) : [];
+    if (sc.length < 2) return null;
+    const XJ = [60, 160, 250, 340];
+    const dessin = x => {
+      const eq = !!x.equipes, jo = (Array.isArray(x.joueurs) ? x.joueurs : []).slice(0, 4), bo = (Array.isArray(x.boites) ? x.boites : []).filter(Boolean).slice(0, 2);
+      const jy = eq ? 85 : 60, by = jo.length ? jy + 42 : 70, gy = bo.length ? by + 72 : jo.length ? jy + 75 : 130;
+      return (eq ? AEQ : '')
+        + jo.map((j, i) => AJ(jo.length === 4 ? XJ[i] : 200 - (jo.length - 1) * 50 + i * 100, jy, esc(String(j.nom || '').slice(0, 10)), esc(String(j.note == null ? '' : j.note).slice(0, 8)), eq ? (i < 2 ? 0 : 1) : 2)).join('')
+        + (bo.length === 1 ? ABOX(90, by, 220, 38, esc(String(bo[0]).slice(0, 26))) : bo.map((t, i) => ABOX(i ? 215 : 25, by, 160, 38, esc(String(t).slice(0, 20)))).join(''))
+        + (x.gros ? AT(200, Math.min(gy, 215), esc(String(x.gros).slice(0, 28)), 'gros') : '');
+    };
+    return { titre: fi.nom || (fi.anim.titre || 'Le jeu'), vue: '0 0 400 230', fond: AJ_FOND, etapes: sc.slice(0, 9).map(x => ({ texte: esc(String(x.texte).slice(0, 260)), svg: dessin(x) })) };
+  }
+  const animFicheJeu = f => typeof FICHES_JEUX !== 'undefined' && animDeFiche((FICHES_JEUX || []).find(x => x.f === f && x.anim));
+  const animJeuDe = f => animFicheJeu(f) || animPubliee('jeu-' + f, ANIMS_JEUX[f]);
   const animCompDe = f => animPubliee('comp-' + f, ANIMS_COMPS[f]);
   const animJeu = f => { const a = animJeuDe(f); if (a) animer(a); };
   const animComp = f => { const a = animCompDe(f); if (a) animer(a); };
@@ -6528,6 +6546,16 @@ ${SPORT.bienvenueVous}</ul></section>
   }
   function apercuAnimation(params) {
     const cle = params.get('apercu'); if (!cle) return false;
+    // L'animation d'une fiche de la banque des jeux, avant ou après sa publication (bouton « Revoir » de la console)
+    if (cle.startsWith('jeu-fiche-')) {
+      $('#view').innerHTML = `<section class="card apercu-fin"><p class="note">Lecture de l’animation…</p></section>`;
+      fetch(MARQUE.api + '/api/jeux?apercu=' + encodeURIComponent(cle.slice(10))).then(r => r.ok ? r.json() : null).then(d => {
+        const a = d && animDeFiche(d.fiche);
+        if (!a) { $('#view').innerHTML = `<section class="card apercu-fin"><h3>Aperçu</h3><p class="note">Cette fiche n’a pas encore d’animation : Samuel la prépare.</p>${retourApercu}</section>`; return brancherApercu(null); }
+        $('#view').innerHTML = carteApercu('Aperçu · Jeu', a.titre, ''); brancherApercu(() => animer(a)); animer(a);
+      }).catch(() => { $('#view').innerHTML = `<section class="card apercu-fin"><p class="note">Lecture impossible pour l’instant.</p>${retourApercu}</section>`; });
+      return true;
+    }
     const x = ACADEMIE.find(l => l.cle === cle) || REGLES_CANADA.find(r => r.cle === cle);
     const j = !x && animParCle(cle);
     if (j) {
@@ -7942,6 +7970,7 @@ ${SPORT.bienvenueVous}</ul></section>
     const avecResp = (gs, ancien) => gs.map(g => { const a = (ancien || []).find(x => x.joueurs.includes(x.responsable) && g.includes(x.responsable)); return { joueurs: g, responsable: a ? a.responsable : g[0] }; });
     const former = () => { const r = groupesDeparts(dans, departs, mode === 'hasard' ? null : pc); attente = r.waiting; groupes = avecResp(r.groups); };
     let groupes = deja ? deja.map(g => ({ joueurs: g.joueurs.slice(), responsable: g.responsable })) : [];
+    const places = new Set();   // les joueurs que la personne a déjà placés à la main : un échange ne les déplace plus (Banc d'essai CF8)
     if (!deja) former(); else attente = dans.filter(n => !deja.some(g => g.joueurs.includes(n)));
     const j0 = (o.jeux || {})[dt] || {};
     const jeu = { format: j0.format || 'pelland', stake: j0.stake || '', perPoint: j0.perPoint || '1', leadChangeValue: j0.leadChangeValue || '', par3Value: j0.par3Value || '5', extras: { ...(j0.extras || {}) } };
@@ -7997,12 +8026,15 @@ ${SPORT.bienvenueVous}</ul></section>
         // sans détour par « En attente » (Banc d'essai CF5, 19 décembre 2026)
         const de = groupes.findIndex(g => g.joueurs.includes(n));
         if (k >= 0 && k !== de && groupes[k].joueurs.length >= 4) {
-          const g = groupes[k], autre = g.joueurs[g.joueurs.length - 1];
-          g.joueurs[g.joueurs.length - 1] = n; if (g.responsable === autre) g.responsable = n;
+          // On sort le dernier joueur pas encore placé à la main (sinon le dernier) : les échanges ne tournent plus en rond
+          const g = groupes[k], libres = g.joueurs.filter(x => !places.has(x)), autre = (libres.length ? libres : g.joueurs)[(libres.length ? libres : g.joueurs).length - 1];
+          places.add(n);
+          g.joueurs = g.joueurs.map(x => x === autre ? n : x); if (g.responsable === autre) g.responsable = n;
           if (de >= 0) { const d = groupes[de]; d.joueurs = d.joueurs.map(x => x === n ? autre : x); if (d.responsable === n) d.responsable = autre; }
           else attente = attente.map(x => x === n ? autre : x);
           toast(`${n} et ${autre} ont changé de place.`); return draw();
         }
+        if (k >= 0) places.add(n); else places.delete(n);
         groupes.forEach(g => { g.joueurs = g.joueurs.filter(x => x !== n); if (g.responsable === n) g.responsable = g.joueurs[0] || ''; }); attente = attente.filter(x => x !== n);
         if (k >= 0) { groupes[k].joueurs.push(n); if (!groupes[k].responsable) groupes[k].responsable = n; } else attente.push(n);
         draw(); });

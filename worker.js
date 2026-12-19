@@ -817,8 +817,15 @@ ${ref}${corr}${avant}
 - "handicap" : une phrase sur le handicap, ou null.
 Mots simples, phrases courtes. Termes de golf du Québec : normale (par), oiselet (birdie), vert (green), roulé (putt), tertre (tee), coup de départ. Un mot anglais du jeu (skin, press, wolf…) s’explique la première fois.
 Ne contredis jamais la référence de l’app. Si l’usage habituel sur le web est différent, écris-le dans "ecarts" (et pas dans la fiche).
-3. "verifie" : 2 à 5 points de la fiche confirmés sur le web, chacun avec l’adresse de la page. "confiance" : "haute" (la fiche est juste et complète), "moyenne" (un détail reste incertain) ou "basse" (on ne peut pas expliquer ce jeu correctement).
-Réponds par : {"joueurs":"…","but":"…","etapes":[{"titre":"…","texte":"…"}],"exemple":"…","argent":["…"],"handicap":null,"verifie":[{"point":"…","source":"https://…"}],"ecarts":"…","confiance":"haute","notes":"ce qui manque ou semble douteux"}`
+3. "anim" : l’animation du jeu, que l’app joue scène par scène (bouton « Regarder »). 5 à 8 scènes qui suivent la fiche : qui joue, le but, les étapes, l’exemple raconté coup par coup, l’argent. Chaque scène :
+  "texte" : ce que Samuel dit, une ou deux phrases courtes (25 mots au plus), en tutoyant;
+  "joueurs" : 0 à 4 joueurs dessinés, [{"nom":"Toi"|"Marc"|"Julie"|"Simon","note":"un score, des points ou un mot court (8 caractères au plus)"}];
+  "equipes" : true si les deux premiers joueurs forment une équipe (Rouges) contre les deux derniers (Bleus);
+  "boites" : 0 à 2 étiquettes courtes (20 caractères au plus), ex. "Toi + Julie : 4";
+  "gros" : un mot ou un chiffre à mettre en gros (25 caractères au plus), ex. "+6 points".
+  Les chiffres des dessins doivent être exactement ceux du texte et de l’exemple.
+4. "verifie" : 2 à 5 points de la fiche confirmés sur le web, chacun avec l’adresse de la page. "confiance" : "haute" (la fiche est juste et complète), "moyenne" (un détail reste incertain) ou "basse" (on ne peut pas expliquer ce jeu correctement).
+Réponds par : {"joueurs":"…","but":"…","etapes":[{"titre":"…","texte":"…"}],"exemple":"…","argent":["…"],"handicap":null,"anim":{"scenes":[{"texte":"…","joueurs":[{"nom":"Toi","note":"4"}],"equipes":false,"boites":["…"],"gros":"…"}]},"verifie":[{"point":"…","source":"https://…"}],"ecarts":"…","confiance":"haute","notes":"ce qui manque ou semble douteux"}`
   });
   const t = (x, n) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, n);
   const http = u => (typeof u === 'string' && /^https?:\/\/[^\s]+$/i.test(u) && u.length < 600 ? u : '');
@@ -826,8 +833,11 @@ Réponds par : {"joueurs":"…","but":"…","etapes":[{"titre":"…","texte":"�
   const fiche = { joueurs: t(data.joueurs, 120), but: t(data.but, 260), etapes, exemple: t(data.exemple, 600),
     argent: (Array.isArray(data.argent) ? data.argent : [data.argent]).map(x => t(x, 300)).filter(Boolean).slice(0, 4), handicap: data.handicap ? t(data.handicap, 200) : '',
     verifie: (Array.isArray(data.verifie) ? data.verifie : []).map(v => ({ point: t(v && v.point, 200), source: http(v && v.source) })).filter(v => v.point).slice(0, 6),
+    anim: { scenes: (data.anim && Array.isArray(data.anim.scenes) ? data.anim.scenes : []).map(x => x && ({ texte: t(x.texte, 260), equipes: !!x.equipes,
+      joueurs: (Array.isArray(x.joueurs) ? x.joueurs : []).slice(0, 4).map(j => ({ nom: t(j && j.nom, 10), note: t(j && j.note, 8) })).filter(j => j.nom),
+      boites: (Array.isArray(x.boites) ? x.boites : []).map(b => t(b, 26)).filter(Boolean).slice(0, 2), gros: t(x.gros, 28) })).filter(x => x && x.texte).slice(0, 9) },
     ecarts: t(data.ecarts, 600), confiance: ['haute', 'moyenne', 'basse'].includes(data.confiance) ? data.confiance : 'basse', sources: urls.slice(0, 8), le: Date.now() };
-  const complete = fiche.confiance !== 'basse' && fiche.but && etapes.length >= 3 && fiche.argent.length;
+  const complete = fiche.confiance !== 'basse' && fiche.but && etapes.length >= 3 && fiche.argent.length && fiche.anim.scenes.length >= 4;
   return { fiche, prep: { etat: complete ? 'complete' : 'partielle', le: Date.now(), note: t(data.notes, 300) } };
 }
 async function preparerJeuSuivant(env, cle) {
@@ -961,6 +971,12 @@ export default {
       catch (e) { return json({ error: String(e.message || e).slice(0, 200) }, /cle/.test(e.message) ? 401 : 502, origin); }
     }
     // Les fiches de jeux publiées (page Jeu de l'app, aussi celle du bêta) et « Demander un jeu »
+    if (url.pathname === '/api/jeux' && req.method === 'GET' && url.searchParams.get('apercu')) {
+      // Aperçu de l'animation d'une fiche, publiée ou pas encore (bouton « Revoir » de la console) : seulement le nom et l'animation
+      const r = await fetch(`${SB}/rest/v1/rpc/jeux_fiche_apercu`, { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_id: url.searchParams.get('apercu').slice(0, 90) }) });
+      const d = r.ok ? await r.json().catch(() => null) : null;
+      return d ? json({ fiche: d }, 200, origin) : json({ error: 'Fiche introuvable.' }, 404, origin);
+    }
     if (url.pathname === '/api/jeux' && req.method === 'GET') {
       if (!JEUX_PUBLIES || Date.now() - JEUX_PUBLIES.le > 300000) {
         const r = await fetch(`${SB}/rest/v1/jeux_repertoire?select=id,data&statut=eq.publie&limit=200`, { headers: { apikey: SB_KEY } });

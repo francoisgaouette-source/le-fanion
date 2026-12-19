@@ -118,3 +118,12 @@ begin
    where id = p_id and statut = 'a_verifier';
   return found;
 end $$;
+
+-- jeux_fiche_apercu (19 décembre 2026) : l'animation d'une fiche, publiée ou pas encore (bouton « Revoir » de la console)
+create or replace function public.jeux_fiche_apercu(p_id text) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('nom', t.data->>'nom', 'anim', t.data->'fiche'->'anim')
+    from public.jeux_repertoire t where t.id = p_id and t.statut <> 'ecarte' and t.data->'fiche' ? 'anim';
+$$;
+revoke all on function public.jeux_fiche_apercu(text) from public;
+grant execute on function public.jeux_fiche_apercu(text) to anon, authenticated;

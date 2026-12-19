@@ -93,6 +93,16 @@
   }
   function apercuAnimation(params) {
     const cle = params.get('apercu'); if (!cle) return false;
+    // L'animation d'une fiche de la banque des jeux, avant ou après sa publication (bouton « Revoir » de la console)
+    if (cle.startsWith('jeu-fiche-')) {
+      $('#view').innerHTML = `<section class="card apercu-fin"><p class="note">Lecture de l’animation…</p></section>`;
+      fetch(MARQUE.api + '/api/jeux?apercu=' + encodeURIComponent(cle.slice(10))).then(r => r.ok ? r.json() : null).then(d => {
+        const a = d && animDeFiche(d.fiche);
+        if (!a) { $('#view').innerHTML = `<section class="card apercu-fin"><h3>Aperçu</h3><p class="note">Cette fiche n’a pas encore d’animation : Samuel la prépare.</p>${retourApercu}</section>`; return brancherApercu(null); }
+        $('#view').innerHTML = carteApercu('Aperçu · Jeu', a.titre, ''); brancherApercu(() => animer(a)); animer(a);
+      }).catch(() => { $('#view').innerHTML = `<section class="card apercu-fin"><p class="note">Lecture impossible pour l’instant.</p>${retourApercu}</section>`; });
+      return true;
+    }
     const x = ACADEMIE.find(l => l.cle === cle) || REGLES_CANADA.find(r => r.cle === cle);
     const j = !x && animParCle(cle);
     if (j) {
