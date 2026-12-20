@@ -82,7 +82,7 @@
     const tete = Store.needLogin ? '' : mrMoi('Mon golf', [[aRepondre.reduce((t, x) => t + x.dts.length, 0), 'à répondre', aRepondre.length > 0], [aJouer.length, `partie${aJouer.length > 1 ? 's' : ''} à venir`], [enCours.length, 'en cours']], '');
     return `${tete}${avert}<div class="acc-grille">
       <div class="acc-col acc-gauche">${Store.needLogin || charge ? '' : (() => { const d = derniereCarte(parties), act = prochaineAction({ enCours, jouees, aRepondre, aJouer });
-        return d.recente && !enCours.length ? d.html + act : act + d.html; })()}${nouvelles}${faits}</div>
+        return d.recente && !enCours.length ? d.html + act : act + d.html; })()}${Store.needLogin || charge ? '' : carteDefi(parties)}${nouvelles}${faits}</div>
       <div class="acc-col acc-droite">${Store.needLogin || charge ? '' : reponsesManquantes()}${attente}${sorties}${carteEnvie()}${enjeux ? `<div class="acc-enjeux">${enjeux}</div>` : ''}</div>
     </div>
       ${retourCarte()}

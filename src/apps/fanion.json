@@ -36,6 +36,8 @@
     "commun/gabarit.js",
     "commun/bienvenue.js",
     "golf/accueil.js",
+    "golf/defi-moteur.js",
+    "golf/defi.js",
     "commun/forfait.js",
     "commun/demarrer.js",
     "commun/compte.js",

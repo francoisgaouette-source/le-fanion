@@ -84,6 +84,10 @@ Le tronc commun ne doit appeler aucune fonction d'un module directement : seulem
 - **L'Accueil** (`golf/accueil.js`) : en haut, une seule prochaine action (`prochaineAction`) : reprendre la partie,
   régler le 19e, répondre, préparer la prochaine ronde. Puis « Nouvelles des N derniers jours » (N gardé dans
   `fanion.joursNouvelles`). « Créer une ronde » n'est plus à l'accueil.
+- **Le défi de Samuel** (`golf/defi.js`, calculs dans `golf/defi-moteur.js`, essais `node outils/tests-defi.js`; Francois, 20 décembre 2026) :
+  après une ronde complète avec 20 % ou plus de doubles bogueys ou pire, une carte à l'Accueil propose de faire mieux, au taux par trou
+  (9 ou 18 trous). Figé dans la colonne `defi` de `stats_ronde` (ligne de la ronde de référence; sans compte : `fanion.defi`), rejugé si la carte
+  de jugement est corrigée. Un seul défi, sans relance. Le joueur n'est reconnu que si son nom est une seule fois sur la carte.
   Comme la maquette (6 décembre 2026) : sur ordinateur, deux colonnes (à gauche l'action, les nouvelles en liste, les faits
   saillants ; à droite « Réponses manquantes » de ma prochaine ronde avec « Relancer » (texto préparé), les invitations sans
   réponse, « Autres sorties », mes enjeux). Au téléphone, une colonne (ordre fixé par `order` dans styles.css).

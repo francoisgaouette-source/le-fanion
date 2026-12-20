@@ -1161,7 +1161,7 @@ ${SPORT.bienvenueVous}</ul></section>
     const tete = Store.needLogin ? '' : mrMoi('Mon golf', [[aRepondre.reduce((t, x) => t + x.dts.length, 0), 'à répondre', aRepondre.length > 0], [aJouer.length, `partie${aJouer.length > 1 ? 's' : ''} à venir`], [enCours.length, 'en cours']], '');
     return `${tete}${avert}<div class="acc-grille">
       <div class="acc-col acc-gauche">${Store.needLogin || charge ? '' : (() => { const d = derniereCarte(parties), act = prochaineAction({ enCours, jouees, aRepondre, aJouer });
-        return d.recente && !enCours.length ? d.html + act : act + d.html; })()}${nouvelles}${faits}</div>
+        return d.recente && !enCours.length ? d.html + act : act + d.html; })()}${Store.needLogin || charge ? '' : carteDefi(parties)}${nouvelles}${faits}</div>
       <div class="acc-col acc-droite">${Store.needLogin || charge ? '' : reponsesManquantes()}${attente}${sorties}${carteEnvie()}${enjeux ? `<div class="acc-enjeux">${enjeux}</div>` : ''}</div>
     </div>
       ${retourCarte()}
@@ -1264,6 +1264,160 @@ ${SPORT.bienvenueVous}</ul></section>
     } catch (e) { }
     return out.slice(0, 4);
   }
+  // ==== src/golf/defi-moteur.js ====
+  // =====================================================================
+  // Le défi de Samuel : que des calculs, aucun écran (outils/tests-defi.js l'essaie seul). Décidé par Francois le 20 décembre 2026
+  // (« Oui, développe-le »), après l'échange ChatGPT–Claude (dossier e4021dd6) :
+  //  - on compte les doubles bogueys ou pire (au brut, comme le Laboratoire), PAR TROU, sur une ronde complète de 9 ou 18 trous;
+  //  - la référence est figée au moment où Samuel présente le défi : corriger l'ancienne carte ne la change plus;
+  //  - la ronde qui juge est la première ronde complète jouée après; si sa carte est corrigée, on rejuge avec la même référence;
+  //    carte devenue incomplète : verdict suspendu;
+  //  - un seul défi à la fois, jamais de relance;
+  //  - pendant l'essai, le joueur est reconnu par son nom, seulement s'il apparaît UNE fois sur la carte (pas d'association floue).
+  // =====================================================================
+  const DefiMoteur = (() => {
+    const SEUIL = 0.2;   // comme le conseil du Laboratoire : 20 % des trous ou plus en double ou pire
+    // Ma ligne sur une carte : -1 si absent, -2 si le nom y est plus d'une fois
+    function maLigne(L, g, nom) {
+      const n = L.norm(nom || ''); if (!n) return -1;
+      const l = (g.players || []).map((p, i) => L.norm(p.name || '') === n ? i : -1).filter(i => i >= 0);
+      return l.length === 1 ? l[0] : l.length ? -2 : -1;
+    }
+    // Ma ronde sur cette carte : { trous, doubles, complete } ou { nom: 'absent' | 'double' }
+    function ronde(L, g, nom) {
+      const i = maLigne(L, g, nom); if (i < 0) return { nom: i === -2 ? 'double' : 'absent' };
+      const [h0, h1] = L.holeRange(g); let trous = 0, doubles = 0;
+      for (let h = h0; h <= h1; h++) {
+        const s = ((g.scores || {})[h] || [])[i]; if (s == null || s === '') continue;
+        trous++; if (+s - L.holeInfo(g, h, i).par >= 2) doubles++;
+      }
+      const attendu = h1 - h0 + 1;
+      return { trous, doubles, complete: trous === attendu && (attendu === 9 || attendu === 18) };
+    }
+    // Le plus de doubles permis sur n trous pour faire MIEUX que la référence (taux strictement plus bas)
+    function cible(ref, n) { const t = ref.doubles * n; return t % ref.trous === 0 ? t / ref.trous - 1 : Math.floor(t / ref.trous); }
+    // Comparer deux taux sans arrondi : doubles / trous
+    function verdict(ref, r) { const a = r.doubles * ref.trous, b = ref.doubles * r.trous; return a < b ? 'reussi' : a === b ? 'egal' : 'rate'; }
+    const quand = g => g.finishedAt || g.createdAt || 0;
+    // Une ronde peut-elle servir de référence? Terminée, complète, assez de doubles pour qu'un défi ait du sens
+    function proposable(L, g, nom) {
+      if (!g || g.status !== 'terminée' || !g.course) return null;
+      const r = ronde(L, g, nom); if (!r.complete || r.doubles / r.trous < SEUIL) return null;
+      return r;
+    }
+    // Figer le défi au moment où Samuel le présente
+    function figer(L, g, nom, maintenant) {
+      const r = proposable(L, g, nom); if (!r) return null;
+      return { ref: g.id, refDate: quand(g), terrain: (g.course || {}).name || '', trous: r.trous, doubles: r.doubles,
+        cible9: cible(r, 9), cible18: cible(r, 18), cree: maintenant, etat: 'ouvert' };
+    }
+    // Juger (ou rejuger) un défi avec les cartes du moment. Ne change jamais la référence.
+    // Rend { defi (à garder si change), change, corrige, pasCompte : nombre de rondes jouées après où mon nom n'a pas été reconnu une seule fois }
+    function juger(L, d, parties, nom) {
+      if (!d || d.etat === 'abandonne' || d.etat === 'vu') return { defi: d, change: false, corrige: false, pasCompte: 0 };
+      const apres = (parties || []).filter(g => g.id !== d.ref && g.course && (g.createdAt || 0) >= d.cree).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+      let pasCompte = 0, juge = d.juge ? (parties || []).find(g => g.id === d.juge) : null;
+      if (!juge) {
+        for (const g of apres) {
+          if (g.status !== 'terminée') continue;
+          const r = ronde(L, g, nom);
+          if (r.nom) { if (r.nom === 'double') pasCompte++; continue; }
+          if (r.complete) { juge = g; break; }
+        }
+      }
+      if (!juge) return { defi: d, change: false, corrige: false, pasCompte };
+      const r = ronde(L, juge, nom);
+      const n = { ...d, juge: juge.id, jugeDate: quand(juge) };
+      if (r.nom || !r.complete) { n.etat = 'suspendu'; n.verdict = d.verdict || null; }
+      else { n.etat = 'juge'; n.verdict = verdict(d, r); n.jugeTrous = r.trous; n.jugeDoubles = r.doubles; }
+      const change = JSON.stringify(n) !== JSON.stringify(d);
+      // Corrigé : un verdict existait déjà et il a changé (ou la carte a changé ses chiffres)
+      const corrige = n.etat === 'juge' && !!d.verdict && d.etat === 'juge' && (n.verdict !== d.verdict || n.jugeDoubles !== d.jugeDoubles || n.jugeTrous !== d.jugeTrous);
+      if (corrige) n.corrigeLe = Date.now();
+      return { defi: n, change: change || corrige, corrige, pasCompte };
+    }
+    return { SEUIL, maLigne, ronde, cible, verdict, proposable, figer, juger };
+  })();
+  // ==== src/golf/defi.js ====
+  // =====================================================================
+  // Le défi de Samuel, sur l'Accueil (Francois, 20 décembre 2026) : après une ronde complète où 20 % des trous ou plus ont fini
+  // en double boguey ou pire, Samuel propose de faire mieux à la prochaine ronde complète. Les calculs : defi-moteur.js.
+  // Le défi est gardé sur la ligne de la ronde de référence dans stats_ronde (privée, sur tous mes appareils);
+  // sans compte (mode local), sur cet appareil seulement. Un seul défi à la fois, jamais de relance (charte V2) :
+  // il reste ouvert tant que je ne joue pas, et après un mois Samuel demande seulement si on continue.
+  // =====================================================================
+  const DEFI_LOCAL = 'fanion.defi', MOIS = 30 * 864e5;
+  async function lireDefi() {
+    if (Store.mode === 'cloud' && Store.uid) {
+      try {
+        const r = await Store.sb.from('stats_ronde').select('game_id, defi').not('defi', 'is', null).order('cree_le', { ascending: false }).limit(10);
+        if (!r.error) return (r.data || []).map(x => x.defi).filter(d => d && d.ref).sort((a, b) => (b.cree || 0) - (a.cree || 0))[0] || null;
+      } catch (e) { }
+    }
+    return ls.get(DEFI_LOCAL, null);
+  }
+  async function garderDefi(d) {
+    S.defi = d;
+    if (Store.mode === 'cloud' && Store.uid) { try { const r = await Store.sb.from('stats_ronde').upsert({ game_id: d.ref, defi: d }); if (!r.error) return; } catch (e) { } }
+    ls.set(DEFI_LOCAL, d);
+  }
+  const defiActif = d => d && ['ouvert', 'suspendu', 'juge'].includes(d.etat);
+  const surN = (n, t) => `${n} sur ${t} trous`;
+  const dateDefi = t => new Date(t).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' });
+  function carteDefi(parties) {
+    if (Store.needLogin || S.sansCompte || !aParticipant() || !parties) return '';
+    if (S.defi === undefined) { if (!S.defiCharge) { S.defiCharge = true; lireDefi().then(d => { S.defi = d || null; S.defiCharge = false; if (S.view === 'home') render(); }).catch(() => { S.defi = null; S.defiCharge = false; }); } return ''; }
+    const nom = monNomDans(Store.gid); if (!nom) return '';
+    let d = S.defi, note = '';
+    if (defiActif(d)) {
+      const res = DefiMoteur.juger(L, d, parties, nom);
+      if (res.change) { d = res.defi; garderDefi(d); }
+      if (res.pasCompte) note = `${res.pasCompte} ronde${res.pasCompte > 1 ? 's n’ont' : ' n’a'} pas compté : ton nom y est plus d’une fois sur la carte.`;
+    } else {
+      // Un nouveau défi : la plus récente ronde terminée (moins d'un mois), après le défi précédent
+      const avant = d ? Math.max(d.cree || 0, d.refDate || 0) : 0;
+      const g = parties.filter(x => x.status === 'terminée' && (x.finishedAt || x.createdAt || 0) > avant && Date.now() - (x.finishedAt || x.createdAt || 0) < MOIS && (!d || x.id !== d.ref && x.id !== d.juge))
+        .sort((a, b) => (b.finishedAt || b.createdAt || 0) - (a.finishedAt || a.createdAt || 0))[0];
+      const n = g && DefiMoteur.figer(L, g, nom, Date.now());
+      if (!n) return '';
+      d = n; garderDefi(d);
+    }
+    const ref = `${surN(d.doubles, d.trous)} (${Math.round(d.doubles / d.trous * 100)} %)`;
+    const tete = (petit, titre) => `<div class="mp-action-h"><small>${esc(petit)}</small></div><h2>${esc(titre)}</h2>`;
+    const sam = t => `<div class="essai-sam defi-sam"><img class="essai-av" src="samuel.webp" alt="" width="48" height="48"><p>${t}</p></div>`;
+    const lecon = typeof LECON === 'function' ? LECON('Jouer intelligemment') : -1;
+    const lienLecon = lecon >= 0 ? `<button class="linkbtn" type="button" data-acad-lecon="${lecon}">Leçon : Jouer intelligemment</button>` : '';
+    let corps = '', boutons = '';
+    if (d.etat === 'ouvert') {
+      const rappel = Date.now() - Math.max(d.cree || 0, d.repris || 0) > MOIS;
+      corps = sam(rappel
+        ? `Ton défi date du ${esc(dateDefi(d.cree))} : ${d.cible18} doubles bogueys ou pire au plus sur 18 trous, ou ${d.cible9} au plus sur 9. On continue?`
+        : `À ta ronde du ${esc(dateDefi(d.refDate))}${d.terrain ? ` (${esc(court(d.terrain))})` : ''}, ${esc(ref)} ont fini en double boguey ou pire. À ta prochaine ronde complète, fais mieux : <b>${d.cible18} au plus sur 18 trous</b>, ou <b>${d.cible9} au plus sur 9</b>.`)
+        + `<p class="note">Je compte seulement une ronde complète de 9 ou 18 trous, et le taux par trou.</p>`;
+      boutons = rappel ? `<button class="btn small" type="button" data-defi="continuer">Continuer</button><button class="btn ghost small" type="button" data-defi="abandonner">Abandonner</button>`
+        : `${lienLecon}<button class="linkbtn" type="button" data-defi="abandonner">Abandonner</button>`;
+    } else if (d.etat === 'suspendu') {
+      corps = sam(`La carte du ${esc(dateDefi(d.jugeDate))} n’est plus complète. Ton résultat attend qu’elle le soit.`);
+    } else {
+      const fait = surN(d.jugeDoubles, d.jugeTrous);
+      corps = sam(d.verdict === 'reussi' ? `<b>Défi réussi!</b> ${esc(fait)} en double ou pire, mieux que ta référence : ${esc(surN(d.doubles, d.trous))}.`
+        : d.verdict === 'egal' ? `<b>Tu as égalé ton résultat.</b> ${esc(fait)}, c’est le même taux que ${esc(surN(d.doubles, d.trous))}.`
+        : `<b>Pas cette fois.</b> ${esc(fait)}, contre ${esc(surN(d.doubles, d.trous))} à ta référence. Les gros trous, c’est ce qui coûte le plus.`)
+        + (d.corrigeLe ? '<p class="note">Résultat mis à jour après correction.</p>' : '');
+      boutons = `${d.verdict === 'reussi' ? '' : lienLecon}<button class="btn small" type="button" data-defi="vu">Fermer</button>`;
+    }
+    return `<section class="card mp-action acc-defi">${tete('Défi de Samuel', 'Ton défi')}${corps}${note ? `<p class="note">${esc(note)}</p>` : ''}
+      ${boutons ? `<div class="row defi-boutons">${boutons}</div>` : ''}</section>`;
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-defi]'); if (!b || !S.defi) return;
+    const a = b.dataset.defi, d = { ...S.defi };
+    if (a === 'abandonner') { d.etat = 'abandonne'; d.finLe = Date.now(); toast('Défi abandonné. Samuel en proposera un autre après une prochaine ronde.'); }
+    else if (a === 'continuer') d.repris = Date.now();
+    else if (a === 'vu') { d.etat = 'vu'; d.finLe = Date.now(); }
+    else return;
+    garderDefi(d).then(() => { if (S.view === 'home') render(); }); render();
+  });
   // ==== src/commun/forfait.js ====
   // ---------------- Propriétaire et forfait du groupe ----------------
   // Forfait gardé dans players/_groupe_<g> : plan = 'groupe' (16 joueurs, payé) et paidUntil (ms). Sans forfait : Gratuit, 4 joueurs.
