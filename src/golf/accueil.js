@@ -131,7 +131,11 @@
     const court = n => String(n || '').replace(/^Club de golf /i, '');
     const carte = (petit, titre, texte, bouton, attr, etat, second) => `<section class="card mp-action"><div class="mp-action-h"><small>${esc(petit)}</small>${etat ? `<span class="org-prep">${esc(etat)}</span>` : ''}</div>
       <h2>${esc(titre)}</h2>${texte ? `<p class="note">${esc(texte)}</p>` : ''}${bouton || second ? `<div class="mp-action-btns">${bouton ? `<button class="btn" type="button" ${attr}>${esc(bouton)}</button>` : ''}${second || ''}</div>` : ''}</section>`;
-    const g = enCours[0];
+    // La partie à reprendre (Banc d'essai FAN-03, 20 décembre 2026) : avec deux quatuors, pas la carte de l'autre groupe.
+    // D'abord la dernière partie ouverte sur cet appareil, puis celle où je joue, puis celle que je tiens, puis la plus récente.
+    const moiN = [monNomDans(Store.gid), ls.get('pelland.me', '')].filter(Boolean).map(L.norm), derniere = ls.get('pelland.lastGame', '');
+    const rang = x => x.id === derniere ? 0 : (x.players || []).some(p => moiN.includes(L.norm(p.name || ''))) ? 1 : x.ownerUid && x.ownerUid === Store.uid ? 2 : 3;
+    const g = enCours.slice().sort((a, b) => rang(a) - rang(b) || (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0))[0];
     // Le trou où la partie se rouvre (currentHole), dans les trous de la partie (audit FAN-01, Francois, 20 décembre 2026) :
     // pas « trou 10 » après une partie 1 à 9, pas le trou suivant quand un score manque encore
     if (g) { const h = L.trouCourant(g);

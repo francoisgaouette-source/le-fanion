@@ -9,6 +9,10 @@ window.BETA_FICHE = {
     // Au téléphone, l'en-tête n'a pas la place (le titre de l'écran était caché) : la pastille BÊTA va en bas à gauche, au-dessus du menu
     + "@media(max-width:700px){#eb-pastille{top:auto!important;bottom:calc(70px + env(safe-area-inset-bottom))!important;left:10px!important;padding:6px 12px!important;font-size:13px!important}"
     + "html[data-beta=prete] main{padding-bottom:64px}}"
+    // Le rappel « Prochain pas » et la pastille ne couvrent plus les fenêtres (saisie du score, menu Plus) : cachés tant qu'une fenêtre
+    // est ouverte ; au téléphone, le rappel s'ouvre en haut, sous l'en-tête, loin des boutons du bas et de Samuel (Banc d'essai FAN-04)
+    + "html:has(#sheetWrap:not([hidden])) .eb-rappel,html:has(#sheetWrap:not([hidden])) #eb-pastille{display:none!important}"
+    + "@media(max-width:700px){.eb-rappel{top:calc(64px + env(safe-area-inset-top))!important;bottom:auto!important}}"
     + "@media(max-width:1099px){body.eb-en-visite .bar{display:none!important}}@media(min-width:1100px){body.eb-en-visite .bar .aide-btn,body.eb-en-visite .bar .rond{visibility:hidden}body.eb-en-visite .sheet{max-height:90vh}}",
   exemples: ["Marc", "Luc", "Julie", "Simon", "Chantal", "Denis", "Sylvie"],
   // Adresses (worker-beta.js répète la base d'essai)

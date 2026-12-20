@@ -1210,7 +1210,11 @@ ${SPORT.bienvenueVous}</ul></section>
     const court = n => String(n || '').replace(/^Club de golf /i, '');
     const carte = (petit, titre, texte, bouton, attr, etat, second) => `<section class="card mp-action"><div class="mp-action-h"><small>${esc(petit)}</small>${etat ? `<span class="org-prep">${esc(etat)}</span>` : ''}</div>
       <h2>${esc(titre)}</h2>${texte ? `<p class="note">${esc(texte)}</p>` : ''}${bouton || second ? `<div class="mp-action-btns">${bouton ? `<button class="btn" type="button" ${attr}>${esc(bouton)}</button>` : ''}${second || ''}</div>` : ''}</section>`;
-    const g = enCours[0];
+    // La partie à reprendre (Banc d'essai FAN-03, 20 décembre 2026) : avec deux quatuors, pas la carte de l'autre groupe.
+    // D'abord la dernière partie ouverte sur cet appareil, puis celle où je joue, puis celle que je tiens, puis la plus récente.
+    const moiN = [monNomDans(Store.gid), ls.get('pelland.me', '')].filter(Boolean).map(L.norm), derniere = ls.get('pelland.lastGame', '');
+    const rang = x => x.id === derniere ? 0 : (x.players || []).some(p => moiN.includes(L.norm(p.name || ''))) ? 1 : x.ownerUid && x.ownerUid === Store.uid ? 2 : 3;
+    const g = enCours.slice().sort((a, b) => rang(a) - rang(b) || (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0))[0];
     // Le trou où la partie se rouvre (currentHole), dans les trous de la partie (audit FAN-01, Francois, 20 décembre 2026) :
     // pas « trou 10 » après une partie 1 à 9, pas le trou suivant quand un score manque encore
     if (g) { const h = L.trouCourant(g);
@@ -10451,6 +10455,19 @@ ${SPORT.bienvenueVous}</ul></section>
   // Démarrage
   // =====================================================================
   $('#back').onclick = () => { if (!MODULE.retour()) go('home'); };
+  // Le bouton retour du téléphone (Android, geste d'iOS) et Échap (Banc d'essai FAN-05, 20 décembre 2026) : il ferme la fenêtre
+  // ouverte, sinon fait comme la flèche ‹ de l'en-tête ; à l'accueil, sans fenêtre, il quitte l'app comme avant.
+  // Une seule entrée « garde » dans l'historique, ajoutée après un geste (les navigateurs ignorent les autres).
+  (function () {
+    let garde = false;
+    const ouverte = () => { const w = $('#sheetWrap'); return !!w && !w.hidden; };
+    const aRevenir = () => ouverte() || !$('#back').hidden;
+    const armer = () => { if (garde || !aRevenir()) return; try { history.pushState({ retourApp: 1 }, ''); garde = true; } catch (e) { /* rien */ } };
+    const revenir = () => { if (ouverte()) { closeSheet(); return true; } if (!$('#back').hidden) { $('#back').click(); return true; } return false; };
+    addEventListener('popstate', () => { if (!garde) return; garde = false; if (revenir()) setTimeout(armer, 0); else history.back(); });
+    document.addEventListener('click', () => setTimeout(armer, 60), true);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && ouverte() && !e.defaultPrevented) closeSheet(); });
+  })();
 
   $('#acctBtn').onclick = () => { if (S.view !== 'compte') go('compte'); };
   $('#micBtn').onclick = () => Voice.ptt();

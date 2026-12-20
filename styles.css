@@ -408,11 +408,13 @@ table.sc td.tp0, table.sc td.tp1 { width: 64px; }
 .sheet { max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); overflow-y: auto; -webkit-overflow-scrolling: touch; padding-bottom: 0; }
 .as-opts { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
 .as-n { width: auto; min-width: 0; height: 44px; }
+/* Petits téléphones (360 à 400 px) : des chiffres d’au moins 44 px de large (Banc d’essai FAN-06, 20 décembre 2026) */
+@media (max-width: 400px) { #sheetWrap.sheet-wrap { padding-left: 4px; padding-right: 4px; } #sheet.sheet { padding-left: max(10px, env(safe-area-inset-left, 0px)); padding-right: max(10px, env(safe-area-inset-right, 0px)); } .as-opts { gap: 3px; } }
 .as-n[aria-pressed=true] { transform: none; }
 .sheet-foot { position: sticky; bottom: 0; display: grid; grid-template-columns: auto 1fr; gap: 8px; background: var(--surface); padding: 10px 0 calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); margin-top: 4px; }
 .sheet-foot .btn { min-height: 50px; }
 @media (min-width: 600px) { .as-row { grid-template-columns: 170px 1fr; align-items: center; } .sheet { max-width: 640px; } }
-@media (max-width: 360px) { .as-n { height: 40px; font-size: 18px; } .sheet h3 { font-size: 20px; } }
+@media (max-width: 360px) { .as-n { height: 44px; font-size: 18px; } .sheet h3 { font-size: 20px; } }
 /* Messages en haut, pour ne pas cacher la feuille */
 .toast { bottom: auto; top: calc(64px + env(safe-area-inset-top, 0px)); }
 

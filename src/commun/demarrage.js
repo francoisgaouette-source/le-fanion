@@ -3,6 +3,19 @@
   // Démarrage
   // =====================================================================
   $('#back').onclick = () => { if (!MODULE.retour()) go('home'); };
+  // Le bouton retour du téléphone (Android, geste d'iOS) et Échap (Banc d'essai FAN-05, 20 décembre 2026) : il ferme la fenêtre
+  // ouverte, sinon fait comme la flèche ‹ de l'en-tête ; à l'accueil, sans fenêtre, il quitte l'app comme avant.
+  // Une seule entrée « garde » dans l'historique, ajoutée après un geste (les navigateurs ignorent les autres).
+  (function () {
+    let garde = false;
+    const ouverte = () => { const w = $('#sheetWrap'); return !!w && !w.hidden; };
+    const aRevenir = () => ouverte() || !$('#back').hidden;
+    const armer = () => { if (garde || !aRevenir()) return; try { history.pushState({ retourApp: 1 }, ''); garde = true; } catch (e) { /* rien */ } };
+    const revenir = () => { if (ouverte()) { closeSheet(); return true; } if (!$('#back').hidden) { $('#back').click(); return true; } return false; };
+    addEventListener('popstate', () => { if (!garde) return; garde = false; if (revenir()) setTimeout(armer, 0); else history.back(); });
+    document.addEventListener('click', () => setTimeout(armer, 60), true);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && ouverte() && !e.defaultPrevented) closeSheet(); });
+  })();
 
   $('#acctBtn').onclick = () => { if (S.view !== 'compte') go('compte'); };
   $('#micBtn').onclick = () => Voice.ptt();
