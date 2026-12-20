@@ -132,8 +132,10 @@
     const carte = (petit, titre, texte, bouton, attr, etat, second) => `<section class="card mp-action"><div class="mp-action-h"><small>${esc(petit)}</small>${etat ? `<span class="org-prep">${esc(etat)}</span>` : ''}</div>
       <h2>${esc(titre)}</h2>${texte ? `<p class="note">${esc(texte)}</p>` : ''}${bouton || second ? `<div class="mp-action-btns">${bouton ? `<button class="btn" type="button" ${attr}>${esc(bouton)}</button>` : ''}${second || ''}</div>` : ''}</section>`;
     const g = enCours[0];
-    if (g) { const n = Object.keys(g.scores || {}).filter(k => (g.scores[k] || []).some(v => v != null)).map(Number), h = n.length ? Math.max(...n) + 1 : (g.firstHole || 1);
-      return carte('Partie en cours · ' + court(g.course.name), 'Reprendre la partie', g.players.map(p => p.name.split(' ')[0]).join(', '), h <= 18 ? `Reprendre au trou ${h}` : 'Ouvrir', `data-liste-partie="${esc(g.id)}"`, 'Partie en cours'); }
+    // Le trou où la partie se rouvre (currentHole), dans les trous de la partie (audit FAN-01, Francois, 20 décembre 2026) :
+    // pas « trou 10 » après une partie 1 à 9, pas le trou suivant quand un score manque encore
+    if (g) { const [h0, h1] = L.holeRange(g), h = Math.min(h1, Math.max(h0, g.currentHole || h0));
+      return carte('Partie en cours · ' + court(g.course.name), 'Reprendre la partie', g.players.map(p => p.name.split(' ')[0]).join(', '), `Reprendre au trou ${h}`, `data-liste-partie="${esc(g.id)}"`, 'Partie en cours'); }
     // La partie finie : c'est la carte « Ta dernière partie » (derniereCarte) qui la montre, en tête si elle est d'aujourd'hui
     const r0 = aRepondre[0];
     if (r0) return carte('Invitation · ' + titreOffre(r0.o), 'Répondre à l’invitation', `${r0.dts.map(d => fmtDate(d, r0.o)).join(' · ')} : réponds avant le ${new Date(r0.o.deadline).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' })}.`, 'Répondre', `data-accueil-offre="${esc(r0.o.id)}"`, 'En attente de ta réponse');
@@ -149,8 +151,10 @@
       const texte = `${n} inscrit${n > 1 ? 's' : ''}${placesDe(o) ? ' sur ' + placesDe(o) : ''}. ${ouvert ? 'Date butoir : ' + fmtHeure(o.deadline) + '.' : 'Les inscriptions sont fermées.'}`;
       return carte(`${fmtDate(dt, o)} · ${court(o.course)}`, titre, texte, bouton, attr, et.t, `<button class="btn ghost" type="button" data-accueil-ronde="${cle}|invites">Ouvrir</button>`); }
     const a0 = aJouer[0];
-    if (a0) return carte(`${fmtDate(a0.dt, a0.o)} · ${court(a0.o.course)}`, 'Vous êtes inscrit', 'Votre foursome et votre tertre sont dans la ronde.', 'Voir', `data-accueil-offre="${esc(a0.o.id)}"`, '');
-    return carte('Aucune ronde à venir', canOrganize() ? 'Préparer la prochaine ronde' : 'Pas de ronde pour l’instant', canOrganize() ? 'Dans Ronde, touchez « Créer une ronde » : un terrain, des dates, et vos joueurs répondent.' : 'L’organisateur envoie les invitations : vous les verrez ici.', canOrganize() ? 'Aller' : '', 'data-go="quatuors"', '');
+    // Le foursome n'est annoncé que s'il est formé et que j'y suis (audit FAN-02, Francois, 20 décembre 2026)
+    const monFs = a0 && ((a0.o.foursomes || {})[a0.dt] || []).some(q => (q.joueurs || []).some(n => L.norm(n) === L.norm(monNomDans(a0.o.groupId))));
+    if (a0) return carte(`${fmtDate(a0.dt, a0.o)} · ${court(a0.o.course)}`, 'Tu es inscrit', monFs ? 'Ton foursome est formé : tu le vois dans la ronde.' : 'Les foursomes ne sont pas encore formés : tu les verras ici.', 'Voir', `data-accueil-offre="${esc(a0.o.id)}"`, '');
+    return carte('Aucune ronde à venir', canOrganize() ? 'Préparer la prochaine ronde' : 'Pas de ronde pour l’instant', canOrganize() ? 'Dans Ronde, touche « Créer » : un terrain, des dates, et tes joueurs répondent.' : 'L’organisateur envoie les invitations : tu les verras ici.', canOrganize() ? 'Aller' : '', 'data-go="quatuors"', '');
   }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-accueil-ronde]'); if (!b) return; const [id, dt, tab] = b.dataset.accueilRonde.split('|'); go('quatuors', { rondeSel: id + '|' + dt, rondeTab: tab, orgDraft: null }); });
 
