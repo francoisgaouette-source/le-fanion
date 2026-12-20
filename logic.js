@@ -200,6 +200,9 @@
   const PAR3_DOLLARS = 5;
   // Trous joués : 1-18, aller (1-9) ou retour (10-18)
   function holeRange(g) { return [g.firstHole || 1, g.lastHole || 18]; }
+  // Le trou courant, toujours dans les trous de la partie (audit FAN-01, 20 décembre 2026) : une vieille partie sans currentHole,
+  // ou avec un trou hors plage, s'ouvre au premier trou de la partie (10 pour « 10 à 18 »), jamais au trou 1 par défaut
+  function trouCourant(g) { const [a, b] = holeRange(g), h = +g.currentHole || a; return Math.min(b, Math.max(a, h)); }
   function par3Results(game) {
     let pot = 0; const results = []; const money = [0, 0]; let blocked = false; let next = null;
     const [h0, h1] = holeRange(game);
@@ -389,7 +392,7 @@
     const t = norm(text);
     const toks = t.split(' ').filter(Boolean);
     const names = game.players.map(p => p.name);
-    const current = game.currentHole || 1;
+    const current = trouCourant(game);
 
     // numéro de trou mentionné
     let hole = null;
@@ -488,7 +491,7 @@
   function signed(n) { return n === 0 ? 'égal à la normale' : n > 0 ? `plus ${n}` : `moins ${-n}`; }
 
   function answer(q, game) {
-    const cur = game.currentHole || 1;
+    const cur = trouCourant(game);
     const P = game.players;
     const list = arr => arr.length <= 1 ? arr.join('') : arr.slice(0, -1).join(', ') + ' et ' + arr[arr.length - 1];
 
@@ -604,7 +607,7 @@
           const d = describeHolePoints(g, a.hole); if (d) say.push(d);
           say.push(totalText(g));
         }
-        if (row.every(v => v != null) && a.hole === (g.currentHole || 1) && a.hole < (g.lastHole || 18)) { g.currentHole = a.hole + 1; say.push(`On passe au ${a.hole + 1}.`); }
+        if (row.every(v => v != null) && a.hole === trouCourant(g) && a.hole < (g.lastHole || 18)) { g.currentHole = a.hole + 1; say.push(`On passe au ${a.hole + 1}.`); }
       }
       if (a.type === 'nopress') { const e = ev(a.hole); e.presses = []; e.noPress = true; e.reroll = false; e.rerollSet = true; say.push(`Pas de press au ${a.hole}.`); }
       if (a.type === 'unpress') { const e = ev(a.hole); e.presses = []; e.pressTeam = null; e.noPress = false; e.reroll = false; e.rerollSet = false; say.push(`Press retirée au ${a.hole}.`); }
@@ -850,7 +853,7 @@
     return e.pressTeam != null ? e.pressTeam : trailingTeam(game, hole);
   }
   function nextPrompt(game) {
-    const h = game.currentHole || 1;
+    const h = trouCourant(game);
     const complete = x => { const r = (game.scores || {})[x]; return r && r.length === game.players.length && r.every(v => v != null); };
     for (const x of [h - 1, h]) if (x >= 1 && complete(x) && skinTeam(game, x) == null) return { type: 'skin', hole: x, text: `Skin ou pas de skin au ${x} ?` };
     if (complete(h)) return null;
@@ -1095,6 +1098,6 @@
     return out;
   }
 
-  const api = { BBB, bbbPoints, JUNK, snakeState, junkCounts, extrasGains, PINEGROVE, teePar, holePar, courseHandicap, allocateStrokes, strokesOnHole, buildPlayers, TEAMS, teamFromText, makeTeams, orderTeams, getTeams, teamName, netScore, holeMultiplier, holePoints, teamPoints, describeHolePoints, skinTeam, holeTotal, describeSkin, cabaneTeam, cabanes, birdiesByTeam, skinLost, skinPointTeam, calcText, par3Results, describePar3, holeInfo, getScore, totals, norm, matchPlayer, afterWake, parse, answer, apply, parseSetup, resolveName, nextPrompt, trailingTeam, pressTeamOf, initials, leadChanges, totalText, holeNetText, parseCardText, neufPoints, neufTotals, FORMATS, formatOf, altHoles, altTotals, altGains, matchStatus, nassauBets, sixesTeams, wolfOf, holeRange };
+  const api = { trouCourant, BBB, bbbPoints, JUNK, snakeState, junkCounts, extrasGains, PINEGROVE, teePar, holePar, courseHandicap, allocateStrokes, strokesOnHole, buildPlayers, TEAMS, teamFromText, makeTeams, orderTeams, getTeams, teamName, netScore, holeMultiplier, holePoints, teamPoints, describeHolePoints, skinTeam, holeTotal, describeSkin, cabaneTeam, cabanes, birdiesByTeam, skinLost, skinPointTeam, calcText, par3Results, describePar3, holeInfo, getScore, totals, norm, matchPlayer, afterWake, parse, answer, apply, parseSetup, resolveName, nextPrompt, trailingTeam, pressTeamOf, initials, leadChanges, totalText, holeNetText, parseCardText, neufPoints, neufTotals, FORMATS, formatOf, altHoles, altTotals, altGains, matchStatus, nassauBets, sixesTeams, wolfOf, holeRange };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PellandLogic = api;
 })(this);

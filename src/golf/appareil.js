@@ -30,7 +30,7 @@
   // Colonne de droite (ordinateur) : les détails de la partie ouverte
   function detailGolf(view) {
     const g = S.game; if (view !== 'game' || !g) return '';
-    const h = g.currentHole || 1, hi = L.holeInfo(g, h, 0), a = avancePartie(g), [h0] = L.holeRange(g);
+    const h = L.trouCourant(g), hi = L.holeInfo(g, h, 0), a = avancePartie(g), [h0] = L.holeRange(g);
     return `<h2>Détail de la partie</h2>
       <dl class="det-liste">
         <div><dt>Trou actuel</dt><dd>${h - h0 + 1} / ${a.n}</dd></div>

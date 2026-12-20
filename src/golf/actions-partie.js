@@ -35,7 +35,7 @@
     S.unwatch = Store.watchGame(id, g => {
       const keepHole = S.game && !isOwner() ? S.game.currentHole : null;
       S.game = g; if (keepHole && !first) { /* les joueurs suivent le trou du responsable */ }
-      first = false; ls.set('pelland.lastGame', id); ls.set('pelland.lastGameInfo', { id, createdAt: g.createdAt, course: g.course.name, players: g.players.map(p => p.name), hole: g.currentHole || 1 }); render();
+      first = false; ls.set('pelland.lastGame', id); ls.set('pelland.lastGameInfo', { id, createdAt: g.createdAt, course: g.course.name, players: g.players.map(p => p.name), hole: L.trouCourant(g) }); render();
     });
     setTimeout(() => { if (S.view === 'game' && !S.game) { $('#view').innerHTML = `<section class="card"><h2>Partie ${esc(id)} introuvable</h2><p class="note">Vérifiez le code avec le responsable.</p></section>`; } }, 6000);
   }

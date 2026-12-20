@@ -1213,7 +1213,7 @@ ${SPORT.bienvenueVous}</ul></section>
     const g = enCours[0];
     // Le trou où la partie se rouvre (currentHole), dans les trous de la partie (audit FAN-01, Francois, 20 décembre 2026) :
     // pas « trou 10 » après une partie 1 à 9, pas le trou suivant quand un score manque encore
-    if (g) { const [h0, h1] = L.holeRange(g), h = Math.min(h1, Math.max(h0, g.currentHole || h0));
+    if (g) { const h = L.trouCourant(g);
       return carte('Partie en cours · ' + court(g.course.name), 'Reprendre la partie', g.players.map(p => p.name.split(' ')[0]).join(', '), `Reprendre au trou ${h}`, `data-liste-partie="${esc(g.id)}"`, 'Partie en cours'); }
     // La partie finie : c'est la carte « Ta dernière partie » (derniereCarte) qui la montre, en tête si elle est d'aujourd'hui
     const r0 = aRepondre[0];
@@ -1231,8 +1231,9 @@ ${SPORT.bienvenueVous}</ul></section>
       return carte(`${fmtDate(dt, o)} · ${court(o.course)}`, titre, texte, bouton, attr, et.t, `<button class="btn ghost" type="button" data-accueil-ronde="${cle}|invites">Ouvrir</button>`); }
     const a0 = aJouer[0];
     // Le foursome n'est annoncé que s'il est formé et que j'y suis (audit FAN-02, Francois, 20 décembre 2026)
-    const monFs = a0 && ((a0.o.foursomes || {})[a0.dt] || []).some(q => (q.joueurs || []).some(n => L.norm(n) === L.norm(monNomDans(a0.o.groupId))));
-    if (a0) return carte(`${fmtDate(a0.dt, a0.o)} · ${court(a0.o.course)}`, 'Tu es inscrit', monFs ? 'Ton foursome est formé : tu le vois dans la ronde.' : 'Les foursomes ne sont pas encore formés : tu les verras ici.', 'Voir', `data-accueil-offre="${esc(a0.o.id)}"`, '');
+    // Formés sans moi : « le tien reste à confirmer » (commentaire de l'audit, 20 décembre 2026)
+    const fsA0 = a0 ? ((a0.o.foursomes || {})[a0.dt] || []) : [], monFs = fsA0.some(q => (q.joueurs || []).some(n => L.norm(n) === L.norm(monNomDans(a0.o.groupId))));
+    if (a0) return carte(`${fmtDate(a0.dt, a0.o)} · ${court(a0.o.course)}`, 'Tu es inscrit', monFs ? 'Ton foursome est formé : tu le vois dans la ronde.' : fsA0.length ? 'Les foursomes sont formés; le tien reste à confirmer.' : 'Les foursomes ne sont pas encore formés : tu les verras ici.', 'Voir', `data-accueil-offre="${esc(a0.o.id)}"`, '');
     return carte('Aucune ronde à venir', canOrganize() ? 'Préparer la prochaine ronde' : 'Pas de ronde pour l’instant', canOrganize() ? 'Dans Ronde, touche « Créer » : un terrain, des dates, et tes joueurs répondent.' : 'L’organisateur envoie les invitations : tu les verras ici.', canOrganize() ? 'Aller' : '', 'data-go="quatuors"', '');
   }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-accueil-ronde]'); if (!b) return; const [id, dt, tab] = b.dataset.accueilRonde.split('|'); go('quatuors', { rondeSel: id + '|' + dt, rondeTab: tab, orgDraft: null }); });
@@ -3087,7 +3088,7 @@ ${SPORT.bienvenueVous}</ul></section>
     if (!e.target.closest || S.view !== 'game' || !S.game) return;
     const pb = e.target.closest('[data-ex-putt]'), jb = e.target.closest('[data-ex-junk]'), bb = e.target.closest('[data-ex-bbb]');
     if (!pb && !jb && !bb) return;
-    const g = S.game, h = g.currentHole || 1;
+    const g = S.game, h = L.trouCourant(g);
     if (pb) { const [i, d] = pb.dataset.exPutt.split(':').map(Number), cur = ((g.events || {})[h] || {}).putts || []; const v = cur[i] == null ? (d > 0 ? 1 : 0) : cur[i] + d; commit([{ type: 'extra', hole: h, player: i, putts: Math.max(0, v) }], false); }
     if (jb) { const [i, k] = jb.dataset.exJunk.split(':'), on = jb.getAttribute('aria-pressed') !== 'true'; commit([{ type: 'extra', hole: h, player: +i, junk: k, on }], false); }
     if (bb) { const [i, k] = bb.dataset.exBbb.split(':'); commit([{ type: 'extra', hole: h, player: +i, bbb: k }], false); }
@@ -3173,7 +3174,7 @@ ${SPORT.bienvenueVous}</ul></section>
     if (!g) { $('#barTitle').textContent = 'Chargement…'; return '<p class="note">Chargement de la partie…</p>'; }
     $('#barTitle').textContent = `${g.course.name.replace(/^Club de golf /i, '')} · ${g.id}`;
     if (isAlt(g)) return vGameNeuf(g);
-    const h = g.currentHole || 1;
+    const h = L.trouCourant(g);
     const hi = L.holeInfo(g, h, 0);
     const ev = (g.events || {})[h] || {};
     const owner = isOwner();
@@ -4288,7 +4289,7 @@ ${SPORT.bienvenueVous}</ul></section>
       if (S.game.ownerUid === Store.uid && !S.claiming) { const mi = myIdx(S.game); if (mi >= 0 && mi !== S.game.responsable) { S.claiming = true; const ng = JSON.parse(JSON.stringify(S.game)); ng.responsable = mi; S.game = ng; Store.saveGame(ng).catch(() => { }).finally(() => { S.claiming = false; }); setTimeout(render, 0); } }
       if (S.game.ownerUid !== Store.uid && isOwner() && Store.uid && !S.claiming) { S.claiming = true; const ng = JSON.parse(JSON.stringify(S.game)); ng.ownerUid = Store.uid; S.game = ng; Store.saveGame(ng).catch(() => { }).finally(() => { S.claiming = false; }); }
       v.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => {
-        const [h0, h1] = L.holeRange(S.game), h = Math.min(h1, Math.max(h0, (S.game.currentHole || 1) + +b.dataset.nav));
+        const [h0, h1] = L.holeRange(S.game), h = Math.min(h1, Math.max(h0, L.trouCourant(S.game) + +b.dataset.nav));
         if (isOwner()) commit([{ type: 'goto', hole: h }], false); else { S.game.currentHole = h; render(); }
       });
       v.querySelectorAll('[data-cell]').forEach(b => b.onclick = () => { const [h] = b.dataset.cell.split(':').map(Number); allScoresSheet(h); });
@@ -4348,7 +4349,7 @@ ${SPORT.bienvenueVous}</ul></section>
         const id = S.game.id;
         try { if (S.unwatch) { S.unwatch(); S.unwatch = null; } await removeGame(id); S.confirmDelGame = null; go('home'); } catch (e) { toast('Effacement impossible : ' + e.message); }
       };
-      const hh = S.game.currentHole || 1;
+      const hh = L.trouCourant(S.game);
       v.querySelectorAll('[data-press-team]').forEach(b => b.onclick = () => commit([{ type: 'press', hole: hh, team: +b.dataset.pressTeam, player: null }]));
       v.querySelectorAll('[data-unpress]').forEach(b => b.onclick = () => commit([{ type: 'unpress', hole: hh }]));
       v.querySelectorAll('[data-reroll-team]').forEach(b => b.onclick = () => commit([{ type: 'reroll', hole: hh, on: b.dataset.rerollTeam === '1' }]));
@@ -4403,7 +4404,7 @@ ${SPORT.bienvenueVous}</ul></section>
     S.unwatch = Store.watchGame(id, g => {
       const keepHole = S.game && !isOwner() ? S.game.currentHole : null;
       S.game = g; if (keepHole && !first) { /* les joueurs suivent le trou du responsable */ }
-      first = false; ls.set('pelland.lastGame', id); ls.set('pelland.lastGameInfo', { id, createdAt: g.createdAt, course: g.course.name, players: g.players.map(p => p.name), hole: g.currentHole || 1 }); render();
+      first = false; ls.set('pelland.lastGame', id); ls.set('pelland.lastGameInfo', { id, createdAt: g.createdAt, course: g.course.name, players: g.players.map(p => p.name), hole: L.trouCourant(g) }); render();
     });
     setTimeout(() => { if (S.view === 'game' && !S.game) { $('#view').innerHTML = `<section class="card"><h2>Partie ${esc(id)} introuvable</h2><p class="note">Vérifiez le code avec le responsable.</p></section>`; } }, 6000);
   }
@@ -4692,7 +4693,7 @@ ${SPORT.bienvenueVous}</ul></section>
       <div class="sheet-actions"><button class="btn" data-close type="button">Fermer</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
   }
   function vGameNeuf(g) {
-    const h = g.currentHole || 1, hi = L.holeInfo(g, h, 0), owner = isOwner();
+    const h = L.trouCourant(g), hi = L.holeInfo(g, h, 0), owner = isOwner();
     const f = L.formatOf(g), fname = gameName(g), AH = L.altHoles(g);
     const tots = g.players.map((p, i) => L.totals(g, i)), pts = L.altTotals(g), gn = neufGains(g), ini = L.initials(g.players);
     const sansJeu = g.custom && g.custom.id === 'sansjeu';
@@ -10253,7 +10254,7 @@ ${SPORT.bienvenueVous}</ul></section>
   // Colonne de droite (ordinateur) : les détails de la partie ouverte
   function detailGolf(view) {
     const g = S.game; if (view !== 'game' || !g) return '';
-    const h = g.currentHole || 1, hi = L.holeInfo(g, h, 0), a = avancePartie(g), [h0] = L.holeRange(g);
+    const h = L.trouCourant(g), hi = L.holeInfo(g, h, 0), a = avancePartie(g), [h0] = L.holeRange(g);
     return `<h2>Détail de la partie</h2>
       <dl class="det-liste">
         <div><dt>Trou actuel</dt><dd>${h - h0 + 1} / ${a.n}</dd></div>

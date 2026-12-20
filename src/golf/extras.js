@@ -25,7 +25,7 @@
     if (!e.target.closest || S.view !== 'game' || !S.game) return;
     const pb = e.target.closest('[data-ex-putt]'), jb = e.target.closest('[data-ex-junk]'), bb = e.target.closest('[data-ex-bbb]');
     if (!pb && !jb && !bb) return;
-    const g = S.game, h = g.currentHole || 1;
+    const g = S.game, h = L.trouCourant(g);
     if (pb) { const [i, d] = pb.dataset.exPutt.split(':').map(Number), cur = ((g.events || {})[h] || {}).putts || []; const v = cur[i] == null ? (d > 0 ? 1 : 0) : cur[i] + d; commit([{ type: 'extra', hole: h, player: i, putts: Math.max(0, v) }], false); }
     if (jb) { const [i, k] = jb.dataset.exJunk.split(':'), on = jb.getAttribute('aria-pressed') !== 'true'; commit([{ type: 'extra', hole: h, player: +i, junk: k, on }], false); }
     if (bb) { const [i, k] = bb.dataset.exBbb.split(':'); commit([{ type: 'extra', hole: h, player: +i, bbb: k }], false); }

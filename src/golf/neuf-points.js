@@ -94,7 +94,7 @@
       <div class="sheet-actions"><button class="btn" data-close type="button">Fermer</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
   }
   function vGameNeuf(g) {
-    const h = g.currentHole || 1, hi = L.holeInfo(g, h, 0), owner = isOwner();
+    const h = L.trouCourant(g), hi = L.holeInfo(g, h, 0), owner = isOwner();
     const f = L.formatOf(g), fname = gameName(g), AH = L.altHoles(g);
     const tots = g.players.map((p, i) => L.totals(g, i)), pts = L.altTotals(g), gn = neufGains(g), ini = L.initials(g.players);
     const sansJeu = g.custom && g.custom.id === 'sansjeu';

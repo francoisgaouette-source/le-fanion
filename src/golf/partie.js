@@ -78,7 +78,7 @@
     if (!g) { $('#barTitle').textContent = 'Chargement…'; return '<p class="note">Chargement de la partie…</p>'; }
     $('#barTitle').textContent = `${g.course.name.replace(/^Club de golf /i, '')} · ${g.id}`;
     if (isAlt(g)) return vGameNeuf(g);
-    const h = g.currentHole || 1;
+    const h = L.trouCourant(g);
     const hi = L.holeInfo(g, h, 0);
     const ev = (g.events || {})[h] || {};
     const owner = isOwner();
