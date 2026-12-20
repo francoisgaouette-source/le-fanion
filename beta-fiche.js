@@ -18,6 +18,9 @@ window.BETA_FICHE = {
   lecture: ["https://iuoaiambosdpsvsymupz.supabase.co/"],
   // Liens : l'invitation à une partie, la clé du groupe commun, et les adresses qui passent avant la visite
   invitation: "offre",
+  // L'ami invité qui n'est pas testeur répond Oui / Non au lien de l'invitation, sans connexion ni code (Banc d'essai CF9,
+  // Francois, 20 décembre 2026) : seulement la page de l'invitation ; « Continuer » ou « Organiser » ramène à la porte des testeurs.
+  sansPorte: (a) => /^[\w-]{1,60}$/.test(a.get("offre") || ""),
   liens: { gang: /^[A-Za-z0-9]{8,40}$/ },
   sansVisite: ["partie", "code", "offre", "joueur", "apercu", "creer", "compte"],
   premierGeste: '[data-of="envoyer"]',
