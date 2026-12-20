@@ -91,6 +91,14 @@ Le tronc commun ne doit appeler aucune fonction d'un module directement : seulem
   Comme la maquette (6 décembre 2026) : sur ordinateur, deux colonnes (à gauche l'action, les nouvelles en liste, les faits
   saillants ; à droite « Réponses manquantes » de ma prochaine ronde avec « Relancer » (texto préparé), les invitations sans
   réponse, « Autres sorties », mes enjeux). Au téléphone, une colonne (ordre fixé par `order` dans styles.css).
+- **« On remet ça? »** (`golf/remet.js`; rush du bêta, 20 décembre 2026) : sur l'Accueil du capitaine, après une sortie qu'il a envoyée
+  (au moins 2 Oui), « Remettre » ouvre l'invitation déjà remplie (même terrain, mêmes trous, même heure une semaine plus tard, même délai,
+  ceux qui ont joué cochés, les autres invités décochés). Visible 30 jours, jusqu'à sa prochaine ronde ou « Fermer » ; jamais de rappel.
+  La nouvelle invitation garde `suiteDe` (l'invitation d'où elle vient) pour compter les gangs qui remettent ça.
+- **« Toi aussi, t'organises une gang? »** : au bas de la page Oui / Non de l'invité sans compte (`organiser.js`). « Organiser » passe
+  par le compte, puis ouvre la fenêtre pour organiser (`etabli.apresConnexion = 'organiser'`, `demarrage.js`).
+- **Le gagnant de la partie** (`resumePartie`, `partie.js`) : l'argent d'abord, sinon le plus bas net parmi ceux qui ont joué tous les trous ;
+  les égalités sont dites (« Marc et Simon sont à égalité avec 72 net »).
 - **Groupe** : depuis le 6 décembre 2026 (demande de Francois), le menu Groupe ouvre directement « Gérer mes joueurs »
   (écran `players`, `commun/banque.js`, dans le style du Fanion : `body.ui-v2.view-players`). L'ancien tableau
   (`golf/groupe.js`, vue `groupe`) est retiré.
@@ -145,7 +153,7 @@ Rien de tout cela n'est dans `app.js` : le serveur du bêta (`worker-beta.js`) l
 
 « Finis la partie » (`golf/finis-partie.js`) n'est plus montrée à l'arrivée ; elle reste dans l'essai sans compte et dans « Plus ».
 
-## Le programme bêta (13 décembre 2026, pilote reporté : du samedi 2 au samedi 9 janvier 2027)
+## Le programme bêta (13 décembre 2026, pilote : du lundi 4 au lundi 11 janvier 2027, décidé le 20 décembre 2026)
 
 Le déroulement commun (enveloppe.letabli.ai : accueil, animation, bénéfices, missions, questions, départ dans une app vide) et `beta-programme.js` (Le Fanion : vidéo et résumé, missions `profil`, `gang`, `sortie`, `jeu`, `quatuors`, `labo`
 pour l'organisateur, `reponse` pour le participant, et comment la base confirme chacune). Les événements vont au compte commun (`beta_noter`) ; la console

@@ -1161,7 +1161,7 @@ ${SPORT.bienvenueVous}</ul></section>
     const tete = Store.needLogin ? '' : mrMoi('Mon golf', [[aRepondre.reduce((t, x) => t + x.dts.length, 0), 'à répondre', aRepondre.length > 0], [aJouer.length, `partie${aJouer.length > 1 ? 's' : ''} à venir`], [enCours.length, 'en cours']], '');
     return `${tete}${avert}<div class="acc-grille">
       <div class="acc-col acc-gauche">${Store.needLogin || charge ? '' : (() => { const d = derniereCarte(parties), act = prochaineAction({ enCours, jouees, aRepondre, aJouer });
-        return d.recente && !enCours.length ? d.html + act : act + d.html; })()}${Store.needLogin || charge ? '' : carteDefi(parties)}${nouvelles}${faits}</div>
+        return d.recente && !enCours.length ? d.html + act : act + d.html; })()}${Store.needLogin || charge ? '' : carteRemet() + carteDefi(parties)}${nouvelles}${faits}</div>
       <div class="acc-col acc-droite">${Store.needLogin || charge ? '' : reponsesManquantes()}${attente}${sorties}${carteEnvie()}${enjeux ? `<div class="acc-enjeux">${enjeux}</div>` : ''}</div>
     </div>
       ${retourCarte()}
@@ -1417,6 +1417,68 @@ ${SPORT.bienvenueVous}</ul></section>
     else if (a === 'vu') { d.etat = 'vu'; d.finLe = Date.now(); }
     else return;
     garderDefi(d).then(() => { if (S.view === 'home') render(); }); render();
+  });
+  // ==== src/golf/remet.js ====
+  // =====================================================================
+  // « On remet ça? » (feuille de route n° 3, décidée; précisions acceptées par Francois le 11 décembre 2026, croissance.md) :
+  // après une sortie, le capitaine voit sur l'Accueil « On remet ça? Les N mêmes, au même terrain ». « Remettre » ouvre
+  // l'invitation déjà remplie : même terrain, mêmes trous, même heure une semaine plus tard, même délai pour répondre,
+  // ceux qui ont dit Oui cochés d'avance, les autres invités décochés. Il peut tout changer, puis il envoie.
+  //  - capitaine seulement (celui qui a envoyé l'invitation);
+  //  - visible jusqu'à 30 jours après la sortie, jusqu'à la prochaine ronde qu'il crée, ou jusqu'à « Fermer »; jamais de rappel;
+  //  - la nouvelle invitation garde « suiteDe » : on pourra compter les gangs qui remettent ça.
+  // =====================================================================
+  const REMET_FERMES = 'fanion.remet.fermes', REMET_JOURS = 30;
+  const finOffre = o => Math.max(...(o.dates || [0]));
+  function remetCandidat() {
+    if (Store.needLogin || S.sansCompte || typeof canOrganize !== 'function' || !canOrganize()) return null;
+    const moi = L.norm(monNomDans(Store.gid) || ls.get('pelland.me', '') || ''); if (!moi) return null;
+    const l = (S.offres || []).filter(o => !o.comp && o.type !== 'liste' && monCoin(o)), fermes = ls.get(REMET_FERMES, []) || [];
+    const mien = o => L.norm(o.by || '') === moi;
+    const c = l.filter(o => mien(o) && (o.dates || []).length && finOffre(o) < Date.now() && Date.now() - finOffre(o) < REMET_JOURS * 864e5 && !fermes.includes(o.id))
+      .sort((a, b) => finOffre(b) - finOffre(a))[0];
+    if (!c) return null;
+    // Une ronde créée depuis la sortie : c'est déjà remis
+    if (l.some(o => o.id !== c.id && mien(o) && (o.createdAt || 0) > finOffre(c))) return null;
+    const dt = finOffre(c), reps = offreReps(c);
+    const oui = reps.filter(r => (r.dates || []).includes(dt)).map(r => r.name).filter(Boolean);
+    const autres = (c.invites || []).filter(n => !oui.some(x => L.norm(x) === L.norm(n)));
+    if (oui.length < 2) return null;   // seul, ce n'est pas une gang à réinviter
+    return { o: c, dt, oui, autres };
+  }
+  // La même heure, une semaine plus tard (ou plus, jusqu'à ce que ce soit dans au moins 2 heures)
+  function remetDate(dt) { let d = dt + 7 * 864e5; while (d < Date.now() + 2 * 3600e3) d += 7 * 864e5; return d; }
+  const localIso = t => { const d = new Date(t), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`; };
+  function remetBrouillon(c) {
+    const o = c.o, nd = remetDate(c.dt);
+    let dl = nd - Math.max(3600e3, c.dt - (o.deadline || c.dt - 864e5)); if (dl < Date.now() + 3600e3) dl = Math.max(Date.now() + 3600e3, nd - 12 * 3600e3);
+    const di = localIso(dl);
+    return { etiquette: '', course: o.course, place: o.place || '', dates: [localIso(nd)], du: '', au: '', departs: o.departs || 1, deadline: di.slice(0, 10), heure: di.slice(11, 16),
+      rappels: o.rappels && o.rappels.length ? o.rappels.slice() : ['veille', 'matin'], relanceH: o.relanceH == null ? 24 : o.relanceH, trous: o.trous || '18', tchoix: 'org', tee: '',
+      remet: { de: o.id, noms: [...c.oui, ...c.autres], coches: c.oui.slice() } };
+  }
+  function carteRemet() {
+    const c = remetCandidat(); if (!c) return '';
+    const j = new Date(remetDate(c.dt)).toLocaleDateString('fr-CA', { weekday: 'long' }), d0 = new Date(c.dt), h = `${d0.getHours()} h${d0.getMinutes() ? ' ' + String(d0.getMinutes()).padStart(2, '0') : ''}`;
+    return `<section class="card mp-action acc-remet"><div class="mp-action-h"><small>Ta dernière sortie · ${esc(court(c.o.course))}</small></div>
+      <h2>On remet ça?</h2>
+      <p class="note">Les ${c.oui.length} mêmes, au même terrain : ${esc(j)} prochain, ${esc(h)}. Tu vérifies l’invitation avant de l’envoyer.</p>
+      <div class="row"><button class="btn" type="button" data-remet="${esc(c.o.id)}">Remettre</button><button class="btn ghost small" type="button" data-remet-fermer="${esc(c.o.id)}">Fermer</button></div></section>`;
+  }
+  // Dans le formulaire : qui inviter, cochés d'avance (ceux qui ont joué), les autres invités décochés
+  function remetChoixHtml(f) {
+    const r = f.remet || {}, joueurs = S.players || [];
+    return `<div class="lbl">Qui inviter</div><div class="choix-noms">${(r.noms || []).map(n => {
+      const connu = joueurs.some(p => L.norm(p.name) === L.norm(n));
+      return `<label class="org-coche"><input type="checkbox" data-ofremet value="${esc(n)}" ${(r.coches || []).some(x => L.norm(x) === L.norm(n)) ? 'checked' : ''} ${connu ? '' : 'disabled'}> ${esc(n)}${connu ? '' : ' <small>(plus dans tes joueurs)</small>'}</label>`; }).join('')}</div>
+      <p class="note">Cochés : ceux qui ont joué la dernière fois.</p>`;
+  }
+  document.addEventListener('click', e => {
+    if (!e.target.closest) return;
+    const r = e.target.closest('[data-remet]');
+    if (r) { const c = remetCandidat(); if (!c || c.o.id !== r.dataset.remet) return; go('quatuors', { orgDraft: remetBrouillon(c) }); window.scrollTo(0, 0); return; }
+    const f = e.target.closest('[data-remet-fermer]');
+    if (f) { const l = ls.get(REMET_FERMES, []) || []; if (!l.includes(f.dataset.remetFermer)) l.push(f.dataset.remetFermer); ls.set(REMET_FERMES, l.slice(-30)); render(); }
   });
   // ==== src/commun/forfait.js ====
   // ---------------- Propriétaire et forfait du groupe ----------------
@@ -3053,8 +3115,16 @@ ${SPORT.bienvenueVous}</ul></section>
     let gagnant = '', gagnantMoi = '';
     if (Array.isArray(g.teams) && ps.length === 4) { const eq = L.getTeams(g), s = eq.map(t => t.reduce((a, i) => a + (G[i] || 0), 0)), w = s[0] > s[1] ? 0 : s[1] > s[0] ? 1 : -1;
       if (w >= 0) { gagnant = `Les ${w === 0 ? 'Rouges' : 'Bleus'} gagnent : ${eq[w].map(pre).join(' et ')}`; if (eq[w].some(estMoi)) gagnantMoi = `Ton équipe gagne : ${eq[w].map(i => estMoi(i) ? 'toi' : pre(i)).join(' et ')}`; } }
-    if (!gagnant) { const tt = ps.map((p, i) => ({ i, ...L.totals(g, i) })).filter(t => t.played).sort((a, b) => (G[b.i] || 0) - (G[a.i] || 0) || a.net - b.net);
-      if (tt.length) { const fin = G[tt[0].i] ? '' : ` avec ${tt[0].net} net`; gagnant = `${pre(tt[0].i)} gagne${fin}`; if (estMoi(tt[0].i)) gagnantMoi = `Tu gagnes${fin}`; } }
+    // Le gagnant pour toute la gang (feuille de route n° 3, retenue le 14 décembre 2026) : l'argent d'abord ; sans argent, le plus bas
+    // net parmi ceux qui ont joué tous les trous joués (pas de gagnant sur 9 trous contre 18). Les égalités sont dites, jamais tranchées au hasard.
+    if (!gagnant) { const tt = ps.map((p, i) => ({ i, ...L.totals(g, i) })).filter(t => t.played), mx = Math.max(0, ...tt.map(t => t.played));
+      const top = tt.map(t => G[t.i] || 0), haut = Math.max(0, ...top), parArgent = haut > 0;
+      const cands = parArgent ? tt.filter(t => (G[t.i] || 0) === haut) : tt.filter(t => t.played === mx);
+      const meilleur = parArgent ? null : Math.min(...cands.map(t => t.net)), w = parArgent ? cands : cands.filter(t => t.net === meilleur);
+      const fin = parArgent ? '' : ` avec ${meilleur} net`, noms = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1] : l[0] || '';
+      if (w.length === 1) { gagnant = `${pre(w[0].i)} gagne${fin}`; if (estMoi(w[0].i)) gagnantMoi = `Tu gagnes${fin}`; }
+      else if (w.length > 1) { gagnant = `${noms(w.map(t => pre(t.i)))} ${parArgent ? 'gagnent à égalité' : `sont à égalité${fin}`}`;
+        const moiW = w.find(t => estMoi(t.i)); if (moiW) gagnantMoi = `Tu es à égalité avec ${noms(w.filter(t => t !== moiW).map(t => pre(t.i)))}${fin}`; } }
     const beaux = [];
     for (let h = g.firstHole || 1; h <= (g.lastHole || 18); h++) { const par = ((g.course.holes || [])[h - 1] || {}).par; if (!par) continue;
       ((g.scores || {})[h] || []).forEach((v, i) => { if (v == null) return; if (v === 1) beaux.push(`Trou d’un coup de ${pre(i)} au ${h} !`); else if (v <= par - 2) beaux.push(`Aigle de ${pre(i)} au ${h}`); else if (v === par - 1) beaux.push(`Oiselet de ${pre(i)} au ${h}`); }); }
@@ -7911,7 +7981,8 @@ ${SPORT.bienvenueVous}</ul></section>
   function formulaireHtml(f) {
     return `<section class="card org-form"><h2>Nouvelle invitation</h2>${f.comp ? '' : '<button class="btn ghost small" type="button" data-resa>Coller</button>'}
       ${f.comp ? `<label>Format<select id="ofFmt">${FMT_COMP().map(x => `<option value="${x.f}" ${x.f === f.comp ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : ''}
-      ${etiquettes().length ? `<label>Qui inviter<select id="ofEtiq"><option value="">Tous mes joueurs actifs (${invitesDe('').length})</option>${etiquettes().map(x => `<option value="${esc(x.id)}" ${f.etiquette === x.id ? 'selected' : ''}>${esc(x.nom)} (${invitesDe(x.id).length})</option>`).join('')}</select></label>` : ''}
+      ${f.remet ? remetChoixHtml(f) : ''}
+      ${!f.remet && etiquettes().length ? `<label>Qui inviter<select id="ofEtiq"><option value="">Tous mes joueurs actifs (${invitesDe('').length})</option>${etiquettes().map(x => `<option value="${esc(x.id)}" ${f.etiquette === x.id ? 'selected' : ''}>${esc(x.nom)} (${invitesDe(x.id).length})</option>`).join('')}</select></label>` : ''}
       <label>Terrain<span class="org-terrain-l"><select id="ofCourse">${(() => { const pr = terrainPrincipal(); return [...S.courses].sort((a, b) => (b.name === pr) - (a.name === pr)).map(c => `<option value="${esc(c.name)}" ${c.name === f.course ? 'selected' : ''}>${esc(c.name)}${c.name === pr ? ' ★ principal' : ''}</option>`).join(''); })()}<option value="__autre">＋ Demander un autre terrain…</option></select>
 </span></label>
       <div class="lbl">On joue</div>
@@ -7936,6 +8007,7 @@ ${SPORT.bienvenueVous}</ul></section>
     const v = s => { const e = $(s); return e ? e.value : ''; };
     f.course = v('#ofCourse') || f.course; f.departs = Math.max(1, Math.min(20, parseInt(v('#ofDeparts'), 10) || f.departs || 1));
     if ($('#ofEtiq')) f.etiquette = v('#ofEtiq');
+    if (f.remet && document.querySelector('[data-ofremet]')) f.remet.coches = [...document.querySelectorAll('[data-ofremet]')].filter(c => c.checked).map(c => c.value);
     if ($('#ofFmt')) f.comp = v('#ofFmt');
     if ($('#ofDu')) { f.du = v('#ofDu'); f.au = v('#ofAu'); }
     f.deadline = v('#ofDeadline') || f.deadline; f.heure = v('#ofHeure') || f.heure; f.relanceH = +v('#ofRelance');
@@ -7956,10 +8028,12 @@ ${SPORT.bienvenueVous}</ul></section>
     const deadline = new Date(f.deadline + 'T' + (f.heure || '18:00')).getTime();
     if (isNaN(deadline)) return toast('Choisis la date butoir.');
     if (deadline > dates[0]) return toast(f.comp ? 'La date butoir doit être avant le début de la période.' : 'La date butoir doit être avant la première partie.');
-    const et = etiquettes().find(x => x.id === f.etiquette), liste = invitesDe(et ? et.id : '');
+    // « On remet ça? » (remet.js) : les joueurs cochés de la sortie d'avant, au lieu d'une étiquette
+    const et = f.remet ? null : etiquettes().find(x => x.id === f.etiquette), liste = f.remet ? (S.players || []).filter(p => (f.remet.coches || []).some(n => L.norm(n) === L.norm(p.name))) : invitesDe(et ? et.id : '');
+    if (f.remet && !liste.length) return toast('Coche au moins un joueur.');
     if (et && !liste.length) return toast(`Aucun joueur actif n’a l’étiquette « ${et.nom} ».`);
     const o = { id: Date.now().toString(36), course: f.course, place: '', dates, deadline, departs: f.departs, rappels: RAPPELS.filter(r => f.rappels.includes(r.k)).map(r => r.k), relanceH: f.relanceH, trous: f.trous || '18', ...(!f.comp && Object.keys(plages).length ? { plages } : {}), tertreChoix: 'joueur', tertres: teesDu(f.course),   // chaque joueur donne son tertre en répondant Oui ; l'organisateur décide dans Préparer
-      by: ls.get('pelland.me', '') || '', groupId: Store.gid, createdAt: Date.now(), invites: liste.map(p => p.name), ...(et ? { etiquette: { id: et.id, nom: et.nom } } : {}), ...(!f.comp && f.prix ? { prix: f.prix } : {}), ...(!f.comp && f.annule ? { annule: new Date(f.annule).getTime() } : {}), ...(f.comp ? { comp: { format: f.comp }, periode: { du: f.du, au: f.au } } : {}) };
+      by: ls.get('pelland.me', '') || '', groupId: Store.gid, createdAt: Date.now(), invites: liste.map(p => p.name), ...(et ? { etiquette: { id: et.id, nom: et.nom } } : {}), ...(f.remet ? { suiteDe: f.remet.de } : {}), ...(!f.comp && f.prix ? { prix: f.prix } : {}), ...(!f.comp && f.annule ? { annule: new Date(f.annule).getTime() } : {}), ...(f.comp ? { comp: { format: f.comp }, periode: { du: f.du, au: f.au } } : {}) };
     // Celui qui organise est inscrit d'office : Oui à chaque date, qu'il peut changer comme tout le monde (Francois, 19 décembre 2026)
     const moi = !f.comp && (monNomDans(Store.gid) || o.by);
     if (moi) { o['rep_' + presKey(moi)] = { name: moi, dates: dates.slice().sort(), non: [], at: Date.now() }; if (!o.invites.some(n => L.norm(n) === L.norm(moi))) o.invites.push(moi); }
@@ -8248,7 +8322,10 @@ ${SPORT.bienvenueVous}</ul></section>
       ${S.sansCompte ? '' : '<div class="row dispo-btns"><button class="btn ghost" type="button" data-org-retour>Retour</button></div>'}</section>
       ${incitationPayant()}
       ${S.sansCompte ? `<section class="card org-continuer"><h2>Ton compte</h2><p class="note">${mine.length || non.length ? 'Ta réponse est enregistrée. ' : ''}Avec ton compte, tu vois tes résultats et tes gains, et tu réponds aux prochaines invitations en un geste.</p>
-        <button class="btn" type="button" data-ocontinuer>Continuer</button><p class="note" style="font-size:13px">Un seul compte pour toutes les apps de L’Établi.</p></section>` : ''}`;
+        <button class="btn" type="button" data-ocontinuer>Continuer</button><p class="note" style="font-size:13px">Un seul compte pour toutes les apps de L’Établi.</p></section>` : ''}
+      ${S.sansCompte ? `<section class="card viral org-toi-aussi"><div class="viral-flag" aria-hidden="true"><svg width="26" height="26" viewBox="${MARQUE.logoVue}">${MARQUE.logo}</svg></div>
+        <div><h3>Toi aussi, t’organises une gang?</h3><p>Invite tes amis en une minute : ${SPORT.atouts}.</p>
+        <div class="row"><button class="btn small" type="button" data-oorganiser>Organiser</button></div></div></section>` : ''}`;
   }
   // Oui ou Non pour une date, enregistré tout de suite
   async function enregistrerReponse(dt, oui, tertre) {
@@ -8378,6 +8455,8 @@ ${SPORT.bienvenueVous}</ul></section>
     const oq = e.target.closest('[data-oqui]'); if (oq) { S.inviteNom = oq.dataset.oqui; ls.set('fanion.inviteNom', S.inviteNom); render(); return; }
     if (e.target.closest('[data-oqui-changer]')) { S.inviteNom = ''; ls.set('fanion.inviteNom', ''); render(); return; }
     if (e.target.closest('[data-ocontinuer]')) { commencer(); return; }
+    // « Toi aussi, t'organises une gang? » (feuille de route n° 2) : le compte d'abord, puis la fenêtre pour organiser s'ouvre toute seule
+    if (e.target.closest('[data-oorganiser]')) { ls.set('etabli.apresConnexion', 'organiser'); commencer(); return; }
     const rp = e.target.closest('[data-orep]'); if (rp) { const [dt, oui] = rp.dataset.orep.split('|');
       // Chaque joueur choisit son tertre : un Oui demande d'abord le tertre
       if (oui === '1' && S.offre.tertreChoix === 'joueur' && rp.getAttribute('aria-pressed') !== 'true') choisirTertre(S.offre, +dt); else enregistrerReponse(+dt, oui === '1'); return; }
@@ -10395,6 +10474,8 @@ ${SPORT.bienvenueVous}</ul></section>
     // Plus d'écran d'accueil obligé (Francois, 10 décembre 2026) : l'app marche au complet dans le navigateur
     // Question à Samuel demandée avant d'avoir un compte (essai) : sa fenêtre s'ouvre dès que la personne est connectée
     if (Store.uid && Store.mode === 'cloud' && ls.get('etabli.apresConnexion', '') === 'samuel') { ls.set('etabli.apresConnexion', ''); setTimeout(() => openCaddie(), 1200); }
+    // Venu de « Toi aussi, t'organises une gang? » (page de l'invité) : après la connexion, la fenêtre pour organiser, s'il n'a pas déjà son groupe
+    if (Store.uid && Store.mode === 'cloud' && ls.get('etabli.apresConnexion', '') === 'organiser') { ls.set('etabli.apresConnexion', ''); setTimeout(() => { if (!ownsAGroup()) newGroupSheet(); }, 1200); }
     // Menu de Philippe (compte HoldingAI), en haut à droite, comme dans toutes les apps HoldingAI
     if (Store.mode === 'cloud') {
       // Sans compte : pas de barrière, l'essai reste visible (le menu offre seulement de se connecter)

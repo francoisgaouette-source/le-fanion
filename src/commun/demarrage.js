@@ -31,6 +31,8 @@
     // Plus d'écran d'accueil obligé (Francois, 10 décembre 2026) : l'app marche au complet dans le navigateur
     // Question à Samuel demandée avant d'avoir un compte (essai) : sa fenêtre s'ouvre dès que la personne est connectée
     if (Store.uid && Store.mode === 'cloud' && ls.get('etabli.apresConnexion', '') === 'samuel') { ls.set('etabli.apresConnexion', ''); setTimeout(() => openCaddie(), 1200); }
+    // Venu de « Toi aussi, t'organises une gang? » (page de l'invité) : après la connexion, la fenêtre pour organiser, s'il n'a pas déjà son groupe
+    if (Store.uid && Store.mode === 'cloud' && ls.get('etabli.apresConnexion', '') === 'organiser') { ls.set('etabli.apresConnexion', ''); setTimeout(() => { if (!ownsAGroup()) newGroupSheet(); }, 1200); }
     // Menu de Philippe (compte HoldingAI), en haut à droite, comme dans toutes les apps HoldingAI
     if (Store.mode === 'cloud') {
       // Sans compte : pas de barrière, l'essai reste visible (le menu offre seulement de se connecter)

@@ -1,4 +1,4 @@
-// Le programme bêta du Fanion (lot 1, pilote reporté au samedi 2 janvier 2027, jusqu’au 9 janvier (Francois, 18 décembre 2026)) : la vidéo et son résumé, les missions et leurs vérifications.
+// Le programme bêta du Fanion (lot 1, pilote du lundi 4 au lundi 11 janvier 2027 (Francois, 20 décembre 2026 : rush, puis bêta le 4 janvier)) : la vidéo et son résumé, les missions et leurs vérifications.
 // Le déroulement commun (journal, accueil, missions une à une, questions de sortie) est dans l’enveloppe commune (enveloppe.letabli.ai).
 // Chargé seulement par le serveur du bêta (worker-beta.js), jamais par app.lefanion.ai.
 // Une mission est réussie seulement quand la base le confirme (lecture de la base d'essai par les outils de l'app, EnveloppeBeta.outils),
@@ -71,7 +71,7 @@
       { titre: "Des quatuors qui se mélangent", texte: "Samuel forme les groupes en variant les partenaires d’une semaine à l’autre." },
       { titre: "Les comptes sans calculatrice", texte: "Les scores font les résultats et « Les comptes du 19e », confirmés par tous." },
     ],
-    // Le parcours d'arrivée commun en 7 étapes (approuvé par Francois le 16 décembre 2026, bêta du 2 janvier 2027) : l'enveloppe commune
+    // Le parcours d'arrivée commun en 7 étapes (approuvé par Francois le 16 décembre 2026, bêta du 4 janvier 2027) : l'enveloppe commune
     // (letabli-enveloppe, parcours.js) reprend l'accueil (video), les bénéfices et la démo (animation) de cette fiche, et ajoute ces trois blocs.
     parcours: {
       objectifs: "Organiser une partie de golf avec ta gang, c’est souvent une chaîne de textos, des quatuors à refaire et des comptes à la calculatrice. Le Fanion règle tout ça au même endroit, de l’invitation jusqu’au 19e trou.",

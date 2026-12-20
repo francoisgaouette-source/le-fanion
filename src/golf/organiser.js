@@ -82,7 +82,8 @@
   function formulaireHtml(f) {
     return `<section class="card org-form"><h2>Nouvelle invitation</h2>${f.comp ? '' : '<button class="btn ghost small" type="button" data-resa>Coller</button>'}
       ${f.comp ? `<label>Format<select id="ofFmt">${FMT_COMP().map(x => `<option value="${x.f}" ${x.f === f.comp ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : ''}
-      ${etiquettes().length ? `<label>Qui inviter<select id="ofEtiq"><option value="">Tous mes joueurs actifs (${invitesDe('').length})</option>${etiquettes().map(x => `<option value="${esc(x.id)}" ${f.etiquette === x.id ? 'selected' : ''}>${esc(x.nom)} (${invitesDe(x.id).length})</option>`).join('')}</select></label>` : ''}
+      ${f.remet ? remetChoixHtml(f) : ''}
+      ${!f.remet && etiquettes().length ? `<label>Qui inviter<select id="ofEtiq"><option value="">Tous mes joueurs actifs (${invitesDe('').length})</option>${etiquettes().map(x => `<option value="${esc(x.id)}" ${f.etiquette === x.id ? 'selected' : ''}>${esc(x.nom)} (${invitesDe(x.id).length})</option>`).join('')}</select></label>` : ''}
       <label>Terrain<span class="org-terrain-l"><select id="ofCourse">${(() => { const pr = terrainPrincipal(); return [...S.courses].sort((a, b) => (b.name === pr) - (a.name === pr)).map(c => `<option value="${esc(c.name)}" ${c.name === f.course ? 'selected' : ''}>${esc(c.name)}${c.name === pr ? ' ★ principal' : ''}</option>`).join(''); })()}<option value="__autre">＋ Demander un autre terrain…</option></select>
 </span></label>
       <div class="lbl">On joue</div>
@@ -107,6 +108,7 @@
     const v = s => { const e = $(s); return e ? e.value : ''; };
     f.course = v('#ofCourse') || f.course; f.departs = Math.max(1, Math.min(20, parseInt(v('#ofDeparts'), 10) || f.departs || 1));
     if ($('#ofEtiq')) f.etiquette = v('#ofEtiq');
+    if (f.remet && document.querySelector('[data-ofremet]')) f.remet.coches = [...document.querySelectorAll('[data-ofremet]')].filter(c => c.checked).map(c => c.value);
     if ($('#ofFmt')) f.comp = v('#ofFmt');
     if ($('#ofDu')) { f.du = v('#ofDu'); f.au = v('#ofAu'); }
     f.deadline = v('#ofDeadline') || f.deadline; f.heure = v('#ofHeure') || f.heure; f.relanceH = +v('#ofRelance');
@@ -127,10 +129,12 @@
     const deadline = new Date(f.deadline + 'T' + (f.heure || '18:00')).getTime();
     if (isNaN(deadline)) return toast('Choisis la date butoir.');
     if (deadline > dates[0]) return toast(f.comp ? 'La date butoir doit être avant le début de la période.' : 'La date butoir doit être avant la première partie.');
-    const et = etiquettes().find(x => x.id === f.etiquette), liste = invitesDe(et ? et.id : '');
+    // « On remet ça? » (remet.js) : les joueurs cochés de la sortie d'avant, au lieu d'une étiquette
+    const et = f.remet ? null : etiquettes().find(x => x.id === f.etiquette), liste = f.remet ? (S.players || []).filter(p => (f.remet.coches || []).some(n => L.norm(n) === L.norm(p.name))) : invitesDe(et ? et.id : '');
+    if (f.remet && !liste.length) return toast('Coche au moins un joueur.');
     if (et && !liste.length) return toast(`Aucun joueur actif n’a l’étiquette « ${et.nom} ».`);
     const o = { id: Date.now().toString(36), course: f.course, place: '', dates, deadline, departs: f.departs, rappels: RAPPELS.filter(r => f.rappels.includes(r.k)).map(r => r.k), relanceH: f.relanceH, trous: f.trous || '18', ...(!f.comp && Object.keys(plages).length ? { plages } : {}), tertreChoix: 'joueur', tertres: teesDu(f.course),   // chaque joueur donne son tertre en répondant Oui ; l'organisateur décide dans Préparer
-      by: ls.get('pelland.me', '') || '', groupId: Store.gid, createdAt: Date.now(), invites: liste.map(p => p.name), ...(et ? { etiquette: { id: et.id, nom: et.nom } } : {}), ...(!f.comp && f.prix ? { prix: f.prix } : {}), ...(!f.comp && f.annule ? { annule: new Date(f.annule).getTime() } : {}), ...(f.comp ? { comp: { format: f.comp }, periode: { du: f.du, au: f.au } } : {}) };
+      by: ls.get('pelland.me', '') || '', groupId: Store.gid, createdAt: Date.now(), invites: liste.map(p => p.name), ...(et ? { etiquette: { id: et.id, nom: et.nom } } : {}), ...(f.remet ? { suiteDe: f.remet.de } : {}), ...(!f.comp && f.prix ? { prix: f.prix } : {}), ...(!f.comp && f.annule ? { annule: new Date(f.annule).getTime() } : {}), ...(f.comp ? { comp: { format: f.comp }, periode: { du: f.du, au: f.au } } : {}) };
     // Celui qui organise est inscrit d'office : Oui à chaque date, qu'il peut changer comme tout le monde (Francois, 19 décembre 2026)
     const moi = !f.comp && (monNomDans(Store.gid) || o.by);
     if (moi) { o['rep_' + presKey(moi)] = { name: moi, dates: dates.slice().sort(), non: [], at: Date.now() }; if (!o.invites.some(n => L.norm(n) === L.norm(moi))) o.invites.push(moi); }
@@ -419,7 +423,10 @@
       ${S.sansCompte ? '' : '<div class="row dispo-btns"><button class="btn ghost" type="button" data-org-retour>Retour</button></div>'}</section>
       ${incitationPayant()}
       ${S.sansCompte ? `<section class="card org-continuer"><h2>Ton compte</h2><p class="note">${mine.length || non.length ? 'Ta réponse est enregistrée. ' : ''}Avec ton compte, tu vois tes résultats et tes gains, et tu réponds aux prochaines invitations en un geste.</p>
-        <button class="btn" type="button" data-ocontinuer>Continuer</button><p class="note" style="font-size:13px">Un seul compte pour toutes les apps de L’Établi.</p></section>` : ''}`;
+        <button class="btn" type="button" data-ocontinuer>Continuer</button><p class="note" style="font-size:13px">Un seul compte pour toutes les apps de L’Établi.</p></section>` : ''}
+      ${S.sansCompte ? `<section class="card viral org-toi-aussi"><div class="viral-flag" aria-hidden="true"><svg width="26" height="26" viewBox="${MARQUE.logoVue}">${MARQUE.logo}</svg></div>
+        <div><h3>Toi aussi, t’organises une gang?</h3><p>Invite tes amis en une minute : ${SPORT.atouts}.</p>
+        <div class="row"><button class="btn small" type="button" data-oorganiser>Organiser</button></div></div></section>` : ''}`;
   }
   // Oui ou Non pour une date, enregistré tout de suite
   async function enregistrerReponse(dt, oui, tertre) {
@@ -549,6 +556,8 @@
     const oq = e.target.closest('[data-oqui]'); if (oq) { S.inviteNom = oq.dataset.oqui; ls.set('fanion.inviteNom', S.inviteNom); render(); return; }
     if (e.target.closest('[data-oqui-changer]')) { S.inviteNom = ''; ls.set('fanion.inviteNom', ''); render(); return; }
     if (e.target.closest('[data-ocontinuer]')) { commencer(); return; }
+    // « Toi aussi, t'organises une gang? » (feuille de route n° 2) : le compte d'abord, puis la fenêtre pour organiser s'ouvre toute seule
+    if (e.target.closest('[data-oorganiser]')) { ls.set('etabli.apresConnexion', 'organiser'); commencer(); return; }
     const rp = e.target.closest('[data-orep]'); if (rp) { const [dt, oui] = rp.dataset.orep.split('|');
       // Chaque joueur choisit son tertre : un Oui demande d'abord le tertre
       if (oui === '1' && S.offre.tertreChoix === 'joueur' && rp.getAttribute('aria-pressed') !== 'true') choisirTertre(S.offre, +dt); else enregistrerReponse(+dt, oui === '1'); return; }

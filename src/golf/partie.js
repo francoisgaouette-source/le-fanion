@@ -24,8 +24,16 @@
     let gagnant = '', gagnantMoi = '';
     if (Array.isArray(g.teams) && ps.length === 4) { const eq = L.getTeams(g), s = eq.map(t => t.reduce((a, i) => a + (G[i] || 0), 0)), w = s[0] > s[1] ? 0 : s[1] > s[0] ? 1 : -1;
       if (w >= 0) { gagnant = `Les ${w === 0 ? 'Rouges' : 'Bleus'} gagnent : ${eq[w].map(pre).join(' et ')}`; if (eq[w].some(estMoi)) gagnantMoi = `Ton équipe gagne : ${eq[w].map(i => estMoi(i) ? 'toi' : pre(i)).join(' et ')}`; } }
-    if (!gagnant) { const tt = ps.map((p, i) => ({ i, ...L.totals(g, i) })).filter(t => t.played).sort((a, b) => (G[b.i] || 0) - (G[a.i] || 0) || a.net - b.net);
-      if (tt.length) { const fin = G[tt[0].i] ? '' : ` avec ${tt[0].net} net`; gagnant = `${pre(tt[0].i)} gagne${fin}`; if (estMoi(tt[0].i)) gagnantMoi = `Tu gagnes${fin}`; } }
+    // Le gagnant pour toute la gang (feuille de route n° 3, retenue le 14 décembre 2026) : l'argent d'abord ; sans argent, le plus bas
+    // net parmi ceux qui ont joué tous les trous joués (pas de gagnant sur 9 trous contre 18). Les égalités sont dites, jamais tranchées au hasard.
+    if (!gagnant) { const tt = ps.map((p, i) => ({ i, ...L.totals(g, i) })).filter(t => t.played), mx = Math.max(0, ...tt.map(t => t.played));
+      const top = tt.map(t => G[t.i] || 0), haut = Math.max(0, ...top), parArgent = haut > 0;
+      const cands = parArgent ? tt.filter(t => (G[t.i] || 0) === haut) : tt.filter(t => t.played === mx);
+      const meilleur = parArgent ? null : Math.min(...cands.map(t => t.net)), w = parArgent ? cands : cands.filter(t => t.net === meilleur);
+      const fin = parArgent ? '' : ` avec ${meilleur} net`, noms = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1] : l[0] || '';
+      if (w.length === 1) { gagnant = `${pre(w[0].i)} gagne${fin}`; if (estMoi(w[0].i)) gagnantMoi = `Tu gagnes${fin}`; }
+      else if (w.length > 1) { gagnant = `${noms(w.map(t => pre(t.i)))} ${parArgent ? 'gagnent à égalité' : `sont à égalité${fin}`}`;
+        const moiW = w.find(t => estMoi(t.i)); if (moiW) gagnantMoi = `Tu es à égalité avec ${noms(w.filter(t => t !== moiW).map(t => pre(t.i)))}${fin}`; } }
     const beaux = [];
     for (let h = g.firstHole || 1; h <= (g.lastHole || 18); h++) { const par = ((g.course.holes || [])[h - 1] || {}).par; if (!par) continue;
       ((g.scores || {})[h] || []).forEach((v, i) => { if (v == null) return; if (v === 1) beaux.push(`Trou d’un coup de ${pre(i)} au ${h} !`); else if (v <= par - 2) beaux.push(`Aigle de ${pre(i)} au ${h}`); else if (v === par - 1) beaux.push(`Oiselet de ${pre(i)} au ${h}`); }); }
