@@ -10,13 +10,13 @@ let ok = 0, ko = 0; const egal = (nom, a, b) => { const A = JSON.stringify(a), B
 const copie = x => JSON.parse(JSON.stringify(x)), T = 1000;
 // Une carte de B ; o : les scores du premier joueur, par trou
 const carte = (o, maj, qui = 'u-b', app = 'MOI') => { const scores = {}; for (let h = 1; h <= 18; h++) scores[h] = [o[h] == null ? null : o[h], null]; return { id: 'p1', groupId: 'g', ownerUid: qui, appareil: app, updatedAt: maj, players: [{ name: 'Annie' }, { name: 'Benoît' }], scores }; };
-function appareil(stock, enLigne, uid = 'u-b') {
+function appareil(stock, enLigne, uid = 'u-b', ses = { uid }) {
   const m = copie(stock), base = enLigne ? copie(enLigne) : null, srv = { carte: base, envois: 0 }; m['fanion.appareil'] = 'MOI';
   const ls = { get: (k, x) => k in m ? copie(m[k]) : x, set: (k, v) => { m[k] = copie(v); } };
-  const sb = { rpc: async (n, a) => { srv.envois++; srv.carte = copie(a.p_data); return { data: true }; }, from: () => { const q = { data: null, u: null }; const f = { update: x => { q.u = x.data; return f; }, select: () => q.u ? (srv.carte && String(srv.carte.updatedAt) === q.maj ? (srv.envois++, srv.carte = copie(q.u), Promise.resolve({ data: [{ id: 'p1' }] })) : Promise.resolve({ data: [] })) : f, eq: (k, v) => { if (/updatedAt/.test(k)) q.maj = v; return f; }, maybeSingle: async () => ({ data: srv.carte ? { data: copie(srv.carte) } : null }) }; return f; } };
-  const S = new Function('ls', 'sb', 'L', 'toast', 'S', 'toDb', 'fromDb', 'navigator', 'monNomDans', 'document', 'esc', 'prenomDe', 'setTimeout', calculs + '\nreturn {' + ['cleFile', 'rangerFile', 'flush', 'envoyerPartie'].map(methode).join('\n') + '\nmode: "cloud", uid: "' + uid + '", sb, vueServeur() {}, cacheGame() {}, _emit() {} };')(ls, sb, { norm: x => String(x).toLowerCase() }, () => {}, {}, x => x, x => x, { onLine: true }, () => '', {}, x => x, x => x, () => {});
+  const sb = { rpc: async (n, a) => { srv.essais = (srv.essais || []).concat(ses.uid); if (ses.refus || !ses.uid) return { error: { message: ses.refus || 'permission denied for function partie_enregistrer' } }; srv.envois++; srv.carte = copie(a.p_data); return { data: true }; }, from: () => { const q = { data: null, u: null }; const f = { update: x => { q.u = x.data; return f; }, select: () => q.u ? (srv.carte && String(srv.carte.updatedAt) === q.maj ? (srv.envois++, srv.carte = copie(q.u), Promise.resolve({ data: [{ id: 'p1' }] })) : Promise.resolve({ data: [] })) : f, eq: (k, v) => { if (/updatedAt/.test(k)) q.maj = v; return f; }, maybeSingle: async () => ({ data: srv.carte ? { data: copie(srv.carte) } : null }) }; return f; } };
+  const S = new Function('window', 'HoldingAI', 'ls', 'sb', 'L', 'toast', 'S', 'toDb', 'fromDb', 'navigator', 'monNomDans', 'document', 'esc', 'prenomDe', 'setTimeout', calculs + '\nreturn {' + ['cleFile', 'rangerFile', 'flush', 'envoyerPartie'].concat(/async compteOuvert/.test(d) ? 'compteOuvert' : []).map(methode).join('\n') + '\nmode: "cloud", uid: "' + uid + '", sb, vueServeur() {}, cacheGame() {}, _emit() {} };')({ HoldingAI: 1 }, { session: async () => ses.uid ? { uid: ses.uid } : null }, ls, sb, { norm: x => String(x).toLowerCase() }, () => {}, {}, x => x, x => x, { onLine: true }, () => '', {}, x => x, x => x, () => {});
   const f = k => { const q = m[k] || {}; return q.p1 ? [q.p1.scores[7][0], q.p1.scores[8][0]] : null; };
-  return { ouvrir: () => S.rangerFile(), envoyer: async () => { for (let i = 0; i < 4; i++) await S.flush(); }, vu: () => ({ ancienne: f('fanion.file'), deB: f('fanion.file.' + uid) }), srv: () => [srv.carte.scores[7][0], srv.carte.scores[8][0]], envois: () => srv.envois, conflits: () => ((m['fanion.conflits.' + uid] || {}).p1 || []).map(x => [x.h, x.eux, x.moi]) };
+  return { ouvrir: () => S.rangerFile(), envoyer: async () => { for (let i = 0; i < 4; i++) await S.flush(); }, vu: () => ({ ancienne: f('fanion.file'), deB: f('fanion.file.' + uid) }), srv: () => [srv.carte.scores[7][0], srv.carte.scores[8][0]], envois: () => srv.envois, essais: () => srv.essais || [], attend: () => Object.keys(m['fanion.file.' + uid] || {}).length, conflits: () => ((m['fanion.conflits.' + uid] || {}).p1 || []).map(x => [x.h, x.eux, x.moi]) };
 }
 const depart = carte({}, T, 'u-b', 'autre'), vieille = carte({ 7: 4 }, T + 1), neuve = carte({ 8: 5 }, T + 2), q = x => ({ p1: x });
 (async () => {
@@ -40,6 +40,12 @@ const depart = carte({}, T, 'u-b', 'autre'), vieille = carte({ 7: 4 }, T + 1), n
   egal('sans point de départ : gardée, pas envoyée', [a.srv(), a.vu().ancienne], [[null, 5], [4, null]]);
   // La carte d'un autre compte
   a = appareil({ 'fanion.file': q(carte({ 7: 4 }, T + 1, 'u-a')), 'fanion.depart': q(depart) }, depart); a.ouvrir(); await a.envoyer(); egal('carte de A : ni reprise ni envoyée par B', [a.vu(), a.envois()], [{ ancienne: [4, null], deB: null }, 0]);
+  // Un vieil onglet de B : l'appareil a changé de compte, ou la session s'est fermée ailleurs, puis B revient (21 décembre 2026)
+  const ses = { uid: 'u-a' }; a = appareil({ 'fanion.file.u-b': q(neuve) }, depart, 'u-b', ses);
+  await a.envoyer(); egal('autre compte ouvert : rien ne part, la carte attend', [a.essais().length, a.attend()], [0, 1]);
+  ses.uid = null; await a.envoyer(); egal('session fermée : rien ne part, la carte attend', [a.essais().length, a.attend()], [0, 1]);
+  ses.uid = 'u-b'; ses.refus = 'JWT expired'; await a.envoyer(); egal('session refusée par la base : la carte attend', a.attend(), 1);
+  ses.refus = ''; const e = a.essais().length; await a.envoyer(); await a.envoyer(); egal('B revient : un seul envoi', [a.essais().length - e, a.attend(), a.srv()], [1, 0, [null, 5]]);
   if (ko) { console.error(`${ko} test(s) en échec, ${ok} réussis.`); process.exit(1); }
   console.log(`${ok} tests réussis.`);
 })();

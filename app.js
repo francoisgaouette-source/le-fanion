@@ -566,6 +566,8 @@
     },
     // Une réponse tardive (déconnexion, ou un autre onglet resté sur l'ancien compte) ne remplit pas les copies du compte suivant
     copiesAMoi() { return !this.sorti && (this.mode !== 'cloud' || !this.uid || ls.get('fanion.compte', this.uid) === this.uid); },
+    // La session gardée sur l'appareil est-elle encore celle de cet onglet? Sinon, un envoi partirait sous un autre compte
+    async compteOuvert() { if (this.sorti) return false; if (!this.uid || !window.HoldingAI || !HoldingAI.session) return true; const s = await HoldingAI.session(); return !!s && s.uid === this.uid; },
     // L'ancienne file commune (avant le 21 décembre 2026) ne dit pas qui a inscrit les scores. On reprend seulement les cartes de ce
     // compte. Être le seul compte visible sur l'appareil ne prouve rien (ChatGPT, dossier 7afb153f) : les autres cartes restent sur
     // l'appareil, sans être montrées ni envoyées.
@@ -629,8 +631,10 @@
         for (const id of Object.keys(q)) {
           const g = q[id];
           if (this.sorti) break;
+          // Un autre onglet a changé de compte ou l'a fermé : la carte attend son compte, elle ne part pas sous un autre nom
+          if (!await this.compteOuvert()) { if (!this.sorti) toast('Score gardé sur cet appareil. Recharge la page pour l’envoyer.'); break; }
           const r = await this.envoyerPartie(g);
-          if (this.sorti && r.error) break;   // refus causé par la déconnexion : le score reste en attente
+          if (r.error && (this.sorti || /JWT|permission denied for function/i.test(r.error.message || ''))) break;   // refus causé par la session (fermée ou expirée) : le score reste en attente
           if (r.fusion) continue;
           const now = ls.get(this.cleFile('file'), {});
           if (!r.error || /appartient|row-level|violates/i.test(r.error.message || '')) {
