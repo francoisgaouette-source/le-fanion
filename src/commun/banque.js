@@ -210,7 +210,7 @@
       <div class="row"><button class="btn sms-btn" data-relsms type="button">Envoyer</button><button class="btn ghost small" data-close type="button">Reporter</button></div>`, sh => {
       sh.querySelector('[data-close]').onclick = closeSheet;
       sh.querySelector('[data-relsms]').onclick = async () => {
-        closeSheet(); inviteSms(p.name, d, p.id);
+        closeSheet(); if (await inviteSms(p.name, d, p.id) === false) return;   // rien n'est parti : la relance ne compte pas
         try { await Store.majJoueur(p.id, { relances: (p.relances || []).concat([Date.now()]) }); S.players = await Store.listPlayers(); S.bank = await Store.listBank().catch(() => S.bank); render(); } catch (e) { }
       };
     });

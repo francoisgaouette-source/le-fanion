@@ -26,10 +26,10 @@ let ok = 0, ko = 0; const egal = (nom, a, b) => { const A = JSON.stringify(a), B
   egal('un seul part', [r.s, r.sent, partis.map(x => x.To)], [200, 1, ['+15145550101']]); egal('la raison', r.failed, [{ to: '5145550102', stop: true, error: 'ne veut plus de textos' }]);
   egal('le texto dit comment arrêter', partis[0].Body, 'On joue samedi\nSTOP pour ne plus recevoir de textos.');
   await texter(['5145550101'], 'Réponds STOP pour arrêter'); egal('pas deux fois', partis[0].Body, 'Réponds STOP pour arrêter');
-  listeOk = false; r = await texter(['5145550101']); egal('liste muette : rien ne part', [r.s, partis.length], [503, 0]);
+  listeOk = false; r = await texter(['5145550101']); egal('liste muette : rien ne part', [r.s, r.listeStop, partis.length], [503, false, 0]);
   r = await texter(['5145550101'], 'Match', 'https://app.lechange.ai'); egal('L’Échange comme avant', [r.sent, partis[0].Body], [1, 'Match']); listeOk = true;
   twilio = { code: 21610, message: 'unsubscribed' }; r = await texter(['5145550103']); twilio = null;
-  egal('STOP connu de Twilio seulement', [r.sent, r.failed[0].error, notes], [0, 'ne veut plus de textos', [[{ p_e164: '+15145550103', p_arret: true }, 'service-essai']]]);
+  egal('STOP connu de Twilio seulement', [r.sent, r.failed[0].stop, notes], [0, true, [[{ p_e164: '+15145550103', p_arret: true }, 'service-essai']]]);
   const recu = async (Body, e = env, sig) => { notes = []; const u = 'https://lefanion.ai/api/sms/recu', c = { From: '+15145550101', To: '+14385550000', Body };
     sig = sig || createHmac('sha1', 'jeton-essai').update(u + Object.keys(c).sort().map(x => x + c[x]).join('')).digest('base64');
     return (await W.fetch(new Request(u, { method: 'POST', headers: { 'X-Twilio-Signature': sig }, body: new URLSearchParams(c) }), e)).status; };

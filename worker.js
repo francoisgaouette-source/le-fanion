@@ -1143,7 +1143,7 @@ export default {
     if (!body || !to.length) return json({ error: 'message ou numéros manquants' }, 400, origin);
     if (to.length > MAX_TO) return json({ error: `maximum ${MAX_TO} numéros par envoi` }, 400, origin);
     let known; try { known = await knownPhones(tok, who.user_id || who.sub, app); } catch (e) { return json({ error: e.message }, 403, origin); }
-    let stop; try { stop = await numerosStop(tok, known.groupe, app); } catch (e) { return json({ error: 'la liste des STOP ne répond pas, aucun texto envoyé' }, 503, origin); }
+    let stop; try { stop = await numerosStop(tok, known.groupe, app); } catch (e) { return json({ error: 'la liste des STOP ne répond pas, aucun texto envoyé', listeStop: false }, 503, origin); }
     const texte = app.stop && !/\bSTOP\b/.test(body) ? body + '\nSTOP pour ne plus recevoir de textos.' : body;
     // Essai (simuler: true) : tout se passe comme un vrai envoi (vérifications, journal), mais aucun texto ne part
     const simule = data.simuler === true;
@@ -1157,8 +1157,8 @@ export default {
       try { const sid = await sendSms(env, n, texte, suiviTwilio(lot)); sent.push(n); envois.push({ dest: n.slice(-4), statut: 'envoye', sid }); }
       catch (e) {
         // 21610 : ce numéro a dit STOP chez Twilio ; il entre aussi dans notre liste
-        if (e.code === '21610' && app.stop) { await noterStop(env, '+1' + n, true).catch(x => console.warn(x.message)); e.message = 'ne veut plus de textos'; }
-        failed.push({ to: n, error: e.message }); envois.push({ dest: n.slice(-4), statut: 'echoue', raison: e.message, code: e.code }); }
+        if (e.code === '21610' && app.stop) { await noterStop(env, '+1' + n, true).catch(x => console.warn(x.message)); e.message = 'ne veut plus de textos'; e.stop = true; }
+        failed.push({ to: n, ...(e.stop ? { stop: true } : {}), error: e.message }); envois.push({ dest: n.slice(-4), statut: 'echoue', raison: e.message, code: e.code }); }
     }
     if (ctx) ctx.waitUntil(noterLot(lot, envois)); else await noterLot(lot, envois);
     return json({ sent: sent.length, failed, ...(simule ? { simule: true } : {}) }, 200, origin);
