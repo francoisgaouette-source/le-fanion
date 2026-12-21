@@ -18,8 +18,8 @@
   // Fusion : base (notre point de départ), leur version (dans la base de données), la nôtre. Rend { g, conflits }
   function fusionnerCartes(base, eux, moi) {
     const J = x => JSON.stringify(x === undefined ? null : x), copie = x => JSON.parse(JSON.stringify(x)), g = copie(eux), conflits = [];
-    // Qui a mis leur score : seulement si la dernière correction de ce joueur, à ce trou, donne ce score (sinon, personne n'est nommé)
-    const auteur = (h, i, v) => { const c = (eux.corrections || []).slice().reverse().find(x => x.h === h && x.nom === (eux.players[i] || {}).name); return c && c.a === v ? c.qui || '' : ''; };
+    // Qui a mis leur score : seulement si la dernière correction de ce joueur, à ce trou, donne ce score (sinon, ou si deux joueurs ont le même nom, personne n'est nommé)
+    const auteur = (h, i, v) => { const nom = (eux.players[i] || {}).name, c = (eux.corrections || []).slice().reverse().find(x => x.h === h && x.nom === nom); return c && c.a === v && eux.players.filter(p => p.name === nom).length === 1 ? c.qui || '' : ''; };
     Object.keys(moi).forEach(k => { if (!['scores', 'events', 'corrections', 'updatedAt', 'appareil'].includes(k) && J(moi[k]) !== J(base[k])) g[k] = copie(moi[k]); });
     if (!memesJoueurs(eux, moi)) { g.players = copie(eux.players); g.teams = copie(eux.teams || null); return { g, conflits, joueurs: true }; }
     g.scores = copie(eux.scores || {});

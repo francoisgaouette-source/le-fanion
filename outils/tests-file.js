@@ -46,6 +46,7 @@ const depart = carte({}, T, 'u-b', 'autre'), vieille = carte({ 7: 4 }, T + 1), n
   const eux = { players: J2, scores: { 7: [6, 5] }, corrections: [cor('Alex', 'Luc', 6, 1), cor('Jo', 'Sam', 5, 2)] }, moi = { players: J2, scores: { 7: [4, 3] } }, f = fusion(b0, eux, moi);
   egal('Alex a corrigé Luc, Jo a corrigé Sam : la question sur Luc nomme Alex, le 5 de Sam reste', [f.conflits, f.g.scores[7]], [[{ h: 7, i: 0, eux: 6, moi: 4, qui: 'Alex' }], [6, 5]]);
   egal('l’historique ne donne pas ce score : personne n’est nommé', fusion(b0, { ...eux, corrections: [cor('Alex', 'Luc', 9, 1), cor('Jo', 'Sam', 5, 2)] }, moi).conflits[0].qui, '');
+  const D = [{ name: 'Luc' }, { name: 'Luc' }]; egal('deux joueurs du même nom : personne n’est nommé', fusion({ ...b0, players: D }, { ...eux, players: D, scores: { 7: [6, 6] }, corrections: [cor('Alex', 'Luc', 6, 1), cor('Jo', 'Luc', 6, 2)] }, { ...moi, players: D }).conflits.map(c => c.qui), ['']);
   if (ko) { console.error(`${ko} test(s) en échec, ${ok} réussis.`); process.exit(1); }
   console.log(`${ok} tests réussis.`);
 })();
