@@ -561,18 +561,17 @@
     // Un autre compte sur cet appareil, même sans être passé par « Déconnecter » : les copies de lecture du précédent partent
     compteCourant() {
       const avant = ls.get('fanion.compte', null), snaps = Object.keys(localStorage).filter(k => k.startsWith('fanion.snap.'));
-      this.appareilSeul = snaps.length > 0 && snaps.every(k => k.endsWith('.' + this.uid)) && (!avant || avant === this.uid);
       if (avant ? avant !== this.uid : snaps.some(k => !k.endsWith('.' + this.uid))) this.viderCopies();
       ls.set('fanion.compte', this.uid);
     },
     // Une réponse tardive (déconnexion, ou un autre onglet resté sur l'ancien compte) ne remplit pas les copies du compte suivant
     copiesAMoi() { return !this.sorti && (this.mode !== 'cloud' || !this.uid || ls.get('fanion.compte', this.uid) === this.uid); },
-    // L'ancienne file commune (avant le 21 décembre 2026). On reprend une carte si elle est à ce compte, ou si l'appareil n'a servi
-    // qu'à lui. Sinon son auteur est incertain : elle reste sur l'appareil, sans être montrée ni envoyée sous un autre compte.
+    // L'ancienne file commune (avant le 21 décembre 2026) ne dit pas qui a inscrit les scores. On reprend seulement les cartes de ce
+    // compte. Être le seul compte visible sur l'appareil ne prouve rien (ChatGPT, dossier 7afb153f) : les autres cartes restent sur
+    // l'appareil, sans être montrées ni envoyées.
     rangerFile() {
       if (this.cleFile('file') === 'fanion.file') return;
-      const seul = this.appareilSeul && !ls.get('fanion.fileTriee', false); ls.set('fanion.fileTriee', true);
-      const vieux = ls.get('fanion.file', {}) || {}, ids = Object.keys(vieux).filter(id => seul || vieux[id].ownerUid === this.uid);
+      const vieux = ls.get('fanion.file', {}) || {}, ids = Object.keys(vieux).filter(id => vieux[id].ownerUid === this.uid);
       if (!ids.length) return;
       ['depart', 'conflits', 'file'].forEach(quoi => {
         const de = ls.get('fanion.' + quoi, {}) || {}, a = ls.get(this.cleFile(quoi), {}) || {};
