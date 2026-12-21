@@ -107,7 +107,7 @@
     },
     async flush() {
       if (this.mode !== 'cloud' || this._flushing || navigator.onLine === false) return;
-      this._flushing = true;
+      this._flushing = true; let suite = false;
       try {
         const q = ls.get(this.cleFile('file'), {});
         for (const id of Object.keys(q)) {
@@ -121,12 +121,13 @@
           const now = ls.get(this.cleFile('file'), {});
           if (!r.error || /appartient|row-level|violates/i.test(r.error.message || '')) {
             if (now[id] && now[id].updatedAt === g.updatedAt) { delete now[id]; ls.set(this.cleFile('file'), now); }
-            if (!r.error) { this.vueServeur(g); const b = ls.get(this.cleFile('depart'), {}); if (now[id]) b[id] = JSON.parse(JSON.stringify(g)); else delete b[id]; ls.set(this.cleFile('depart'), b); }
+            if (!r.error) { this.vueServeur(g); const b = ls.get(this.cleFile('depart'), {}); if (now[id]) b[id] = JSON.parse(JSON.stringify(g)); else delete b[id]; ls.set(this.cleFile('depart'), b); if (now[id]) suite = true; }
             if (r.error) toast('Non enregistré : ' + r.error.message);
-          } else if (!/fetch|network|Failed/i.test(r.error.message || '')) { toast('Non enregistré : ' + r.error.message); delete now[id]; ls.set(this.cleFile('file'), now); }
+          } else if (!/fetch|network|Failed/i.test(r.error.message || '')) toast('Score gardé sur cet appareil. Il repartira plus tard.');   // refus passager ou inconnu : rien n'est effacé, on réessaie au prochain score, au retour du réseau ou à l'ouverture
           else break;
         }
       } catch (e) { /* réseau : on réessaiera */ } finally { this._flushing = false; }
+      if (suite) return this.flush();   // un score tapé pendant l'envoi : il part maintenant
     },
     // Envoie une carte. Si quelqu'un d'autre l'a changée depuis notre point de départ, rien n'est écrasé : on fusionne
     // et la carte fusionnée repart (au prochain passage, ci-dessous). Sinon, l'enregistrement habituel.
