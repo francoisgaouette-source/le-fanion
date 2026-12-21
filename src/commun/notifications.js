@@ -18,7 +18,7 @@
   }
   function plStatus(p) {
     // Le Fanion : le forfait du joueur (forfait.js) ; le nom est en rouge quand le compte n'est pas créé (banque.js)
-    if (SG()) return forfaitPastille(p);
+    if (SG()) return forfaitPastille(p) + stopPastille(p);
     if (hasAccepted(p)) return ' <span class="pl-st ok" title="Invitation acceptée : compte créé">✓ Compte créé</span>' + notifStatus(p);
     // Le Fanion : le cellulaire est obligatoire pour ajouter un joueur et créer son compte, donc pas de « Sans cellulaire »
     if (p.phone || p.phoneHint || SG()) return ' <span class="pl-st wait" title="Le texto d’invitation a pu être envoyé ; le joueur n’a pas encore créé son compte">Invité · en attente</span>';

@@ -201,7 +201,9 @@
       if (this.mode === 'cloud') {
         let q = this.sb.from('joueurs').select('id, group_id, acct, auth_email, data'); if (!all) q = q.eq('group_id', this.gid);
         const list = (ok(await q) || []).map(rowJoueur).filter(mine);
+        const stop = SPORT.stopTextos && !all ? this.sb.rpc('textos_arretes', { p_group: this.gid }).then(r => r.error ? null : r.data || [], () => null) : null;
         try { const ph = ok(await this.sb.from('telephones').select('player_id, phone').eq('group_id', this.gid)) || []; const m = {}; ph.forEach(x => { m[x.player_id] = x.phone; }); list.forEach(p => { if (m[p.id]) p.phone = m[p.id]; }); this.phonesBlocked = false; } catch (e) { this.phonesBlocked = true; }
+        const refus = stop && await stop; if (refus) this.arrets = { gid: this.gid, joueurs: new Set(refus.map(x => x.player_id)), nums: new Set(refus.map(x => dix(x.phone))) };
         return list.sort(byName);
       }
       return ls.get('pelland.players', []).filter(mine).sort(byName);

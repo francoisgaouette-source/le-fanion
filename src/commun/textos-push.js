@@ -12,6 +12,43 @@
     return tous.filter(p => p.id !== meId() && forfaitJoueur(p) === 'gratuit');
   }
   const dix = n => String(n || '').replace(/\D/g, '').slice(-10);
+  // La liste des « STOP » (Francois, 14 décembre 2026) : un numéro qui a dit STOP ne reçoit plus de texto, ni par le serveur, ni par Messages
+  const listeStop = () => (Store.arrets && Store.arrets.gid === Store.gid ? Store.arrets : null);
+  const refuseTexto = p => { const l = listeStop(); return !!(l && p && (l.joueurs.has(p.id) || l.nums.has(dix(p.phone)))); };
+  const stopPastille = p => refuseTexto(p) ? ' <span class="pl-st none" title="Il a demandé de ne plus recevoir de textos">Pas de texto</span>' : '';
+  function trierStop(nums) {
+    const l = listeStop(), oui = [], non = []; nums.forEach(n => (l && l.nums.has(dix(n)) ? non : oui).push(n));
+    const noms = non.map(n => { const p = [...(S.players || []), ...(S.bank || [])].find(x => dix(x.phone) === dix(n)); return p ? p.name : fmtPhone(dix(n)); });
+    return { oui, non, phrase: non.length ? `${noms.join(', ')} ne ${non.length > 1 ? 'veulent' : 'veut'} plus de textos.` : '' };
+  }
+  // Le serveur vient d'apprendre un STOP que l'app ouverte ne connaissait pas : on le retient tout de suite
+  function retenirStop(nums) {
+    if (!listeStop()) Store.arrets = { gid: Store.gid, joueurs: new Set(), nums: new Set() };
+    nums.forEach(n => Store.arrets.nums.add(dix(n))); if (S.view === 'players') render();
+  }
+  // Réglage : mon propre choix, pour le cellulaire de mon compte
+  function mesTextosHtml() {
+    const t = S.mesTextos; if (!SPORT.stopTextos || !t || !t.numero) return '';
+    const [titre, detail, bouton] = !t.arrete ? ['Tu reçois les textos', 'Les invitations et les rappels de tes organisateurs.', 'Arrêter']
+      : t.source === 'texto' ? ['Tu ne reçois plus de textos', 'Tu as répondu STOP. Pour reprendre, réponds START au même numéro.', '']
+      : ['Tu ne reçois plus de textos', 'Tes organisateurs le voient. Tes invitations restent dans l’app.', 'Reprendre'];
+    return `<h3 class="acct-h">Texto</h3><div class="acct-box acct-g"><div><b>${titre}</b><small>${detail}</small></div>${bouton ? `<button class="btn ghost small" style="min-height:44px" data-mestextos="${t.arrete ? 1 : 0}" type="button">${bouton}</button>` : ''}</div>`;
+  }
+  async function chargerMesTextos() {
+    if (!SPORT.stopTextos || Store.mode !== 'cloud' || !Store.uid || S.mesTextos !== undefined) return;
+    S.mesTextos = null;
+    try { const r = await Store.sb.rpc('mes_textos'); if (!r.error && r.data) { S.mesTextos = r.data; if (S.view === 'compte') render(); } } catch (e) { }
+  }
+  document.addEventListener('click', async e => {
+    const b = e.target.closest && e.target.closest('[data-mestextos]'); if (!b) return;
+    const recevoir = b.dataset.mestextos === '1'; b.disabled = true;
+    try {
+      const r = await Store.sb.rpc('mes_textos', { p_recevoir: recevoir }); if (r.error) throw r.error;
+      S.mesTextos = r.data; toast(r.data.arrete ? 'C’est noté : plus de textos.' : 'Tu recevras de nouveau les textos.');
+      S.players = await Store.listPlayers().catch(() => S.players);
+    } catch (x) { toast('Ça n’a pas marché. Réessaie dans un instant.'); }
+    render();
+  });
   // =====================================================================
   // Notifications de l'app (Web Push) : gratuites, envoyées par le serveur Fanion aux membres abonnés du groupe
   // =====================================================================
@@ -117,15 +154,21 @@
     try { const r = await fetch(SMS_API + '/status'); S.smsReady = r.ok && !!(await r.json()).ready; } catch (e) { S.smsReady = false; }
     return S.smsReady;
   }
+  // Rend false quand rien n'est parti et que Messages ne s'est pas ouvert (la relance n'est alors pas comptée)
   async function openSms(nums, text, version) {
     nums = (nums || []).filter(Boolean);
+    if (!version && nums.length) {
+      const t = trierStop(nums);
+      if (!t.oui.length) { toast(t.phrase + ' Rien n’est parti.'); return false; }
+      if (t.non.length) { const parti = await openSms(t.oui, text); setTimeout(() => toast(t.phrase), 3200); return parti; }
+    }
     // Comptes gratuits : leur texto porte la ligne du forfait Participant (envoi automatique seulement : Messages n'ouvre qu'un texto)
     const ligne = !version && lignePayant(), gr = ligne ? new Set(joueursGratuits().map(p => dix(p.phone)).filter(Boolean)) : new Set();
     const aGr = nums.filter(n => gr.has(dix(n)));
     if (aGr.length && (BETA || (Store.mode === 'cloud' && await smsService()))) {
       const autres = nums.filter(n => !gr.has(dix(n)));
-      if (autres.length) await openSms(autres, text, 'normal');
-      return openSms(aGr, text + '\n\n' + ligne, 'gratuit');
+      const a = autres.length ? await openSms(autres, text, 'normal') : false, b = await openSms(aGr, text + '\n\n' + ligne, 'gratuit');
+      return a === false && b === false ? false : undefined;
     }
     if (BETA && version === 'gratuit') return simule(`texto avec le forfait ${NF('participant')} à ${nums.length} compte${nums.length > 1 ? 's' : ''} gratuit${nums.length > 1 ? 's' : ''}`);
     if (BETA) return simule(`texto à ${nums.length || 'aucun'} joueur${nums.length > 1 ? 's' : ''}`);
@@ -134,13 +177,22 @@
         const tok = await Store.token();
         const r = await fetch(SMS_API, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ to: nums, text }) });
         const d = await r.json().catch(() => ({}));
+        // La liste des STOP ne répond pas : on ne sait pas qui a dit STOP, donc Messages ne s'ouvre pas non plus
+        if (d.listeStop === false) { toast('Rien n’est parti : la liste des STOP ne répond pas. Réessaie dans un instant.'); return false; }
+        const refus = (d.failed || []).filter(x => x.stop).map(x => x.to);
+        if (refus.length) {
+          retenirStop(refus); const { phrase } = trierStop(refus); nums = nums.filter(n => !refus.includes(dix(n)));
+          if (!nums.length) { toast(phrase + ' Rien n’est parti.'); return false; }
+          setTimeout(() => toast(phrase), 3200); d.failed = d.failed.filter(x => !x.stop);
+        }
         if (r.ok && d.sent) { toast(`Texto envoyé à ${d.sent} joueur${d.sent > 1 ? 's' : ''}${(d.failed || []).length ? ` · ${d.failed.length} non envoyé${d.failed.length > 1 ? 's' : ''}` : ''}.`); return; }
         toast('Envoi automatique impossible' + (d.error ? ' : ' + d.error : '') + '. Messages s’ouvre à la place.');
       } catch (e) { }
     }
-    openSmsApp(nums, text);
+    return openSmsApp(nums, text);
   }
   function openSmsApp(nums, text) {
+    if (nums.length) { const t = trierStop(nums); if (!t.oui.length) { toast(t.phrase + ' Rien n’est parti.'); return false; } nums = t.oui; }
     if (BETA) return simule('texto');
     const body = encodeURIComponent(text), ios = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
     const url = ios ? `sms:/open?addresses=${nums.join(',')}&body=${body}` : `sms:${nums.join(',')}?body=${body}`;
