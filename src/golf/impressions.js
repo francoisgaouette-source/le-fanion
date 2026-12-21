@@ -64,7 +64,7 @@
         if ($('#tbSeed')) d.tableau.seeding = val('#tbSeed'); if ($('#tbConso')) d.tableau.consolation = $('#tbConso').checked;
       };
       // Nom choisi dans la liste du groupe : on reprend le dernier index connu de ce joueur
-      v.querySelectorAll('[data-cmn],[data-ryn],[data-tbn]').forEach(i => i.addEventListener('change', () => { const last = (ls.get('pelland.lastPlayers', []) || []).find(p => p && L.norm(p.name || '') === L.norm(i.value)); const ix = i.nextElementSibling; if (last && last.index && ix && !ix.value) ix.value = last.index; }));
+      v.querySelectorAll('[data-cmn],[data-ryn],[data-tbn]').forEach(i => i.addEventListener('change', () => { const last = dernierJoueur(i.value); const ix = i.nextElementSibling; if (last && last.index && ix && !ix.value) ix.value = last.index; }));
       $('#cmFmt').onchange = () => { sync(); const keep = { id: d.id, name: d.name, date: d.date, courseId: d.courseId, tee: d.tee }; const n = newCompDraft($('#cmFmt').value);
         const people = [...(d.teams || []).flatMap(t => t.p), ...((d.ryder || {}).sides || []).flatMap(s => s.p), ...((d.tableau || {}).entrants || [])].filter(p => p.name);
         Object.assign(d, n, keep, { name: n.name }); if (keep.id) d.name = keep.name;

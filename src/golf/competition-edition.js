@@ -76,12 +76,12 @@
 
   // Former les équipes : joueurs du groupe cochés, avec leur index ; équilibrées (A-B-C-D en serpentin) ou tirage au sort
   function balanceSheet(kind) {
-    const d = S.compDraft, last = ls.get('pelland.lastPlayers', []) || [];
-    const idxOf = n => { const x = last.find(p => p && L.norm(p.name || '') === L.norm(n)); return x && x.index != null ? String(x.index) : ''; };
+    const d = S.compDraft;
+    const idxOf = p => { const x = dernierJoueur(p.name, p.id); return x && x.index != null ? String(x.index) : ''; };
     const size = kind === 'teams' ? teamSizeOf(d) : 1;
     openSheet(`<h3>${kind === 'ryder' ? 'Répartition en camps' : kind === 'tableau' ? 'Joueur du tableau' : 'Répartition en équipe'}</h3>
       <p class="note">${kind === 'teams' ? `Cochez les joueurs (équipes de ${size}). Équilibrées : les joueurs sont classés par index et répartis en groupes A, B, C, D ; chaque équipe reçoit un joueur de chaque groupe, en serpentin, pour des handicaps d’équipe semblables.` : kind === 'ryder' ? 'Cochez les joueurs : ils sont classés par index et répartis en serpentin entre les deux camps.' : 'Cochez les joueurs du tableau.'}</p>
-      <div class="bal-list">${(S.players || []).map((p, i) => `<label class="bal-row"><input type="checkbox" data-bk="${i}" ${!d.inscrits || d.inscrits.some(n => L.norm(n) === L.norm(p.name)) ? 'checked' : ''}><span>${esc(p.name)}</span><input data-bi="${i}" type="text" inputmode="decimal" placeholder="Index" value="${esc(idxOf(p.name))}"></label>`).join('') || '<p class="note">Aucun joueur pour l’instant.</p>'}</div>
+      <div class="bal-list">${(S.players || []).map((p, i) => `<label class="bal-row"><input type="checkbox" data-bk="${i}" ${!d.inscrits || d.inscrits.some(n => L.norm(n) === L.norm(p.name)) ? 'checked' : ''}><span>${esc(p.name)}</span><input data-bi="${i}" type="text" inputmode="decimal" placeholder="Index" value="${esc(idxOf(p))}"></label>`).join('') || '<p class="note">Aucun joueur pour l’instant.</p>'}</div>
       ${kind === 'teams' ? '<div class="seg bal-mode"><button class="on" data-bm="eq" type="button">Équilibré</button><button data-bm="tirage" type="button">Tirer</button></div>' : ''}
       <div class="sheet-actions"><button class="btn" id="balGo" type="button">${kind === 'teams' ? 'Former' : kind === 'ryder' ? 'Répartir' : 'Ajouter'}</button><button class="btn ghost" data-close type="button">Annuler</button></div>`, sh => {
       let mode = 'eq';

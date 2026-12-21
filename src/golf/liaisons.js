@@ -285,7 +285,7 @@
         if (!d.sansJeu && teamGame(fmtA, act.dd.count) && !d.teamMode) { toast('Choisissez la formation des équipes (étape Équipes).'); return; }
         const tous = lots.flatMap(x => filledIdx(x.dd).map(i => L.norm(x.dd.players[i].name)));
         if (new Set(tous).size < tous.length) return toast('Le même joueur est choisi deux fois.');
-        ls.set('pelland.lastPlayers', lots.flatMap(x => filledIdx(x.dd).map(i => x.dd.players[i])));
+        garderDerniers(lots.flatMap(x => filledIdx(x.dd).map(i => x.dd.players[i])));
         const b = $('#create'); b.disabled = true;
         const faites = [];
         const anciens = d.cartes || [];

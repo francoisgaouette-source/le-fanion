@@ -78,7 +78,7 @@
     Object.assign(S, { players: garde(players, S.players), groups: garde(groups, S.groups) }); MODULE.garder(donnees, garde);
     setTimeout(chargerRetour, 800);
     MODULE.ensuite();
-    if (navigator.onLine !== false && !Store.sorti) try { ls.set(snapK, { players, groups, ...MODULE.copie(donnees), at: Date.now() }); } catch (e) { }
+    if (navigator.onLine !== false && (!Store.copiesAMoi || Store.copiesAMoi())) try { ls.set(snapK, { players, groups, ...MODULE.copie(donnees), at: Date.now() }); } catch (e) { }
     // Groupes créés avant le compteur : on l'initialise une fois avec le nombre de joueurs
     // (le compteur de joueurs est tenu par la base)
     Push.refresh().catch(() => { });

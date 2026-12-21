@@ -37,7 +37,7 @@
           const q = new URLSearchParams(location.search);
           if (q.has('connexion')) { q.delete('connexion'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
             if (!dep.session && await commencer('connexion')) { this.redirecting = true; return; } }
-          if (dep.session) this.setUser(dep.session); else this.needLogin = true;
+          if (dep.session) { this.setUser(dep.session); if (this.compteCourant) this.compteCourant(); } else this.needLogin = true;
           // Testeurs bêta (compte commun, 4 décembre 2026) : le mode choisi pour cette app (gratuit, payant, organisateur)
           if (dep.session && HoldingAI.testeur) await this.chargerTesteur();
         } catch (e) { console.error(e); this.mode = 'local'; this.error = 'Base injoignable : ' + (e.message || e); toast('Base partagée injoignable : mode local.'); }

@@ -40,10 +40,21 @@
     // Les cartes pas encore envoyées (file), leur point de départ et leurs conflits appartiennent à un compte : sur un appareil
     // partagé, le compte suivant ne les voit pas, ne les envoie pas et ne peut pas les faire effacer par un refus de la base.
     cleFile(quoi) { return 'fanion.' + quoi + (this.mode === 'cloud' && this.uid ? '.' + this.uid : ''); },
-    // L'ancienne file commune (avant le 21 décembre 2026) : chacun reprend ce qui est à lui ou à son groupe ; le reste attend son compte
+    // Un autre compte sur cet appareil, même sans être passé par « Déconnecter » : les copies de lecture du précédent partent
+    compteCourant() {
+      const avant = ls.get('fanion.compte', null), snaps = Object.keys(localStorage).filter(k => k.startsWith('fanion.snap.'));
+      this.appareilSeul = snaps.length > 0 && snaps.every(k => k.endsWith('.' + this.uid)) && (!avant || avant === this.uid);
+      if (avant ? avant !== this.uid : snaps.some(k => !k.endsWith('.' + this.uid))) this.viderCopies();
+      ls.set('fanion.compte', this.uid);
+    },
+    // Une réponse tardive (déconnexion, ou un autre onglet resté sur l'ancien compte) ne remplit pas les copies du compte suivant
+    copiesAMoi() { return !this.sorti && (this.mode !== 'cloud' || !this.uid || ls.get('fanion.compte', this.uid) === this.uid); },
+    // L'ancienne file commune (avant le 21 décembre 2026). On reprend une carte si elle est à ce compte, ou si l'appareil n'a servi
+    // qu'à lui. Sinon son auteur est incertain : elle reste sur l'appareil, sans être montrée ni envoyée sous un autre compte.
     rangerFile() {
       if (this.cleFile('file') === 'fanion.file') return;
-      const vieux = ls.get('fanion.file', {}) || {}, ids = Object.keys(vieux).filter(id => !vieux[id].ownerUid || vieux[id].ownerUid === this.uid || vieux[id].groupId === this.gid);
+      const seul = this.appareilSeul && !ls.get('fanion.fileTriee', false); ls.set('fanion.fileTriee', true);
+      const vieux = ls.get('fanion.file', {}) || {}, ids = Object.keys(vieux).filter(id => seul || vieux[id].ownerUid === this.uid);
       if (!ids.length) return;
       ['depart', 'conflits', 'file'].forEach(quoi => {
         const de = ls.get('fanion.' + quoi, {}) || {}, a = ls.get(this.cleFile(quoi), {}) || {};
@@ -52,11 +63,11 @@
       const file = ls.get(this.cleFile('file'), {}) || {};
       if (ids.every(id => file[id])) ['file', 'depart', 'conflits'].forEach(quoi => { const de = ls.get('fanion.' + quoi, {}) || {}; ids.forEach(id => delete de[id]); ls.set('fanion.' + quoi, de); });
     },
-    // À la déconnexion : les copies de lecture (cartes, accueil) partent ; les scores en attente restent, pour leur compte
+    // Les copies de lecture (cartes, accueil, derniers joueurs, dernière partie) partent ; les scores en attente restent, pour leur compte
     viderCopies() {
-      try { Object.keys(localStorage).filter(k => k === 'fanion.parties' || k.startsWith('fanion.snap.')).forEach(k => localStorage.removeItem(k)); } catch (e) { }
+      try { Object.keys(localStorage).filter(k => ['fanion.parties', 'pelland.lastPlayers', 'pelland.lastGame', 'pelland.lastGameInfo'].includes(k) || k.startsWith('fanion.snap.')).forEach(k => localStorage.removeItem(k)); } catch (e) { }
     },
-    cacheGame(g) { if (this.sorti) return; const all = ls.get('fanion.parties', {}); all[g.id] = g; const ids = Object.keys(all); if (ids.length > 40) ids.sort((a, b) => (all[a].updatedAt || 0) - (all[b].updatedAt || 0)).slice(0, ids.length - 40).forEach(k => delete all[k]); ls.set('fanion.parties', all); },
+    cacheGame(g) { if (!this.copiesAMoi()) return; const all = ls.get('fanion.parties', {}); all[g.id] = g; const ids = Object.keys(all); if (ids.length > 40) ids.sort((a, b) => (all[a].updatedAt || 0) - (all[b].updatedAt || 0)).slice(0, ids.length - 40).forEach(k => delete all[k]); ls.set('fanion.parties', all); },
     cachedGame(id) { return ls.get('fanion.parties', {})[id] || null; },
     async getGame(id) {
       if (this.mode === 'cloud') {

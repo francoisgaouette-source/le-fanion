@@ -96,10 +96,17 @@
   }
   // Conseil de handicap selon le jeu choisi (étape Handicap de Nouvelle partie)
   const pourJeu = f => { const n = fmtLabel(f) || ''; return 'Pour ' + (/^(La|Le|Les) /.test(n) ? n[0].toLowerCase() + n.slice(1) : 'le ' + n); };
+  // Les joueurs de ma dernière partie, avec leur identifiant quand le nom désigne une seule personne : deux homonymes ne se mêlent pas
+  const homonymes = nom => [...new Map([...(S.players || []), ...(S.bank || [])].filter(x => L.norm(x.name || '') === L.norm(nom || '')).map(x => [x.id, x])).values()];
+  function garderDerniers(l) { if (Store.copiesAMoi()) ls.set('pelland.lastPlayers', l.map(p => { const h = homonymes(p.name); return h.length === 1 ? { ...p, joueurId: h[0].id } : p; })); }
+  function dernierJoueur(nom, id) {
+    const l = (ls.get('pelland.lastPlayers', []) || []).filter(Boolean), h = homonymes(nom); if (!id && h.length === 1) id = h[0].id;
+    return l.find(q => id && q.joueurId === id) || (h.length > 1 ? null : l.find(q => (!q.joueurId || !id) && L.norm(q.name || '') === L.norm(nom || ''))) || null;
+  }
   // Handicap (index) d'un joueur : celui de sa fiche, sinon celui de sa dernière partie sur cet appareil
   function hcpJoueur(p) {
     if (p && p.index != null && String(p.index).trim() !== '') return String(p.index);
-    const x = (ls.get('pelland.lastPlayers', []) || []).find(q => q && L.norm(q.name || '') === L.norm((p && p.name) || ''));
+    const x = p && dernierJoueur(p.name, p.id);
     return x && x.index != null && String(x.index).trim() !== '' ? String(x.index) : '';
   }
   function hcpBouton(p) {

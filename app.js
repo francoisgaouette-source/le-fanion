@@ -189,7 +189,7 @@
           const q = new URLSearchParams(location.search);
           if (q.has('connexion')) { q.delete('connexion'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
             if (!dep.session && await commencer('connexion')) { this.redirecting = true; return; } }
-          if (dep.session) this.setUser(dep.session); else this.needLogin = true;
+          if (dep.session) { this.setUser(dep.session); if (this.compteCourant) this.compteCourant(); } else this.needLogin = true;
           // Testeurs bêta (compte commun, 4 décembre 2026) : le mode choisi pour cette app (gratuit, payant, organisateur)
           if (dep.session && HoldingAI.testeur) await this.chargerTesteur();
         } catch (e) { console.error(e); this.mode = 'local'; this.error = 'Base injoignable : ' + (e.message || e); toast('Base partagée injoignable : mode local.'); }
@@ -554,10 +554,21 @@
     // Les cartes pas encore envoyées (file), leur point de départ et leurs conflits appartiennent à un compte : sur un appareil
     // partagé, le compte suivant ne les voit pas, ne les envoie pas et ne peut pas les faire effacer par un refus de la base.
     cleFile(quoi) { return 'fanion.' + quoi + (this.mode === 'cloud' && this.uid ? '.' + this.uid : ''); },
-    // L'ancienne file commune (avant le 21 décembre 2026) : chacun reprend ce qui est à lui ou à son groupe ; le reste attend son compte
+    // Un autre compte sur cet appareil, même sans être passé par « Déconnecter » : les copies de lecture du précédent partent
+    compteCourant() {
+      const avant = ls.get('fanion.compte', null), snaps = Object.keys(localStorage).filter(k => k.startsWith('fanion.snap.'));
+      this.appareilSeul = snaps.length > 0 && snaps.every(k => k.endsWith('.' + this.uid)) && (!avant || avant === this.uid);
+      if (avant ? avant !== this.uid : snaps.some(k => !k.endsWith('.' + this.uid))) this.viderCopies();
+      ls.set('fanion.compte', this.uid);
+    },
+    // Une réponse tardive (déconnexion, ou un autre onglet resté sur l'ancien compte) ne remplit pas les copies du compte suivant
+    copiesAMoi() { return !this.sorti && (this.mode !== 'cloud' || !this.uid || ls.get('fanion.compte', this.uid) === this.uid); },
+    // L'ancienne file commune (avant le 21 décembre 2026). On reprend une carte si elle est à ce compte, ou si l'appareil n'a servi
+    // qu'à lui. Sinon son auteur est incertain : elle reste sur l'appareil, sans être montrée ni envoyée sous un autre compte.
     rangerFile() {
       if (this.cleFile('file') === 'fanion.file') return;
-      const vieux = ls.get('fanion.file', {}) || {}, ids = Object.keys(vieux).filter(id => !vieux[id].ownerUid || vieux[id].ownerUid === this.uid || vieux[id].groupId === this.gid);
+      const seul = this.appareilSeul && !ls.get('fanion.fileTriee', false); ls.set('fanion.fileTriee', true);
+      const vieux = ls.get('fanion.file', {}) || {}, ids = Object.keys(vieux).filter(id => seul || vieux[id].ownerUid === this.uid);
       if (!ids.length) return;
       ['depart', 'conflits', 'file'].forEach(quoi => {
         const de = ls.get('fanion.' + quoi, {}) || {}, a = ls.get(this.cleFile(quoi), {}) || {};
@@ -566,11 +577,11 @@
       const file = ls.get(this.cleFile('file'), {}) || {};
       if (ids.every(id => file[id])) ['file', 'depart', 'conflits'].forEach(quoi => { const de = ls.get('fanion.' + quoi, {}) || {}; ids.forEach(id => delete de[id]); ls.set('fanion.' + quoi, de); });
     },
-    // À la déconnexion : les copies de lecture (cartes, accueil) partent ; les scores en attente restent, pour leur compte
+    // Les copies de lecture (cartes, accueil, derniers joueurs, dernière partie) partent ; les scores en attente restent, pour leur compte
     viderCopies() {
-      try { Object.keys(localStorage).filter(k => k === 'fanion.parties' || k.startsWith('fanion.snap.')).forEach(k => localStorage.removeItem(k)); } catch (e) { }
+      try { Object.keys(localStorage).filter(k => ['fanion.parties', 'pelland.lastPlayers', 'pelland.lastGame', 'pelland.lastGameInfo'].includes(k) || k.startsWith('fanion.snap.')).forEach(k => localStorage.removeItem(k)); } catch (e) { }
     },
-    cacheGame(g) { if (this.sorti) return; const all = ls.get('fanion.parties', {}); all[g.id] = g; const ids = Object.keys(all); if (ids.length > 40) ids.sort((a, b) => (all[a].updatedAt || 0) - (all[b].updatedAt || 0)).slice(0, ids.length - 40).forEach(k => delete all[k]); ls.set('fanion.parties', all); },
+    cacheGame(g) { if (!this.copiesAMoi()) return; const all = ls.get('fanion.parties', {}); all[g.id] = g; const ids = Object.keys(all); if (ids.length > 40) ids.sort((a, b) => (all[a].updatedAt || 0) - (all[b].updatedAt || 0)).slice(0, ids.length - 40).forEach(k => delete all[k]); ls.set('fanion.parties', all); },
     cachedGame(id) { return ls.get('fanion.parties', {})[id] || null; },
     async getGame(id) {
       if (this.mode === 'cloud') {
@@ -2823,10 +2834,17 @@ ${SPORT.bienvenueVous}</ul></section>
   }
   // Conseil de handicap selon le jeu choisi (étape Handicap de Nouvelle partie)
   const pourJeu = f => { const n = fmtLabel(f) || ''; return 'Pour ' + (/^(La|Le|Les) /.test(n) ? n[0].toLowerCase() + n.slice(1) : 'le ' + n); };
+  // Les joueurs de ma dernière partie, avec leur identifiant quand le nom désigne une seule personne : deux homonymes ne se mêlent pas
+  const homonymes = nom => [...new Map([...(S.players || []), ...(S.bank || [])].filter(x => L.norm(x.name || '') === L.norm(nom || '')).map(x => [x.id, x])).values()];
+  function garderDerniers(l) { if (Store.copiesAMoi()) ls.set('pelland.lastPlayers', l.map(p => { const h = homonymes(p.name); return h.length === 1 ? { ...p, joueurId: h[0].id } : p; })); }
+  function dernierJoueur(nom, id) {
+    const l = (ls.get('pelland.lastPlayers', []) || []).filter(Boolean), h = homonymes(nom); if (!id && h.length === 1) id = h[0].id;
+    return l.find(q => id && q.joueurId === id) || (h.length > 1 ? null : l.find(q => (!q.joueurId || !id) && L.norm(q.name || '') === L.norm(nom || ''))) || null;
+  }
   // Handicap (index) d'un joueur : celui de sa fiche, sinon celui de sa dernière partie sur cet appareil
   function hcpJoueur(p) {
     if (p && p.index != null && String(p.index).trim() !== '') return String(p.index);
-    const x = (ls.get('pelland.lastPlayers', []) || []).find(q => q && L.norm(q.name || '') === L.norm((p && p.name) || ''));
+    const x = p && dernierJoueur(p.name, p.id);
     return x && x.index != null && String(x.index).trim() !== '' ? String(x.index) : '';
   }
   function hcpBouton(p) {
@@ -4297,7 +4315,7 @@ ${SPORT.bienvenueVous}</ul></section>
         if (!d.sansJeu && teamGame(fmtA, act.dd.count) && !d.teamMode) { toast('Choisissez la formation des équipes (étape Équipes).'); return; }
         const tous = lots.flatMap(x => filledIdx(x.dd).map(i => L.norm(x.dd.players[i].name)));
         if (new Set(tous).size < tous.length) return toast('Le même joueur est choisi deux fois.');
-        ls.set('pelland.lastPlayers', lots.flatMap(x => filledIdx(x.dd).map(i => x.dd.players[i])));
+        garderDerniers(lots.flatMap(x => filledIdx(x.dd).map(i => x.dd.players[i])));
         const b = $('#create'); b.disabled = true;
         const faites = [];
         const anciens = d.cartes || [];
@@ -4436,7 +4454,7 @@ ${SPORT.bienvenueVous}</ul></section>
     S.unwatchPres = Store.watchPresence(id, p => { S.presenceBlocked = p === null; S.presence = p || {}; if (S.view === 'game' && S.game) render(); });
     let first = true;
     S.unwatch = Store.watchGame(id, g => {
-      if (Store.sorti) return;   // déconnexion en cours : une lecture tardive ne doit pas réécrire la dernière partie pour le compte suivant
+      if (!Store.copiesAMoi()) return;   // déconnexion, ou autre compte : une lecture tardive ne doit pas réécrire la dernière partie pour le compte suivant
       const keepHole = S.game && !isOwner() ? S.game.currentHole : null;
       S.game = g; if (keepHole && !first) { /* les joueurs suivent le trou du responsable */ }
       first = false; ls.set('pelland.lastGame', id); ls.set('pelland.lastGameInfo', { id, createdAt: g.createdAt, course: g.course.name, players: g.players.map(p => p.name), hole: L.trouCourant(g) }); render();
@@ -5368,12 +5386,12 @@ ${SPORT.bienvenueVous}</ul></section>
 
   // Former les équipes : joueurs du groupe cochés, avec leur index ; équilibrées (A-B-C-D en serpentin) ou tirage au sort
   function balanceSheet(kind) {
-    const d = S.compDraft, last = ls.get('pelland.lastPlayers', []) || [];
-    const idxOf = n => { const x = last.find(p => p && L.norm(p.name || '') === L.norm(n)); return x && x.index != null ? String(x.index) : ''; };
+    const d = S.compDraft;
+    const idxOf = p => { const x = dernierJoueur(p.name, p.id); return x && x.index != null ? String(x.index) : ''; };
     const size = kind === 'teams' ? teamSizeOf(d) : 1;
     openSheet(`<h3>${kind === 'ryder' ? 'Répartition en camps' : kind === 'tableau' ? 'Joueur du tableau' : 'Répartition en équipe'}</h3>
       <p class="note">${kind === 'teams' ? `Cochez les joueurs (équipes de ${size}). Équilibrées : les joueurs sont classés par index et répartis en groupes A, B, C, D ; chaque équipe reçoit un joueur de chaque groupe, en serpentin, pour des handicaps d’équipe semblables.` : kind === 'ryder' ? 'Cochez les joueurs : ils sont classés par index et répartis en serpentin entre les deux camps.' : 'Cochez les joueurs du tableau.'}</p>
-      <div class="bal-list">${(S.players || []).map((p, i) => `<label class="bal-row"><input type="checkbox" data-bk="${i}" ${!d.inscrits || d.inscrits.some(n => L.norm(n) === L.norm(p.name)) ? 'checked' : ''}><span>${esc(p.name)}</span><input data-bi="${i}" type="text" inputmode="decimal" placeholder="Index" value="${esc(idxOf(p.name))}"></label>`).join('') || '<p class="note">Aucun joueur pour l’instant.</p>'}</div>
+      <div class="bal-list">${(S.players || []).map((p, i) => `<label class="bal-row"><input type="checkbox" data-bk="${i}" ${!d.inscrits || d.inscrits.some(n => L.norm(n) === L.norm(p.name)) ? 'checked' : ''}><span>${esc(p.name)}</span><input data-bi="${i}" type="text" inputmode="decimal" placeholder="Index" value="${esc(idxOf(p))}"></label>`).join('') || '<p class="note">Aucun joueur pour l’instant.</p>'}</div>
       ${kind === 'teams' ? '<div class="seg bal-mode"><button class="on" data-bm="eq" type="button">Équilibré</button><button data-bm="tirage" type="button">Tirer</button></div>' : ''}
       <div class="sheet-actions"><button class="btn" id="balGo" type="button">${kind === 'teams' ? 'Former' : kind === 'ryder' ? 'Répartir' : 'Ajouter'}</button><button class="btn ghost" data-close type="button">Annuler</button></div>`, sh => {
       let mode = 'eq';
@@ -5577,7 +5595,7 @@ ${SPORT.bienvenueVous}</ul></section>
         if ($('#tbSeed')) d.tableau.seeding = val('#tbSeed'); if ($('#tbConso')) d.tableau.consolation = $('#tbConso').checked;
       };
       // Nom choisi dans la liste du groupe : on reprend le dernier index connu de ce joueur
-      v.querySelectorAll('[data-cmn],[data-ryn],[data-tbn]').forEach(i => i.addEventListener('change', () => { const last = (ls.get('pelland.lastPlayers', []) || []).find(p => p && L.norm(p.name || '') === L.norm(i.value)); const ix = i.nextElementSibling; if (last && last.index && ix && !ix.value) ix.value = last.index; }));
+      v.querySelectorAll('[data-cmn],[data-ryn],[data-tbn]').forEach(i => i.addEventListener('change', () => { const last = dernierJoueur(i.value); const ix = i.nextElementSibling; if (last && last.index && ix && !ix.value) ix.value = last.index; }));
       $('#cmFmt').onchange = () => { sync(); const keep = { id: d.id, name: d.name, date: d.date, courseId: d.courseId, tee: d.tee }; const n = newCompDraft($('#cmFmt').value);
         const people = [...(d.teams || []).flatMap(t => t.p), ...((d.ryder || {}).sides || []).flatMap(s => s.p), ...((d.tableau || {}).entrants || [])].filter(p => p.name);
         Object.assign(d, n, keep, { name: n.name }); if (keep.id) d.name = keep.name;
@@ -10561,7 +10579,7 @@ ${SPORT.bienvenueVous}</ul></section>
     Object.assign(S, { players: garde(players, S.players), groups: garde(groups, S.groups) }); MODULE.garder(donnees, garde);
     setTimeout(chargerRetour, 800);
     MODULE.ensuite();
-    if (navigator.onLine !== false && !Store.sorti) try { ls.set(snapK, { players, groups, ...MODULE.copie(donnees), at: Date.now() }); } catch (e) { }
+    if (navigator.onLine !== false && (!Store.copiesAMoi || Store.copiesAMoi())) try { ls.set(snapK, { players, groups, ...MODULE.copie(donnees), at: Date.now() }); } catch (e) { }
     // Groupes créés avant le compteur : on l'initialise une fois avec le nombre de joueurs
     // (le compteur de joueurs est tenu par la base)
     Push.refresh().catch(() => { });
