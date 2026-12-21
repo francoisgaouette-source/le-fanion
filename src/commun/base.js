@@ -109,7 +109,7 @@
       }
       this.setGroup(g); if (player.name) ls.set('pelland.me', player.name);
     },
-    async logout() { if (window.HoldingAI) HoldingAI.deconnexion(); ['pelland.me', 'pelland.lastGame', 'pelland.lastGameInfo'].forEach(k => ls.set(k, null)); location.href = location.pathname; },
+    async logout() { this.sorti = true; if (window.HoldingAI) HoldingAI.deconnexion(); ['pelland.me', 'pelland.lastGame', 'pelland.lastGameInfo'].forEach(k => ls.set(k, null)); location.href = location.pathname; },
     // Ajoute ou change le cellulaire d'un joueur. Le joueur se connecte ensuite avec son compte HoldingAI (même cellulaire).
     async setPhone(player, phone) {
       const digits = String(phone || '').replace(/\D/g, '').replace(/^1(\d{10})$/, '$1');

@@ -33,6 +33,7 @@
     S.unwatchPres = Store.watchPresence(id, p => { S.presenceBlocked = p === null; S.presence = p || {}; if (S.view === 'game' && S.game) render(); });
     let first = true;
     S.unwatch = Store.watchGame(id, g => {
+      if (Store.sorti) return;   // déconnexion en cours : une lecture tardive ne doit pas réécrire la dernière partie pour le compte suivant
       const keepHole = S.game && !isOwner() ? S.game.currentHole : null;
       S.game = g; if (keepHole && !first) { /* les joueurs suivent le trou du responsable */ }
       first = false; ls.set('pelland.lastGame', id); ls.set('pelland.lastGameInfo', { id, createdAt: g.createdAt, course: g.course.name, players: g.players.map(p => p.name), hole: L.trouCourant(g) }); render();

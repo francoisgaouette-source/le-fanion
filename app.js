@@ -261,7 +261,7 @@
       }
       this.setGroup(g); if (player.name) ls.set('pelland.me', player.name);
     },
-    async logout() { if (window.HoldingAI) HoldingAI.deconnexion(); ['pelland.me', 'pelland.lastGame', 'pelland.lastGameInfo'].forEach(k => ls.set(k, null)); location.href = location.pathname; },
+    async logout() { this.sorti = true; if (window.HoldingAI) HoldingAI.deconnexion(); ['pelland.me', 'pelland.lastGame', 'pelland.lastGameInfo'].forEach(k => ls.set(k, null)); location.href = location.pathname; },
     // Ajoute ou change le cellulaire d'un joueur. Le joueur se connecte ensuite avec son compte HoldingAI (même cellulaire).
     async setPhone(player, phone) {
       const digits = String(phone || '').replace(/\D/g, '').replace(/^1(\d{10})$/, '$1');
@@ -4415,6 +4415,7 @@ ${SPORT.bienvenueVous}</ul></section>
     S.unwatchPres = Store.watchPresence(id, p => { S.presenceBlocked = p === null; S.presence = p || {}; if (S.view === 'game' && S.game) render(); });
     let first = true;
     S.unwatch = Store.watchGame(id, g => {
+      if (Store.sorti) return;   // déconnexion en cours : une lecture tardive ne doit pas réécrire la dernière partie pour le compte suivant
       const keepHole = S.game && !isOwner() ? S.game.currentHole : null;
       S.game = g; if (keepHole && !first) { /* les joueurs suivent le trou du responsable */ }
       first = false; ls.set('pelland.lastGame', id); ls.set('pelland.lastGameInfo', { id, createdAt: g.createdAt, course: g.course.name, players: g.players.map(p => p.name), hole: L.trouCourant(g) }); render();
