@@ -9,7 +9,8 @@
   const REGLES_CANADA = [];
   // Le texte officiel de chaque règle, chez le R&A (en français) ; E-5 est une règle locale type (Procédures du comité, section 8)
   const lienRegle = n => n === 'E-5' ? 'https://www.randa.org/fr-FR/rog/committee-procedures/sections/8' : 'https://www.randa.org/fr-FR/rog/the-rules-of-golf/rule-' + String(n).split('.')[0];
-  const QUESTIONS_REGLES = ['Ma balle est dans l’eau', 'Balle perdue : que faire ?', 'Quand jouer une balle provisoire ?', 'Ma balle est injouable', 'Ce qui est permis dans le sable'];
+  // Les questions proposées : les premières réponses prêtes de Samuel (regles-pretes.js), toutes visibles d'un toucher
+  const QUESTIONS_REGLES = ['eau-jaune', 'perdue', 'provisoire', 'injouable', 'sable'];
   const nomRegle = r => r.n === 'E-5' ? 'Règle locale E-5' : r.n ? 'Règle ' + r.n : r.sec;
   // Pas de « Demander à Samuel » sur les cartes d'animation (Francois, 11 décembre 2026) : la question se pose en haut de l'écran
   const carteRegle = (r, i) => `<section class="card regle"><span class="regle-n">${esc(nomRegle(r))}</span><h3>${esc(r.titre)}</h3>${r.perso ? `<div class="regle-avec-perso"><p>${esc(r.texte)}</p><span class="regle-perso">${[].concat(r.perso).map(n => `<img src="personnages/samuel-${n}.webp" alt="" width="400" height="600" loading="lazy">`).join('')}</span></div>` : `<p>${esc(r.texte)}</p>`}
@@ -29,22 +30,27 @@
   // Le clavardage des règles, dans la page (Francois, 17 décembre 2026 : « ça devrait être un chat en temps réel ») :
   // on écrit sa question en mots libres et Samuel répond tout de suite, avec un modèle plus fort (/api/caddie, sujet « regles »,
   // worker.js). Chaque question est notée dans la console (« [Règle] ») : les plus fréquentes deviendront des animations.
-  const rchat = { msgs: [], occupe: false, erreur: '', brouillon: '' };
+  const rchat = { msgs: [], occupe: false, erreur: '', brouillon: '', toutes: false };
   const rchatTexte = t => esc(String(t).replace(/\[\[[^\]]*\]\]/g, '').trim()).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
   function rchatHtml() {
-    const fil = rchat.msgs.length ? rchat.msgs.map(m => `<div class="rchat-msg ${m.role === 'user' ? 'moi' : 'sam'}">${rchatTexte(m.content)}</div>`).join('')
+    const fil = rchat.msgs.length ? rchat.msgs.map((m, i) => `<div class="rchat-msg ${m.role === 'user' ? 'moi' : 'sam'}">${rchatTexte(m.content)}${m.prete && i === rchat.msgs.length - 1 && !rchat.occupe ? `<button class="linkbtn rchat-autre" type="button" data-rchat="samuel">Pas ta situation ? Demande à ${esc(MARQUE.personnage)}</button>` : ''}</div>`).join('')
       : `<div class="rchat-msg sam">Une question sur une règle ? Écris-la-moi comme tu la dirais sur le terrain : je te réponds tout de suite, avec le numéro de la règle.</div>`;
     return `<section class="card rchat"><div class="rchat-tete"><img src="samuel.webp" alt="" width="44" height="44"><div><b>Demande à ${esc(MARQUE.personnage)}</b><small>Selon les Règles de golf (R&amp;A, Golf Canada)</small></div></div>
       <div class="rchat-fil" id="rchatFil" aria-live="polite">${fil}${rchat.occupe ? `<div class="rchat-msg sam rchat-attente">${esc(MARQUE.personnage)} cherche la règle…</div>` : ''}</div>
-      ${rchat.msgs.length ? '' : `<div class="chips regles-chips">${QUESTIONS_REGLES.map(q => `<button class="chip alt" type="button" data-regleq="${esc(q)}">${esc(q)}</button>`).join('')}</div>`}
+      ${rchat.msgs.length ? '' : `<div class="chips regles-chips">${(rchat.toutes ? REPONSES_PRETES : REPONSES_PRETES.filter(x => QUESTIONS_REGLES.includes(x.id))).map(x => `<button class="chip alt" type="button" data-regleq="${esc(x.q)}">${esc(x.q)}</button>`).join('')}${rchat.toutes ? '' : `<button class="chip" type="button" data-rchat="toutes">Voir (${REPONSES_PRETES.length - QUESTIONS_REGLES.length})</button>`}</div>`}
       <form class="rchat-form" id="reglesQ"><label class="sr-only" for="reglesQIn">Ta question sur une règle</label>
         <textarea id="reglesQIn" rows="2" maxlength="600" placeholder="Ex. : ma balle est dans une flaque sur l’allée, je peux la déplacer ?" enterkeyhint="send">${esc(rchat.brouillon)}</textarea>
         <button class="btn" type="submit" ${rchat.occupe ? 'disabled' : ''}>Envoyer</button></form>
       ${rchat.erreur ? `<p class="warn">${esc(rchat.erreur)}</p>` : ''}
       ${rchat.msgs.length && !rchat.occupe ? '<button class="linkbtn" type="button" data-rchat="nouveau">Recommencer</button>' : ''}</section>`;
   }
-  async function envoyerRegle(q) {
+  async function envoyerRegle(q, forcer) {
     q = String(q || '').trim(); if (!q || rchat.occupe) return;
+    // Une première question : la réponse prête, ou celle que Samuel a déjà donnée sur cet appareil, tout de suite, sans réseau
+    if (!rchat.msgs.length && !forcer) {
+      const p = reponsePrete(q), m = !p && memoireRegle(q);
+      if (p || m) { rchat.msgs.push({ role: 'user', content: q }, { role: 'assistant', content: p ? p.r : m.r, prete: true }); Object.assign(rchat, { erreur: '', brouillon: '' }); render(); rchatBas(); return; }
+    }
     if (Store.mode !== 'cloud' || Store.needLogin) { rchat.erreur = `Crée ton compte (c’est gratuit) pour poser tes questions à ${MARQUE.personnage}.`; render(); return; }
     rchat.msgs.push({ role: 'user', content: q }); Object.assign(rchat, { occupe: true, erreur: '', brouillon: '' }); render(); rchatBas();
     try {
@@ -53,13 +59,18 @@
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || `${MARQUE.personnage} n’a pas pu répondre.`);
       rchat.msgs.push({ role: 'assistant', content: d.text || '' });
+      // Samuel garde sa réponse à une première question : la même question ne lui fait plus chercher la règle
+      if (rchat.msgs.length === 2 && d.text && !/\?\s*$/.test(d.text)) retenirRegle(q, d.text);
     } catch (e) { rchat.msgs.pop(); rchat.brouillon = q; rchat.erreur = e.message || 'Pas de réseau pour l’instant. Réessaie dans un moment.'; }
     rchat.occupe = false; if (S.view === 'regles') { render(); rchatBas(); }
   }
   const rchatBas = () => setTimeout(() => { const f = $('#rchatFil'); if (f) f.scrollTop = f.scrollHeight; }, 30);
   document.addEventListener('click', e => { if (!e.target.closest) return;
     const b = e.target.closest('[data-regleq]'); if (b) { e.preventDefault(); envoyerRegle(b.dataset.regleq); return; }
-    if (e.target.closest('[data-rchat="nouveau"]')) { Object.assign(rchat, { msgs: [], erreur: '', brouillon: '' }); render(); } });
+    if (e.target.closest('[data-rchat="nouveau"]')) { Object.assign(rchat, { msgs: [], erreur: '', brouillon: '' }); render(); }
+    if (e.target.closest('[data-rchat="toutes"]')) { rchat.toutes = true; render(); }
+    // La réponse prête ne colle pas : la même question part à Samuel, qui cherche pour de vrai
+    if (e.target.closest('[data-rchat="samuel"]')) { const q = (rchat.msgs[0] || {}).content; Object.assign(rchat, { msgs: [] }); envoyerRegle(q, true); } });
   document.addEventListener('submit', e => { if (e.target && e.target.id === 'reglesQ') { e.preventDefault(); const i = $('#reglesQIn'); envoyerRegle(i.value); } });
   document.addEventListener('keydown', e => { if (e.target && e.target.id === 'reglesQIn' && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); envoyerRegle(e.target.value); } });
   document.addEventListener('input', e => { if (e.target && e.target.id === 'reglesQIn') rchat.brouillon = e.target.value; });
