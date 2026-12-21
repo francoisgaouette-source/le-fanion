@@ -118,8 +118,12 @@
           const r = await this.envoyerPartie(g);
           if (r.error && (this.sorti || /JWT|permission denied for function/i.test(r.error.message || ''))) break;   // refus causé par la session (fermée ou expirée) : le score reste en attente
           if (r.fusion) continue;
-          const now = ls.get(this.cleFile('file'), {});
-          if (!r.error || /appartient|row-level|violates/i.test(r.error.message || '')) {
+          // Seul un vrai refus de droits retire la carte de la file, d'après le code de la base et jamais d'après le texte seul :
+          // 42501 (règles d'accès), P0001 + « appartient » (proteger_partie). Et seulement si la session est encore la nôtre.
+          const droits = r.error && (r.error.code === '42501' || (r.error.code === 'P0001' && /appartient/i.test(r.error.message || '')));
+          if (droits && !await this.compteOuvert()) break;
+          const now = ls.get(this.cleFile('file'), {});   // lue après toute attente : un score tapé entre-temps y est
+          if (!r.error || droits) {
             if (now[id] && now[id].updatedAt === g.updatedAt) { delete now[id]; ls.set(this.cleFile('file'), now); }
             if (!r.error) { this.vueServeur(g); const b = ls.get(this.cleFile('depart'), {}); if (now[id]) b[id] = JSON.parse(JSON.stringify(g)); else delete b[id]; ls.set(this.cleFile('depart'), b); if (now[id]) suite = true; }
             if (r.error) toast('Non enregistré : ' + r.error.message);
