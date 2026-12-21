@@ -202,7 +202,7 @@
         // Compte relié à aucun joueur : on reste connecté, mais il faut un groupe (invitation ou nouveau groupe)
         const m = await this.ensureMember();
         if (m === false) { this.noGroup = true; this.needLogin = true; }
-        if (this.flush) { this.flush(); window.addEventListener('online', () => this.flush()); }
+        if (this.flush) { if (this.rangerFile) this.rangerFile(); this.flush(); window.addEventListener('online', () => this.flush()); }
       }
     },
     // ---------- Compte (HoldingAI) ----------
@@ -261,7 +261,7 @@
       }
       this.setGroup(g); if (player.name) ls.set('pelland.me', player.name);
     },
-    async logout() { this.sorti = true; if (window.HoldingAI) HoldingAI.deconnexion(); ['pelland.me', 'pelland.lastGame', 'pelland.lastGameInfo'].forEach(k => ls.set(k, null)); location.href = location.pathname; },
+    async logout() { this.sorti = true; if (window.HoldingAI) HoldingAI.deconnexion(); ['pelland.me', 'pelland.lastGame', 'pelland.lastGameInfo'].forEach(k => ls.set(k, null)); if (this.viderCopies) this.viderCopies(); location.href = location.pathname; },
     // Ajoute ou change le cellulaire d'un joueur. Le joueur se connecte ensuite avec son compte HoldingAI (même cellulaire).
     async setPhone(player, phone) {
       const digits = String(phone || '').replace(/\D/g, '').replace(/^1(\d{10})$/, '$1');
@@ -551,7 +551,26 @@
       }
       return 'P' + Date.now().toString(36).toUpperCase().slice(-5);
     },
-    cacheGame(g) { const all = ls.get('fanion.parties', {}); all[g.id] = g; const ids = Object.keys(all); if (ids.length > 40) ids.sort((a, b) => (all[a].updatedAt || 0) - (all[b].updatedAt || 0)).slice(0, ids.length - 40).forEach(k => delete all[k]); ls.set('fanion.parties', all); },
+    // Les cartes pas encore envoyées (file), leur point de départ et leurs conflits appartiennent à un compte : sur un appareil
+    // partagé, le compte suivant ne les voit pas, ne les envoie pas et ne peut pas les faire effacer par un refus de la base.
+    cleFile(quoi) { return 'fanion.' + quoi + (this.mode === 'cloud' && this.uid ? '.' + this.uid : ''); },
+    // L'ancienne file commune (avant le 21 décembre 2026) : chacun reprend ce qui est à lui ou à son groupe ; le reste attend son compte
+    rangerFile() {
+      if (this.cleFile('file') === 'fanion.file') return;
+      const vieux = ls.get('fanion.file', {}) || {}, ids = Object.keys(vieux).filter(id => !vieux[id].ownerUid || vieux[id].ownerUid === this.uid || vieux[id].groupId === this.gid);
+      if (!ids.length) return;
+      ['depart', 'conflits', 'file'].forEach(quoi => {
+        const de = ls.get('fanion.' + quoi, {}) || {}, a = ls.get(this.cleFile(quoi), {}) || {};
+        ids.forEach(id => { if (de[id] && !a[id]) a[id] = de[id]; }); ls.set(this.cleFile(quoi), a);
+      });
+      const file = ls.get(this.cleFile('file'), {}) || {};
+      if (ids.every(id => file[id])) ['file', 'depart', 'conflits'].forEach(quoi => { const de = ls.get('fanion.' + quoi, {}) || {}; ids.forEach(id => delete de[id]); ls.set('fanion.' + quoi, de); });
+    },
+    // À la déconnexion : les copies de lecture (cartes, accueil) partent ; les scores en attente restent, pour leur compte
+    viderCopies() {
+      try { Object.keys(localStorage).filter(k => k === 'fanion.parties' || k.startsWith('fanion.snap.')).forEach(k => localStorage.removeItem(k)); } catch (e) { }
+    },
+    cacheGame(g) { if (this.sorti) return; const all = ls.get('fanion.parties', {}); all[g.id] = g; const ids = Object.keys(all); if (ids.length > 40) ids.sort((a, b) => (all[a].updatedAt || 0) - (all[b].updatedAt || 0)).slice(0, ids.length - 40).forEach(k => delete all[k]); ls.set('fanion.parties', all); },
     cachedGame(id) { return ls.get('fanion.parties', {})[id] || null; },
     async getGame(id) {
       if (this.mode === 'cloud') {
@@ -560,19 +579,19 @@
       }
       return ls.get('pelland.games', {})[id] || null;
     },
-    pending(id) { const q = ls.get('fanion.file', {}); return q[id] ? q[id] : null; },
+    pending(id) { const q = ls.get(this.cleFile('file'), {}); return q[id] ? q[id] : null; },
     // La dernière version de chaque carte lue dans la base de données : le point de départ de nos changements (corrections.js)
     _serveur: {},
     vueServeur(g) { if (g && g.id) this._serveur[g.id] = JSON.stringify(g); },
     async saveGame(g) {
-      try { noterCorrections(this.mode === 'cloud' ? this.cachedGame(g.id) : ls.get('pelland.games', {})[g.id], g); } catch (e) { }
+      try { noterCorrections(this.mode === 'cloud' ? this.cachedGame(g.id) || this.pending(g.id) : ls.get('pelland.games', {})[g.id], g); } catch (e) { }
       g.appareil = APPAREIL_ID();
       g.updatedAt = Date.now(); if (!g.groupId) g.groupId = this.gid;
       if (this.mode === 'cloud') {
         if (!g.ownerUid) g.ownerUid = this.uid;
         this.cacheGame(g);
-        const q = ls.get('fanion.file', {}); if (!q[g.id] && this._serveur[g.id]) { const b = ls.get('fanion.depart', {}); b[g.id] = JSON.parse(this._serveur[g.id]); ls.set('fanion.depart', b); }
-        q[g.id] = g; ls.set('fanion.file', q);
+        const q = ls.get(this.cleFile('file'), {}); if (!q[g.id] && this._serveur[g.id]) { const b = ls.get(this.cleFile('depart'), {}); b[g.id] = JSON.parse(this._serveur[g.id]); ls.set(this.cleFile('depart'), b); }
+        q[g.id] = g; ls.set(this.cleFile('file'), q);
         this._emit(g);
         // hors ligne : la partie reste dans la file et part au retour du réseau ; on n'attend pas plus de 5 s
         const p = this.flush(); await Promise.race([p, new Promise(r => setTimeout(r, navigator.onLine ? 5000 : 0))]); return;
@@ -584,17 +603,19 @@
       if (this.mode !== 'cloud' || this._flushing || navigator.onLine === false) return;
       this._flushing = true;
       try {
-        const q = ls.get('fanion.file', {});
+        const q = ls.get(this.cleFile('file'), {});
         for (const id of Object.keys(q)) {
           const g = q[id];
+          if (this.sorti) break;
           const r = await this.envoyerPartie(g);
+          if (this.sorti && r.error) break;   // refus causé par la déconnexion : le score reste en attente
           if (r.fusion) continue;
-          const now = ls.get('fanion.file', {});
+          const now = ls.get(this.cleFile('file'), {});
           if (!r.error || /appartient|row-level|violates/i.test(r.error.message || '')) {
-            if (now[id] && now[id].updatedAt === g.updatedAt) { delete now[id]; ls.set('fanion.file', now); }
-            if (!r.error) { this.vueServeur(g); const b = ls.get('fanion.depart', {}); if (now[id]) b[id] = JSON.parse(JSON.stringify(g)); else delete b[id]; ls.set('fanion.depart', b); }
+            if (now[id] && now[id].updatedAt === g.updatedAt) { delete now[id]; ls.set(this.cleFile('file'), now); }
+            if (!r.error) { this.vueServeur(g); const b = ls.get(this.cleFile('depart'), {}); if (now[id]) b[id] = JSON.parse(JSON.stringify(g)); else delete b[id]; ls.set(this.cleFile('depart'), b); }
             if (r.error) toast('Non enregistré : ' + r.error.message);
-          } else if (!/fetch|network|Failed/i.test(r.error.message || '')) { toast('Non enregistré : ' + r.error.message); delete now[id]; ls.set('fanion.file', now); }
+          } else if (!/fetch|network|Failed/i.test(r.error.message || '')) { toast('Non enregistré : ' + r.error.message); delete now[id]; ls.set(this.cleFile('file'), now); }
           else break;
         }
       } catch (e) { /* réseau : on réessaiera */ } finally { this._flushing = false; }
@@ -602,7 +623,7 @@
     // Envoie une carte. Si quelqu'un d'autre l'a changée depuis notre point de départ, rien n'est écrasé : on fusionne
     // et la carte fusionnée repart (au prochain passage, ci-dessous). Sinon, l'enregistrement habituel.
     async envoyerPartie(g) {
-      const base = ls.get('fanion.depart', {})[g.id], simple = () => this.sb.rpc('partie_enregistrer', { p_id: g.id, p_group: g.groupId, p_owner: g.ownerUid || '', p_data: toDb(g) });
+      const base = ls.get(this.cleFile('depart'), {})[g.id], simple = () => this.sb.rpc('partie_enregistrer', { p_id: g.id, p_group: g.groupId, p_owner: g.ownerUid || '', p_data: toDb(g) });
       if (!base || !base.updatedAt) return simple();
       const u = await this.sb.from('parties').update({ data: toDb(g), ...(g.ownerUid ? { owner_uid: g.ownerUid } : {}) }).eq('id', g.id).eq('data->>updatedAt', String(base.updatedAt)).select('id');
       if (u.error || (u.data || []).length) return u;
@@ -612,10 +633,10 @@
       if (!eux || eux.appareil === g.appareil || !eux.updatedAt) return simple();   // carte effacée, ou notre propre envoi dont la réponse s'est perdue
       const { g: fus, conflits, joueurs } = fusionnerCartes(base, eux, g);
       fus.id = g.id; fus.groupId = g.groupId; fus.updatedAt = Date.now(); fus.appareil = g.appareil;
-      const q = ls.get('fanion.file', {}), b = ls.get('fanion.depart', {});
+      const q = ls.get(this.cleFile('file'), {}), b = ls.get(this.cleFile('depart'), {});
       if (q[g.id] && q[g.id].updatedAt !== g.updatedAt) return { fusion: true };   // un nouveau score vient d'arriver : on refera la fusion avec lui
-      q[g.id] = fus; ls.set('fanion.file', q); b[g.id] = eux; ls.set('fanion.depart', b); this.vueServeur(eux);
-      if (conflits.length) { const t = ls.get('fanion.conflits', {}) || {}; t[g.id] = (t[g.id] || []).concat(conflits); ls.set('fanion.conflits', t); }
+      q[g.id] = fus; ls.set(this.cleFile('file'), q); b[g.id] = eux; ls.set(this.cleFile('depart'), b); this.vueServeur(eux);
+      if (conflits.length) { const t = ls.get(this.cleFile('conflits'), {}) || {}; t[g.id] = (t[g.id] || []).concat(conflits); ls.set(this.cleFile('conflits'), t); }
       this.cacheGame(fus); this._emit(fus); S.undo = [];
       toast(joueurs ? 'Les joueurs de cette carte ont été changés ailleurs : vérifiez vos derniers scores.' : conflits.length ? 'Quelqu’un d’autre a corrigé la même carte : regardez les scores à confirmer.' : 'Vos changements et ceux d’un autre joueur ont été réunis.');
       setTimeout(() => this.flush(), 50);
@@ -664,7 +685,7 @@
       ls.set('pelland.jeux.' + this.gid, list);
     },
     async deleteGame(id) {
-      if (this.mode === 'cloud') { const q = ls.get('fanion.file', {}); delete q[id]; ls.set('fanion.file', q); ok(await this.sb.from('parties').delete().eq('id', id)); return; }
+      if (this.mode === 'cloud') { const q = ls.get(this.cleFile('file'), {}); delete q[id]; ls.set(this.cleFile('file'), q); ok(await this.sb.from('parties').delete().eq('id', id)); return; }
       const all = ls.get('pelland.games', {}); delete all[id]; ls.set('pelland.games', all);
     },
     async listComps() {
@@ -702,7 +723,7 @@
         let list = [];
         try { list = (ok(await this.sb.from('parties').select('data').eq('group_id', this.gid).order('updated_at', { ascending: false }).limit(200)) || []).map(r => fromDb(r.data)); list.forEach(g => { if (!this.pending(g.id)) this.vueServeur(g); }); }
         catch (e) { list = Object.values(ls.get('fanion.parties', {})).filter(g => g.groupId === this.gid); }
-        const q = ls.get('fanion.file', {}); Object.values(q).filter(g => g.groupId === this.gid).forEach(g => { list = list.filter(x => x.id !== g.id).concat([g]); });
+        const q = ls.get(this.cleFile('file'), {}); Object.values(q).filter(g => g.groupId === this.gid).forEach(g => { list = list.filter(x => x.id !== g.id).concat([g]); });
         return list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 200);
       }
       return Object.values(ls.get('pelland.games', {})).filter(g => (g.groupId || 'pelland') === this.gid).sort((a, b) => b.createdAt - a.createdAt);
@@ -9568,7 +9589,7 @@ ${SPORT.bienvenueVous}</ul></section>
   }
   // Quand les deux ont touché au même score : une question, et les deux réponses
   function conflitsHtml(g) {
-    const l = (ls.get('fanion.conflits', {}) || {})[g.id] || []; if (!l.length) return '';
+    const l = (ls.get(Store.cleFile('conflits'), {}) || {})[g.id] || []; if (!l.length) return '';
     return `<section class="card conflit"><h2>Conflit de score</h2><p class="note">Quelqu’un d’autre a corrigé la carte en même temps que toi. Lequel est le bon?</p>
       ${l.map((c, k) => `<div class="conflit-l"><span><b>Trou ${c.h}</b> · ${esc((g.players[c.i] || {}).name || '')}</span><span class="row"><button class="btn small" type="button" data-conflit="${k}|moi">${c.moi == null ? 'Rien' : c.moi} (le tien)</button><button class="btn ghost small" type="button" data-conflit="${k}|eux">${c.eux == null ? 'Rien' : c.eux} (${esc(prenomDe(c.qui) || 'l’autre')})</button></span></div>`).join('')}</section>`;
   }
@@ -9578,8 +9599,8 @@ ${SPORT.bienvenueVous}</ul></section>
   }
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-conflit]'); if (!b || !S.game) return;
-    const [k, quoi] = b.dataset.conflit.split('|'), t = ls.get('fanion.conflits', {}) || {}, l = t[S.game.id] || [], c = l[+k]; if (!c) return;
-    l.splice(+k, 1); if (l.length) t[S.game.id] = l; else delete t[S.game.id]; ls.set('fanion.conflits', t);
+    const [k, quoi] = b.dataset.conflit.split('|'), t = ls.get(Store.cleFile('conflits'), {}) || {}, l = t[S.game.id] || [], c = l[+k]; if (!c) return;
+    l.splice(+k, 1); if (l.length) t[S.game.id] = l; else delete t[S.game.id]; ls.set(Store.cleFile('conflits'), t);
     if (quoi === 'moi') { const ng = JSON.parse(JSON.stringify(S.game)), r = ng.scores[c.h] = (ng.scores[c.h] || []).slice(); while (r.length < ng.players.length) r.push(null); r[c.i] = c.moi; S.game = ng; Store.saveGame(ng); }
     render();
   });
@@ -10540,7 +10561,7 @@ ${SPORT.bienvenueVous}</ul></section>
     Object.assign(S, { players: garde(players, S.players), groups: garde(groups, S.groups) }); MODULE.garder(donnees, garde);
     setTimeout(chargerRetour, 800);
     MODULE.ensuite();
-    if (navigator.onLine !== false) try { ls.set(snapK, { players, groups, ...MODULE.copie(donnees), at: Date.now() }); } catch (e) { }
+    if (navigator.onLine !== false && !Store.sorti) try { ls.set(snapK, { players, groups, ...MODULE.copie(donnees), at: Date.now() }); } catch (e) { }
     // Groupes créés avant le compteur : on l'initialise une fois avec le nombre de joueurs
     // (le compteur de joueurs est tenu par la base)
     Push.refresh().catch(() => { });

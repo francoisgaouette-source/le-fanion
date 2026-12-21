@@ -34,7 +34,7 @@
   }
   // Quand les deux ont touché au même score : une question, et les deux réponses
   function conflitsHtml(g) {
-    const l = (ls.get('fanion.conflits', {}) || {})[g.id] || []; if (!l.length) return '';
+    const l = (ls.get(Store.cleFile('conflits'), {}) || {})[g.id] || []; if (!l.length) return '';
     return `<section class="card conflit"><h2>Conflit de score</h2><p class="note">Quelqu’un d’autre a corrigé la carte en même temps que toi. Lequel est le bon?</p>
       ${l.map((c, k) => `<div class="conflit-l"><span><b>Trou ${c.h}</b> · ${esc((g.players[c.i] || {}).name || '')}</span><span class="row"><button class="btn small" type="button" data-conflit="${k}|moi">${c.moi == null ? 'Rien' : c.moi} (le tien)</button><button class="btn ghost small" type="button" data-conflit="${k}|eux">${c.eux == null ? 'Rien' : c.eux} (${esc(prenomDe(c.qui) || 'l’autre')})</button></span></div>`).join('')}</section>`;
   }
@@ -44,8 +44,8 @@
   }
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-conflit]'); if (!b || !S.game) return;
-    const [k, quoi] = b.dataset.conflit.split('|'), t = ls.get('fanion.conflits', {}) || {}, l = t[S.game.id] || [], c = l[+k]; if (!c) return;
-    l.splice(+k, 1); if (l.length) t[S.game.id] = l; else delete t[S.game.id]; ls.set('fanion.conflits', t);
+    const [k, quoi] = b.dataset.conflit.split('|'), t = ls.get(Store.cleFile('conflits'), {}) || {}, l = t[S.game.id] || [], c = l[+k]; if (!c) return;
+    l.splice(+k, 1); if (l.length) t[S.game.id] = l; else delete t[S.game.id]; ls.set(Store.cleFile('conflits'), t);
     if (quoi === 'moi') { const ng = JSON.parse(JSON.stringify(S.game)), r = ng.scores[c.h] = (ng.scores[c.h] || []).slice(); while (r.length < ng.players.length) r.push(null); r[c.i] = c.moi; S.game = ng; Store.saveGame(ng); }
     render();
   });

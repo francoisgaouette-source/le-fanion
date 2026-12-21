@@ -50,7 +50,7 @@
         // Compte relié à aucun joueur : on reste connecté, mais il faut un groupe (invitation ou nouveau groupe)
         const m = await this.ensureMember();
         if (m === false) { this.noGroup = true; this.needLogin = true; }
-        if (this.flush) { this.flush(); window.addEventListener('online', () => this.flush()); }
+        if (this.flush) { if (this.rangerFile) this.rangerFile(); this.flush(); window.addEventListener('online', () => this.flush()); }
       }
     },
     // ---------- Compte (HoldingAI) ----------
@@ -109,7 +109,7 @@
       }
       this.setGroup(g); if (player.name) ls.set('pelland.me', player.name);
     },
-    async logout() { this.sorti = true; if (window.HoldingAI) HoldingAI.deconnexion(); ['pelland.me', 'pelland.lastGame', 'pelland.lastGameInfo'].forEach(k => ls.set(k, null)); location.href = location.pathname; },
+    async logout() { this.sorti = true; if (window.HoldingAI) HoldingAI.deconnexion(); ['pelland.me', 'pelland.lastGame', 'pelland.lastGameInfo'].forEach(k => ls.set(k, null)); if (this.viderCopies) this.viderCopies(); location.href = location.pathname; },
     // Ajoute ou change le cellulaire d'un joueur. Le joueur se connecte ensuite avec son compte HoldingAI (même cellulaire).
     async setPhone(player, phone) {
       const digits = String(phone || '').replace(/\D/g, '').replace(/^1(\d{10})$/, '$1');
