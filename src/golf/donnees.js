@@ -78,7 +78,7 @@
     async getGame(id) {
       if (this.mode === 'cloud') {
         try { const r = ok(await this.sb.from('parties').select('data').eq('id', id).maybeSingle()); if (r) { const g = fromDb(r.data); this.vueServeur(g); return this.pending(id) || g; } return this.pending(id) || null; }
-        catch (e) { const c = this.cachedGame(id); if (!c) throw e; if (!this.pending(id)) this.vueServeur(c); return c; }   // sans réseau : la dernière copie connue est le point de départ, sinon l'envoi écraserait les scores des autres
+        catch (e) { const c = this.cachedGame(id); if (c) return c; throw e; }
       }
       return ls.get('pelland.games', {})[id] || null;
     },
@@ -92,8 +92,9 @@
       g.updatedAt = Date.now(); if (!g.groupId) g.groupId = this.gid;
       if (this.mode === 'cloud') {
         if (!g.ownerUid) g.ownerUid = this.uid;
-        this.cacheGame(g);
-        const q = ls.get(this.cleFile('file'), {}); if (!q[g.id] && this._serveur[g.id]) { const b = ls.get(this.cleFile('depart'), {}); b[g.id] = JSON.parse(this._serveur[g.id]); ls.set(this.cleFile('depart'), b); }
+        // App rouverte sans réseau : la dernière copie de la carte sert de point de départ. Sans lui, l'envoi écraserait les scores des autres
+        const q = ls.get(this.cleFile('file'), {}), connue = this._serveur[g.id] || JSON.stringify(this.cachedGame(g.id)); this.cacheGame(g);
+        if (!q[g.id] && connue !== 'null') { const b = ls.get(this.cleFile('depart'), {}); b[g.id] = JSON.parse(connue); ls.set(this.cleFile('depart'), b); }
         q[g.id] = g; ls.set(this.cleFile('file'), q);
         this._emit(g);
         // hors ligne : la partie reste dans la file et part au retour du réseau ; on n'attend pas plus de 5 s
