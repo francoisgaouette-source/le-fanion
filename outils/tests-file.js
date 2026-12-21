@@ -44,9 +44,17 @@ const depart = carte({}, T, 'u-b', 'autre'), vieille = carte({ 7: 4 }, T + 1), n
   const fusion = new Function('L', 'ls', 'document', 'esc', 'prenomDe', calculs + '\nreturn fusionnerCartes;')({ norm: x => String(x).toLowerCase() }, {}, { addEventListener() {} }, String, String);
   const J2 = [{ name: 'Luc' }, { name: 'Sam' }], b0 = { players: J2, scores: { 7: [3, 3] } }, cor = (qui, nom, a, at) => ({ at, qui, h: 7, nom, de: 3, a });
   const eux = { players: J2, scores: { 7: [6, 5] }, corrections: [cor('Alex', 'Luc', 6, 1), cor('Jo', 'Sam', 5, 2)] }, moi = { players: J2, scores: { 7: [4, 3] } }, f = fusion(b0, eux, moi);
-  egal('Alex a corrigé Luc, Jo a corrigé Sam : la question sur Luc nomme Alex, le 5 de Sam reste', [f.conflits, f.g.scores[7]], [[{ h: 7, i: 0, eux: 6, moi: 4, qui: 'Alex' }], [6, 5]]);
+  egal('Alex a corrigé Luc, Jo a corrigé Sam : la question sur Luc nomme Alex, le 5 de Sam reste', [f.conflits, f.g.scores[7]], [[{ h: 7, i: 0, eux: 6, moi: 4, qui: 'Alex', sur: true }], [6, 5]]);
   egal('l’historique ne donne pas ce score : personne n’est nommé', fusion(b0, { ...eux, corrections: [cor('Alex', 'Luc', 9, 1), cor('Jo', 'Sam', 5, 2)] }, moi).conflits[0].qui, '');
   const D = [{ name: 'Luc' }, { name: 'Luc' }]; egal('deux joueurs du même nom : personne n’est nommé', fusion({ ...b0, players: D }, { ...eux, players: D, scores: { 7: [6, 6] }, corrections: [cor('Alex', 'Luc', 6, 1), cor('Jo', 'Luc', 6, 2)] }, { ...moi, players: D }).conflits.map(c => c.qui), ['']);
+  // Un conflit déjà en mémoire avant la mise à jour, avec le mauvais prénom : la carte rouverte, sans refaire la fusion (ChatGPT, 21 décembre 2026)
+  const vieux = [{ h: 7, i: 0, eux: 6, moi: 4, qui: 'Jo' }], disque = { 'fanion.conflits.u-b': { c1: vieux }, 'fanion.file.u-b': { c1: moi } }, avant = JSON.stringify(disque);
+  const html = new Function('L', 'ls', 'document', 'esc', 'prenomDe', 'Store', calculs + '\nreturn conflitsHtml;')({ norm: x => String(x).toLowerCase() }, { get: (k, d) => disque[k] || d }, { addEventListener() {} }, String, String, { cleFile: q => 'fanion.' + q + '.u-b' });
+  const boutons = g => [...html(g).matchAll(/data-conflit="[^"]*">([^<]*)</g)].map(x => x[1]), carteR = { id: 'c1', players: J2, scores: { 7: [6, 5] }, corrections: eux.corrections };
+  egal('ancien conflit : Alex, les deux choix restent', boutons(carteR), ['4 (le tien)', '6 (Alex)']);
+  egal('ancien conflit, ma correction plus récente : Alex quand même', boutons({ ...carteR, corrections: eux.corrections.concat(cor('Moi', 'Luc', 4, 3)) })[1], '6 (Alex)');
+  egal('ancien conflit sans preuve, ou deux Luc : en ligne', [boutons({ ...carteR, corrections: [cor('Jo', 'Sam', 5, 2)] })[1], boutons({ ...carteR, players: D })[1]], ['6 (en ligne)', '6 (en ligne)']);
+  egal('rien ne change en mémoire : conflit, file, le 5 de Sam', [JSON.stringify(disque) === avant, carteR.scores[7]], [true, [6, 5]]);
   if (ko) { console.error(`${ko} test(s) en échec, ${ok} réussis.`); process.exit(1); }
   console.log(`${ok} tests réussis.`);
 })();

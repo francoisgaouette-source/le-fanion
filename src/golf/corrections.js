@@ -26,7 +26,7 @@
     cellulesDe(base, eux, moi).forEach(([h, i]) => {
       const b = caseDe(base, h, i), e = caseDe(eux, h, i), m = caseDe(moi, h, i); if (m === b || m === e) return;
       if (e === b) { const r = g.scores[h] = (g.scores[h] || []).slice(); while (r.length < g.players.length) r.push(null); r[i] = m; }
-      else conflits.push({ h, i, eux: e, moi: m, qui: auteur(h, i, e) });
+      else conflits.push({ h, i, eux: e, moi: m, qui: auteur(h, i, e), sur: true });
     });
     g.events = copie(eux.events || {});
     Object.keys(moi.events || {}).forEach(h => { const b = (base.events || {})[h] || {}, m = moi.events[h] || {}; Object.keys(m).forEach(k => { if (J(m[k]) !== J(b[k])) (g.events[h] = g.events[h] || {})[k] = copie(m[k]); }); });
@@ -34,11 +34,17 @@
     if (!g.corrections.length) delete g.corrections;
     return { g, conflits };
   }
+  // Le prénom à afficher. Un conflit gardé par une version d'avant (sans « sur ») peut nommer la mauvaise personne : on le recalcule avec
+  // l'historique de la carte, sans toucher aux scores. Aucune preuve, ou deux joueurs du même nom : personne n'est nommé.
+  function autreDuConflit(g, c) {
+    if (c.sur) return c.qui || ''; const nom = (g.players[c.i] || {}).name; if (g.players.filter(p => p.name === nom).length !== 1) return '';
+    return ((g.corrections || []).slice().reverse().find(x => x.h === c.h && x.nom === nom && x.a === c.eux) || {}).qui || '';
+  }
   // Quand les deux ont touché au même score : une question, et les deux réponses
   function conflitsHtml(g) {
     const l = (ls.get(Store.cleFile('conflits'), {}) || {})[g.id] || []; if (!l.length) return '';
     return `<section class="card conflit"><h2>Conflit de score</h2><p class="note">Quelqu’un d’autre a corrigé la carte en même temps que toi. Lequel est le bon?</p>
-      ${l.map((c, k) => `<div class="conflit-l"><span><b>Trou ${c.h}</b> · ${esc((g.players[c.i] || {}).name || '')}</span><span class="row"><button class="btn small" type="button" data-conflit="${k}|moi">${c.moi == null ? 'Rien' : c.moi} (le tien)</button><button class="btn ghost small" type="button" data-conflit="${k}|eux">${c.eux == null ? 'Rien' : c.eux} (${esc(prenomDe(c.qui) || 'en ligne')})</button></span></div>`).join('')}</section>`;
+      ${l.map((c, k) => `<div class="conflit-l"><span><b>Trou ${c.h}</b> · ${esc((g.players[c.i] || {}).name || '')}</span><span class="row"><button class="btn small" type="button" data-conflit="${k}|moi">${c.moi == null ? 'Rien' : c.moi} (le tien)</button><button class="btn ghost small" type="button" data-conflit="${k}|eux">${c.eux == null ? 'Rien' : c.eux} (${esc(prenomDe(autreDuConflit(g, c)) || 'en ligne')})</button></span></div>`).join('')}</section>`;
   }
   function correctionsHtml(g) {
     const l = (g.corrections || []).slice().reverse(); if (!l.length) return '';
