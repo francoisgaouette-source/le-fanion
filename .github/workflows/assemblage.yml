@@ -11,3 +11,4 @@ jobs:
       - run: node outils/assembler.js fanion --verifier
       - run: node outils/assembler.js raquette
       - run: node outils/tests-raquette.js
+      - run: node outils/tests-file.js

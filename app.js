@@ -569,16 +569,23 @@
     // L'ancienne file commune (avant le 21 décembre 2026) ne dit pas qui a inscrit les scores. On reprend seulement les cartes de ce
     // compte. Être le seul compte visible sur l'appareil ne prouve rien (ChatGPT, dossier 7afb153f) : les autres cartes restent sur
     // l'appareil, sans être montrées ni envoyées.
+    // Si ce compte a déjà une autre version de la même carte en attente, l'ancienne attend son tour (au prochain démarrage) : rien n'est
+    // effacé. Une fois reprise, elle est toujours fusionnée avec la carte en ligne, jamais envoyée par-dessus (appareil « ancien »).
+    // Sans point de départ, on ne peut pas fusionner deux versions : elle reste sur l'appareil, sans être envoyée (aPart).
     rangerFile() {
       if (this.cleFile('file') === 'fanion.file') return;
-      const vieux = ls.get('fanion.file', {}) || {}, ids = Object.keys(vieux).filter(id => vieux[id].ownerUid === this.uid);
-      if (!ids.length) return;
-      ['depart', 'conflits', 'file'].forEach(quoi => {
-        const de = ls.get('fanion.' + quoi, {}) || {}, a = ls.get(this.cleFile(quoi), {}) || {};
-        ids.forEach(id => { if (de[id] && !a[id]) a[id] = de[id]; }); ls.set(this.cleFile(quoi), a);
+      const lire = (quoi, cle) => ls.get(cle || 'fanion.' + quoi, {}) || {}, Q = ['file', 'depart', 'conflits'];
+      const de = {}, a = {}; Q.forEach(quoi => { de[quoi] = lire(quoi); a[quoi] = lire(quoi, this.cleFile(quoi)); });
+      const ids = Object.keys(de.file).filter(id => de.file[id].ownerUid === this.uid && !de.file[id].aPart); if (!ids.length) return;
+      const pris = ids.filter(id => { if (!a.file[id]) return true; if (!de.depart[id]) de.file[id].aPart = true; return false; });
+      pris.forEach(id => {
+        a.file[id] = de.depart[id] ? { ...de.file[id], appareil: 'ancien' } : de.file[id];
+        if (de.depart[id]) a.depart[id] = de.depart[id]; else delete a.depart[id];
+        if (de.conflits[id]) a.conflits[id] = (a.conflits[id] || []).concat(de.conflits[id]);
       });
-      const file = ls.get(this.cleFile('file'), {}) || {};
-      if (ids.every(id => file[id])) ['file', 'depart', 'conflits'].forEach(quoi => { const de = ls.get('fanion.' + quoi, {}) || {}; ids.forEach(id => delete de[id]); ls.set('fanion.' + quoi, de); });
+      Q.forEach(quoi => ls.set(this.cleFile(quoi), a[quoi]));
+      const garde = lire('file', this.cleFile('file')); pris.filter(id => garde[id]).forEach(id => Q.forEach(quoi => { delete de[quoi][id]; }));   // effacée seulement si la copie est bien écrite
+      Q.forEach(quoi => ls.set('fanion.' + quoi, de[quoi]));
     },
     // Les copies de lecture (cartes, accueil, derniers joueurs, dernière partie) partent ; les scores en attente restent, pour leur compte
     viderCopies() {
@@ -589,7 +596,7 @@
     async getGame(id) {
       if (this.mode === 'cloud') {
         try { const r = ok(await this.sb.from('parties').select('data').eq('id', id).maybeSingle()); if (r) { const g = fromDb(r.data); this.vueServeur(g); return this.pending(id) || g; } return this.pending(id) || null; }
-        catch (e) { const c = this.cachedGame(id); if (c) return c; throw e; }
+        catch (e) { const c = this.cachedGame(id); if (!c) throw e; if (!this.pending(id)) this.vueServeur(c); return c; }   // sans réseau : la dernière copie connue est le point de départ, sinon l'envoi écraserait les scores des autres
       }
       return ls.get('pelland.games', {})[id] || null;
     },
