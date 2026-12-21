@@ -6593,7 +6593,7 @@ Règle 4.1b` },
 Si tu fais tomber ta balle du té avant ton élan, remets-la sans pénalité.
 Règle 6.1b` },
     { id: 'enfoncee', q: 'Ma balle est enfoncée dans le sol', fort: /\b(enfonce|enfoncee|plantee|dans son trou|dans sa marque|dans le sol|dans la terre)\b/, mots: ['enfoncee', 'allee', 'herbe'],
-      r: `**Dégagement gratuit, sans pénalité, partout sauf dans le sable.**
+      r: `**Dégagement gratuit, sans pénalité, dans l’allée ou l’herbe longue. Pas dans le sable ni dans l’eau.**
 1. Marque l’endroit juste derrière ta balle, lève-la et nettoie-la.
 2. Laisse-la tomber à une longueur de bâton de ce point, pas plus près du trou.
 3. Elle doit s’arrêter dans cet espace.
@@ -6609,7 +6609,7 @@ Règle 13.1f` },
     { id: 'divot', q: 'Ma balle est dans une marque de motte (divot)', fort: /\b(divot|motte|marque de motte|trou de motte|sable de reparation)\b/, mots: ['divot', 'motte'],
       r: `**Pas de chance : tu dois la jouer comme elle est, sans dégagement.**
 1. Une marque de motte n’est pas un terrain en réparation.
-2. Ne remets pas la motte dans le trou et ne piétine pas autour : ce serait améliorer ta position (${PG}).
+2. Ne remets pas la motte dans le trou et ne piétine pas autour : ce serait améliorer ta position, et c’est la ${PG}.
 3. Joue ta balle comme elle est.
 Exception : si le comité a une règle locale pour ces marques, ou si la marque est identifiée comme terrain en réparation.
 Règle 9.1 et 8.1` },
