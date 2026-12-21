@@ -48,8 +48,9 @@
     q = String(q || '').trim(); if (!q || rchat.occupe) return;
     // Une première question : la réponse prête, ou celle que Samuel a déjà donnée sur cet appareil, tout de suite, sans réseau
     if (!rchat.msgs.length && !forcer) {
-      const p = reponsePrete(q), m = !p && memoireRegle(q);
-      if (p || m) { rchat.msgs.push({ role: 'user', content: q }, { role: 'assistant', content: p ? p.r : m.r, prete: true }); Object.assign(rchat, { erreur: '', brouillon: '' }); render(); rchatBas(); return; }
+      // La réponse que Samuel a déjà cherchée pour cette question passe avant la réponse prête (on l'avait peut-être écartée)
+      const m = memoireRegle(q), p = !m && reponsePrete(q);
+      if (p || m) { rchat.msgs.push({ role: 'user', content: q }, { role: 'assistant', content: m ? m.r : p.r, prete: true }); Object.assign(rchat, { erreur: '', brouillon: '' }); render(); rchatBas(); return; }
     }
     if (Store.mode !== 'cloud' || Store.needLogin) { rchat.erreur = `Crée ton compte (c’est gratuit) pour poser tes questions à ${MARQUE.personnage}.`; render(); return; }
     rchat.msgs.push({ role: 'user', content: q }); Object.assign(rchat, { occupe: true, erreur: '', brouillon: '' }); render(); rchatBas();

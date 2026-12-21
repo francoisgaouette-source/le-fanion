@@ -6639,13 +6639,17 @@ Règle 8.1` }
     if (!l.length || (l[1] && l[1].n === l[0].n)) return null;
     return l[0].x;
   }
-  // La mémoire de Samuel sur cet appareil : ses réponses aux questions déjà posées, pour ne pas les chercher encore
-  const MEMOIRE_REGLES = 'fanion.regles.memoire', MAX_MEMOIRE = 60;
-  const memoireRegle = q => (ls.get(MEMOIRE_REGLES, {}) || {})[simpleQ(q)] || null;
+  // La mémoire de Samuel sur cet appareil : ses réponses aux questions déjà posées, pour ne pas les chercher encore.
+  // Une mémoire par compte (un autre compte sur le même téléphone ne voit pas ces questions), et une édition des Règles :
+  // quand les Règles changent (EDITION_REGLES), les anciennes réponses ne servent plus.
+  const EDITION_REGLES = '2023', MAX_MEMOIRE = 60;
+  const cleMemoire = () => Store.uid ? 'fanion.regles.memoire.' + Store.uid : '';
+  const memoireRegle = q => { const k = cleMemoire(), x = k && (ls.get(k, {}) || {})[simpleQ(q)]; return x && x.ed === EDITION_REGLES ? x : null; };
   function retenirRegle(q, r) {
-    const m = ls.get(MEMOIRE_REGLES, {}) || {}; m[simpleQ(q)] = { r, le: Date.now() };
+    const c = cleMemoire(); if (!c) return;
+    const m = ls.get(c, {}) || {}; m[simpleQ(q)] = { r, le: Date.now(), ed: EDITION_REGLES };
     const k = Object.keys(m); if (k.length > MAX_MEMOIRE) k.sort((a, b) => m[a].le - m[b].le).slice(0, k.length - MAX_MEMOIRE).forEach(x => delete m[x]);
-    ls.set(MEMOIRE_REGLES, m);
+    ls.set(c, m);
   }
   // ==== src/golf/regles.js ====
   // =====================================================================
@@ -6698,8 +6702,9 @@ Règle 8.1` }
     q = String(q || '').trim(); if (!q || rchat.occupe) return;
     // Une première question : la réponse prête, ou celle que Samuel a déjà donnée sur cet appareil, tout de suite, sans réseau
     if (!rchat.msgs.length && !forcer) {
-      const p = reponsePrete(q), m = !p && memoireRegle(q);
-      if (p || m) { rchat.msgs.push({ role: 'user', content: q }, { role: 'assistant', content: p ? p.r : m.r, prete: true }); Object.assign(rchat, { erreur: '', brouillon: '' }); render(); rchatBas(); return; }
+      // La réponse que Samuel a déjà cherchée pour cette question passe avant la réponse prête (on l'avait peut-être écartée)
+      const m = memoireRegle(q), p = !m && reponsePrete(q);
+      if (p || m) { rchat.msgs.push({ role: 'user', content: q }, { role: 'assistant', content: m ? m.r : p.r, prete: true }); Object.assign(rchat, { erreur: '', brouillon: '' }); render(); rchatBas(); return; }
     }
     if (Store.mode !== 'cloud' || Store.needLogin) { rchat.erreur = `Crée ton compte (c’est gratuit) pour poser tes questions à ${MARQUE.personnage}.`; render(); return; }
     rchat.msgs.push({ role: 'user', content: q }); Object.assign(rchat, { occupe: true, erreur: '', brouillon: '' }); render(); rchatBas();
