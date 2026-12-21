@@ -20,6 +20,8 @@
   const SPORT = {
     // Plus de groupe à l'écran (décision de Francois, 3 décembre 2026) : l'organisateur invite ses joueurs (« Mes joueurs »)
     sansGroupe: true,
+    // La liste des « STOP » aux textos (idée 7, 14 décembre 2026) : la base du Fanion la tient (20261221_textos_arretes.sql)
+    stopTextos: true,
     // Tout est ouvert gratuitement jusqu'à l'ouverture des paiements (décision de Francois, 10 décembre 2026).
     // Pour remettre les forfaits : enlever cette ligne (rien d'autre à défaire ; les vrais forfaits payés ne sont pas touchés).
     ouvert: { max: 32, court: 'Gratuit : tout est ouvert.' },
@@ -353,7 +355,9 @@
       if (this.mode === 'cloud') {
         let q = this.sb.from('joueurs').select('id, group_id, acct, auth_email, data'); if (!all) q = q.eq('group_id', this.gid);
         const list = (ok(await q) || []).map(rowJoueur).filter(mine);
+        const stop = SPORT.stopTextos && !all ? this.sb.rpc('textos_arretes', { p_group: this.gid }).then(r => r.error ? null : r.data || [], () => null) : null;
         try { const ph = ok(await this.sb.from('telephones').select('player_id, phone').eq('group_id', this.gid)) || []; const m = {}; ph.forEach(x => { m[x.player_id] = x.phone; }); list.forEach(p => { if (m[p.id]) p.phone = m[p.id]; }); this.phonesBlocked = false; } catch (e) { this.phonesBlocked = true; }
+        const refus = stop && await stop; if (refus) this.arrets = { gid: this.gid, joueurs: new Set(refus.map(x => x.player_id)), nums: new Set(refus.map(x => dix(x.phone))) };
         return list.sort(byName);
       }
       return ls.get('pelland.players', []).filter(mine).sort(byName);
@@ -1187,9 +1191,9 @@ ${SPORT.bienvenueVous}</ul></section>
     const r = mesRondes().find(x => monCoin(x.o) && !(x.o.cartes || {})[x.dt] && x.dt > Date.now()); if (!r) return '';
     const { o, dt } = r, reps = offreReps(o), base = o.invites || (S.players || []).map(p => p.name);
     const sansRep = base.filter(n => { const x = reps.find(y => L.norm(y.name || '') === L.norm(n)); return !x || (!(x.dates || []).includes(dt) && x.non && !(x.non || []).includes(dt)); });
-    const tel = n => ((S.players || []).find(p => L.norm(p.name || '') === L.norm(n)) || {}).phone;
+    const joueur = n => (S.players || []).find(p => L.norm(p.name || '') === L.norm(n)), tel = n => (joueur(n) || {}).phone;
     return `<section class="card acc-carte acc-manquantes"><h2>Réponse manquante</h2><p class="note">${esc(fmtDate(dt, o))} · ${esc(String(o.course || '').replace(/^Club de golf /i, ''))}</p>
-      ${sansRep.length ? `<ul class="acc-noms">${sansRep.map(n => `<li><span class="acc-av" aria-hidden="true">${esc(initiales(n))}</span><b>${esc(n)}</b>${tel(n) ? `<button class="linkbtn" type="button" data-accueil-relancer="${esc(o.id + '|' + n)}">Relancer</button>` : '<small>Pas de cellulaire</small>'}</li>`).join('')}</ul>`
+      ${sansRep.length ? `<ul class="acc-noms">${sansRep.map(n => `<li><span class="acc-av" aria-hidden="true">${esc(initiales(n))}</span><b>${esc(n)}</b>${refuseTexto(joueur(n)) ? '<small>Pas de texto</small>' : tel(n) ? `<button class="linkbtn" type="button" data-accueil-relancer="${esc(o.id + '|' + n)}">Relancer</button>` : '<small>Pas de cellulaire</small>'}</li>`).join('')}</ul>`
         : '<p class="note">Tout le monde a répondu.</p>'}</section>`;
   }
   const initiales = n => String(n || '').split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
@@ -1875,7 +1879,7 @@ ${SPORT.bienvenueVous}</ul></section>
     // Le module peut ajouter ses propres réglages en tête (ex. Le Fanion : le profil de golfeur)
     // Avec des sections (SPORT.reglagesMenu), chaque morceau dit la sienne (data-sec)
     const sec = (k, h) => !SPORT.reglagesMenu || !h ? h : `<div data-sec="${k}">${h}</div>`;
-    return `${sec('profil', MODULE.reglagesPropres ? MODULE.reglagesPropres() : '')}${sec('forfait', forfaitHtml())}
+    return `${sec('profil', MODULE.reglagesPropres ? MODULE.reglagesPropres() : '')}${sec('profil', mesTextosHtml())}${sec('forfait', forfaitHtml())}
       ${SG() ? sec('forfait', SPORT.offre ? '' : organiserMoiHtml()) : `<h3 class="acct-h acct-h-act"><span>Groupe (${l.filter(x => !x.archived).length})</span><button class="btn ghost small" data-viral type="button">+ Créer</button></h3>
       ${groupRows(l.filter(x => !x.archived), Store.gid, l)}
       ${l.some(x => x.archived) ? `<h3 class="acct-h">Groupe archivé (${l.filter(x => x.archived).length})</h3>
@@ -1996,6 +2000,7 @@ ${SPORT.bienvenueVous}</ul></section>
   function bindCompte(v) {
       const rg = v.querySelector('#rgCommuns');
       if (rg && window.Reglages) {
+        chargerMesTextos();
         if (S.acctGroups == null) Store.myGroupList().then(l => { S.acctGroups = l; S.myPlayers = l; if (S.view === 'compte') render(); }).catch(() => { S.acctGroups = []; });
         Reglages.monter(rg, { effacement: true, app: (window.APP_CONFIG.HOLDINGAI || {}).app, nom: MARQUE.nomApp, feminin: MARQUE.id === 'lechange' ? false : undefined, tu: true,
           base: { url: window.APP_CONFIG.supabaseUrl, cle: window.APP_CONFIG.supabaseKey },
@@ -2662,8 +2667,8 @@ ${SPORT.bienvenueVous}</ul></section>
       const c = sel != null ? choices[sel] : null;
       sh.innerHTML = `<h3>Rappel</h3>
         ${choices.length ? `<div class="list">${choices.map((x, i) => `<button class="item rem-opt ${sel === i ? 'on' : ''}" data-rc="${i}" type="button"><b>${esc(x.label)}</b><span>${x.ps.length} joueur${x.ps.length > 1 ? 's' : ''}${x.ps.length ? ' : ' + esc(x.ps.map(p => p.name.split(' ')[0]).join(', ')) : ''}</span></button>`).join('')}</div>` : '<p class="note">Aucun rappel à envoyer pour l’instant.</p>'}
-        ${c ? `<label>Message<textarea id="rmMsg" rows="4">${esc(c.text)}</textarea></label>${c.ps.some(p => !p.phone) ? `<p class="warn" style="margin:6px 0">Pas de numéro pour ${esc(c.ps.filter(p => !p.phone).map(p => p.name).join(', '))}.</p>` : ''}` : ''}
-        <div class="row"><button class="btn small" id="rmGo" type="button" ${c && c.ps.some(p => p.phone) ? '' : 'disabled'}>Envoyer le texto${c ? ` (${c.ps.filter(p => p.phone).length})` : ''}</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`;
+        ${c ? `<label>Message<textarea id="rmMsg" rows="4">${esc(c.text)}</textarea></label>${c.ps.some(refuseTexto) ? `<p class="warn" style="margin:6px 0">Plus de textos pour ${esc(c.ps.filter(refuseTexto).map(p => p.name).join(', '))} : préviens-les autrement.</p>` : ''}${c.ps.some(p => !p.phone) ? `<p class="warn" style="margin:6px 0">Pas de numéro pour ${esc(c.ps.filter(p => !p.phone).map(p => p.name).join(', '))}.</p>` : ''}` : ''}
+        <div class="row"><button class="btn small" id="rmGo" type="button" ${c && c.ps.some(p => p.phone && !refuseTexto(p)) ? '' : 'disabled'}>Envoyer le texto${c ? ` (${c.ps.filter(p => p.phone && !refuseTexto(p)).length})` : ''}</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`;
       sh.querySelectorAll('[data-rc]').forEach(bt => bt.onclick = () => draw(sh, +bt.dataset.rc));
       sh.querySelector('[data-close]').onclick = closeSheet;
       const go = sh.querySelector('#rmGo'); if (go) go.onclick = () => { if (!c) return; const txt = sh.querySelector('#rmMsg').value; closeSheet();
@@ -3651,7 +3656,7 @@ ${SPORT.bienvenueVous}</ul></section>
   // ---------- Relances (Le Fanion) : un invité sans compte est relancé aux 7 jours, 3 fois au plus ----------
   const RELANCE_JOURS = 7, RELANCE_MAX = 3;
   const dernierEnvoi = p => Math.max(p.createdAt || 0, ...((p.relances || []).filter(Number.isFinite)));
-  const sansCompte = () => ((S.bank || S.players) || []).filter(p => !hasAccepted(p) && p.id !== ownerId() && (p.phone || '').length >= 10);
+  const sansCompte = () => ((S.bank || S.players) || []).filter(p => !hasAccepted(p) && p.id !== ownerId() && (p.phone || '').length >= 10 && !refuseTexto(p));
   const aRelancer = () => sansCompte().filter(p => (p.relances || []).length < RELANCE_MAX && Date.now() - dernierEnvoi(p) >= RELANCE_JOURS * 864e5);
   const sansReponse = () => sansCompte().filter(p => (p.relances || []).length >= RELANCE_MAX && Date.now() - dernierEnvoi(p) >= RELANCE_JOURS * 864e5);
   function relancesHtml() {
@@ -3681,7 +3686,7 @@ ${SPORT.bienvenueVous}</ul></section>
   function banqueHtml() {
     if (!canOrganize() || !S.bank) return '';
     const hors = filtreEtiq(S.bank.filter(p => p.membre === false)), conf = hors.filter(hasAccepted), att = hors.filter(p => !hasAccepted(p)), room = roomLeft();
-    const ligne = (p, act) => `<div class="item pl-row bank-row"><div><b class="${SG() && !hasAccepted(p) ? 'sans-compte' : ''}">${esc(p.name)}</b>${SG() ? forfaitPastille(p) : ''}${etiqChips(p)}<span>${SG() ? '' : hasAccepted(p) ? '<span class="pl-st ok">✓ Confirmé</span>' : '<span class="pl-st wait">En attente de confirmation</span>'}${p.phone ? ' · ☎ ' + esc(fmtPhone(p.phone)) : SG() ? ' · Pas de numéro' : ''}</span></div><span class="row" style="flex-wrap:nowrap;flex:none">${MODULE.joueurInfo ? MODULE.joueurInfo(p) : ''}${SG() && isProprio() ? `<button class="btn ghost small" data-etiqj="${esc(p.id)}" type="button" aria-label="Étiquette de ${esc(p.name)}">Étiquette</button>` : ''}${act}</span></div>`;
+    const ligne = (p, act) => `<div class="item pl-row bank-row"><div><b class="${SG() && !hasAccepted(p) ? 'sans-compte' : ''}">${esc(p.name)}</b>${SG() ? forfaitPastille(p) : ''}${stopPastille(p)}${etiqChips(p)}<span>${SG() ? '' : hasAccepted(p) ? '<span class="pl-st ok">✓ Confirmé</span>' : '<span class="pl-st wait">En attente de confirmation</span>'}${p.phone ? ' · ☎ ' + esc(fmtPhone(p.phone)) : SG() ? ' · Pas de numéro' : ''}</span></div><span class="row" style="flex-wrap:nowrap;flex:none">${MODULE.joueurInfo ? MODULE.joueurInfo(p) : ''}${SG() && isProprio() ? `<button class="btn ghost small" data-etiqj="${esc(p.id)}" type="button" aria-label="Étiquette de ${esc(p.name)}">Étiquette</button>` : ''}${act}</span></div>`;
     const tete = SG() ? `<h2 class="pl-sec">Joueur inactif <small>${hors.length}</small></h2>` : `<h3 class="acct-h">Banque de joueurs : hors du groupe (${hors.length})</h3>
       <p class="note"><b>Banque : ${S.bank.length} / ${BANQUE_MAX} joueurs.</b> Le groupe compte ${S.players.length} / ${planOf().max} membres. ${room > 0 ? `Ajoute au groupe les joueurs confirmés (il reste ${room} place${room > 1 ? 's' : ''}).` : 'Le groupe est complet.'}</p>`;
     // Le Fanion : actif ou inactif, avec ou sans compte (demande de Francois, 4 décembre 2026) ; un seul tableau d'inactifs
@@ -3744,7 +3749,7 @@ ${SPORT.bienvenueVous}</ul></section>
   }
   function plStatus(p) {
     // Le Fanion : le forfait du joueur (forfait.js) ; le nom est en rouge quand le compte n'est pas créé (banque.js)
-    if (SG()) return forfaitPastille(p);
+    if (SG()) return forfaitPastille(p) + stopPastille(p);
     if (hasAccepted(p)) return ' <span class="pl-st ok" title="Invitation acceptée : compte créé">✓ Compte créé</span>' + notifStatus(p);
     // Le Fanion : le cellulaire est obligatoire pour ajouter un joueur et créer son compte, donc pas de « Sans cellulaire »
     if (p.phone || p.phoneHint || SG()) return ' <span class="pl-st wait" title="Le texto d’invitation a pu être envoyé ; le joueur n’a pas encore créé son compte">Invité · en attente</span>';
@@ -5710,6 +5715,38 @@ ${SPORT.bienvenueVous}</ul></section>
     return tous.filter(p => p.id !== meId() && forfaitJoueur(p) === 'gratuit');
   }
   const dix = n => String(n || '').replace(/\D/g, '').slice(-10);
+  // La liste des « STOP » (Francois, 14 décembre 2026) : un numéro qui a dit STOP ne reçoit plus de texto, ni par le serveur, ni par Messages
+  const listeStop = () => (Store.arrets && Store.arrets.gid === Store.gid ? Store.arrets : null);
+  const refuseTexto = p => { const l = listeStop(); return !!(l && p && (l.joueurs.has(p.id) || l.nums.has(dix(p.phone)))); };
+  const stopPastille = p => refuseTexto(p) ? ' <span class="pl-st none" title="Il a demandé de ne plus recevoir de textos">Pas de texto</span>' : '';
+  function trierStop(nums) {
+    const l = listeStop(), oui = [], non = []; nums.forEach(n => (l && l.nums.has(dix(n)) ? non : oui).push(n));
+    const noms = non.map(n => { const p = [...(S.players || []), ...(S.bank || [])].find(x => dix(x.phone) === dix(n)); return p ? p.name : fmtPhone(dix(n)); });
+    return { oui, non, phrase: non.length ? `${noms.join(', ')} ne ${non.length > 1 ? 'veulent' : 'veut'} plus de textos.` : '' };
+  }
+  // Réglage : mon propre choix, pour le cellulaire de mon compte
+  function mesTextosHtml() {
+    const t = S.mesTextos; if (!SPORT.stopTextos || !t || !t.numero) return '';
+    const [titre, detail, bouton] = !t.arrete ? ['Tu reçois les textos', 'Les invitations et les rappels de tes organisateurs.', 'Arrêter']
+      : t.source === 'texto' ? ['Tu ne reçois plus de textos', 'Tu as répondu STOP. Pour reprendre, réponds START au même numéro.', '']
+      : ['Tu ne reçois plus de textos', 'Tes organisateurs le voient. Tes invitations restent dans l’app.', 'Reprendre'];
+    return `<h3 class="acct-h">Texto</h3><div class="acct-box acct-g"><div><b>${titre}</b><small>${detail}</small></div>${bouton ? `<button class="btn ghost small" style="min-height:44px" data-mestextos="${t.arrete ? 1 : 0}" type="button">${bouton}</button>` : ''}</div>`;
+  }
+  async function chargerMesTextos() {
+    if (!SPORT.stopTextos || Store.mode !== 'cloud' || !Store.uid || S.mesTextos !== undefined) return;
+    S.mesTextos = null;
+    try { const r = await Store.sb.rpc('mes_textos'); if (!r.error && r.data) { S.mesTextos = r.data; if (S.view === 'compte') render(); } } catch (e) { }
+  }
+  document.addEventListener('click', async e => {
+    const b = e.target.closest && e.target.closest('[data-mestextos]'); if (!b) return;
+    const recevoir = b.dataset.mestextos === '1'; b.disabled = true;
+    try {
+      const r = await Store.sb.rpc('mes_textos', { p_recevoir: recevoir }); if (r.error) throw r.error;
+      S.mesTextos = r.data; toast(r.data.arrete ? 'C’est noté : plus de textos.' : 'Tu recevras de nouveau les textos.');
+      S.players = await Store.listPlayers().catch(() => S.players);
+    } catch (x) { toast('Ça n’a pas marché. Réessaie dans un instant.'); }
+    render();
+  });
   // =====================================================================
   // Notifications de l'app (Web Push) : gratuites, envoyées par le serveur Fanion aux membres abonnés du groupe
   // =====================================================================
@@ -5817,6 +5854,11 @@ ${SPORT.bienvenueVous}</ul></section>
   }
   async function openSms(nums, text, version) {
     nums = (nums || []).filter(Boolean);
+    if (!version && nums.length) {
+      const t = trierStop(nums);
+      if (!t.oui.length) return toast(t.phrase + ' Rien n’est parti.');
+      if (t.non.length) { await openSms(t.oui, text); setTimeout(() => toast(t.phrase), 3200); return; }
+    }
     // Comptes gratuits : leur texto porte la ligne du forfait Participant (envoi automatique seulement : Messages n'ouvre qu'un texto)
     const ligne = !version && lignePayant(), gr = ligne ? new Set(joueursGratuits().map(p => dix(p.phone)).filter(Boolean)) : new Set();
     const aGr = nums.filter(n => gr.has(dix(n)));
@@ -5839,6 +5881,7 @@ ${SPORT.bienvenueVous}</ul></section>
     openSmsApp(nums, text);
   }
   function openSmsApp(nums, text) {
+    if (nums.length) { const t = trierStop(nums); if (!t.oui.length) return toast(t.phrase + ' Rien n’est parti.'); nums = t.oui; }
     if (BETA) return simule('texto');
     const body = encodeURIComponent(text), ios = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
     const url = ios ? `sms:/open?addresses=${nums.join(',')}&body=${body}` : `sms:${nums.join(',')}?body=${body}`;

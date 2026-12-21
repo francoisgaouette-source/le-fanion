@@ -191,7 +191,7 @@
   // ---------- Relances (Le Fanion) : un invité sans compte est relancé aux 7 jours, 3 fois au plus ----------
   const RELANCE_JOURS = 7, RELANCE_MAX = 3;
   const dernierEnvoi = p => Math.max(p.createdAt || 0, ...((p.relances || []).filter(Number.isFinite)));
-  const sansCompte = () => ((S.bank || S.players) || []).filter(p => !hasAccepted(p) && p.id !== ownerId() && (p.phone || '').length >= 10);
+  const sansCompte = () => ((S.bank || S.players) || []).filter(p => !hasAccepted(p) && p.id !== ownerId() && (p.phone || '').length >= 10 && !refuseTexto(p));
   const aRelancer = () => sansCompte().filter(p => (p.relances || []).length < RELANCE_MAX && Date.now() - dernierEnvoi(p) >= RELANCE_JOURS * 864e5);
   const sansReponse = () => sansCompte().filter(p => (p.relances || []).length >= RELANCE_MAX && Date.now() - dernierEnvoi(p) >= RELANCE_JOURS * 864e5);
   function relancesHtml() {
@@ -221,7 +221,7 @@
   function banqueHtml() {
     if (!canOrganize() || !S.bank) return '';
     const hors = filtreEtiq(S.bank.filter(p => p.membre === false)), conf = hors.filter(hasAccepted), att = hors.filter(p => !hasAccepted(p)), room = roomLeft();
-    const ligne = (p, act) => `<div class="item pl-row bank-row"><div><b class="${SG() && !hasAccepted(p) ? 'sans-compte' : ''}">${esc(p.name)}</b>${SG() ? forfaitPastille(p) : ''}${etiqChips(p)}<span>${SG() ? '' : hasAccepted(p) ? '<span class="pl-st ok">✓ Confirmé</span>' : '<span class="pl-st wait">En attente de confirmation</span>'}${p.phone ? ' · ☎ ' + esc(fmtPhone(p.phone)) : SG() ? ' · Pas de numéro' : ''}</span></div><span class="row" style="flex-wrap:nowrap;flex:none">${MODULE.joueurInfo ? MODULE.joueurInfo(p) : ''}${SG() && isProprio() ? `<button class="btn ghost small" data-etiqj="${esc(p.id)}" type="button" aria-label="Étiquette de ${esc(p.name)}">Étiquette</button>` : ''}${act}</span></div>`;
+    const ligne = (p, act) => `<div class="item pl-row bank-row"><div><b class="${SG() && !hasAccepted(p) ? 'sans-compte' : ''}">${esc(p.name)}</b>${SG() ? forfaitPastille(p) : ''}${stopPastille(p)}${etiqChips(p)}<span>${SG() ? '' : hasAccepted(p) ? '<span class="pl-st ok">✓ Confirmé</span>' : '<span class="pl-st wait">En attente de confirmation</span>'}${p.phone ? ' · ☎ ' + esc(fmtPhone(p.phone)) : SG() ? ' · Pas de numéro' : ''}</span></div><span class="row" style="flex-wrap:nowrap;flex:none">${MODULE.joueurInfo ? MODULE.joueurInfo(p) : ''}${SG() && isProprio() ? `<button class="btn ghost small" data-etiqj="${esc(p.id)}" type="button" aria-label="Étiquette de ${esc(p.name)}">Étiquette</button>` : ''}${act}</span></div>`;
     const tete = SG() ? `<h2 class="pl-sec">Joueur inactif <small>${hors.length}</small></h2>` : `<h3 class="acct-h">Banque de joueurs : hors du groupe (${hors.length})</h3>
       <p class="note"><b>Banque : ${S.bank.length} / ${BANQUE_MAX} joueurs.</b> Le groupe compte ${S.players.length} / ${planOf().max} membres. ${room > 0 ? `Ajoute au groupe les joueurs confirmés (il reste ${room} place${room > 1 ? 's' : ''}).` : 'Le groupe est complet.'}</p>`;
     // Le Fanion : actif ou inactif, avec ou sans compte (demande de Francois, 4 décembre 2026) ; un seul tableau d'inactifs

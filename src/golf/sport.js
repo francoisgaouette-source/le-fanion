@@ -4,6 +4,8 @@
   const SPORT = {
     // Plus de groupe à l'écran (décision de Francois, 3 décembre 2026) : l'organisateur invite ses joueurs (« Mes joueurs »)
     sansGroupe: true,
+    // La liste des « STOP » aux textos (idée 7, 14 décembre 2026) : la base du Fanion la tient (20261221_textos_arretes.sql)
+    stopTextos: true,
     // Tout est ouvert gratuitement jusqu'à l'ouverture des paiements (décision de Francois, 10 décembre 2026).
     // Pour remettre les forfaits : enlever cette ligne (rien d'autre à défaire ; les vrais forfaits payés ne sont pas touchés).
     ouvert: { max: 32, court: 'Gratuit : tout est ouvert.' },

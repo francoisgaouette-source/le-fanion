@@ -94,6 +94,29 @@ async function ouvrirLot(tok, infos) {
     const d = await r.json(); return r.ok && d.lot && d.jeton ? d : null;
   } catch (e) { return null; }
 }
+// --- La liste des « STOP » (loi anti-pourriel ; Francois, 14 décembre 2026) : tenue par la base (20261221_textos_arretes.sql) ---
+// Lue avec le jeton du membre. Si elle ne répond pas, aucun texto ne part. L'Échange (autre base) n'a pas encore la sienne.
+async function numerosStop(tok, groupe, app) {
+  if (!app.stop) return new Set();
+  const r = await fetch(app.sb + '/rest/v1/rpc/textos_arretes', { method: 'POST', headers: { apikey: app.sbKey, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_group: groupe }) });
+  if (!r.ok) throw new Error('liste STOP'); return new Set((await r.json()).map(x => String(x.phone || '').replace(/\D/g, '').slice(-10)));
+}
+const motTexto = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().replace(/[.!]+$/, '').trim().toLowerCase();
+const estStop = t => ['stop', 'stopall', 'arret', 'arreter', 'unsubscribe', 'desabonner', 'cancel', 'end', 'quit', 'fin'].includes(motTexto(t));
+const estStart = t => ['start', 'unstop', 'reprendre'].includes(motTexto(t));
+// Note un STOP ou un START reçu par texto. Demande le secret SUPABASE_SERVICE_ROLE_KEY (la clé de service du projet « Le Fanion »).
+async function noterStop(env, numero, arret) {
+  if (!env.SUPABASE_SERVICE_ROLE_KEY) throw new Error('clé de service absente');
+  const r = await fetch(SB + '/rest/v1/rpc/textos_recu', { method: 'POST', headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY, Authorization: 'Bearer ' + env.SUPABASE_SERVICE_ROLE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_e164: numero, p_arret: arret }) });
+  if (!r.ok) throw new Error('STOP non noté (' + r.status + ')');
+}
+// La signature de Twilio : HMAC-SHA1 de l'adresse suivie des champs triés, en base64
+async function vientDeTwilio(env, req, champs) {
+  const sig = req.headers.get('X-Twilio-Signature') || ''; if (!env.TWILIO_AUTH_TOKEN || !sig) return false;
+  const cle = await crypto.subtle.importKey('raw', new TextEncoder().encode(env.TWILIO_AUTH_TOKEN), { name: 'HMAC', hash: 'SHA-1' }, false, ['verify']);
+  let s; try { s = Uint8Array.from(atob(sig), c => c.charCodeAt(0)); } catch (e) { return false; }
+  return crypto.subtle.verify('HMAC', cle, s, new TextEncoder().encode(req.url + Object.keys(champs).sort().map(k => k + champs[k]).join('')));
+}
 const suiviTwilio = lot => lot ? `${JOURNAL_ENVOIS}?lot=${lot.lot}&j=${lot.jeton}` : null;
 const noterLot = (lot, envois) => lot ? fetch(JOURNAL_ENVOIS, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'resultats', lot: lot.lot, jeton: lot.jeton, envois }) }).catch(() => {}) : Promise.resolve();
 // Invitation : le texto contient le lien …?offre=<id> (src/commun/offres.js)
@@ -233,7 +256,7 @@ Ce que fait l'app :
 - Règles : pickleball, squash et tennis de table en manches à 11 (gagner par 2) ; badminton à 21 (gagner par 2, maximum 30) ; tennis et padel en sets à 6 jeux avec bris d'égalité à 6-6 (ou sets courts à 4). Le padel se joue en double seulement.
 - Forfaits : un groupe gratuit jusqu'à 4 joueurs, puis le forfait Groupe ; 5 $ de rabais par groupe parrainé.`;
 const APPS = {
-  fanion: { id: 'fanion', nom: 'le fanion.ai', courriel: 'bonjour@lefanion.ai', sb: SB, sbKey: SB_KEY, caddie: CADDIE_SYSTEM },
+  fanion: { id: 'fanion', nom: 'le fanion.ai', courriel: 'bonjour@lefanion.ai', sb: SB, sbKey: SB_KEY, stop: true, caddie: CADDIE_SYSTEM },
   lechange: { id: 'lechange', nom: 'L’Échange', courriel: 'bonjour@letabli.ai', sb: 'https://vdhlidlgwutlgihrypgo.supabase.co', sbKey: 'sb_publishable_RXZGbjuF6U5Fgu5Kdo1LBQ_Jv6xKnZ6', caddie: LECHANGE_SYSTEM },
 };
 const appDe = origin => origin === 'https://app.lechange.ai' ? APPS.lechange : APPS.fanion;
@@ -1100,6 +1123,14 @@ export default {
     }
     const ready = !!(env.TWILIO_ACCOUNT_SID && env.TWILIO_AUTH_TOKEN && env.TWILIO_FROM);
     if (url.pathname === '/api/sms/status') return json({ ready }, 200, origin);
+    // Un texto reçu (adresse à donner à Twilio : https://lefanion.ai/api/sms/recu). Une erreur 503 reste visible chez Twilio.
+    if (url.pathname === '/api/sms/recu' && req.method === 'POST') {
+      const champs = Object.fromEntries(new URLSearchParams(await req.text()));
+      if (!await vientDeTwilio(env, req, champs)) return new Response('', { status: 403 });
+      const arret = estStop(champs.Body);
+      if (arret || estStart(champs.Body)) try { await noterStop(env, champs.From, arret); } catch (e) { console.error('texto reçu :', e.message); return new Response('', { status: 503 }); }
+      return new Response('<Response/>', { headers: { 'Content-Type': 'text/xml' } });
+    }
     if (url.pathname !== '/api/sms' || req.method !== 'POST') return json({ error: 'introuvable' }, 404, origin);
     if (!ready) return json({ error: 'Service de textos pas encore configuré.' }, 503, origin);
     const tok = (req.headers.get('Authorization') || '').replace(/^Bearer /, '');
@@ -1112,6 +1143,8 @@ export default {
     if (!body || !to.length) return json({ error: 'message ou numéros manquants' }, 400, origin);
     if (to.length > MAX_TO) return json({ error: `maximum ${MAX_TO} numéros par envoi` }, 400, origin);
     let known; try { known = await knownPhones(tok, who.user_id || who.sub, app); } catch (e) { return json({ error: e.message }, 403, origin); }
+    let stop; try { stop = await numerosStop(tok, known.groupe, app); } catch (e) { return json({ error: 'la liste des STOP ne répond pas, aucun texto envoyé' }, 503, origin); }
+    const texte = app.stop && !/\bSTOP\b/.test(body) ? body + '\nSTOP pour ne plus recevoir de textos.' : body;
     // Essai (simuler: true) : tout se passe comme un vrai envoi (vérifications, journal), mais aucun texto ne part
     const simule = data.simuler === true;
     const offre = offreDuTexte(body);
@@ -1119,9 +1152,13 @@ export default {
     const sent = [], failed = [], envois = [];
     for (const n of to) {
       if (!known.has(n)) { failed.push({ to: n, error: 'numéro hors du groupe' }); envois.push({ dest: n.slice(-4), statut: 'echoue', raison: 'Numéro qui n’est pas dans le groupe' }); continue; }
+      if (stop.has(n)) { failed.push({ to: n, stop: true, error: 'ne veut plus de textos' }); envois.push({ dest: n.slice(-4), statut: 'echoue', raison: 'A dit STOP' }); continue; }
       if (simule) { sent.push(n); envois.push({ dest: n.slice(-4), statut: 'simule' }); continue; }
-      try { const sid = await sendSms(env, n, body, suiviTwilio(lot)); sent.push(n); envois.push({ dest: n.slice(-4), statut: 'envoye', sid }); }
-      catch (e) { failed.push({ to: n, error: e.message }); envois.push({ dest: n.slice(-4), statut: 'echoue', raison: e.message, code: e.code }); }
+      try { const sid = await sendSms(env, n, texte, suiviTwilio(lot)); sent.push(n); envois.push({ dest: n.slice(-4), statut: 'envoye', sid }); }
+      catch (e) {
+        // 21610 : ce numéro a dit STOP chez Twilio ; il entre aussi dans notre liste
+        if (e.code === '21610' && app.stop) { await noterStop(env, '+1' + n, true).catch(x => console.warn(x.message)); e.message = 'ne veut plus de textos'; }
+        failed.push({ to: n, error: e.message }); envois.push({ dest: n.slice(-4), statut: 'echoue', raison: e.message, code: e.code }); }
     }
     if (ctx) ctx.waitUntil(noterLot(lot, envois)); else await noterLot(lot, envois);
     return json({ sent: sent.length, failed, ...(simule ? { simule: true } : {}) }, 200, origin);
