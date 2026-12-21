@@ -566,6 +566,8 @@
     },
     // Une réponse tardive (déconnexion, ou un autre onglet resté sur l'ancien compte) ne remplit pas les copies du compte suivant
     copiesAMoi() { return !this.sorti && (this.mode !== 'cloud' || !this.uid || ls.get('fanion.compte', this.uid) === this.uid); },
+    // La session gardée sur l'appareil est-elle encore celle de cet onglet? Sinon, un envoi partirait sous un autre compte
+    async compteOuvert() { if (this.sorti) return false; if (!this.uid || !window.HoldingAI || !HoldingAI.session) return true; const s = await HoldingAI.session(); return !!s && s.uid === this.uid; },
     // L'ancienne file commune (avant le 21 décembre 2026) ne dit pas qui a inscrit les scores. On reprend seulement les cartes de ce
     // compte. Être le seul compte visible sur l'appareil ne prouve rien (ChatGPT, dossier 7afb153f) : les autres cartes restent sur
     // l'appareil, sans être montrées ni envoyées.
@@ -623,24 +625,31 @@
     },
     async flush() {
       if (this.mode !== 'cloud' || this._flushing || navigator.onLine === false) return;
-      this._flushing = true;
+      this._flushing = true; let suite = false;
       try {
         const q = ls.get(this.cleFile('file'), {});
         for (const id of Object.keys(q)) {
           const g = q[id];
           if (this.sorti) break;
+          // Un autre onglet a changé de compte ou l'a fermé : la carte attend son compte, elle ne part pas sous un autre nom
+          if (!await this.compteOuvert()) { if (!this.sorti) toast('Score gardé sur cet appareil. Recharge la page pour l’envoyer.'); break; }
           const r = await this.envoyerPartie(g);
-          if (this.sorti && r.error) break;   // refus causé par la déconnexion : le score reste en attente
+          if (r.error && (this.sorti || /JWT|permission denied for function/i.test(r.error.message || ''))) break;   // refus causé par la session (fermée ou expirée) : le score reste en attente
           if (r.fusion) continue;
-          const now = ls.get(this.cleFile('file'), {});
-          if (!r.error || /appartient|row-level|violates/i.test(r.error.message || '')) {
+          // Seul un vrai refus de droits retire la carte de la file, d'après le code de la base et jamais d'après le texte seul :
+          // 42501 (règles d'accès), P0001 + « appartient » (proteger_partie). Et seulement si la session est encore la nôtre.
+          const droits = r.error && (r.error.code === '42501' || (r.error.code === 'P0001' && /appartient/i.test(r.error.message || '')));
+          if (droits && !await this.compteOuvert()) break;
+          const now = ls.get(this.cleFile('file'), {});   // lue après toute attente : un score tapé entre-temps y est
+          if (!r.error || droits) {
             if (now[id] && now[id].updatedAt === g.updatedAt) { delete now[id]; ls.set(this.cleFile('file'), now); }
-            if (!r.error) { this.vueServeur(g); const b = ls.get(this.cleFile('depart'), {}); if (now[id]) b[id] = JSON.parse(JSON.stringify(g)); else delete b[id]; ls.set(this.cleFile('depart'), b); }
+            if (!r.error) { this.vueServeur(g); const b = ls.get(this.cleFile('depart'), {}); if (now[id]) b[id] = JSON.parse(JSON.stringify(g)); else delete b[id]; ls.set(this.cleFile('depart'), b); if (now[id]) suite = true; }
             if (r.error) toast('Non enregistré : ' + r.error.message);
-          } else if (!/fetch|network|Failed/i.test(r.error.message || '')) { toast('Non enregistré : ' + r.error.message); delete now[id]; ls.set(this.cleFile('file'), now); }
+          } else if (!/fetch|network|Failed/i.test(r.error.message || '')) toast('Score gardé sur cet appareil. Il repartira plus tard.');   // refus passager ou inconnu : rien n'est effacé, on réessaie au prochain score, au retour du réseau ou à l'ouverture
           else break;
         }
       } catch (e) { /* réseau : on réessaiera */ } finally { this._flushing = false; }
+      if (suite) return this.flush();   // un score tapé pendant l'envoi : il part maintenant
     },
     // Envoie une carte. Si quelqu'un d'autre l'a changée depuis notre point de départ, rien n'est écrasé : on fusionne
     // et la carte fusionnée repart (au prochain passage, ci-dessous). Sinon, l'enregistrement habituel.
