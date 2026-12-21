@@ -261,7 +261,7 @@
       }
       this.setGroup(g); if (player.name) ls.set('pelland.me', player.name);
     },
-    async logout() { if (window.HoldingAI) HoldingAI.deconnexion(); ls.set('pelland.me', null); location.href = location.pathname; },
+    async logout() { if (window.HoldingAI) HoldingAI.deconnexion(); ['pelland.me', 'pelland.lastGame', 'pelland.lastGameInfo'].forEach(k => ls.set(k, null)); location.href = location.pathname; },
     // Ajoute ou change le cellulaire d'un joueur. Le joueur se connecte ensuite avec son compte HoldingAI (même cellulaire).
     async setPhone(player, phone) {
       const digits = String(phone || '').replace(/\D/g, '').replace(/^1(\d{10})$/, '$1');
@@ -1211,10 +1211,11 @@ ${SPORT.bienvenueVous}</ul></section>
     const carte = (petit, titre, texte, bouton, attr, etat, second) => `<section class="card mp-action"><div class="mp-action-h"><small>${esc(petit)}</small>${etat ? `<span class="org-prep">${esc(etat)}</span>` : ''}</div>
       <h2>${esc(titre)}</h2>${texte ? `<p class="note">${esc(texte)}</p>` : ''}${bouton || second ? `<div class="mp-action-btns">${bouton ? `<button class="btn" type="button" ${attr}>${esc(bouton)}</button>` : ''}${second || ''}</div>` : ''}</section>`;
     // La partie à reprendre (Banc d'essai FAN-03, 20 décembre 2026) : avec deux quatuors, pas la carte de l'autre groupe.
-    // D'abord la dernière partie ouverte sur cet appareil, puis celle où je joue, puis celle que je tiens, puis la plus récente.
-    const moiN = [monNomDans(Store.gid), ls.get('pelland.me', '')].filter(Boolean).map(L.norm), derniere = ls.get('pelland.lastGame', '');
-    const rang = x => x.id === derniere ? 0 : (x.players || []).some(p => moiN.includes(L.norm(p.name || ''))) ? 1 : x.ownerUid && x.ownerUid === Store.uid ? 2 : 3;
-    const g = enCours.slice().sort((a, b) => rang(a) - rang(b) || (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0))[0];
+    // D'abord les parties où je joue, puis celles que je tiens, puis les autres ; à égalité, la dernière ouverte sur cet appareil, puis la plus récente.
+    // Mon nom est celui du compte connecté (monNomDans) : le nom resté sur l'appareil peut être celui d'une autre personne.
+    const moiN = L.norm(monNomDans(Store.gid) || ''), derniere = ls.get('pelland.lastGame', '');
+    const rang = x => moiN && (x.players || []).some(p => L.norm(p.name || '') === moiN) ? 0 : x.ownerUid && x.ownerUid === Store.uid ? 1 : 2;
+    const g = enCours.slice().sort((a, b) => rang(a) - rang(b) || (b.id === derniere) - (a.id === derniere) || (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0))[0];
     // Le trou où la partie se rouvre (currentHole), dans les trous de la partie (audit FAN-01, Francois, 20 décembre 2026) :
     // pas « trou 10 » après une partie 1 à 9, pas le trou suivant quand un score manque encore
     if (g) { const h = L.trouCourant(g);
