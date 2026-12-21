@@ -40,6 +40,12 @@ const depart = carte({}, T, 'u-b', 'autre'), vieille = carte({ 7: 4 }, T + 1), n
   egal('sans point de départ : gardée, pas envoyée', [a.srv(), a.vu().ancienne], [[null, 5], [4, null]]);
   // La carte d'un autre compte
   a = appareil({ 'fanion.file': q(carte({ 7: 4 }, T + 1, 'u-a')), 'fanion.depart': q(depart) }, depart); a.ouvrir(); await a.envoyer(); egal('carte de A : ni reprise ni envoyée par B', [a.vu(), a.envois()], [{ ancienne: [4, null], deB: null }, 0]);
+  // Le prénom dans la question : celui qui a corrigé ce joueur, pas le dernier passé au même trou (ChatGPT, 21 décembre 2026)
+  const fusion = new Function('L', 'ls', 'document', 'esc', 'prenomDe', calculs + '\nreturn fusionnerCartes;')({ norm: x => String(x).toLowerCase() }, {}, { addEventListener() {} }, String, String);
+  const J2 = [{ name: 'Luc' }, { name: 'Sam' }], b0 = { players: J2, scores: { 7: [3, 3] } }, cor = (qui, nom, a, at) => ({ at, qui, h: 7, nom, de: 3, a });
+  const eux = { players: J2, scores: { 7: [6, 5] }, corrections: [cor('Alex', 'Luc', 6, 1), cor('Jo', 'Sam', 5, 2)] }, moi = { players: J2, scores: { 7: [4, 3] } }, f = fusion(b0, eux, moi);
+  egal('Alex a corrigé Luc, Jo a corrigé Sam : la question sur Luc nomme Alex, le 5 de Sam reste', [f.conflits, f.g.scores[7]], [[{ h: 7, i: 0, eux: 6, moi: 4, qui: 'Alex' }], [6, 5]]);
+  egal('l’historique ne donne pas ce score : personne n’est nommé', fusion(b0, { ...eux, corrections: [cor('Alex', 'Luc', 9, 1), cor('Jo', 'Sam', 5, 2)] }, moi).conflits[0].qui, '');
   if (ko) { console.error(`${ko} test(s) en échec, ${ok} réussis.`); process.exit(1); }
   console.log(`${ok} tests réussis.`);
 })();

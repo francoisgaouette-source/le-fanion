@@ -9655,13 +9655,15 @@ ${SPORT.bienvenueVous}</ul></section>
   // Fusion : base (notre point de départ), leur version (dans la base de données), la nôtre. Rend { g, conflits }
   function fusionnerCartes(base, eux, moi) {
     const J = x => JSON.stringify(x === undefined ? null : x), copie = x => JSON.parse(JSON.stringify(x)), g = copie(eux), conflits = [];
+    // Qui a mis leur score : seulement si la dernière correction de ce joueur, à ce trou, donne ce score (sinon, personne n'est nommé)
+    const auteur = (h, i, v) => { const c = (eux.corrections || []).slice().reverse().find(x => x.h === h && x.nom === (eux.players[i] || {}).name); return c && c.a === v ? c.qui || '' : ''; };
     Object.keys(moi).forEach(k => { if (!['scores', 'events', 'corrections', 'updatedAt', 'appareil'].includes(k) && J(moi[k]) !== J(base[k])) g[k] = copie(moi[k]); });
     if (!memesJoueurs(eux, moi)) { g.players = copie(eux.players); g.teams = copie(eux.teams || null); return { g, conflits, joueurs: true }; }
     g.scores = copie(eux.scores || {});
     cellulesDe(base, eux, moi).forEach(([h, i]) => {
       const b = caseDe(base, h, i), e = caseDe(eux, h, i), m = caseDe(moi, h, i); if (m === b || m === e) return;
       if (e === b) { const r = g.scores[h] = (g.scores[h] || []).slice(); while (r.length < g.players.length) r.push(null); r[i] = m; }
-      else conflits.push({ h, i, eux: e, moi: m, qui: ((eux.corrections || []).slice().reverse().find(x => x.h === h) || {}).qui || '' });
+      else conflits.push({ h, i, eux: e, moi: m, qui: auteur(h, i, e) });
     });
     g.events = copie(eux.events || {});
     Object.keys(moi.events || {}).forEach(h => { const b = (base.events || {})[h] || {}, m = moi.events[h] || {}; Object.keys(m).forEach(k => { if (J(m[k]) !== J(b[k])) (g.events[h] = g.events[h] || {})[k] = copie(m[k]); }); });
@@ -9673,7 +9675,7 @@ ${SPORT.bienvenueVous}</ul></section>
   function conflitsHtml(g) {
     const l = (ls.get(Store.cleFile('conflits'), {}) || {})[g.id] || []; if (!l.length) return '';
     return `<section class="card conflit"><h2>Conflit de score</h2><p class="note">Quelqu’un d’autre a corrigé la carte en même temps que toi. Lequel est le bon?</p>
-      ${l.map((c, k) => `<div class="conflit-l"><span><b>Trou ${c.h}</b> · ${esc((g.players[c.i] || {}).name || '')}</span><span class="row"><button class="btn small" type="button" data-conflit="${k}|moi">${c.moi == null ? 'Rien' : c.moi} (le tien)</button><button class="btn ghost small" type="button" data-conflit="${k}|eux">${c.eux == null ? 'Rien' : c.eux} (${esc(prenomDe(c.qui) || 'l’autre')})</button></span></div>`).join('')}</section>`;
+      ${l.map((c, k) => `<div class="conflit-l"><span><b>Trou ${c.h}</b> · ${esc((g.players[c.i] || {}).name || '')}</span><span class="row"><button class="btn small" type="button" data-conflit="${k}|moi">${c.moi == null ? 'Rien' : c.moi} (le tien)</button><button class="btn ghost small" type="button" data-conflit="${k}|eux">${c.eux == null ? 'Rien' : c.eux} (${esc(prenomDe(c.qui) || 'en ligne')})</button></span></div>`).join('')}</section>`;
   }
   function correctionsHtml(g) {
     const l = (g.corrections || []).slice().reverse(); if (!l.length) return '';
