@@ -1097,7 +1097,7 @@ ${SPORT.bienvenueVous}</ul></section>
     const jour = t => new Date(t).toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' });
     const court = n => String(n || '').replace(/^Club de golf /i, '');
     const trous = g => Object.keys(g.scores || {}).filter(k => (g.scores[k] || []).some(v => v != null)).length;
-    const partie = g => `<button class="mp-partie" type="button" data-liste-partie="${esc(g.id)}"><span class="mp-quand">${esc(jour(g.createdAt))}</span><b>${esc(court(g.course.name))}</b><small>${g.players.map(p => esc(p.name.split(' ')[0])).join(', ')}${g.status !== 'terminée' ? ` · ${trous(g)} trou${trous(g) > 1 ? 's' : ''} joué${trous(g) > 1 ? 's' : ''}` : ''}</small><span class="mp-aller" aria-hidden="true">›</span></button>`;
+    const partie = g => `<button class="mp-partie" type="button" data-liste-partie="${esc(g.id)}"><span class="mp-quand">${esc(jour(g.createdAt))}</span><b>${esc(court(g.course.name))}</b><small>${g.players.map(p => esc(p.name.split(' ')[0])).join(', ')}${g.status !== 'terminée' ? ` · ${trous(g)} trou${trous(g) > 1 ? 's' : ''} joué${trous(g) > 1 ? 's' : ''}` : ''}</small>${g.status !== 'terminée' && !aMoi(g) ? '<span class="mp-aller mp-revoir">Revoir</span>' : '<span class="mp-aller" aria-hidden="true">›</span>'}</button>`;
     // Dates offertes où je n'ai pas encore répondu (avant la date butoir)
     const moi = L.norm(ls.get('pelland.me', '') || '');
     // Toutes mes invitations, de tous mes organisateurs (mon nom peut être écrit autrement chez chacun)
@@ -1161,7 +1161,7 @@ ${SPORT.bienvenueVous}</ul></section>
     const tete = Store.needLogin ? '' : mrMoi('Mon golf', [[aRepondre.reduce((t, x) => t + x.dts.length, 0), 'à répondre', aRepondre.length > 0], [aJouer.length, `partie${aJouer.length > 1 ? 's' : ''} à venir`], [enCours.length, 'en cours']], '');
     return `${tete}${avert}<div class="acc-grille">
       <div class="acc-col acc-gauche">${Store.needLogin || charge ? '' : (() => { const d = derniereCarte(parties), act = prochaineAction({ enCours, jouees, aRepondre, aJouer });
-        return d.recente && !enCours.length ? d.html + act : act + d.html; })()}${Store.needLogin || charge ? '' : carteRemet() + carteDefi(parties)}${nouvelles}${faits}</div>
+        return d.recente && !enCours.some(aMoi) ? d.html + act : act + d.html; })()}${Store.needLogin || charge ? '' : carteRemet() + carteDefi(parties)}${nouvelles}${faits}</div>
       <div class="acc-col acc-droite">${Store.needLogin || charge ? '' : reponsesManquantes()}${attente}${sorties}${carteEnvie()}${enjeux ? `<div class="acc-enjeux">${enjeux}</div>` : ''}</div>
     </div>
       ${retourCarte()}
@@ -1203,19 +1203,24 @@ ${SPORT.bienvenueVous}</ul></section>
   const joursNouvelles = () => Math.max(1, Math.min(90, Math.round(+ls.get('fanion.joursNouvelles', 7)) || 7));
   document.addEventListener('change', e => { if (e.target && e.target.id === 'joursNouvelles') { ls.set('fanion.joursNouvelles', Math.max(1, Math.min(90, Math.round(+e.target.value) || 7))); render(); } });
 
+  // Ma partie en cours, ou celle des autres (Francois, 21 décembre 2026) : 0 = j'y joue, 1 = je tiens la carte, 2 = la partie d'un autre.
+  // Mon nom est celui du compte connecté dans ce groupe (monNomDans) : le nom resté sur l'appareil peut être celui d'une autre personne.
+  const rangPartie = g => { const moi = L.norm(monNomDans(g.groupId) || '');
+    return moi && (g.players || []).some(p => L.norm(p.name || '') === moi) ? 0 : g.ownerUid && g.ownerUid === Store.uid ? 1 : 2; };
+  const aMoi = g => rangPartie(g) < 2;
+
   // La prochaine action (brief UI v2, 6 décembre 2026) : une seule chose à faire, avec un seul bouton principal.
-  // Dans l'ordre : reprendre la partie en cours, régler le 19e d'une partie finie aujourd'hui, répondre à une invitation,
+  // Dans l'ordre : reprendre ma partie en cours, régler le 19e d'une partie finie aujourd'hui, répondre à une invitation,
   // puis (organisateur) préparer la prochaine ronde, ou (joueur) voir sa prochaine ronde.
   function prochaineAction({ enCours, jouees, aRepondre, aJouer }) {
     const court = n => String(n || '').replace(/^Club de golf /i, '');
     const carte = (petit, titre, texte, bouton, attr, etat, second) => `<section class="card mp-action"><div class="mp-action-h"><small>${esc(petit)}</small>${etat ? `<span class="org-prep">${esc(etat)}</span>` : ''}</div>
       <h2>${esc(titre)}</h2>${texte ? `<p class="note">${esc(texte)}</p>` : ''}${bouton || second ? `<div class="mp-action-btns">${bouton ? `<button class="btn" type="button" ${attr}>${esc(bouton)}</button>` : ''}${second || ''}</div>` : ''}</section>`;
     // La partie à reprendre (Banc d'essai FAN-03, 20 décembre 2026) : avec deux quatuors, pas la carte de l'autre groupe.
-    // D'abord les parties où je joue, puis celles que je tiens, puis les autres ; à égalité, la dernière ouverte sur cet appareil, puis la plus récente.
-    // Mon nom est celui du compte connecté (monNomDans) : le nom resté sur l'appareil peut être celui d'une autre personne.
-    const moiN = L.norm(monNomDans(Store.gid) || ''), derniere = ls.get('pelland.lastGame', '');
-    const rang = x => moiN && (x.players || []).some(p => L.norm(p.name || '') === moiN) ? 0 : x.ownerUid && x.ownerUid === Store.uid ? 1 : 2;
-    const g = enCours.slice().sort((a, b) => rang(a) - rang(b) || (b.id === derniere) - (a.id === derniere) || (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0))[0];
+    // Seulement une partie à moi : d'abord celles où je joue, puis celles que je tiens ; à égalité, la dernière ouverte sur cet appareil, puis la plus récente.
+    const derniere = ls.get('pelland.lastGame', '');
+    const recentes = l => l.slice().sort((a, b) => rangPartie(a) - rangPartie(b) || (b.id === derniere) - (a.id === derniere) || (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+    const g = recentes(enCours.filter(aMoi))[0];
     // Le trou où la partie se rouvre (currentHole), dans les trous de la partie (audit FAN-01, Francois, 20 décembre 2026) :
     // pas « trou 10 » après une partie 1 à 9, pas le trou suivant quand un score manque encore
     if (g) { const h = L.trouCourant(g);
@@ -1239,6 +1244,9 @@ ${SPORT.bienvenueVous}</ul></section>
     // Formés sans moi : « le tien reste à confirmer » (commentaire de l'audit, 20 décembre 2026)
     const fsA0 = a0 ? ((a0.o.foursomes || {})[a0.dt] || []) : [], monFs = fsA0.some(q => (q.joueurs || []).some(n => L.norm(n) === L.norm(monNomDans(a0.o.groupId))));
     if (a0) return carte(`${fmtDate(a0.dt, a0.o)} · ${court(a0.o.course)}`, 'Tu es inscrit', monFs ? 'Ton foursome est formé : tu le vois dans la ronde.' : fsA0.length ? 'Les foursomes sont formés; le tien reste à confirmer.' : 'Les foursomes ne sont pas encore formés : tu les verras ici.', 'Voir', `data-accueil-offre="${esc(a0.o.id)}"`, '');
+    // Rien pour moi, mais une partie du groupe se joue : la regarder, pas la reprendre
+    const autre = recentes(enCours)[0];
+    if (autre) return carte('Partie en cours · ' + court(autre.course.name), 'Une partie se joue', autre.players.map(p => p.name.split(' ')[0]).join(', '), 'Revoir', `data-liste-partie="${esc(autre.id)}"`, 'Partie en cours');
     return carte('Aucune ronde à venir', canOrganize() ? 'Préparer la prochaine ronde' : 'Pas de ronde pour l’instant', canOrganize() ? 'Dans Ronde, touche « Créer » : un terrain, des dates, et tes joueurs répondent.' : 'L’organisateur envoie les invitations : tu les verras ici.', canOrganize() ? 'Aller' : '', 'data-go="quatuors"', '');
   }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-accueil-ronde]'); if (!b) return; const [id, dt, tab] = b.dataset.accueilRonde.split('|'); go('quatuors', { rondeSel: id + '|' + dt, rondeTab: tab, orgDraft: null }); });

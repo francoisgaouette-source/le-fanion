@@ -1291,6 +1291,7 @@ body.essai main { max-width: 1040px; }
 .mp-quand { grid-area: quand; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--orange-fonce); }
 .mp-partie b { grid-area: titre; font-size: 18px; } .mp-partie small { grid-area: qui; color: var(--muted); font-size: 14px; }
 .mp-aller { grid-area: aller; font-size: 26px; color: var(--muted); }
+.mp-aller.mp-revoir { font-size: 16px; font-weight: 600; color: var(--marque); }
 .mp-vide { margin: 0; }
 .mp-liens { display: flex; flex-wrap: wrap; gap: 4px 18px; border-top: 1px solid var(--line); padding-top: 12px; }
 .mp-liens .linkbtn { min-height: 44px; }
@@ -1839,7 +1840,9 @@ body.ui-v2 .btn:not(.ghost):hover { background: #A8441A; }
    une seule au téléphone et à l'iPad, dans l'ordre ci-dessous. */
 .acc-grille { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .acc-col { display: contents; }
-.acc-grille .mp-action { order: 1; } .acc-grille .verrou { order: 2; } .acc-repondre { order: 3; } .acc-manquantes { order: 4; }
+/* La prochaine action suit l'ordre de la page (en tête, sauf après une partie finie le jour même) : les cartes sans rang ajoutées
+   ensuite (« Ta dernière partie », « On remet ça? ») la poussaient sous le bas de l'écran du téléphone (21 décembre 2026). */
+.acc-grille .mp-action { order: 0; } .acc-envie { order: 5; } .acc-grille .verrou { order: 2; } .acc-repondre { order: 3; } .acc-manquantes { order: 4; }
 .acc-sorties { order: 5; } .acc-enjeux { order: 6; } .acc-faits { order: 7; } .acc-nouvelles { order: 8; }
 .acc-carte { display: grid; gap: 10px; align-content: start; }
 .acc-carte h2 { font-size: 20px; margin: 0; }
