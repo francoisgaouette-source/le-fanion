@@ -78,14 +78,14 @@ Faite, pas encore en ligne (`main` reste sur Firebase) :
 2. Dans quelques semaines : supprimer le projet Firebase « pelland » (console Firebase → Paramètres du projet → Supprimer).
 3. `supabase/console/` : retirer l'acceptation des jetons Firebase de `retour-fanion` et `journal-caddie` (projet Notre épicerie).
 
-## Liste des « STOP » aux textos (21 décembre 2026, PAS ENCORE EN PLACE)
-- Idée 7, retenue par Francois le 14 décembre 2026 : avant le premier vrai texto. Branche `stop-textos`. Un numéro qui dit STOP ne reçoit plus aucun texto du Fanion.
+## Liste des « STOP » aux textos (21 décembre 2026 ; au bêta, pas encore dans la vraie app)
+- Idée 7, retenue par Francois le 14 décembre 2026 : avant le premier vrai texto. Un numéro qui dit STOP ne reçoit plus aucun texto du Fanion.
 - Base : `migrations/20261221_textos_arretes.sql`, table `private.inv_arrets` (la même que l'engin Invitation), fonctions `textos_arretes(groupe)` (membres du groupe),
   `mes_textos(recevoir)` (mon choix, dans Réglage) et `textos_recu(numéro, arrêt)` (serveur seulement). « Effacer mes données » garde le STOP, exprès.
 - Serveur : `/api/sms` lit la liste avant chaque envoi et ajoute « STOP pour ne plus recevoir de textos. » ; si la liste ne répond pas, rien ne part.
   `/api/sms/recu` reçoit les STOP et les START de Twilio (signature vérifiée).
 - App : « Pas de texto » dans Joueur et sur l'Accueil, avis à l'envoi, carte « Texto » dans Réglage. Sans la migration, l'app marche comme avant.
-- **Ordre pour l'installer, chaque étape avec le oui de Francois** : (1) base d'essai et branche `beta` ; (2) vraie base, AVANT de publier `main` (`worker.js` part avec `main` : sans la
+- **Ordre pour l'installer, chaque étape avec le oui de Francois** : (1) base d'essai et branche `beta` : FAIT le 21 décembre 2026 ; (2) vraie base, AVANT de publier `main` (`worker.js` part avec `main` : sans la
   migration, aucun texto automatique ne partirait) ; (3) secret `SUPABASE_SERVICE_ROLE_KEY` du projet « Le Fanion » dans le Worker `pelland`, collé par Francois ;
   (4) chez Twilio, adresse des textos reçus : `https://lefanion.ai/api/sms/recu` (POST).
 - L'Échange utilise le même serveur et le même numéro, avec sa propre base : sa liste reste à faire avant ses vrais textos.

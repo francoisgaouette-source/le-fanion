@@ -1,5 +1,5 @@
 -- Liste des « STOP » aux textos (idée 7 de la feuille de route, retenue par Francois le 14 décembre 2026).
--- PAS ENCORE APPLIQUÉE : d'abord la base d'essai du bêta, puis la vraie base, chaque fois avec son oui. À appliquer AVANT le serveur (worker.js).
+-- Appliquée à la base d'essai du bêta le 21 décembre 2026. PAS ENCORE à la vraie base : avec son oui, et AVANT le serveur (worker.js).
 -- Un numéro qui dit STOP ne reçoit plus aucun texto du Fanion, dans tous ses groupes (loi canadienne anti-pourriel).
 -- La table est la même que celle de l'engin Invitation (letabli-enveloppe, branche engin-invitation) : une seule liste pour les deux.
 create schema if not exists private;
