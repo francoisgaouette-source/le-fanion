@@ -9287,18 +9287,24 @@ Règle 8.1` }
   }
   // Mes soldes avec chaque joueur (+ : il me doit ; − : je lui dois), depuis le dernier « Réglé » avec lui
   // (et la cagnotte du trou d'un coup : chacun des autres joueurs de la liste doit le montant au gagnant, listes.js).
-  // Moi : ma fiche (mesIds), sinon un de mes noms écrit pareil, sinon un seul joueur dont le nom sans accents est le mien.
+  // Moi, dans une partie d'un groupe où j'ai une fiche (fiches : { groupe, noms, id }, une par groupe) : seulement le nom
+  // (ou les anciens noms) de MA fiche de ce groupe, ou son identifiant. Je peux m'appeler Alex dans A et Jean dans B, où un
+  // autre joueur s'appelle Alex : dans B, cet Alex n'est pas moi. Partie sans groupe, ou d'un groupe où je n'ai pas de fiche :
+  // tous mes noms comptent. Moi : ma fiche (mesIds), sinon un de mes noms écrit pareil, sinon un seul joueur dont le nom sans accents est le mien.
   // Deux joueurs possibles : la partie n'est pas comptée, et c'est dit à l'écran (so.incertains).
   // « Réglé » : rangé sous la clé de la personne (cleNom). Les anciens « Réglé », rangés sous le nom sans accents (L.norm),
   // restent valides tels quels : ce qu'ils avaient soldé reste soldé. Si l'un d'eux couvre maintenant deux personnes
   // (« Eric » et « Éric »), il est gardé tel quel, sans rien solder de plus ni recréer de dette, et c'est dit à l'écran (so.ambigus).
-  function soldesProfil(games, noms, regles, listes, mesIds) {
+  function soldesProfil(games, noms, regles, listes, mesIds, fiches) {
     regles = regles || {}; noms = (noms || []).filter(Boolean);
     const mesCles = new Set(noms.map(cleNom)), mesNorm = new Set(noms.map(L.norm)), ids = new Set((mesIds || []).filter(Boolean)), liens = [], incertains = [];
+    const parGroupe = {}; (fiches || []).filter(f => f && f.groupe).forEach(f => { const x = parGroupe[f.groupe] = parGroupe[f.groupe] || { noms: [], ids: new Set() };
+      x.noms.push(...(f.noms || []).filter(Boolean)); if (f.id) x.ids.add(f.id); });
     groupesComptes(games, listes).forEach(gr => {
       const id = k => gr.ids && gr.ids[k], cles = gr.noms.map((n, k) => id(k) ? 'id:' + id(k) : clePersonne(n, gr)), places = gr.noms.map((n, k) => k);
-      let moi = places.filter(k => id(k) ? ids.has(id(k)) : mesCles.has(cleNom(gr.noms[k])));
-      if (!moi.length) moi = places.filter(k => !id(k) && mesNorm.has(L.norm(gr.noms[k])));
+      const f = gr.groupe && parGroupe[gr.groupe], cl = f ? new Set(f.noms.map(cleNom)) : mesCles, nm = f ? new Set(f.noms.map(L.norm)) : mesNorm, mi = f ? f.ids : ids;
+      let moi = places.filter(k => id(k) ? mi.has(id(k)) : cl.has(cleNom(gr.noms[k])));
+      if (!moi.length) moi = places.filter(k => !id(k) && nm.has(L.norm(gr.noms[k])));
       if (!moi.length) return;
       if (moi.length > 1 || gr.ambigu) { if (gr.ambigu || gr.dettes.length) incertains.push({ quoi: gr.quoi, quand: gr.quand, ambigu: !!gr.ambigu }); return; }
       const personne = k => cles.filter(c => c === cles[k]).length > 1 ? { k: cles[k] + '#' + gr.id + '#' + k, nom: gr.noms[k], seul: gr.quoi } : { k: cles[k], nom: gr.noms[k] };
@@ -9478,7 +9484,7 @@ Règle 8.1` }
     let comptes = '';
     if (P.recs.length) {
       const noms = [P.recs[0].name, ...P.recs.map(x => x.name), ...P.recs.flatMap(x => x.anciensNoms || [])];
-      const so = soldesProfil(P.jeux, noms, reglesProfil(P.recs), P.listes, P.recs.map(r => r.id)), doivent = so.filter(x => x.m > 0), dois = so.filter(x => x.m < 0);
+      const so = soldesProfil(P.jeux, noms, reglesProfil(P.recs), P.listes, P.recs.map(r => r.id), P.recs.map(r => ({ groupe: r.groupId, noms: [r.name, ...(r.anciensNoms || [])], id: r.id }))), doivent = so.filter(x => x.m > 0), dois = so.filter(x => x.m < 0);
       const ligne = x => `<li class="pf-solde"><span>${esc(x.nom)}${precisionLigne(x, so, nomsGroupes())}</span><b class="${x.m > 0 ? 'plus' : 'moins'}">${fmt$(Math.abs(x.m))}</b><button class="btn ghost small" type="button" data-pf-regle="${esc(x.k)}">${S.pfConfirme === x.k ? 'Confirmer ?' : 'Réglé'}</button></li>`;
       comptes = `<section class="card pf-argent"><h2>Qui doit quoi</h2>
         ${so.length ? `${doivent.length ? `<div class="lbl">Ils te doivent</div><ul class="pf-soldes">${doivent.map(ligne).join('')}</ul>` : ''}

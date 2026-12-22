@@ -217,6 +217,24 @@ console.log(`${ok} tests réussis.`);
       egal('parties sans groupe : une ligne par partie, jamais réunies', s0.map(x => [x.m, x.groupe]), [[-1, null], [-2, null], [-3, 'A']]);
       egal('… à l’écran : la partie', /la partie du/.test(M.precisionLigne(s0[0], s0, {})), true);
     }
+    // ---------- Témoin de ChatGPT : je m'appelle Alex dans A et Jean dans B, où un autre joueur s'appelle Alex ----------
+    {
+      const fiches = [{ groupe: 'A', noms: ['Alex'], id: 'fA' }, { groupe: 'B', noms: ['Jean'], id: 'fB' }];
+      const gA = partie(['Alex', 'Paul'], [2, -2], jour(1), { groupId: 'A' }), gB = partie(['Jean', 'Alex'], [-5, 5], jour(2), { groupId: 'B' });
+      const lit = (games, fi) => { const so = M.soldesProfil(games, ['Alex', 'Jean'], {}, [], ['fA', 'fB'], fi); return [so.map(x => [x.nom, x.m, x.groupe]), so.incertains.length]; };
+      egal('Alex dans A, Jean dans B : je dois 5 $ à « Alex · groupe B », rien d’incertain', lit([gA, gB], fiches), [[['Paul', 2, 'A'], ['Alex', -5, 'B']], 0]);
+      egal('… relu dans l’ordre inverse (groupes et fiches) : pareil', lit([gB, gA], fiches.slice().reverse()), lit([gA, gB], fiches));
+      egal('… sans les fiches par groupe (ancienne règle) : la partie de B serait incertaine', lit([gA, gB])[1], 1);
+      const so = M.soldesProfil([gA, gB], ['Alex', 'Jean'], {}, [], ['fA', 'fB'], fiches);
+      egal('… à l’écran : « Alex » sans précision (un seul Alex dans la liste)', M.precisionLigne(so.find(x => x.nom === 'Alex'), so, { B: 'Club B' }), '');
+      // Même nom dans les deux fiches : rien ne change
+      const memes = [{ groupe: 'A', noms: ['Alex'], id: 'fA' }, { groupe: 'B', noms: ['Alex'], id: 'fB' }];
+      const g1 = partie(['Alex', 'Paul'], [-3, 3], jour(1), { groupId: 'A' }), g2 = partie(['Alex', 'Zoé'], [4, -4], jour(2), { groupId: 'B' });
+      egal('mes fiches de A et B au même nom : même résultat qu’avant', M.soldesProfil([g1, g2], ['Alex'], {}, [], ['fA', 'fB'], memes).map(x => [x.nom, x.m]), M.soldesProfil([g1, g2], ['Alex'], {}, [], ['fA', 'fB']).map(x => [x.nom, x.m]));
+      // Groupe où je n'ai pas de fiche, ou partie sans groupe : tous mes noms, et l'ambiguïté reste signalée
+      const gC = partie(['Jean', 'Alex'], [-1, 1], jour(3), { groupId: 'C' }), g0 = partie(['Jean', 'Alex'], [-1, 1], jour(3), { groupId: undefined });
+      egal('groupe sans fiche à moi / partie sans groupe : deux « moi », signalé', [M.soldesProfil([gC], ['Alex', 'Jean'], {}, [], [], fiches).incertains.length, M.soldesProfil([g0], ['Alex', 'Jean'], {}, [], [], fiches).incertains.length], [1, 1]);
+    }
     if (ko) { console.error(ko + ' échec(s).'); process.exit(1); } else console.log('Réglé entre groupes : ' + ok + ' au total.');
   })();
 }
