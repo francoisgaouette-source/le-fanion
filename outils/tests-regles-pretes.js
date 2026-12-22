@@ -27,5 +27,30 @@ egal('un autre compte sur l’appareil ne la voit pas', (Store.uid = 'u-b', memo
   for (let i = 0; i < 59; i++) retenirRegle('question ' + i, 'r'); egal('60 réponses : toutes gardées', [Object.keys(JSON.parse(disque['fanion.regles.memoire.u-a'])).length, !!memoireRegle('Les cellulaires ?')], [60, true]);
   retenirRegle('question 61', 'r'); egal('la 61e : la plus vieille part', [Object.keys(JSON.parse(disque['fanion.regles.memoire.u-a'])).length, memoireRegle('Les cellulaires ?'), !!memoireRegle('question 61')], [60, null, true]);
   const d = JSON.parse(disque['fanion.regles.memoire.u-a']); d['question 0'].ed = '2019'; disque['fanion.regles.memoire.u-a'] = JSON.stringify(d); egal('réponse d’une ancienne édition des Règles : ignorée', memoireRegle('question 0'), null);
+// Cas opposés demandés par ChatGPT (22 décembre 2026)
+[['une flaque sur l’allée', 'flaque'], ['ma balle est dans la zone jaune, elle est sèche', 'eau-jaune'], ['ma balle a frappé une autre balle immobile sur le vert', 'balle-autre']].forEach(([q, id]) => egal(`opposé « ${q} »`, (reponsePrete(q) || {}).id || null, id));
+egal('balle frappée : la pénalité exige une balle immobile', /immobile/.test(R.find(x => x.id === 'balle-autre').r) && /en mouvement : le coup ne compte pas/.test(R.find(x => x.id === 'balle-autre').r), true);
+egal('flaque : rien de gratuit dans une zone à pénalité', /zone à pénalité : pas de dégagement gratuit/.test(R.find(x => x.id === 'flaque').r), true);
+// Changement de compte pendant que Samuel cherche (regles.js, avec un faux serveur lent)
+(async () => {
+  const rg = fs.readFileSync(path.join(__dirname, '..', 'src', 'golf', 'regles.js'), 'utf8');
+  const debut = rg.indexOf('  const rchat = '), fin = rg.indexOf('  const rchatBas');
+  let lacher; const St = { uid: 'u-a', mode: 'cloud', needLogin: false, token: async () => 'jeton' };
+  const env = { QUESTIONS_REGLES: ['eau-jaune'], Store: St, ls, MARQUE: { api: '', personnage: 'Samuel' }, S: { view: 'regles' }, render() {}, $: () => null, esc: x => x, setTimeout,
+    fetch: () => new Promise(r => { lacher = () => r({ ok: true, json: async () => ({ text: 'Réponse pour A. Règle 4.3' }) }); }) };
+  const noms = Object.keys(env), f = new Function(...noms, code.replace(/^/, '') + rg.slice(debut, fin) + '\nconst rchatBas = () => {};\nreturn { rchat, envoyerRegle, rchatHtml, memoireRegle };');
+  const m = f(...noms.map(n => env[n]));
+  const envoi = m.envoyerRegle('Les cellulaires pendant la ronde, permis ?');
+  await new Promise(r => setTimeout(r, 5)); St.uid = 'u-b'; m.rchatHtml(); lacher(); await envoi;
+  egal('compte B : la réponse de A n’apparaît pas', m.rchat.msgs.length, 0);
+  egal('compte B : rien de A en mémoire', m.memoireRegle('Les cellulaires pendant la ronde, permis ?'), null);
+  St.uid = 'u-a'; egal('compte A : rien de gardé non plus (réponse arrivée après le changement)', m.memoireRegle('Les cellulaires pendant la ronde, permis ?'), null);
+  // Sans changement : la réponse est montrée et gardée pour A
+  const e2 = m.envoyerRegle('Les cellulaires pendant la ronde, permis ?'); await new Promise(r => setTimeout(r, 5)); lacher(); await e2;
+  egal('compte A : réponse montrée et gardée', [m.rchat.msgs.length, (m.memoireRegle('Les cellulaires pendant la ronde, permis ?') || {}).r], [2, 'Réponse pour A. Règle 4.3']);
+  fin_();
+})();
+function fin_() {
 if (ko) { console.error(`${ko} test(s) en échec, ${ok} réussis.`); process.exit(1); }
 console.log(`${ok} tests réussis.`);
+}

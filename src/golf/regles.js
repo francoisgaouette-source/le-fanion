@@ -30,9 +30,12 @@
   // Le clavardage des règles, dans la page (Francois, 17 décembre 2026 : « ça devrait être un chat en temps réel ») :
   // on écrit sa question en mots libres et Samuel répond tout de suite, avec un modèle plus fort (/api/caddie, sujet « regles »,
   // worker.js). Chaque question est notée dans la console (« [Règle] ») : les plus fréquentes deviendront des animations.
-  const rchat = { msgs: [], occupe: false, erreur: '', brouillon: '', toutes: false };
+  const rchat = { msgs: [], occupe: false, erreur: '', brouillon: '', toutes: false, uid: null };
+  // La conversation appartient au compte ouvert : un autre compte sur l'appareil repart d'une page blanche
+  const rchatDuCompte = () => { if (rchat.uid !== (Store.uid || null)) Object.assign(rchat, { msgs: [], occupe: false, erreur: '', brouillon: '', uid: Store.uid || null }); };
   const rchatTexte = t => esc(String(t).replace(/\[\[[^\]]*\]\]/g, '').trim()).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
   function rchatHtml() {
+    rchatDuCompte();
     const fil = rchat.msgs.length ? rchat.msgs.map((m, i) => `<div class="rchat-msg ${m.role === 'user' ? 'moi' : 'sam'}">${rchatTexte(m.content)}${m.prete && i === rchat.msgs.length - 1 && !rchat.occupe ? `<button class="linkbtn rchat-autre" type="button" data-rchat="samuel">Pas ta situation ? Demande à ${esc(MARQUE.personnage)}</button>` : ''}</div>`).join('')
       : `<div class="rchat-msg sam">Une question sur une règle ? Écris-la-moi comme tu la dirais sur le terrain : je te réponds tout de suite, avec le numéro de la règle.</div>`;
     return `<section class="card rchat"><div class="rchat-tete"><img src="samuel.webp" alt="" width="44" height="44"><div><b>Demande à ${esc(MARQUE.personnage)}</b><small>Selon les Règles de golf (R&amp;A, Golf Canada)</small></div></div>
@@ -45,7 +48,7 @@
       ${rchat.msgs.length && !rchat.occupe ? '<button class="linkbtn" type="button" data-rchat="nouveau">Recommencer</button>' : ''}</section>`;
   }
   async function envoyerRegle(q, forcer) {
-    q = String(q || '').trim(); if (!q || rchat.occupe) return;
+    rchatDuCompte(); q = String(q || '').trim(); if (!q || rchat.occupe) return;
     // Une première question : la réponse prête, ou celle que Samuel a déjà donnée sur cet appareil, tout de suite, sans réseau
     if (!rchat.msgs.length && !forcer) {
       // La réponse que Samuel a déjà cherchée pour cette question passe avant la réponse prête (on l'avait peut-être écartée)
@@ -54,15 +57,18 @@
     }
     if (Store.mode !== 'cloud' || Store.needLogin) { rchat.erreur = `Crée ton compte (c’est gratuit) pour poser tes questions à ${MARQUE.personnage}.`; render(); return; }
     rchat.msgs.push({ role: 'user', content: q }); Object.assign(rchat, { occupe: true, erreur: '', brouillon: '' }); render(); rchatBas();
+    const uid = Store.uid;
     try {
       const tok = await Store.token();
       const r = await fetch(MARQUE.api + '/api/caddie', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ messages: rchat.msgs.slice(-12), sujet: 'regles' }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || `${MARQUE.personnage} n’a pas pu répondre.`);
+      // Le compte a changé pendant que Samuel cherchait : la réponse n'est ni montrée ni gardée pour l'autre compte
+      if (Store.uid !== uid || rchat.uid !== uid) { if (rchat.uid === uid) rchat.occupe = false; return; }
       rchat.msgs.push({ role: 'assistant', content: d.text || '' });
       // Samuel garde sa réponse à une première question : la même question ne lui fait plus chercher la règle
-      if (rchat.msgs.length === 2 && d.text && !/\?\s*$/.test(d.text)) retenirRegle(q, d.text);
-    } catch (e) { rchat.msgs.pop(); rchat.brouillon = q; rchat.erreur = e.message || 'Pas de réseau pour l’instant. Réessaie dans un moment.'; }
+      if (rchat.msgs.length === 2 && d.text && !/\?\s*$/.test(d.text)) retenirRegle(q, d.text, uid);
+    } catch (e) { if (Store.uid !== uid || rchat.uid !== uid) return; rchat.msgs.pop(); rchat.brouillon = q; rchat.erreur = e.message || 'Pas de réseau pour l’instant. Réessaie dans un moment.'; }
     rchat.occupe = false; if (S.view === 'regles') { render(); rchatBas(); }
   }
   const rchatBas = () => setTimeout(() => { const f = $('#rchatFil'); if (f) f.scrollTop = f.scrollHeight; }, 30);
