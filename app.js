@@ -9493,9 +9493,11 @@ Règle 8.1` }
   async function reglerProfil(k) {
     const P = S.profil; if (!P) return;
     if (S.pfConfirme !== k) { S.pfConfirme = k; render(); return; }
-    S.pfConfirme = null; const regles = { ...reglesProfil(P.recs), [k]: Date.now() };
-    try { for (const r of P.recs) { await Store.majJoueur(r.id, { regles }); r.regles = regles; } toast('C’est réglé.'); render(); }
-    catch (e) { toast('Impossible d’enregistrer : ' + (e.message || e)); }
+    // Chaque fiche (une par groupe) garde ses propres « Réglé » : on n'y ajoute que la clé de cette paire, sans recopier
+    // celles des autres groupes. Une écriture qui échoue laisse les autres fiches telles quelles (la lecture prend le plus récent).
+    S.pfConfirme = null; const quand = Date.now();
+    try { for (const r of P.recs) { const regles = { ...(r.regles || {}), [k]: quand }; await Store.majJoueur(r.id, { regles }); r.regles = regles; } toast('C’est réglé.'); render(); }
+    catch (e) { toast('Impossible d’enregistrer : ' + (e.message || e)); render(); }
   }
   document.addEventListener('click', e => {
     if (['argent', 'listes'].includes(S.view) && e.target.closest) {

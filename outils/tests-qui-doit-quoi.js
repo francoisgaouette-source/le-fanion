@@ -166,3 +166,27 @@ const total = o => Math.round(Object.values(o).reduce((a, v) => a + v, 0) * 100)
 
 if (ko) { console.error(`${ko} test(s) en échec, ${ok} réussis.`); process.exit(1); }
 console.log(`${ok} tests réussis.`);
+
+// ---------- « Réglé » entre deux groupes : chaque fiche ne reçoit que la clé de la paire ----------
+{
+  const R = morceau('  async function reglerProfil', '\n  }\n') + '\n  }\n';
+  const essai = async (recs, k, panne) => {
+    const ecrit = [], S = { profil: { recs }, pfConfirme: k };
+    const Store = { majJoueur: async (id, p) => { if (panne === id) throw new Error('panne'); ecrit.push([id, JSON.parse(JSON.stringify(p))]); } };
+    const f = new Function('S', 'Store', 'reglesProfil', 'toast', 'render', R + '\nreturn reglerProfil;')(S, Store, () => { throw new Error('ne doit pas fusionner'); }, () => {}, () => {});
+    await f(k); return ecrit;
+  };
+  (async () => {
+    const A = { id: 'A', regles: { 'nom:luc': 2 } }, B = { id: 'B', regles: { 'nom:luc': 1 } };
+    const e = await essai([A, B], 'nom:eric');
+    egal('régler Eric : le Luc du groupe A garde sa date', e[0][1].regles['nom:luc'], 2);
+    egal('régler Eric : le Luc du groupe B garde la sienne (pas recopiée de A)', e[1][1].regles['nom:luc'], 1);
+    egal('régler Eric : Eric ajouté dans les deux fiches, même instant', [!!e[0][1].regles['nom:eric'], e[0][1].regles['nom:eric'] === e[1][1].regles['nom:eric']], [true, true]);
+    const A2 = { id: 'A', regles: { 'nom:luc': 2 } }, B2 = { id: 'B', regles: { 'nom:luc': 1 } };
+    const e2 = await essai([A2, B2], 'nom:eric', 'B');
+    egal('écriture qui échoue dans B : B intact, A seulement pour Eric', [B2.regles, Object.keys(A2.regles).sort(), A2.regles['nom:luc']], [{ 'nom:luc': 1 }, ['nom:eric', 'nom:luc'], 2]);
+    const Bi = partie(['Luc', 'Francois'], [-2, 2], jour(3)), Bj = { ...Bi, players: [...Bi.players].reverse(), gains: [2, -2] };
+    egal('ordre des joueurs inversé après resynchronisation : même solde', soldes('Francois', [Bi]), soldes('Francois', [Bj]));
+    if (ko) { console.error(ko + ' échec(s).'); process.exit(1); } else console.log('Réglé entre groupes : ' + ok + ' au total.');
+  })();
+}
