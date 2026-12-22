@@ -93,23 +93,39 @@
   // Moi, dans une partie d'un groupe où j'ai une fiche (fiches : { groupe, noms, id }, une par groupe) : seulement le nom
   // (ou les anciens noms) de MA fiche de ce groupe, ou son identifiant. Je peux m'appeler Alex dans A et Jean dans B, où un
   // autre joueur s'appelle Alex : dans B, cet Alex n'est pas moi. Partie sans groupe, ou d'un groupe où je n'ai pas de fiche :
-  // tous mes noms comptent. Moi : ma fiche (mesIds), sinon un de mes noms écrit pareil, sinon un seul joueur dont le nom sans accents est le mien.
+  // tous mes noms comptent.
+  // Anciens noms (fiches : { groupe, nom, anciens, id }) : dans mon groupe, d'abord mon identifiant ou mon nom ACTUEL ; un
+  // ancien nom ne sert que si le nom actuel n'est pas dans la partie. Et si un autre joueur actuel du groupe porte aujourd'hui
+  // cet ancien nom (joueursGroupes : { groupe: [{ id, name }] }, la liste déjà chargée sur l'appareil), on ne peut pas savoir
+  // qui c'est : la partie n'est pas comptée, et c'est dit à l'écran. Liste du groupe inconnue : l'ancien nom compte, comme avant.
+  // Moi : ma fiche (mesIds), sinon un de mes noms écrit pareil, sinon un seul joueur dont le nom sans accents est le mien.
   // Deux joueurs possibles : la partie n'est pas comptée, et c'est dit à l'écran (so.incertains).
   // « Réglé » : rangé sous la clé de la personne (cleNom). Les anciens « Réglé », rangés sous le nom sans accents (L.norm),
   // restent valides tels quels : ce qu'ils avaient soldé reste soldé. Si l'un d'eux couvre maintenant deux personnes
   // (« Eric » et « Éric »), il est gardé tel quel, sans rien solder de plus ni recréer de dette, et c'est dit à l'écran (so.ambigus).
-  function soldesProfil(games, noms, regles, listes, mesIds, fiches) {
+  function soldesProfil(games, noms, regles, listes, mesIds, fiches, joueursGroupes) {
     regles = regles || {}; noms = (noms || []).filter(Boolean);
     const mesCles = new Set(noms.map(cleNom)), mesNorm = new Set(noms.map(L.norm)), ids = new Set((mesIds || []).filter(Boolean)), liens = [], incertains = [];
-    const parGroupe = {}; (fiches || []).filter(f => f && f.groupe).forEach(f => { const x = parGroupe[f.groupe] = parGroupe[f.groupe] || { noms: [], ids: new Set() };
-      x.noms.push(...(f.noms || []).filter(Boolean)); if (f.id) x.ids.add(f.id); });
+    const parGroupe = {}; (fiches || []).filter(f => f && f.groupe).forEach(f => { const x = parGroupe[f.groupe] = parGroupe[f.groupe] || { actuels: [], anciens: [], ids: new Set() };
+      const ac = f.nom != null ? [f.nom] : (f.noms || []).slice(0, 1), an = f.nom != null ? (f.anciens || []) : (f.noms || []).slice(1);   // noms : l'actuel d'abord
+      x.actuels.push(...ac.filter(Boolean)); x.anciens.push(...an.filter(Boolean)); if (f.id) x.ids.add(f.id); });
+    const memeNom = (a, b) => cleNom(a) === cleNom(b) || L.norm(a) === L.norm(b);
     groupesComptes(games, listes).forEach(gr => {
       const id = k => gr.ids && gr.ids[k], cles = gr.noms.map((n, k) => id(k) ? 'id:' + id(k) : clePersonne(n, gr)), places = gr.noms.map((n, k) => k);
-      const f = gr.groupe && parGroupe[gr.groupe], cl = f ? new Set(f.noms.map(cleNom)) : mesCles, nm = f ? new Set(f.noms.map(L.norm)) : mesNorm, mi = f ? f.ids : ids;
-      let moi = places.filter(k => id(k) ? mi.has(id(k)) : cl.has(cleNom(gr.noms[k])));
-      if (!moi.length) moi = places.filter(k => !id(k) && nm.has(L.norm(gr.noms[k])));
+      // Les joueurs (sans identifiant) dont le nom est l'un de ceux-là : écrit pareil, sinon sans accents
+      const parNom = l => { const c = new Set(l.map(cleNom)), n = new Set(l.map(L.norm)); const m = places.filter(k => !id(k) && c.has(cleNom(gr.noms[k])));
+        return m.length ? m : places.filter(k => !id(k) && n.has(L.norm(gr.noms[k]))); };
+      const f = gr.groupe && parGroupe[gr.groupe]; let moi, ancien = null;
+      if (f) {
+        moi = places.filter(k => id(k) && f.ids.has(id(k))); if (!moi.length) moi = parNom(f.actuels);
+        if (!moi.length) { moi = parNom(f.anciens); if (moi.length === 1) ancien = gr.noms[moi[0]]; }
+      } else {
+        moi = places.filter(k => id(k) ? ids.has(id(k)) : mesCles.has(cleNom(gr.noms[k])));
+        if (!moi.length) moi = places.filter(k => !id(k) && mesNorm.has(L.norm(gr.noms[k])));
+      }
       if (!moi.length) return;
-      if (moi.length > 1 || gr.ambigu) { if (gr.ambigu || gr.dettes.length) incertains.push({ quoi: gr.quoi, quand: gr.quand, ambigu: !!gr.ambigu }); return; }
+      const pris = ancien != null && ((joueursGroupes || {})[gr.groupe] || []).some(p => p && !f.ids.has(p.id) && memeNom(p.name, ancien));   // mon ancien nom, porté aujourd'hui par un autre
+      if (moi.length > 1 || gr.ambigu || pris) { if (gr.ambigu || gr.dettes.length) incertains.push({ quoi: gr.quoi, quand: gr.quand, ambigu: !!gr.ambigu, ...(pris ? { ancien } : {}) }); return; }
       const personne = k => cles.filter(c => c === cles[k]).length > 1 ? { k: cles[k] + '#' + gr.id + '#' + k, nom: gr.noms[k], seul: gr.quoi } : { k: cles[k], nom: gr.noms[k] };
       const ou = { groupe: gr.groupe, quoi: gr.quoi };
       gr.dettes.forEach(x => {
@@ -287,7 +303,7 @@
     let comptes = '';
     if (P.recs.length) {
       const noms = [P.recs[0].name, ...P.recs.map(x => x.name), ...P.recs.flatMap(x => x.anciensNoms || [])];
-      const so = soldesProfil(P.jeux, noms, reglesProfil(P.recs), P.listes, P.recs.map(r => r.id), P.recs.map(r => ({ groupe: r.groupId, noms: [r.name, ...(r.anciensNoms || [])], id: r.id }))), doivent = so.filter(x => x.m > 0), dois = so.filter(x => x.m < 0);
+      const so = soldesProfil(P.jeux, noms, reglesProfil(P.recs), P.listes, P.recs.map(r => r.id), P.recs.map(r => ({ groupe: r.groupId, nom: r.name, anciens: r.anciensNoms || [], id: r.id })), joueursParGroupe()), doivent = so.filter(x => x.m > 0), dois = so.filter(x => x.m < 0);
       const ligne = x => `<li class="pf-solde"><span>${esc(x.nom)}${precisionLigne(x, so, nomsGroupes())}</span><b class="${x.m > 0 ? 'plus' : 'moins'}">${fmt$(Math.abs(x.m))}</b><button class="btn ghost small" type="button" data-pf-regle="${esc(x.k)}">${S.pfConfirme === x.k ? 'Confirmer ?' : 'Réglé'}</button></li>`;
       comptes = `<section class="card pf-argent"><h2>Qui doit quoi</h2>
         ${so.length ? `${doivent.length ? `<div class="lbl">Ils te doivent</div><ul class="pf-soldes">${doivent.map(ligne).join('')}</ul>` : ''}
@@ -303,6 +319,8 @@
   // Deux lignes au même nom : on dit laquelle est laquelle (le nom du groupe s'il est connu sur l'appareil, sinon la partie)
   const nomsGroupes = () => { const m = {}; (Store._mesGroupes || []).forEach(r => { if (r && r.group_id && r.groupe && r.groupe.name) m[r.group_id] = r.groupe.name; });
     (S.groups || []).forEach(g => { if (g && g.id && g.name && !m[g.id]) m[g.id] = g.name; }); return m; };
+  // Les joueurs de chaque groupe déjà chargés sur l'appareil (S.players, par groupId) : sans appel réseau. Un groupe absent = inconnu.
+  const joueursParGroupe = () => { const m = {}; (S.players || []).forEach(p => { if (p && p.groupId) (m[p.groupId] = m[p.groupId] || []).push({ id: p.id, name: p.name }); }); return m; };
   function precisionLigne(x, so, groupes) {
     if (x.seul) return `<small> · l’un des deux « ${esc(x.nom)} » de ${esc(x.seul)}</small>`;
     if (!so.some(y => y !== x && cleNom(y.nom) === cleNom(x.nom))) return '';
@@ -310,7 +328,7 @@
   }
   function notesComptes(so) {
     const n = [];
-    (so.incertains || []).forEach(x => n.push(x.ambigu ? `${x.quoi} : deux joueurs portent le nom du gagnant. Rien n’y est compté ici.`
+    (so.incertains || []).forEach(x => n.push(x.ancien != null ? `${x.quoi} : « ${x.ancien} » était ton ancien nom, mais un autre joueur du groupe le porte aujourd’hui. Rien n’y est compté ici.` : x.ambigu ? `${x.quoi} : deux joueurs portent le nom du gagnant. Rien n’y est compté ici.`
       : `${x.quoi} : deux joueurs portent ton nom. Rien n’y est compté ici.`));
     (so.ambigus || []).forEach(x => { const u = [...new Set(x.noms)]; n.push(`Un ancien « Réglé » du ${jourLong(x.quand)} visait ${u.length > 1 ? 'à la fois ' + u.join(' et ') : 'plusieurs joueurs nommés ' + u[0]}. Ce qui précède cette date reste réglé pour chacun ; vérifie avec eux au besoin.`); });
     return n.map(t => `<p class="note pf-incertain">⚠️ ${esc(t[0].toUpperCase() + t.slice(1))}</p>`).join('');

@@ -235,6 +235,23 @@ console.log(`${ok} tests réussis.`);
       const gC = partie(['Jean', 'Alex'], [-1, 1], jour(3), { groupId: 'C' }), g0 = partie(['Jean', 'Alex'], [-1, 1], jour(3), { groupId: undefined });
       egal('groupe sans fiche à moi / partie sans groupe : deux « moi », signalé', [M.soldesProfil([gC], ['Alex', 'Jean'], {}, [], [], fiches).incertains.length, M.soldesProfil([g0], ['Alex', 'Jean'], {}, [], [], fiches).incertains.length], [1, 1]);
     }
+    // ---------- Témoin de ChatGPT : mon ancien nom porté aujourd'hui par un autre joueur du même groupe ----------
+    {
+      const fiche = [{ groupe: 'B', nom: 'Jean', anciens: ['Alex'], id: 'fB' }], joueurs = { B: [{ id: 'fB', name: 'Jean' }, { id: 'jx', name: 'Alex' }] };
+      const lit = (games, jg) => { const so = M.soldesProfil(games, ['Jean', 'Alex'], {}, [], ['fB'], fiche, jg); return [so.map(x => [x.nom, x.m, x.groupe]), so.incertains.map(x => x.ancien || null)]; };
+      const recente = partie(['Jean', 'Alex'], [-5, 5], jour(5), { groupId: 'B' }), vieille = partie(['Alex', 'Paul'], [3, -3], jour(1), { groupId: 'B' });
+      egal('partie récente avec Jean et Alex : moi = Jean, je dois 5 $ à Alex', lit([recente], joueurs), [[['Alex', -5, 'B']], []]);
+      egal('… même sans la liste des joueurs du groupe', lit([recente]), [[['Alex', -5, 'B']], []]);
+      egal('vieille partie où seul « Alex » est inscrit, Alex porté par un autre : signalé, rien compté', lit([vieille], joueurs), [[], ['Alex']]);
+      egal('… la note le dit', /« Alex » était ton ancien nom/.test(M.notesComptes(M.soldesProfil([vieille], ['Jean', 'Alex'], {}, [], ['fB'], fiche, joueurs))), true);
+      egal('… liste du groupe inconnue : l’ancien nom compte, comme avant', lit([vieille], {}), [[['Paul', 3, 'B']], []]);
+      const inv = g => ({ ...JSON.parse(JSON.stringify(g)), players: [...g.players].reverse(), gains: [...g.gains].reverse() });
+      egal('resynchronisation (reçues deux fois, joueurs inversés) : pareil', lit([inv(vieille), recente, vieille, inv(recente)], joueurs), lit([recente, vieille], joueurs));
+      egal('… et les deux ensemble donnent bien la dette et le signalement', lit([recente, vieille], joueurs), [[['Alex', -5, 'B']], ['Alex']]);
+      // Renommage simple, sans collision : les anciennes parties comptent comme avant
+      const ren = [{ groupe: 'B', nom: 'Jean', anciens: ['Jo'], id: 'fB' }], jB = { B: [{ id: 'fB', name: 'Jean' }, { id: 'p', name: 'Paul' }] };
+      egal('renommage simple (Jo devenu Jean) : la vieille partie compte', M.soldesProfil([partie(['Jo', 'Paul'], [4, -4], jour(1), { groupId: 'B' }), partie(['Jean', 'Paul'], [1, -1], jour(4), { groupId: 'B' })], ['Jean', 'Jo'], {}, [], ['fB'], ren, jB).map(x => [x.nom, x.m]), [['Paul', 5]]);
+    }
     if (ko) { console.error(ko + ' échec(s).'); process.exit(1); } else console.log('Réglé entre groupes : ' + ok + ' au total.');
   })();
 }
