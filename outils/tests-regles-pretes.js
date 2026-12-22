@@ -30,6 +30,7 @@ egal('un autre compte sur l’appareil ne la voit pas', (Store.uid = 'u-b', memo
 // Cas opposés demandés par ChatGPT (22 décembre 2026)
 [['une flaque sur l’allée', 'flaque'], ['ma balle est dans la zone jaune, elle est sèche', 'eau-jaune'], ['ma balle a frappé une autre balle immobile sur le vert', 'balle-autre']].forEach(([q, id]) => egal(`opposé « ${q} »`, (reponsePrete(q) || {}).id || null, id));
 egal('balle frappée : la pénalité exige une balle immobile', /immobile/.test(R.find(x => x.id === 'balle-autre').r) && /en mouvement : le coup ne compte pas/.test(R.find(x => x.id === 'balle-autre').r), true);
+{ const t = R.find(x => x.id === 'balle-autre').r; egal('fiche 17 : rejouer pour un autre joueur ou un chien, pas pour soi ni un insecte', [/autre joueur \(pas celui qui s’occupe du drapeau\)/.test(t), /animal \(pas un insecte\)/.test(t), /te frappe toi-même ou frappe un insecte : joue-la où elle s’arrête/.test(t)], [true, true, true]); }
 egal('flaque : rien de gratuit dans une zone à pénalité', /zone à pénalité : pas de dégagement gratuit/.test(R.find(x => x.id === 'flaque').r), true);
 // Changement de compte pendant que Samuel cherche (regles.js, avec un faux serveur lent)
 (async () => {
