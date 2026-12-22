@@ -22,7 +22,7 @@
     // s'ouvrait par le bouton « Profil » de l'en-tête avant le menu commun (brief UI v2, 6 décembre 2026)
     // Profil = mon profil de golfeur, directement dans Réglages (Francois, 7 décembre 2026) ; la carte commune « Mon profil » est cachée (styles.css)
     // Mon Fanion (nouveau Réglage, 22 décembre 2026) : le profil de golfeur, puis la photo de la carte de membre (facultative)
-    reglagesPropres: () => { const b = $('#barTitle'), t = b && b.textContent, h = vProfil(); if (b) b.textContent = t; return `<div class="pf-reglages">${h}${carteReglage()}</div>`; },
+    reglagesPropres: () => { const b = $('#barTitle'), t = b && b.textContent, h = vProfil(); if (b) b.textContent = t; return `<div class="pf-reglages">${h}</div>`; },   // pas de carte de membre (retirée par Francois le 7 décembre 2026 ; elle serait lisible par chaque organisateur)
     // Les autres morceaux du Fanion dans Réglage, chacun avec sa section : les notifications de l'app et l'aide (💡 et ?)
     reglagesPlus: () => [['notification', notifReglage()], ['aide', aideReglage()]],
     // « Sur cet appareil » : le bloc commun Installer, sous un titre, dans Mon Fanion

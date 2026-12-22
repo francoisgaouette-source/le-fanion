@@ -73,7 +73,7 @@ vrai('les boutons du menu sont de vrais boutons (clavier : Tab puis Entrée)', [
 // 3. Ce que contient chaque section
 const morceau = k => [...propres.matchAll(new RegExp(`<div data-sec="${k}">`, 'g'))].length;
 vrai('Mon Fanion : le profil de golfeur', /<div data-sec="monfanion"><div class="pf-reglages"><section class="card pf-form"><h2>Mon profil de golfeur<\/h2>/.test(propres));
-vrai('Mon Fanion : la carte de membre après le profil', propres.indexOf('Mon profil de golfeur') < propres.indexOf('<h2>Carte de membre</h2>') && propres.indexOf('<h2>Carte de membre</h2>') < propres.indexOf('data-sec="notification"'));
+vrai('Mon Fanion : pas de carte de membre (décision du 7 décembre)', !propres.includes('Carte de membre'));
 vrai('Notification : les textos', /<div data-sec="notification"><h3 class="acct-h">Texto<\/h3>/.test(propres));
 egal('Notification : textos puis notifications de l’app', morceau('notification'), 2);
 vrai('Notification : « Activer » les notifications de l’app', /data-pushon/.test(propres));
