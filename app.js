@@ -6578,7 +6578,7 @@ Règle 13.2` },
 1. Ta balle : joue-la où elle s’arrête.
 2. L’autre balle : son joueur la remet à sa place, sans pénalité.
 3. En partie par trous, aucune pénalité.
-Ton coup joué du vert frappe par accident, sur le vert, une personne (sauf celle qui tient le drapeau), un animal ou une balle en mouvement : le coup ne compte pas, rejoue-le sans pénalité.
+Ton coup joué du vert frappe par accident, sur le vert, un autre joueur (pas celui qui s’occupe du drapeau), un animal (pas un insecte) ou une balle en mouvement : le coup ne compte pas, rejoue-le du même endroit, sans pénalité. Ta balle te frappe toi-même ou frappe un insecte : joue-la où elle s’arrête, sans pénalité.
 Règle 11.1` },
     { id: 'mauvaise-balle', q: 'J’ai joué la mauvaise balle', fort: /\b(mauvaise balle|balle d.un autre|pas ma balle|sa balle|la balle de|me suis trompe de balle)\b/, mots: ['mauvaise', 'trompe', 'joue'],
       r: `**En partie par coups : 2 coups de pénalité. En partie par trous : tu perds le trou.**
@@ -6651,7 +6651,7 @@ Règle 8.1` }
   // La mémoire de Samuel sur cet appareil : ses réponses aux questions déjà posées, pour ne pas les chercher encore.
   // Une mémoire par compte (un autre compte sur le même téléphone ne voit pas ces questions), et une édition des Règles :
   // quand les Règles changent (EDITION_REGLES), les anciennes réponses ne servent plus.
-  const EDITION_REGLES = '2023-r2', MAX_MEMOIRE = 60; // l'édition des Règles, puis la révision des réponses prêtes : à changer à chaque correction
+  const EDITION_REGLES = '2023-r3', MAX_MEMOIRE = 60; // l'édition des Règles, puis la révision des réponses prêtes : à changer à chaque correction
   const cleMemoire = (uid = Store.uid) => uid ? 'fanion.regles.memoire.' + uid : '';
   const memoireRegle = q => { const k = cleMemoire(), x = k && (ls.get(k, {}) || {})[simpleQ(q)]; return x && x.ed === EDITION_REGLES ? x : null; };
   function retenirRegle(q, r, uid = Store.uid) {
