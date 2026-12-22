@@ -24,13 +24,14 @@ cas.forEach(([q, id]) => egal(`« ${q} »`, (reponsePrete(q) || {}).id || null, 
 // La mémoire de l'appareil
 egal('rien en mémoire au départ', memoireRegle('Les cellulaires ?'), null); retenirRegle('Les cellulaires ?', 'Permis. Règle 4.3'); egal('la même question, écrite autrement : en mémoire', (memoireRegle('  les CELLULAIRES ? ') || {}).r, 'Permis. Règle 4.3');
 egal('un autre compte sur l’appareil ne la voit pas', (Store.uid = 'u-b', memoireRegle('Les cellulaires ?')), null); egal('sans compte : rien de gardé', (Store.uid = null, retenirRegle('x ?', 'y'), memoireRegle('x ?')), null); Store.uid = 'u-a';
+  { const k = 'fanion.regles.memoire.u-a', d = JSON.parse(disque[k]); d[Object.keys(d)[0]].ed = '2023-r3'; disque[k] = JSON.stringify(d); egal('réponse gardée sous la révision r3 : ne ressort pas', memoireRegle('Les cellulaires ?'), null); d[Object.keys(d)[0]].ed = '2023-r4'; disque[k] = JSON.stringify(d); }
   for (let i = 0; i < 59; i++) retenirRegle('question ' + i, 'r'); egal('60 réponses : toutes gardées', [Object.keys(JSON.parse(disque['fanion.regles.memoire.u-a'])).length, !!memoireRegle('Les cellulaires ?')], [60, true]);
   retenirRegle('question 61', 'r'); egal('la 61e : la plus vieille part', [Object.keys(JSON.parse(disque['fanion.regles.memoire.u-a'])).length, memoireRegle('Les cellulaires ?'), !!memoireRegle('question 61')], [60, null, true]);
   const d = JSON.parse(disque['fanion.regles.memoire.u-a']); d['question 0'].ed = '2019'; disque['fanion.regles.memoire.u-a'] = JSON.stringify(d); egal('réponse d’une ancienne édition des Règles : ignorée', memoireRegle('question 0'), null);
 // Cas opposés demandés par ChatGPT (22 décembre 2026)
 [['une flaque sur l’allée', 'flaque'], ['ma balle est dans la zone jaune, elle est sèche', 'eau-jaune'], ['ma balle a frappé une autre balle immobile sur le vert', 'balle-autre']].forEach(([q, id]) => egal(`opposé « ${q} »`, (reponsePrete(q) || {}).id || null, id));
 egal('balle frappée : la pénalité exige une balle immobile', /immobile/.test(R.find(x => x.id === 'balle-autre').r) && /en mouvement : le coup ne compte pas/.test(R.find(x => x.id === 'balle-autre').r), true);
-{ const t = R.find(x => x.id === 'balle-autre').r; egal('fiche 17 : rejouer pour un autre joueur ou un chien, pas pour soi ni un insecte', [/autre joueur \(pas celui qui s’occupe du drapeau\)/.test(t), /animal \(pas un insecte\)/.test(t), /te frappe toi-même ou frappe un insecte : joue-la où elle s’arrête/.test(t)], [true, true, true]); }
+{ const t = R.find(x => x.id === 'balle-autre').r; egal('fiche 17 : rejouer pour un autre joueur ou un chien, pas pour soi ni un insecte', [/^Si tu es sûr ou presque/m.test(t), /autre joueur \(pas celui qui s’occupe du drapeau\)/.test(t), /animal \(sauf un insecte ou un autre détritus\)/.test(t), /le contact est seulement possible : joue-la où elle s’arrête/.test(t)], [true, true, true, true]); }
 egal('flaque : rien de gratuit dans une zone à pénalité', /zone à pénalité : pas de dégagement gratuit/.test(R.find(x => x.id === 'flaque').r), true);
 // Changement de compte pendant que Samuel cherche (regles.js, avec un faux serveur lent)
 (async () => {
