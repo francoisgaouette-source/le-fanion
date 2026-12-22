@@ -97,20 +97,20 @@
           indice: "Ouvre Réglage, puis Profil. Ton index suffit ; touche « Enregistrer ».", valeur: "meaningful_action", bravo: "Ton profil est enregistré.",
           async reussie(ctx) { const l = await ctx.une("moi", () => app(ctx).Store.myPlayers()); return (l || []).some((r) => String(r.index == null ? "" : r.index).trim() !== ""); } },
         { id: "gang", titre: "Prépare ta gang", resultat: "Ta gang compte au moins quatre partenaires, dont un que tu as ajouté toi-même.",
-          indice: "Ouvre Groupe, puis « Ajouter un joueur » : un prénom et un numéro inventé (ex. 514 555-0199). Aucun texto ne part.", valeur: "meaningful_action", bravo: "Ta gang est prête.",
+          indice: "Ouvre Joueur, puis touche « Ajouter » : un prénom et un numéro inventé (ex. 514 555-0199). Aucun texto ne part.", valeur: "meaningful_action", bravo: "Ta gang est prête.",
           async reussie(ctx) {
             const l = await ctx.une("banque", () => app(ctx).Store.listBank()), n = (l || []).length;
             const base = ctx.garderBase("banque", n);
             return n - 1 >= 4 && n > base;   // moi exclu ; le monde d'essai en a déjà : il faut en avoir ajouté un
           } },
         { id: "sortie", titre: "Prépare ta prochaine sortie", premier: true, resultat: "Une partie avec ton terrain et ta date est enregistrée, et tu la retrouves dans Ronde.",
-          indice: "Ouvre Ronde, puis « Créer une ronde » : choisis le terrain et la date, puis « Envoyer l’invitation à mes joueurs ». Sur le bêta, rien ne part.", valeur: "outing_saved", bravo: "Ta sortie est enregistrée. C’est ton premier succès !",
+          indice: "Ouvre Ronde, puis touche « Créer » : choisis le terrain et la date, puis « Envoyer ». Sur le bêta, rien ne part.", valeur: "outing_saved", bravo: "Ta sortie est enregistrée. C’est ton premier succès !",
           async reussie(ctx) { return premiere(ctx, await miennes(ctx), (o) => (o.createdAt || 0) >= ctx.debut - 120000 && !!o.course && (o.dates || []).length > 0); } },
         { id: "jeu", titre: "Choisis le jeu", resultat: "La formule et les montants de ta sortie sont enregistrés.",
-          indice: "Dans ta ronde, onglet « Jeu et conditions » : choisis le jeu, puis enregistre.", valeur: "meaningful_action", bravo: "Le jeu est choisi.",
+          indice: "Dans ta ronde, onglet « Jeu et mise » : choisis le jeu, puis enregistre.", valeur: "meaningful_action", bravo: "Le jeu est choisi.",
           async reussie(ctx) { return premiere(ctx, await miennes(ctx), (o) => Object.values(o.jeux || {}).some((j) => j && j.format)); } },
         { id: "quatuors", titre: "Forme les quatuors", resultat: "Les groupes de ta sortie sont enregistrés. Avec cinq joueurs, un groupe incomplet est accepté.",
-          indice: "Dans ta ronde, onglet « Quatuors et départs » : Samuel propose les groupes, tu enregistres.", valeur: "teams_saved", bravo: "Les quatuors sont formés.",
+          indice: "Dans ta ronde, onglet « Quatuor et départ » : Samuel propose les groupes, tu enregistres.", valeur: "teams_saved", bravo: "Les quatuors sont formés.",
           async reussie(ctx) { return premiere(ctx, await miennes(ctx), (o) => Object.values(o.foursomes || {}).some((l) => Array.isArray(l) && l.some((g) => (g.joueurs || []).length > 0))); } },
         { id: "labo", titre: "Explore le Laboratoire", facultative: true, resultat: "Tu as ouvert le Laboratoire : tes parties, ton élan et tes notes.",
           indice: "Le Laboratoire est dans le menu (au téléphone : « Plus »).", valeur: "meaningful_action", bravo: "Tu as trouvé le Laboratoire.",
