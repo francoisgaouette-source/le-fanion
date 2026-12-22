@@ -118,6 +118,7 @@
     const b = e.target.closest && e.target.closest('[data-accueil-relancer]'); if (!b) return;
     const i = b.dataset.accueilRelancer.indexOf('|'), o = (S.offres || []).find(x => x.id === b.dataset.accueilRelancer.slice(0, i)), n = b.dataset.accueilRelancer.slice(i + 1);
     const p = (S.players || []).find(x => L.norm(x.name || '') === L.norm(n)); if (!o || !p || !p.phone) return;
+    if (liensPermis(o)) { envoyerLien(o, p).then(x => { if (!x) toast(`Rien n’est parti pour ${prenomDe(n)}.`); else chargerEnvois(o, true); }).catch(() => toast('Ça n’a pas marché. Réessaie dans un instant.')); return; }
     openSmsApp([String(p.phone).replace(/\D/g, '')], `Salut ${n.split(' ')[0]}! Peux-tu me dire si tu joues avec nous (${String(o.course || '').replace(/^Club de golf /i, '')}) ? Réponds ici : ${lienOffre(o)}`);
   });
   // Nouvelles des N derniers jours (brief UI v2, décision de Francois, 6 décembre 2026) : N est gardé sur l'appareil

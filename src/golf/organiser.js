@@ -141,7 +141,9 @@
     try {
       await Store.saveOffre(o); S.offres = [o].concat(S.offres || []); S.orgDraft = null; markStep('offre'); render();
       Push.notify({ title: (o.comp ? 'Nouvelle compétition – ' : 'Nouvelles parties – ') + court(o.course), body: `${o.dates.length > 1 ? o.dates.length + ' dates' : fmtDate(o.dates[0], o)}. Inscris-toi avant le ${fmtHeure(o.deadline)}.`, url: './?offre=' + o.id, tag: 'offre-' + o.id, playerIds: idsInvites(o) });
-      offreSms(o, liste, o.comp ? 'compétition ' + fmtName(o.comp.format) + ' offerte' : '');
+      // Un lien par joueur ; sans base (essai local) ou pendant la visite du bêta, le texto de groupe comme avant
+      if (liensPermis(o) && !document.body.classList.contains('eb-en-visite') && invitesPerso(o).length) liensSheet(o);
+      else offreSms(o, liste, o.comp ? 'compétition ' + fmtName(o.comp.format) + ' offerte' : '');
     } catch (e) { toast('Enregistrement impossible : ' + e.message); }
   }
 
@@ -162,9 +164,9 @@
     const etat = n => { const r = reps.find(x => L.norm(x.name || '') === L.norm(n)); return !r ? 'attente' : (r.dates || []).includes(dt) ? 'oui' : (r.non || []).includes(dt) ? 'non' : r.non ? 'attente' : 'non'; };   // anciennes réponses (cases à cocher) : date non cochée = non
     const l = noms.map(n => ({ n, e: etat(n) })), ordre = { oui: 0, non: 1, attente: 2 };
     l.sort((a, b) => ordre[a.e] - ordre[b.e] || a.n.localeCompare(b.n, 'fr'));
-    const nb = k => l.filter(x => x.e === k).length, mot = { oui: 'Oui', non: 'Non', attente: 'Pas encore répondu' };
+    const nb = k => l.filter(x => x.e === k).length, mot = { oui: 'Oui', non: 'Non', attente: 'Pas encore répondu' }, texte = x => (x.e === 'attente' && motEnvoi(o, x.n)) || mot[x.e];
     return `<details class="org-invites" data-visite="reponses" open><summary>Invité (${l.length}) : ${nb('oui')} oui · ${nb('non')} non · ${nb('attente')} sans réponse</summary>
-      <ul>${l.map(x => `<li class="org-inv-${x.e}"><b>${esc(x.n)}</b><span class="pl-st ${{ oui: 'ok', non: 'notif-bad', attente: 'wait' }[x.e]}">${mot[x.e]}</span></li>`).join('')}</ul></details>`;
+      <ul>${l.map(x => `<li class="org-inv-${x.e}"><b>${esc(x.n)}</b><span class="pl-st ${{ oui: 'ok', non: 'notif-bad', attente: 'wait' }[x.e]}">${texte(x)}</span></li>`).join('')}</ul></details>${liensBoutonHtml(o)}`;
   }
   // Les départs : même présentation que Mes joueurs (panneau beige, une carte blanche par départ ; demande de Francois, 8 décembre 2026)
   function departsHtml(l, mot) {
@@ -386,7 +388,8 @@
   function vOffreGolf() {
     $('#barTitle').textContent = 'Invitation';
     const o = S.offre;
-    if (o === undefined) { (S.sansCompte ? Store.offrePublique(S.offreId) : Store.getOffre(S.offreId)).then(x => { S.offre = x; if (S.view === 'offre') render(); }); return '<p class="note">Chargement…</p>'; }
+    if (o === undefined) { (S.sansCompte ? chargerInvitation(S.offreId) : Store.getOffre(S.offreId)).then(x => { S.offre = x; if (S.view === 'offre') render(); }); return '<p class="note">Chargement…</p>'; }
+    if (!o && S.sansCompte && S.inviteJeton) return lienMortHtml();
     if (!o) return '<section class="card"><h2>Invitation introuvable</h2><p class="note">Elle a peut-être été retirée.</p></section>';
     // Sans compte : l'invité choisit d'abord son nom dans la liste des invités (le texto part en groupe, le lien est le même pour tous)
     if (S.sansCompte) {
@@ -417,13 +420,13 @@
     };
     return `<section class="card">${o.comp ? `<span class="regle-n">Compétition · ${esc(fmtName(o.comp.format))}</span>` : ''}<h2>${esc(court(o.course))}</h2>${infosResa(o).length ? `<p class="note">${esc(infosResa(o).join(' · '))}</p>` : ''}<p class="org-etat org-${e.phase}">${esc(etatTexte(o))}</p>
       ${o.tertreChoix !== 'joueur' && o.tertre ? `<p class="note">On joue du tertre <b>${esc(o.tertre)}</b>.</p>` : ''}
-      ${S.sansCompte ? `<p class="note org-moi">Tu réponds comme <b>${esc(me)}</b>. <button class="linkbtn" type="button" data-oqui-changer>Changer</button></p>` : ''}
+      ${S.sansCompte ? `<p class="note org-moi">Tu réponds comme <b>${esc(me)}</b>.${S.inviteJeton ? '' : ' <button class="linkbtn" type="button" data-oqui-changer>Changer</button>'}</p>` : ''}
       <p class="note">${e.ouvert ? 'Tu viens ? Réponds Oui ou Non pour chaque date. Tout le monde voit la liste en direct.' : 'Les inscriptions sont fermées. S’il reste de la place, tu peux encore répondre Oui.'}</p>
       <div class="dispo">${o.dates.map(ligne).join('')}</div>
       ${S.sansCompte ? '' : '<div class="row dispo-btns"><button class="btn ghost" type="button" data-org-retour>Retour</button></div>'}</section>
       ${incitationPayant()}
       ${S.sansCompte ? `<section class="card org-continuer"><h2>Ton compte</h2><p class="note">${mine.length || non.length ? 'Ta réponse est enregistrée. ' : ''}Avec ton compte, tu vois tes résultats et tes gains, et tu réponds aux prochaines invitations en un geste.</p>
-        <button class="btn" type="button" data-ocontinuer>Continuer</button><p class="note" style="font-size:13px">Un seul compte pour toutes les apps de L’Établi.</p></section>` : ''}
+        <button class="btn" type="button" data-ocontinuer>Continuer</button><p class="note" style="font-size:13px">Un seul compte pour toutes les apps de L’Établi.</p>${lienPiedHtml()}</section>` : ''}
       ${S.sansCompte ? `<section class="card viral org-toi-aussi"><div class="viral-flag" aria-hidden="true"><svg width="26" height="26" viewBox="${MARQUE.logoVue}">${MARQUE.logo}</svg></div>
         <div><h3>Toi aussi, t’organises une gang?</h3><p>Invite tes amis en une minute : ${SPORT.atouts}.</p>
         <div class="row"><button class="btn small" type="button" data-oorganiser>Organiser</button></div></div></section>` : ''}`;
@@ -441,7 +444,7 @@
     // Sans compte : seulement sa réponse ; une fois les foursomes formés, le changement passe par le compte
     if (S.sansCompte) {
       if (fs0 && (ajout || retrait)) return toast('Les foursomes sont formés : touche « Continuer » pour changer ta réponse avec ton compte.');
-      try { await Store.repondreSansCompte(o.id, me, key, rep); S.offre[key] = rep; render(); toast(oui ? 'C’est noté : tu viens.' : 'C’est noté : tu ne viens pas.'); }
+      try { const cle = await repondreInvitation(o, me, key, rep); S.offre[cle] = rep; render(); toast(oui ? 'C’est noté : tu viens.' : 'C’est noté : tu ne viens pas.'); }
       catch (x) { toast('Enregistrement impossible : ' + x.message); }
       return;
     }
@@ -529,7 +532,7 @@
     if (document.hidden || !['quatuors', 'compOrg', 'offre'].includes(S.view) || !$('#sheetWrap').hidden || (document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))) return;
     try {
       if (S.view === 'offre' && S.offre) { const x = await Store.getOffre(S.offre.id); if (x && JSON.stringify(x) !== JSON.stringify(S.offre)) { S.offre = x; render(); } }
-      if (['quatuors', 'compOrg'].includes(S.view)) { const l = await Store.listOffres(); if (JSON.stringify(l) !== JSON.stringify(S.offres)) { S.offres = l; render(); } }
+      if (['quatuors', 'compOrg'].includes(S.view)) { const l = await Store.listOffres(); if (JSON.stringify(l) !== JSON.stringify(S.offres)) { S.offres = l; render(); } const oi = l.find(liensPermis); if (oi) chargerEnvois(oi); }
     } catch (e) { }
   }, 15000);
 

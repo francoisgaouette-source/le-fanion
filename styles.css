@@ -2443,3 +2443,8 @@ main:has(> .regles-sam) { align-content: start; }
 .acc-defi .essai-av { width: 48px; height: 48px; }
 .defi-boutons { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .defi-boutons .btn, .defi-boutons .linkbtn { min-height: 44px; }
+/* Un lien par joueur (golf/invitation.js) */
+.liens-l { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 8px; max-height: 50vh; overflow: auto; }
+.liens-l li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
+.liens-l li > div { flex: 1 1 110px; min-width: 0; } .liens-l b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .liens-l small { color: var(--muted, #666); }
+.liens-l .btn { width: auto; flex: none; min-height: 44px; } .liens-l input { flex: 1 1 100%; min-width: 0; }

@@ -1249,6 +1249,7 @@ ${SPORT.bienvenueVous}</ul></section>
     const b = e.target.closest && e.target.closest('[data-accueil-relancer]'); if (!b) return;
     const i = b.dataset.accueilRelancer.indexOf('|'), o = (S.offres || []).find(x => x.id === b.dataset.accueilRelancer.slice(0, i)), n = b.dataset.accueilRelancer.slice(i + 1);
     const p = (S.players || []).find(x => L.norm(x.name || '') === L.norm(n)); if (!o || !p || !p.phone) return;
+    if (liensPermis(o)) { envoyerLien(o, p).then(x => { if (!x) toast(`Rien n’est parti pour ${prenomDe(n)}.`); else chargerEnvois(o, true); }).catch(() => toast('Ça n’a pas marché. Réessaie dans un instant.')); return; }
     openSmsApp([String(p.phone).replace(/\D/g, '')], `Salut ${n.split(' ')[0]}! Peux-tu me dire si tu joues avec nous (${String(o.course || '').replace(/^Club de golf /i, '')}) ? Réponds ici : ${lienOffre(o)}`);
   });
   // Nouvelles des N derniers jours (brief UI v2, décision de Francois, 6 décembre 2026) : N est gardé sur l'appareil
@@ -8401,7 +8402,9 @@ Règle 8.1` }
     try {
       await Store.saveOffre(o); S.offres = [o].concat(S.offres || []); S.orgDraft = null; markStep('offre'); render();
       Push.notify({ title: (o.comp ? 'Nouvelle compétition – ' : 'Nouvelles parties – ') + court(o.course), body: `${o.dates.length > 1 ? o.dates.length + ' dates' : fmtDate(o.dates[0], o)}. Inscris-toi avant le ${fmtHeure(o.deadline)}.`, url: './?offre=' + o.id, tag: 'offre-' + o.id, playerIds: idsInvites(o) });
-      offreSms(o, liste, o.comp ? 'compétition ' + fmtName(o.comp.format) + ' offerte' : '');
+      // Un lien par joueur ; sans base (essai local) ou pendant la visite du bêta, le texto de groupe comme avant
+      if (liensPermis(o) && !document.body.classList.contains('eb-en-visite') && invitesPerso(o).length) liensSheet(o);
+      else offreSms(o, liste, o.comp ? 'compétition ' + fmtName(o.comp.format) + ' offerte' : '');
     } catch (e) { toast('Enregistrement impossible : ' + e.message); }
   }
 
@@ -8422,9 +8425,9 @@ Règle 8.1` }
     const etat = n => { const r = reps.find(x => L.norm(x.name || '') === L.norm(n)); return !r ? 'attente' : (r.dates || []).includes(dt) ? 'oui' : (r.non || []).includes(dt) ? 'non' : r.non ? 'attente' : 'non'; };   // anciennes réponses (cases à cocher) : date non cochée = non
     const l = noms.map(n => ({ n, e: etat(n) })), ordre = { oui: 0, non: 1, attente: 2 };
     l.sort((a, b) => ordre[a.e] - ordre[b.e] || a.n.localeCompare(b.n, 'fr'));
-    const nb = k => l.filter(x => x.e === k).length, mot = { oui: 'Oui', non: 'Non', attente: 'Pas encore répondu' };
+    const nb = k => l.filter(x => x.e === k).length, mot = { oui: 'Oui', non: 'Non', attente: 'Pas encore répondu' }, texte = x => (x.e === 'attente' && motEnvoi(o, x.n)) || mot[x.e];
     return `<details class="org-invites" data-visite="reponses" open><summary>Invité (${l.length}) : ${nb('oui')} oui · ${nb('non')} non · ${nb('attente')} sans réponse</summary>
-      <ul>${l.map(x => `<li class="org-inv-${x.e}"><b>${esc(x.n)}</b><span class="pl-st ${{ oui: 'ok', non: 'notif-bad', attente: 'wait' }[x.e]}">${mot[x.e]}</span></li>`).join('')}</ul></details>`;
+      <ul>${l.map(x => `<li class="org-inv-${x.e}"><b>${esc(x.n)}</b><span class="pl-st ${{ oui: 'ok', non: 'notif-bad', attente: 'wait' }[x.e]}">${texte(x)}</span></li>`).join('')}</ul></details>${liensBoutonHtml(o)}`;
   }
   // Les départs : même présentation que Mes joueurs (panneau beige, une carte blanche par départ ; demande de Francois, 8 décembre 2026)
   function departsHtml(l, mot) {
@@ -8646,7 +8649,8 @@ Règle 8.1` }
   function vOffreGolf() {
     $('#barTitle').textContent = 'Invitation';
     const o = S.offre;
-    if (o === undefined) { (S.sansCompte ? Store.offrePublique(S.offreId) : Store.getOffre(S.offreId)).then(x => { S.offre = x; if (S.view === 'offre') render(); }); return '<p class="note">Chargement…</p>'; }
+    if (o === undefined) { (S.sansCompte ? chargerInvitation(S.offreId) : Store.getOffre(S.offreId)).then(x => { S.offre = x; if (S.view === 'offre') render(); }); return '<p class="note">Chargement…</p>'; }
+    if (!o && S.sansCompte && S.inviteJeton) return lienMortHtml();
     if (!o) return '<section class="card"><h2>Invitation introuvable</h2><p class="note">Elle a peut-être été retirée.</p></section>';
     // Sans compte : l'invité choisit d'abord son nom dans la liste des invités (le texto part en groupe, le lien est le même pour tous)
     if (S.sansCompte) {
@@ -8677,13 +8681,13 @@ Règle 8.1` }
     };
     return `<section class="card">${o.comp ? `<span class="regle-n">Compétition · ${esc(fmtName(o.comp.format))}</span>` : ''}<h2>${esc(court(o.course))}</h2>${infosResa(o).length ? `<p class="note">${esc(infosResa(o).join(' · '))}</p>` : ''}<p class="org-etat org-${e.phase}">${esc(etatTexte(o))}</p>
       ${o.tertreChoix !== 'joueur' && o.tertre ? `<p class="note">On joue du tertre <b>${esc(o.tertre)}</b>.</p>` : ''}
-      ${S.sansCompte ? `<p class="note org-moi">Tu réponds comme <b>${esc(me)}</b>. <button class="linkbtn" type="button" data-oqui-changer>Changer</button></p>` : ''}
+      ${S.sansCompte ? `<p class="note org-moi">Tu réponds comme <b>${esc(me)}</b>.${S.inviteJeton ? '' : ' <button class="linkbtn" type="button" data-oqui-changer>Changer</button>'}</p>` : ''}
       <p class="note">${e.ouvert ? 'Tu viens ? Réponds Oui ou Non pour chaque date. Tout le monde voit la liste en direct.' : 'Les inscriptions sont fermées. S’il reste de la place, tu peux encore répondre Oui.'}</p>
       <div class="dispo">${o.dates.map(ligne).join('')}</div>
       ${S.sansCompte ? '' : '<div class="row dispo-btns"><button class="btn ghost" type="button" data-org-retour>Retour</button></div>'}</section>
       ${incitationPayant()}
       ${S.sansCompte ? `<section class="card org-continuer"><h2>Ton compte</h2><p class="note">${mine.length || non.length ? 'Ta réponse est enregistrée. ' : ''}Avec ton compte, tu vois tes résultats et tes gains, et tu réponds aux prochaines invitations en un geste.</p>
-        <button class="btn" type="button" data-ocontinuer>Continuer</button><p class="note" style="font-size:13px">Un seul compte pour toutes les apps de L’Établi.</p></section>` : ''}
+        <button class="btn" type="button" data-ocontinuer>Continuer</button><p class="note" style="font-size:13px">Un seul compte pour toutes les apps de L’Établi.</p>${lienPiedHtml()}</section>` : ''}
       ${S.sansCompte ? `<section class="card viral org-toi-aussi"><div class="viral-flag" aria-hidden="true"><svg width="26" height="26" viewBox="${MARQUE.logoVue}">${MARQUE.logo}</svg></div>
         <div><h3>Toi aussi, t’organises une gang?</h3><p>Invite tes amis en une minute : ${SPORT.atouts}.</p>
         <div class="row"><button class="btn small" type="button" data-oorganiser>Organiser</button></div></div></section>` : ''}`;
@@ -8701,7 +8705,7 @@ Règle 8.1` }
     // Sans compte : seulement sa réponse ; une fois les foursomes formés, le changement passe par le compte
     if (S.sansCompte) {
       if (fs0 && (ajout || retrait)) return toast('Les foursomes sont formés : touche « Continuer » pour changer ta réponse avec ton compte.');
-      try { await Store.repondreSansCompte(o.id, me, key, rep); S.offre[key] = rep; render(); toast(oui ? 'C’est noté : tu viens.' : 'C’est noté : tu ne viens pas.'); }
+      try { const cle = await repondreInvitation(o, me, key, rep); S.offre[cle] = rep; render(); toast(oui ? 'C’est noté : tu viens.' : 'C’est noté : tu ne viens pas.'); }
       catch (x) { toast('Enregistrement impossible : ' + x.message); }
       return;
     }
@@ -8789,7 +8793,7 @@ Règle 8.1` }
     if (document.hidden || !['quatuors', 'compOrg', 'offre'].includes(S.view) || !$('#sheetWrap').hidden || (document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))) return;
     try {
       if (S.view === 'offre' && S.offre) { const x = await Store.getOffre(S.offre.id); if (x && JSON.stringify(x) !== JSON.stringify(S.offre)) { S.offre = x; render(); } }
-      if (['quatuors', 'compOrg'].includes(S.view)) { const l = await Store.listOffres(); if (JSON.stringify(l) !== JSON.stringify(S.offres)) { S.offres = l; render(); } }
+      if (['quatuors', 'compOrg'].includes(S.view)) { const l = await Store.listOffres(); if (JSON.stringify(l) !== JSON.stringify(S.offres)) { S.offres = l; render(); } const oi = l.find(liensPermis); if (oi) chargerEnvois(oi); }
     } catch (e) { }
   }, 15000);
 
@@ -8828,6 +8832,122 @@ Règle 8.1` }
   // « Demander un autre terrain » (Francois, 17 décembre 2026) : le dernier choix du menu des terrains ouvre la demande (nom et site)
   document.addEventListener('change', e => { if (e.target && e.target.id === 'ofCourse' && e.target.value === '__autre' && S.orgDraft) { e.stopImmediatePropagation(); e.target.value = S.orgDraft.course || ''; lireFormulaire(); demanderTerrainSheet(true); } }, true);
   document.addEventListener('change', e => { if (e.target && ['ofDeparts', 'ofCourse'].includes(e.target.id) && S.orgDraft) { lireFormulaire(); render(); } });
+  // ==== src/golf/invitation.js ====
+  // =====================================================================
+  // Un lien propre à chaque joueur (engin commun Invitation, étape 2 ; Francois, 21 décembre 2026).
+  // Le lien : ?offre=<id>#i=<jeton>. Le jeton est fait par la base, rendu une seule fois, et ne passe jamais par le serveur (après #).
+  // Le joueur répond sans compte et seulement pour lui : c'est la base qui sait qui il est (supabase/migrations/20261222_invitation_fanion.sql).
+  // Les anciens liens ?offre=<id> marchent comme avant. Aucun envoi automatique ici : l'organisateur touche « Envoyer » ou « Copier ».
+  // =====================================================================
+  const jetonDuLien = h => (/^#i=([0-9a-f]{64})$/.exec(String(h || '')) || [])[1] || '';
+  const lienPerso = (o, jeton) => `${lienOffre(o)}#i=${jeton}`;
+  const membreDe = (o, p) => o.id + ':' + p.id;
+  Object.assign(Store, {
+    async inv(fn, args) { return ok(await this.sb.rpc(fn, args)); },
+    // Un nouveau lien pour ce joueur : l'ancien, s'il y en avait un, est retiré
+    async inviterPerso(o, p) {
+      const d = dix(p.phone);
+      const r = await this.inv('inv_inviter', { p_app: 'fanion', p_groupe: o.groupId, p_membre: membreDe(o, p), p_prenom: prenomDe(p.name).slice(0, 40), p_tel: d.length === 10 ? '+1' + d : null,
+        p_quoi: court(o.course).slice(0, 120), p_questions: {}, p_invitant: prenomDe(monNomDans(o.groupId)).slice(0, 40), p_jours: Math.max(7, Math.ceil((Math.max(...o.dates) - Date.now()) / 864e5) + 2) });
+      return { lien: lienPerso(o, r.jeton), arret: !!r.arret };
+    },
+    async noterInvite(o, p, canal) { return this.inv('inv_noter_envoi', { p_app: 'fanion', p_groupe: o.groupId, p_membre: membreDe(o, p), p_canal: canal, p_relance: false }); },
+  });
+
+  // ---------- L'organisateur : qui a reçu et ouvert son lien ----------
+  const liensPermis = o => Store.mode === 'cloud' && !!Store.uid && !S.sansCompte && canOrganize() && monCoin(o) && !!o.groupId && o.dates.some(dt => dt > Date.now());
+  const invitesPerso = o => { const moi = L.norm(monNomDans(o.groupId)); return (o.invites || (S.players || []).map(p => p.name)).map(n => (S.players || []).find(p => L.norm(p.name || '') === L.norm(n))).filter((p, i, l) => p && L.norm(p.name) !== moi && l.indexOf(p) === i); };
+  const envoiDe = (o, p) => ((S.invEtat || {}).gid === o.groupId && S.invEtat.par[membreDe(o, p)]) || null;
+  async function chargerEnvois(o, force) {
+    const x = S.invEtat || {}; if (S.invCharge || (!force && x.gid === o.groupId && Date.now() - x.at < 14000)) return;
+    S.invCharge = true;
+    try {
+      const par = {}; (await Store.inv('inv_etat', { p_app: 'fanion', p_groupe: o.groupId }) || []).forEach(r => { par[r.membre] = { envoye: !!r.envoyee_le, vu: !!r.vu_le }; });
+      const change = x.gid !== o.groupId || JSON.stringify(par) !== JSON.stringify(x.par); S.invEtat = { gid: o.groupId, at: Date.now(), par };
+      if (change && !force && $('#sheetWrap').hidden && !S.orgDraft) render();
+    } catch (e) { S.invEtat = { gid: o.groupId, at: Date.now(), par: x.gid === o.groupId ? x.par : {} }; }   // hors ligne : on réessaie plus tard
+    finally { S.invCharge = false; }
+  }
+  // Dans la liste des invités : « Lien ouvert » ou « Lien envoyé » au lieu de « Pas encore répondu »
+  function motEnvoi(o, nom) {
+    if (!liensPermis(o)) return '';
+    const p = (S.players || []).find(x => L.norm(x.name || '') === L.norm(nom)), e = p && envoiDe(o, p);
+    return !e ? '' : e.vu ? 'Lien ouvert' : e.envoye ? 'Lien envoyé' : '';
+  }
+  function liensBoutonHtml(o) { if (!liensPermis(o) || !invitesPerso(o).length) return ''; chargerEnvois(o); return `<div class="row"><button class="btn ghost small" type="button" data-liens="${esc(o.id)}">Lien</button></div>`; }
+
+  // ---------- Envoyer ou copier ----------
+  const texteLien = (o, p, lien) => `Salut ${prenomDe(p.name)} ! ${prenomDe(monNomDans(o.groupId))} t’invite à jouer (${court(o.course)}, ${o.dates.length > 1 ? o.dates.length + ' dates' : fmtDate(o.dates[0], o)}). Réponds ici, sans compte : ${lien}`;
+  // Rend false si rien n'est parti (STOP, erreur) : l'envoi n'est alors pas noté
+  async function envoyerLien(o, p) {
+    if (!p.phone || refuseTexto(p)) return false;
+    const { lien, arret } = await Store.inviterPerso(o, p); if (arret) { retenirStop([p.phone]); return false; }
+    const auto = BETA || await smsService();
+    // Noté avant d'ouvrir Messages : sur le téléphone, l'app passe alors à l'arrière-plan
+    const n = await Store.noterInvite(o, p, auto ? 'texto' : 'sms'); if (n && n.ok === false) return false;
+    return await openSms([dix(p.phone)], texteLien(o, p, lien)) !== false;
+  }
+  async function copierLien(o, p) {
+    const { lien } = await Store.inviterPerso(o, p); await Store.noterInvite(o, p, 'copie');
+    try { await navigator.clipboard.writeText(lien); toast(`Le lien de ${prenomDe(p.name)} est copié.`); return ''; } catch (e) { return lien; }
+  }
+  function liensSheet(o) {
+    const repondu = p => offreReps(o).some(r => L.norm(r.name || '') === L.norm(p.name));
+    let occupe = false, montre = {};
+    const draw = sh => {
+      const l = invitesPerso(o), aEnvoyer = l.filter(p => p.phone && !refuseTexto(p) && !repondu(p) && !(envoiDe(o, p) || {}).envoye), auto = BETA || S.smsReady;
+      const etat = p => { const e = envoiDe(o, p) || {}; return repondu(p) ? 'A répondu' : e.vu ? 'Lien ouvert' : e.envoye ? 'Lien envoyé' : refuseTexto(p) ? 'Pas de texto' : p.phone ? 'À envoyer' : 'Pas de cellulaire'; };
+      sh.innerHTML = `<h3>Un lien par joueur</h3><p class="note">Chaque joueur répond avec son propre lien, sans compte, et personne ne peut répondre à sa place. Un nouveau lien remplace l’ancien.</p>
+        <ul class="liens-l">${l.map(p => `<li><div><b>${esc(p.name)}</b><small>${etat(p)}</small></div>
+          ${p.phone && !refuseTexto(p) ? `<button class="btn small" type="button" data-lenvoi="${esc(p.id)}" ${occupe ? 'disabled' : ''} aria-label="Envoyer à ${esc(p.name)}">Envoyer</button>` : ''}<button class="btn ghost small" type="button" data-lcopie="${esc(p.id)}" ${occupe ? 'disabled' : ''} aria-label="Copier le lien de ${esc(p.name)}">Copier</button>
+          ${montre[p.id] ? `<input type="text" readonly value="${esc(montre[p.id])}" aria-label="Lien de ${esc(p.name)}">` : ''}</li>`).join('')}</ul>
+        <div class="row">${auto && aEnvoyer.length > 1 ? `<button class="btn sms-btn" type="button" data-ltous ${occupe ? 'disabled' : ''}>${occupe ? 'Un instant…' : `Tous (${aEnvoyer.length})`}</button>` : ''}<button class="btn ghost small" type="button" data-close>Fermer</button></div>`;
+      const faire = f => async () => { if (occupe) return; occupe = true; draw(sh); try { await f(); } catch (e) { toast('Ça n’a pas marché. Réessaie dans un instant.'); } await chargerEnvois(o, true); occupe = false; if (!$('#sheetWrap').hidden && sh.querySelector('.liens-l')) draw(sh); };
+      const joueur = id => l.find(p => p.id === id);
+      sh.querySelectorAll('[data-lenvoi]').forEach(b => b.onclick = faire(async () => { const p = joueur(b.dataset.lenvoi); if (!await envoyerLien(o, p)) toast(`Rien n’est parti pour ${prenomDe(p.name)}.`); }));
+      sh.querySelectorAll('[data-lcopie]').forEach(b => b.onclick = faire(async () => { const x = await copierLien(o, joueur(b.dataset.lcopie)); if (x) montre[b.dataset.lcopie] = x; }));
+      const t = sh.querySelector('[data-ltous]');
+      if (t) t.onclick = faire(async () => { let n = 0; for (const p of aEnvoyer) if (await envoyerLien(o, p)) n++; toast(`${BETA ? 'Bêta : ' : ''}${n} texto${n > 1 ? 's' : ''} ${BETA ? 'simulé' : 'envoyé'}${n > 1 ? 's' : ''}, un par joueur${BETA ? '. Rien n’est parti.' : '.'}`); });
+      sh.querySelector('[data-close]').onclick = () => { closeSheet(); render(); };
+    };
+    openSheet('', draw);
+    Promise.all([chargerEnvois(o, true), BETA ? null : smsService()]).then(() => { const sh = $('#sheet'); if (!occupe && !$('#sheetWrap').hidden && sh.querySelector('.liens-l')) draw(sh); });
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-liens]'); if (b) { const o = (S.offres || []).find(x => x.id === b.dataset.liens); if (o) liensSheet(o); return; }
+    const a = e.target.closest && e.target.closest('[data-oarret]'); if (a) { a.disabled = true; Store.inv('inv_arreter_textos', { p_jeton: S.inviteJeton }).then(() => { S.inviteArret = true; render(); }).catch(() => { a.disabled = false; toast('Ça n’a pas marché. Réessaie dans un instant.'); }); }
+  });
+
+  // ---------- Le joueur : son lien ----------
+  // Le jeton est lu au démarrage, retiré de l'adresse, et gardé pour l'onglet : un rechargement marche encore
+  function lireJeton() {
+    const id = new URLSearchParams(location.search).get('offre'); if (!id) return '';
+    const cle = 'fanion.lien.' + id; let j = jetonDuLien(location.hash);
+    try { if (j) { sessionStorage.setItem(cle, j); history.replaceState(history.state, '', location.pathname + location.search); } else j = sessionStorage.getItem(cle) || ''; } catch (e) { }
+    return j;
+  }
+  S.inviteJeton = lireJeton();
+  // L'invitation du joueur sans compte : par son lien personnel, sinon par l'ancien lien (le même pour tous)
+  async function chargerInvitation(id) {
+    if (!S.inviteJeton) return Store.offrePublique(id);
+    let r; try { r = await Store.inv('invitation_voir', { p_jeton: S.inviteJeton }); } catch (e) { S.lienPanne = true; return null; }
+    if (!r || !r.ok || !r.offre || r.offre.id !== id) { S.lienMort = true; return null; }
+    S.inviteNom = r.nom; S.inviteTextos = !!r.textos; S.inviteArret = !!r.arret; return r.offre;
+  }
+  const lienMortHtml = () => S.lienPanne ? '<section class="card"><h2>Pas de réponse</h2><p class="note">Vérifie ta connexion, puis rouvre ton lien.</p></section>'
+    : `<section class="card"><h2>Ce lien ne marche plus</h2><p class="note">Il a peut-être été remplacé : ouvre le plus récent, ou demande à ton organisateur de te le renvoyer. Avec ton compte, tu peux aussi répondre dans l’app.</p><button class="btn" type="button" data-ocontinuer>Continuer</button></section>`;
+  const lienPiedHtml = () => !S.sansCompte || !S.inviteJeton || !S.inviteTextos ? '' : S.inviteArret ? '<p class="note">Tu ne reçois plus de textos du Fanion.</p>'
+    : '<p class="note">Tu ne veux plus de textos du Fanion ? <button class="linkbtn" type="button" data-oarret>Arrêter</button></p>';
+  // Enregistre la réponse sans compte ; rend la clé de la réponse
+  async function repondreInvitation(o, me, key, rep) {
+    if (!S.inviteJeton) {
+      try { await Store.repondreSansCompte(o.id, me, key, rep); return key; }
+      catch (x) { throw /lien_personnel/.test(x.message) ? new Error(`${prenomDe(me)} a reçu son propre lien : réponds avec celui-là, ou avec ton compte.`) : x; }
+    }
+    const r = await Store.inv('invitation_repondre', { p_jeton: S.inviteJeton, p_rep: rep });
+    if (!r.ok) throw new Error({ lien_invalide: 'ce lien a été remplacé, ouvre le plus récent.', foursomes: 'les foursomes sont formés, touche « Continuer » pour changer ta réponse avec ton compte.' }[r.raison] || 'réessaie dans un instant.');
+    return r.cle;
+  }
   // ==== src/golf/ronde.js ====
   // =====================================================================
   // Le dossier de la ronde (brief UI v2, décisions de Francois, 6 décembre 2026).

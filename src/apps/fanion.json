@@ -91,6 +91,7 @@
     "golf/elan-auto.js",
     "golf/laboratoire.js",
     "golf/organiser.js",
+    "golf/invitation.js",
     "golf/ronde.js",
     "golf/voyages.js",
     "golf/profil.js",
