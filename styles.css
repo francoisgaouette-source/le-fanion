@@ -1905,6 +1905,27 @@ body.ui-v2 .btn:not(.ghost):hover { background: #A8441A; }
   body.ui-v2.connecte .rg-cadre [data-go-profil] { width: fit-content; padding: 0 22px; }
   body.ui-v2.connecte .rg-hors, body.ui-v2.connecte .rg-cadre .rg-propres > h2 { display: none !important; }
 }
+/* Le nouveau Réglage (d'après la maquette de ChatGPT, 22 décembre 2026) : « Mon Fanion » s'ouvre en premier. Au téléphone et à
+   l'iPad aussi, une section à la fois : « Tous les réglages » ouvre la liste des sections (.rg-liste), toucher une section l'affiche. */
+.rg-tous { display: none; }
+body.ui-v2.connecte .rg-cadre #rgCommuns { display: flex; flex-direction: column; }
+body.ui-v2.connecte .rg-cadre .rg-propres { order: 1; }
+body.ui-v2.connecte .rg-cadre .rg-appareil, body.ui-v2.connecte .rg-cadre [data-rg="deconnexion"] { order: 2; }
+body.ui-v2.connecte .rg-cadre .rg-hors, body.ui-v2.connecte .rg-cadre .rg-propres > h2 { display: none !important; }
+.rg-appareil { display: flex; flex-direction: column; gap: 8px; }
+.rg-appareil:has(> [data-rg="installer"][hidden]) { display: none !important; }
+body.ui-v2.connecte .rg-cadre #rgCommuns .rg-appareil > .acct-h { background: none; border: 0; padding: 4px 6px 0; }
+.rg-aide { gap: 8px; flex-wrap: wrap; } .rg-aide .btn { min-height: 44px; }
+.rg-menu button:focus-visible, .rg-tous:focus-visible { outline: 3px solid var(--orange, #d9692e); outline-offset: 2px; }
+@media (max-width: 1099px) {
+  body.ui-v2.connecte .rg-tous { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin: 0 0 10px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 12px;
+    background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
+  body.ui-v2.connecte .rg-tous[aria-expanded="false"]::before { content: "‹"; font-size: 22px; line-height: 1; color: var(--orange, #d9692e); }
+  body.ui-v2.connecte .rg-cadre.rg-liste .rg-menu { display: grid; gap: 2px; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+  body.ui-v2.connecte .rg-cadre.rg-liste .rg-menu button { text-align: left; min-height: 48px; padding: 10px 14px; border: 0; border-radius: 10px; background: none; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+  body.ui-v2.connecte .rg-cadre.rg-liste .rg-menu button[aria-pressed="true"] { background: #f3ead8; box-shadow: inset 3px 0 0 var(--orange, #d9692e); }
+  body.ui-v2.connecte .rg-cadre.rg-liste #rgCommuns { display: none; }
+}
 
 /* Le Fanion : toutes les fenêtres s'ouvrent au milieu de l'écran, à l'ordinateur comme au téléphone
    (demande de Francois, 6 décembre 2026 : « Ajouter un joueur » en premier). L'Échange garde ses feuilles du bas. */
@@ -2002,7 +2023,7 @@ body .mr-act .btn.mr-oui, body .mr-act .btn.mr-oui:hover { background: var(--mar
 @media (min-width: 1100px) { .mr-inv.urgent { grid-column: span 2; } }
 @media (max-width: 760px) { .mr-tete .btn.mr-creer { width: 100%; } }
 /* Réglages du Fanion (Francois, 7 décembre 2026) : la carte commune « Mon profil » est remplacée par le profil de golfeur */
-body.ui-v2 #rgCommuns [data-rg="profil"] { display: none !important; }
+/* « Mon profil » montre de nouveau le bloc commun (nom et cellulaire du compte, « Modifier ») : nouveau Réglage, 22 décembre 2026 */
 .pf-reglages > .card { margin-bottom: 14px; }
 /* Design « Mes rondes » dans les autres sections (Francois, 7 décembre 2026) */
 .mr-tete-btns { display: flex; gap: 8px; flex: none; }
@@ -2113,7 +2134,6 @@ body.ui-v2.connecte .rg-cadre #rgCommuns .pf-reglages > .card { margin: 0; }
 body.ui-v2.connecte .rg-cadre #rgCommuns .pf-form [data-pf-enreg] { width: fit-content; padding: 0 22px; }
 body.ui-v2.connecte .rg-cadre #rgCommuns .uid-ligne { margin: 0; padding: 0 6px; font-size: 13px; }
 body.ui-v2.connecte .rg-cadre #rgCommuns [data-sec="forfait"] + [data-sec="forfait"] { margin-top: 10px; }
-@media (max-width: 1099px) { body.ui-v2.connecte .rg-cadre #rgCommuns div[data-sec] + div[data-sec] { margin-top: 10px; } }
 /* Vitrine des forfaits (Francois, 7 décembre 2026) : le gratuit voit le Participant, le Participant voit l'Organisateur */
 .vitrine h2 { margin-bottom: 6px; }
 .vt-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin: 12px 0; }
@@ -2149,7 +2169,9 @@ main:has(> .acc-grille) { align-content: start; }
 body.ui-v2.connecte .rg-cadre #rgCommuns .rg-bloc > h2, body.ui-v2.connecte .rg-cadre #rgCommuns .acct-h { font-size: 24px; font-weight: 800; }
 body.ui-v2.connecte .rg-cadre #rgCommuns .card { padding: 16px 18px; }
 /* Réglages, Mon forfait refait (Francois, 8 décembre 2026) : trois tuiles, puis « Se désabonner » */
-#rgCommuns.rg-offre [data-rg="forfait"], #rgCommuns.rg-offre [data-rg-action="quitter"], #rgCommuns.rg-offre [data-rg-zone="quitter"], #rgCommuns.rg-offre [data-rg="donnees"] { display: none !important; }   /* « Mes données » : le téléchargement est dans Mon forfait (Francois, 8 décembre 2026) */
+#rgCommuns.rg-offre [data-rg="forfait"], #rgCommuns.rg-offre [data-rg-action="quitter"], #rgCommuns.rg-offre [data-rg-zone="quitter"] { display: none !important; }   /* « Quitter » : Désabonner, dans Mon forfait (Francois, 8 décembre 2026) */
+/* Confidentialité (nouveau Réglage, 22 décembre 2026) : le texte et « Télécharger ». « Effacer » reste caché : l'effacement est à bâtir après le 9 janvier 2027 */
+#rgCommuns.rg-offre .rg-actions:has(> [data-rg-action="effacer"]), #rgCommuns.rg-offre [data-rg-zone="effacer"] { display: none !important; }
 .fo-reg .fo-grille3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 6px 0 4px; }
 @media (max-width: 760px) { .fo-reg .fo-grille3 { grid-template-columns: 1fr; } }
 .fo-tuile { display: flex; flex-direction: column; gap: 6px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
