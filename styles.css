@@ -1913,6 +1913,9 @@ body.ui-v2.connecte .rg-cadre .rg-propres { order: 1; }
 body.ui-v2.connecte .rg-cadre .rg-appareil, body.ui-v2.connecte .rg-cadre [data-rg="deconnexion"] { order: 2; }
 body.ui-v2.connecte .rg-cadre .rg-hors, body.ui-v2.connecte .rg-cadre .rg-propres > h2 { display: none !important; }
 .rg-appareil { display: flex; flex-direction: column; gap: 8px; }
+body.ui-v2.connecte .rg-cadre #rgCommuns section.rg-propres { background: none; border: 0; padding: 0; }
+body.ui-v2.connecte .rg-cadre #rgCommuns .rg-propres:not(:has([data-sec]:not(.rg-hors))) { display: none; }
+body.ui-v2.connecte .rg-cadre #rgCommuns .pf-reglages { display: flex; flex-direction: column; gap: 10px; }
 .rg-appareil:has(> [data-rg="installer"][hidden]) { display: none !important; }
 body.ui-v2.connecte .rg-cadre #rgCommuns .rg-appareil > .acct-h { background: none; border: 0; padding: 4px 6px 0; }
 .rg-aide { gap: 8px; flex-wrap: wrap; } .rg-aide .btn { min-height: 44px; }
