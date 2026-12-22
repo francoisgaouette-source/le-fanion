@@ -82,7 +82,7 @@
       const noms = joueursPari(x).slice(), g = x.gagnant.nom || '', c = Math.round((+x.montant || 0) * 100), places = noms.map((n, k) => k);
       let w = places.filter(k => cleNom(noms[k]) === cleNom(g));
       if (!w.length) w = places.filter(k => L.norm(noms[k]) === L.norm(g));
-      const e = { id: 'l' + x.id, nom: x.nom || '', noms, quand: x.gagnant.quand || 0, dettes: [] };
+      const e = { id: 'l' + x.id, groupe: x.groupId || null, nom: x.nom || '', noms, quand: x.gagnant.quand || 0, dettes: [] };
       if (w.length > 1) return { ...e, ambigu: true };
       if (!w.length) { noms.push(g); w = [noms.length - 1]; }
       if (c > 0) noms.forEach((n, k) => { if (k !== w[0]) e.dettes.push({ de: n, a: g, i: k, j: w[0], c, m: c / 100 }); });

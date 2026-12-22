@@ -12,15 +12,15 @@ const code = morceau('  // Qui doit à qui dans une partie', '  async function c
   + morceau('  // Les dettes des cagnottes gagnées', '  // ---------- L\'écran Enjeux')
   + morceau('  // Les cas où l\'app ne peut pas savoir qui est qui', '  async function reglerProfil');
 const L = require('../logic.js');
-const M = new Function('L', 'gainsPartie', 'confEnAttente', 'esc', code + '\nreturn { dettesPartie, centsPaires, soldesProfil, dettesListes, notesComptes, cleNom };')(
-  L, g => (g.gains || []).slice(), () => false, s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'));
+const M = new Function('L', 'gainsPartie', 'confEnAttente', 'esc', 'Store', 'S', code + '\nreturn { dettesPartie, centsPaires, soldesProfil, dettesListes, notesComptes, cleNom, precisionLigne };')(
+  L, g => (g.gains || []).slice(), () => false, s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'), {}, {});
 
 // Comparaison : les clés d'un objet en ordre (les soldes sont des { nom: montant })
 const canon = x => JSON.stringify(x, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(c => [c, v[c]])) : v);
 let ok = 0, ko = 0; const egal = (nom, a, b) => { const A = canon(a), B = canon(b); if (A === B) ok++; else { ko++; console.error(`ÉCHEC ${nom} :\n  ${A}\n  au lieu de ${B}`); } };
 const T0 = Date.UTC(2026, 11, 1), jour = n => T0 + n * 86400000;
-let nId = 0; const partie = (noms, gains, quand = jour(1), x = {}) => ({ id: 'g' + (++nId), status: 'terminée', finishedAt: quand, updatedAt: quand, players: noms.map(n => ({ name: n, index: 10, tee: 'Blancs' })), gains, ...x });
-const enjeu = (joueurs, gagnant, montant, quand = jour(2)) => ({ id: 'e' + (++nId), nom: 'Trou d’un coup', joueurs, montant, gagnant: { nom: gagnant, quand } });
+let nId = 0; const partie = (noms, gains, quand = jour(1), x = {}) => ({ id: 'g' + (++nId), status: 'terminée', finishedAt: quand, updatedAt: quand, groupId: 'A', players: noms.map(n => ({ name: n, index: 10, tee: 'Blancs' })), gains, ...x });
+const enjeu = (joueurs, gagnant, montant, quand = jour(2)) => ({ id: 'e' + (++nId), groupId: 'A', nom: 'Trou d’un coup', joueurs, montant, gagnant: { nom: gagnant, quand } });
 // Les soldes de quelqu'un, en { nom: montant }
 const soldes = (qui, games, listes = [], regles = {}) => { const so = M.soldesProfil(games, [qui], regles, listes); const o = {}; so.forEach(x => { o[x.nom + (x.seul ? ' (' + x.seul + ')' : '')] = x.m; }); return o; };
 const total = o => Math.round(Object.values(o).reduce((a, v) => a + v, 0) * 100) / 100;
@@ -95,7 +95,7 @@ const total = o => Math.round(Object.values(o).reduce((a, v) => a + v, 0) * 100)
 {
   const g = partie(['Moi', 'Eric', 'Éric'], [-3, 2, 1], jour(1));
   const so = M.soldesProfil([g], ['Moi'], {}, []), kEric = so.find(x => x.nom === 'Eric').k;
-  egal('la clé d’Eric n’est pas celle d’Éric', [kEric, so.find(x => x.nom === 'Éric').k], ['nom:eric', 'nom:éric']);
+  egal('la clé d’Eric n’est pas celle d’Éric', [kEric, so.find(x => x.nom === 'Éric').k], ['nom:g:A|eric', 'nom:g:A|éric']);
   const regles = { [kEric]: jour(2) };
   egal('« Réglé » avec Eric : Éric reste', soldes('Moi', [g], [], regles), { Éric: -1 });
   egal('une partie après le « Réglé » recompte', soldes('Moi', [g, partie(['Moi', 'Eric'], [-4, 4], jour(3))], [], regles), { Éric: -1, Eric: -4 });
@@ -113,7 +113,7 @@ const total = o => Math.round(Object.values(o).reduce((a, v) => a + v, 0) * 100)
   egal('… et il est signalé, avec les deux noms', sa.ambigus.map(x => [x.quand, x.noms]), [[jour(2), ['Eric', 'Éric']]]);
   egal('… la note à l’écran nomme les deux', /visait à la fois Eric et Éric/.test(M.notesComptes(sa)), true);
   // Un nouveau « Réglé » avec Éric ne touche qu'Éric ; l'ancien reste
-  const r2 = { eric: jour(2), 'nom:éric': jour(6) }, sb = M.soldesProfil([gA, apA, partie(['Moi', 'Eric'], [-7, 7], jour(7))], ['Moi'], r2, []);
+  const r2 = { eric: jour(2), 'nom:g:A|éric': jour(6) }, sb = M.soldesProfil([gA, apA, partie(['Moi', 'Eric'], [-7, 7], jour(7))], ['Moi'], r2, []);
   egal('nouveau « Réglé » avec Éric : seulement Éric, et l’ancien est gardé', [sb.map(x => [x.nom, x.m]), sb.ambigus.length], [[['Paul', -3], ['Eric', -7]], 1]);
   egal('ancien « Réglé » qui ne couvre qu’une personne avant sa date : pas d’alerte', M.soldesProfil([partie(['Moi', 'Eric'], [-1, 1], jour(1)), partie(['Moi', 'Éric'], [-1, 1], jour(4))], ['Moi'], { eric: jour(2) }, []).ambigus.length, 0);
 }
@@ -135,7 +135,7 @@ const total = o => Math.round(Object.values(o).reduce((a, v) => a + v, 0) * 100)
   egal('trou d’un coup d’Éric : Eric lui doit aussi (avant, il était exclu)', soldes('Eric', [], [e]), { Éric: -50 });
   egal('… et moi aussi, une seule fois', soldes('Moi', [], [e]), { Éric: -50 });
   egal('… Éric reçoit de trois joueurs', total(soldes('Éric', [], [e])), 150);
-  egal('« Réglé » avec Éric : le trou d’un coup est réglé, pas Eric', soldes('Moi', [partie(['Moi', 'Eric'], [-2, 2], jour(1))], [e], { 'nom:éric': jour(3) }), { Eric: -2 });
+  egal('« Réglé » avec Éric : le trou d’un coup est réglé, pas Eric', soldes('Moi', [partie(['Moi', 'Eric'], [-2, 2], jour(1))], [e], { 'nom:g:A|éric': jour(3) }), { Eric: -2 });
   const deuxLuc = enjeu(['Moi', 'Luc', 'Luc'], 'Luc', 50), so = M.soldesProfil([], ['Moi'], {}, [deuxLuc]);
   egal('enjeu gagné par « Luc » avec deux Luc : rien de compté, c’est signalé', [so.length, so.incertains.length, /nom du gagnant/.test(M.notesComptes(so))], [0, 1, true]);
   egal('enjeu : deux « Luc » non gagnants restent deux lignes', M.soldesProfil([], ['Moi'], {}, [enjeu(['Moi', 'Luc', 'Luc'], 'Moi', 10)]).map(x => [x.nom, x.m, !!x.seul]), [['Luc', 10, true], ['Luc', 10, true]]);
@@ -187,6 +187,36 @@ console.log(`${ok} tests réussis.`);
     egal('écriture qui échoue dans B : B intact, A seulement pour Eric', [B2.regles, Object.keys(A2.regles).sort(), A2.regles['nom:luc']], [{ 'nom:luc': 1 }, ['nom:eric', 'nom:luc'], 2]);
     const Bi = partie(['Luc', 'Francois'], [-2, 2], jour(3)), Bj = { ...Bi, players: [...Bi.players].reverse(), gains: [2, -2] };
     egal('ordre des joueurs inversé après resynchronisation : même solde', soldes('Francois', [Bi]), soldes('Francois', [Bj]));
+    // ---------- Deux « Luc » écrits pareil, dans deux groupes différents (jamais ensemble) ----------
+    {
+      const gA = partie(['Moi', 'Luc'], [5, -5], jour(1), { groupId: 'A' }), gB = partie(['Moi', 'Luc'], [-5, 5], jour(1), { groupId: 'B' });
+      const so = M.soldesProfil([gA, gB], ['Moi'], {}, []);
+      egal('Luc de A et Luc de B : deux soldes, +5 et −5, jamais 0', so.map(x => [x.nom, x.m, x.groupe]), [['Luc', 5, 'A'], ['Luc', -5, 'B']]);
+      egal('… deux clés différentes', so[0].k !== so[1].k, true);
+      egal('… à l’écran : le nom du groupe s’il est connu', so.map(x => M.precisionLigne(x, so, { A: 'Les gars du mardi', B: 'Club B' })), ['<small> · groupe Les gars du mardi</small>', '<small> · groupe Club B</small>']);
+      egal('… sinon la partie', /la partie du/.test(M.precisionLigne(so[0], so, {})), true);
+      egal('… et rien de plus quand le nom est seul', (p => M.precisionLigne(p, [p, { nom: 'Annie' }], { A: 'X' }))({ nom: 'Paul', groupe: 'A' }), '');
+      const kA = so.find(x => x.m === 5).k, lire = recs => { const r = {}; recs.forEach(x => Object.entries(x.regles || {}).forEach(([k, t]) => { r[k] = Math.max(r[k] || 0, t); })); return r; };
+      const gB2 = { ...JSON.parse(JSON.stringify(gB)), players: [...gB.players].reverse(), gains: [...gB.gains].reverse() };
+      // Régler seulement la paire de A (reglerProfil écrit la clé dans chaque fiche), puis relire avec B reçu deux fois, joueurs inversés
+      const fA = { id: 'rA', regles: {} }, fB = { id: 'rB', regles: {} };
+      await essai([fA, fB], kA);
+      egal('régler le Luc de A, B reçu deux fois en ordre inversé : la dette de B reste', M.soldesProfil([gA, gB, gB2], ['Moi'], lire([fA, fB]), []).map(x => [x.nom, x.m, x.groupe]), [['Luc', -5, 'B']]);
+      // Écriture refusée sur la fiche B
+      const fA2 = { id: 'rA', regles: {} }, fB2 = { id: 'rB', regles: {} };
+      await essai([fA2, fB2], kA, 'rB');
+      egal('écriture refusée sur la fiche B : B intact', fB2.regles, {});
+      egal('… et la lecture (la plus récente par clé) ne solde pas B', M.soldesProfil([gB2, gA, gB], ['Moi'], lire([fA2, fB2]), []).map(x => [x.nom, x.m, x.groupe]), [['Luc', -5, 'B']]);
+      // Ancien « Réglé » (nom sans accents) : gardé pour les deux, signalé
+      const sv = M.soldesProfil([gA, gB], ['Moi'], { luc: jour(2) }, []);
+      egal('ancien « Réglé » « luc » : rien de recréé, signalé', [sv.length, sv.ambigus.length, /plusieurs joueurs nommés Luc/.test(M.notesComptes(sv))], [0, 1, true]);
+      // Enjeu d'un autre groupe : pas mêlé
+      egal('enjeu du groupe B et partie du groupe A : deux Luc', M.soldesProfil([gA], ['Moi'], {}, [{ ...enjeu(['Moi', 'Luc'], 'Luc', 5), groupId: 'B' }]).map(x => [x.m, x.groupe]), [[5, 'A'], [-5, 'B']]);
+      // Sans groupe (vieille partie) : la personne n'est reliée à rien d'autre
+      const s0 = M.soldesProfil([partie(['Moi', 'Luc'], [-1, 1], jour(1), { groupId: undefined }), partie(['Moi', 'Luc'], [-2, 2], jour(2), { groupId: undefined }), partie(['Moi', 'Luc'], [-3, 3], jour(3))], ['Moi'], {}, []);
+      egal('parties sans groupe : une ligne par partie, jamais réunies', s0.map(x => [x.m, x.groupe]), [[-1, null], [-2, null], [-3, 'A']]);
+      egal('… à l’écran : la partie', /la partie du/.test(M.precisionLigne(s0[0], s0, {})), true);
+    }
     if (ko) { console.error(ko + ' échec(s).'); process.exit(1); } else console.log('Réglé entre groupes : ' + ok + ' au total.');
   })();
 }

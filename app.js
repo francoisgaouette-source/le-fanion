@@ -9265,7 +9265,14 @@ Règle 8.1` }
   // tel qu'écrit, accents compris (seuls la casse et les espaces en trop ne comptent pas) : « Eric » et « Éric » sont deux
   // personnes. Deux joueurs du même nom dans une même partie (deux « Luc ») sont deux personnes qu'on ne peut relier à
   // aucune autre partie : chacun a sa propre ligne, rattachée à cette partie seulement.
-  const cleNom = n => 'nom:' + String(n || '').normalize('NFC').replace(/\s+/g, ' ').trim().toLowerCase();
+  // Le groupe compte aussi (Francois : « deux joueurs du même nom jamais mélangés ») : sans joueurId, une personne = son nom
+  // exact + le groupe de la partie (g.groupId). Le « Luc » du groupe A et celui du groupe B sont deux lignes, et « Réglé »
+  // avec l'un ne touche jamais l'autre (une même personne dans deux groupes a donc deux lignes : la prudence d'abord).
+  // Partie ou enjeu sans groupe (vieille donnée) : la personne n'est reliée à rien d'autre, sa ligne est propre à cette
+  // partie (ou cet enjeu).
+  const nomExact = n => String(n || '').normalize('NFC').replace(/\s+/g, ' ').trim().toLowerCase();
+  const cleNom = n => 'nom:' + nomExact(n);
+  const clePersonne = (n, gr) => 'nom:' + (gr.groupe ? 'g:' + gr.groupe : 'seul:' + gr.id) + '|' + nomExact(n);
   // Les parties terminées et les enjeux gagnés, ramenés à la même forme : les noms, les dettes en cents (i paie j), la date.
   // Une partie (ou un enjeu) reçue deux fois, après une resynchronisation, ne compte qu'une fois : sa version la plus récente.
   function groupesComptes(games, listes) {
@@ -9274,7 +9281,7 @@ Règle 8.1` }
     const jour = t => t ? new Date(t).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' }) : '';
     const parties = uniques(games).filter(g => g && g.status === 'terminée' && !confEnAttente(g)).map(g => {   // la carte attend ses confirmations : rien ne compte encore
       const ps = g.players || [], quand = g.finishedAt || g.updatedAt || g.createdAt || 0;
-      return { id: 'p' + (g.id || ''), noms: ps.map(p => (p && p.name) || ''), ids: ps.map(p => (p && p.joueurId) || null), dettes: dettesPartie(g), quand, quoi: `la partie du ${jour(quand)}` };
+      return { id: 'p' + (g.id || ''), groupe: g.groupId || null, noms: ps.map(p => (p && p.name) || ''), ids: ps.map(p => (p && p.joueurId) || null), dettes: dettesPartie(g), quand, quoi: `la partie du ${jour(quand)}` };
     });
     return parties.concat(dettesListes(uniques(listes)).map(x => ({ ...x, quoi: `l’enjeu « ${x.nom} »` })));
   }
@@ -9289,25 +9296,26 @@ Règle 8.1` }
     regles = regles || {}; noms = (noms || []).filter(Boolean);
     const mesCles = new Set(noms.map(cleNom)), mesNorm = new Set(noms.map(L.norm)), ids = new Set((mesIds || []).filter(Boolean)), liens = [], incertains = [];
     groupesComptes(games, listes).forEach(gr => {
-      const id = k => gr.ids && gr.ids[k], cles = gr.noms.map((n, k) => id(k) ? 'id:' + id(k) : cleNom(n)), places = gr.noms.map((n, k) => k);
-      let moi = places.filter(k => id(k) ? ids.has(id(k)) : mesCles.has(cles[k]));
+      const id = k => gr.ids && gr.ids[k], cles = gr.noms.map((n, k) => id(k) ? 'id:' + id(k) : clePersonne(n, gr)), places = gr.noms.map((n, k) => k);
+      let moi = places.filter(k => id(k) ? ids.has(id(k)) : mesCles.has(cleNom(gr.noms[k])));
       if (!moi.length) moi = places.filter(k => !id(k) && mesNorm.has(L.norm(gr.noms[k])));
       if (!moi.length) return;
       if (moi.length > 1 || gr.ambigu) { if (gr.ambigu || gr.dettes.length) incertains.push({ quoi: gr.quoi, quand: gr.quand, ambigu: !!gr.ambigu }); return; }
       const personne = k => cles.filter(c => c === cles[k]).length > 1 ? { k: cles[k] + '#' + gr.id + '#' + k, nom: gr.noms[k], seul: gr.quoi } : { k: cles[k], nom: gr.noms[k] };
+      const ou = { groupe: gr.groupe, quoi: gr.quoi };
       gr.dettes.forEach(x => {
-        if (x.i === moi[0]) liens.push({ ...personne(x.j), c: -x.c, quand: gr.quand });
-        else if (x.j === moi[0]) liens.push({ ...personne(x.i), c: x.c, quand: gr.quand });
+        if (x.i === moi[0]) liens.push({ ...personne(x.j), ...ou, c: -x.c, quand: gr.quand });
+        else if (x.j === moi[0]) liens.push({ ...personne(x.i), ...ou, c: x.c, quand: gr.quand });
       });
     });
     const coupe = l => Math.max(regles[l.k] || 0, regles[L.norm(l.nom)] || 0), b = {};
     liens.forEach(l => {
       if (coupe(l) >= l.quand) return;
       const x = b[l.k] = b[l.k] || { k: l.k, nom: l.nom, c: 0, q: -1 };
-      if (l.quand > x.q || (l.quand === x.q && l.nom < x.nom)) { x.nom = l.nom; x.q = l.quand; }   // le nom tel qu'écrit la dernière fois
-      x.c += l.c; if (l.seul) x.seul = l.seul;
+      if (l.quand > x.q || (l.quand === x.q && l.nom < x.nom)) { x.nom = l.nom; x.q = l.quand; x.quoi = l.quoi; }   // le nom tel qu'écrit la dernière fois
+      x.c += l.c; x.groupe = l.groupe; if (l.seul) x.seul = l.seul;
     });
-    const so = Object.values(b).filter(x => x.c).map(x => ({ k: x.k, nom: x.nom, m: x.c / 100, ...(x.seul ? { seul: x.seul } : {}) })).sort((x, y) => y.m - x.m);
+    const so = Object.values(b).filter(x => x.c).map(x => ({ k: x.k, nom: x.nom, m: x.c / 100, groupe: x.groupe || null, quoi: x.quoi, ...(x.seul ? { seul: x.seul } : {}) })).sort((x, y) => y.m - x.m);
     so.incertains = incertains;
     // Les anciens « Réglé » qui couvrent maintenant deux personnes ou plus
     so.ambigus = Object.entries(regles).filter(([k]) => !/^(nom|id):/.test(k)).map(([n, t]) => {
@@ -9471,7 +9479,7 @@ Règle 8.1` }
     if (P.recs.length) {
       const noms = [P.recs[0].name, ...P.recs.map(x => x.name), ...P.recs.flatMap(x => x.anciensNoms || [])];
       const so = soldesProfil(P.jeux, noms, reglesProfil(P.recs), P.listes, P.recs.map(r => r.id)), doivent = so.filter(x => x.m > 0), dois = so.filter(x => x.m < 0);
-      const ligne = x => `<li class="pf-solde"><span>${esc(x.nom)}${x.seul ? `<small> · l’un des deux « ${esc(x.nom)} » de ${esc(x.seul)}</small>` : ''}</span><b class="${x.m > 0 ? 'plus' : 'moins'}">${fmt$(Math.abs(x.m))}</b><button class="btn ghost small" type="button" data-pf-regle="${esc(x.k)}">${S.pfConfirme === x.k ? 'Confirmer ?' : 'Réglé'}</button></li>`;
+      const ligne = x => `<li class="pf-solde"><span>${esc(x.nom)}${precisionLigne(x, so, nomsGroupes())}</span><b class="${x.m > 0 ? 'plus' : 'moins'}">${fmt$(Math.abs(x.m))}</b><button class="btn ghost small" type="button" data-pf-regle="${esc(x.k)}">${S.pfConfirme === x.k ? 'Confirmer ?' : 'Réglé'}</button></li>`;
       comptes = `<section class="card pf-argent"><h2>Qui doit quoi</h2>
         ${so.length ? `${doivent.length ? `<div class="lbl">Ils te doivent</div><ul class="pf-soldes">${doivent.map(ligne).join('')}</ul>` : ''}
           ${dois.length ? `<div class="lbl">Tu leur dois</div><ul class="pf-soldes">${dois.map(ligne).join('')}</ul>` : ''}
@@ -9483,11 +9491,19 @@ Règle 8.1` }
   }
   // Les cas où l'app ne peut pas savoir qui est qui (homonymes, 22 décembre 2026) : une petite note, rien de compté en silence
   const jourLong = t => new Date(t).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long', year: 'numeric' });
+  // Deux lignes au même nom : on dit laquelle est laquelle (le nom du groupe s'il est connu sur l'appareil, sinon la partie)
+  const nomsGroupes = () => { const m = {}; (Store._mesGroupes || []).forEach(r => { if (r && r.group_id && r.groupe && r.groupe.name) m[r.group_id] = r.groupe.name; });
+    (S.groups || []).forEach(g => { if (g && g.id && g.name && !m[g.id]) m[g.id] = g.name; }); return m; };
+  function precisionLigne(x, so, groupes) {
+    if (x.seul) return `<small> · l’un des deux « ${esc(x.nom)} » de ${esc(x.seul)}</small>`;
+    if (!so.some(y => y !== x && cleNom(y.nom) === cleNom(x.nom))) return '';
+    return `<small> · ${esc(x.groupe && (groupes || {})[x.groupe] ? 'groupe ' + groupes[x.groupe] : x.quoi || '')}</small>`;
+  }
   function notesComptes(so) {
     const n = [];
     (so.incertains || []).forEach(x => n.push(x.ambigu ? `${x.quoi} : deux joueurs portent le nom du gagnant. Rien n’y est compté ici.`
       : `${x.quoi} : deux joueurs portent ton nom. Rien n’y est compté ici.`));
-    (so.ambigus || []).forEach(x => n.push(`Un ancien « Réglé » du ${jourLong(x.quand)} visait à la fois ${x.noms.join(' et ')}. Ce qui précède cette date reste réglé pour chacun ; vérifie avec eux au besoin.`));
+    (so.ambigus || []).forEach(x => { const u = [...new Set(x.noms)]; n.push(`Un ancien « Réglé » du ${jourLong(x.quand)} visait ${u.length > 1 ? 'à la fois ' + u.join(' et ') : 'plusieurs joueurs nommés ' + u[0]}. Ce qui précède cette date reste réglé pour chacun ; vérifie avec eux au besoin.`); });
     return n.map(t => `<p class="note pf-incertain">⚠️ ${esc(t[0].toUpperCase() + t.slice(1))}</p>`).join('');
   }
   async function reglerProfil(k) {
@@ -9613,7 +9629,7 @@ Règle 8.1` }
       const noms = joueursPari(x).slice(), g = x.gagnant.nom || '', c = Math.round((+x.montant || 0) * 100), places = noms.map((n, k) => k);
       let w = places.filter(k => cleNom(noms[k]) === cleNom(g));
       if (!w.length) w = places.filter(k => L.norm(noms[k]) === L.norm(g));
-      const e = { id: 'l' + x.id, nom: x.nom || '', noms, quand: x.gagnant.quand || 0, dettes: [] };
+      const e = { id: 'l' + x.id, groupe: x.groupId || null, nom: x.nom || '', noms, quand: x.gagnant.quand || 0, dettes: [] };
       if (w.length > 1) return { ...e, ambigu: true };
       if (!w.length) { noms.push(g); w = [noms.length - 1]; }
       if (c > 0) noms.forEach((n, k) => { if (k !== w[0]) e.dettes.push({ de: n, a: g, i: k, j: w[0], c, m: c / 100 }); });
