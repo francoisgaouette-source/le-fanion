@@ -104,6 +104,11 @@
       return true;
     }
     const x = ACADEMIE.find(l => l.cle === cle) || REGLES_CANADA.find(r => r.cle === cle);
+    if (x && !x.anim) {
+      $('#view').innerHTML = '<section class="card apercu-fin"><p>Cette animation a été retirée.</p>' + retourApercu + '</section>';
+      brancherApercu(null);
+      return true;
+    }
     const j = !x && animParCle(cle);
     if (j) {
       $('#view').innerHTML = carteApercu(`Aperçu · ${cle.startsWith('jeu-') ? 'Jeu' : 'Tournoi'}`, j.titre, '');
