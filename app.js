@@ -8832,7 +8832,6 @@ Règle 8.1` }
   // « Demander un autre terrain » (Francois, 17 décembre 2026) : le dernier choix du menu des terrains ouvre la demande (nom et site)
   document.addEventListener('change', e => { if (e.target && e.target.id === 'ofCourse' && e.target.value === '__autre' && S.orgDraft) { e.stopImmediatePropagation(); e.target.value = S.orgDraft.course || ''; lireFormulaire(); demanderTerrainSheet(true); } }, true);
   document.addEventListener('change', e => { if (e.target && ['ofDeparts', 'ofCourse'].includes(e.target.id) && S.orgDraft) { lireFormulaire(); render(); } });
-  // ==== src/golf/invitation.js ====
   // =====================================================================
   // Un lien propre à chaque joueur (engin commun Invitation, étape 2 ; Francois, 21 décembre 2026).
   // Le lien : ?offre=<id>#i=<jeton>. Le jeton est fait par la base, rendu une seule fois, et ne passe jamais par le serveur (après #).
