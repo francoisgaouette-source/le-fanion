@@ -9506,12 +9506,12 @@ Règle 8.1` }
     if (P.recs.length) {
       const noms = [P.recs[0].name, ...P.recs.map(x => x.name), ...P.recs.flatMap(x => x.anciensNoms || [])];
       const so = soldesProfil(P.jeux, noms, reglesProfil(P.recs), P.listes, P.recs.map(r => r.id), P.recs.map(r => ({ groupe: r.groupId, nom: r.name, anciens: r.anciensNoms || [], id: r.id })), joueursParGroupe()), doivent = so.filter(x => x.m > 0), dois = so.filter(x => x.m < 0);
-      const ligne = x => `<li class="pf-solde"><span>${esc(x.nom)}${precisionLigne(x, so, nomsGroupes())}</span><b class="${x.m > 0 ? 'plus' : 'moins'}">${fmt$(Math.abs(x.m))}</b><button class="btn ghost small" type="button" data-pf-regle="${esc(x.k)}">${S.pfConfirme === x.k ? 'Confirmer ?' : 'Réglé'}</button></li>`;
+      const ligne = x => `<li class="pf-solde"><span>${esc(x.nom)}${precisionLigne(x, so, nomsGroupes())}</span><b class="${x.m > 0 ? 'plus' : 'moins'}">${fmt$(Math.abs(x.m))}</b><button class="btn ghost small" type="button" data-pf-regle="${esc(x.k)}">${S.pfConfirme === x.k ? 'Confirmer ?' : 'Régler'}</button></li>`;
       comptes = `<section class="card pf-argent"><h2>Qui doit quoi</h2>
         ${so.length ? `${doivent.length ? `<div class="lbl">Ils te doivent</div><ul class="pf-soldes">${doivent.map(ligne).join('')}</ul>` : ''}
           ${dois.length ? `<div class="lbl">Tu leur dois</div><ul class="pf-soldes">${dois.map(ligne).join('')}</ul>` : ''}
           ${(P.listes || []).filter(x => x.gagnant && joueursPari(x).some(n => noms.some(m => L.norm(m) === L.norm(n)))).map(x => `<p class="note">⛳ Comprend la cagnotte « ${esc(x.nom)} » : ${esc(x.gagnant.nom)} a réussi un trou d’un coup ; chacun des autres lui doit ${fmt$(+x.montant || 0)}.</p>`).join('')}
-          <p class="note">Qui te doit et à qui tu dois, selon les parties terminées : chaque perdant paie les gagnants, au prorata. « Réglé » remet le compte à zéro avec ce joueur.</p>`
+          <p class="note">Qui te doit et à qui tu dois, selon les parties terminées : chaque perdant paie les gagnants, au prorata. « Régler » remet le compte à zéro avec ce joueur.</p>`
         : so.aVerifier.length ? '' : '<p class="note">Personne ne te doit rien et tu ne dois rien à personne.</p>'}${aVerifierHtml(so)}${notesComptes(so)}</section>`;
     }
     return classement + comptes;
