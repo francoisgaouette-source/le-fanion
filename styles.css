@@ -1919,6 +1919,13 @@ body.ui-v2.connecte .rg-cadre #rgCommuns .pf-reglages { display: flex; flex-dire
 .rg-appareil:has(> [data-rg="installer"][hidden]) { display: none !important; }
 body.ui-v2.connecte .rg-cadre #rgCommuns .rg-appareil > .acct-h { background: none; border: 0; padding: 4px 6px 0; }
 .rg-aide { gap: 8px; flex-wrap: wrap; } .rg-aide .btn { min-height: 44px; }
+/* Mes préférences de jeu (Mon Fanion, 22 décembre 2026) : chaque ligne dit sa valeur (bouton enfoncé), un toucher la change */
+.pref-box { display: flex; flex-direction: column; gap: 14px; }
+.pref-ligne { display: flex; flex-direction: column; gap: 8px; } .pref-ligne small { display: block; color: var(--muted); font-size: 13px; }
+.seg.pref-choix { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+.seg.pref-choix button { min-height: 44px; } .seg.pref-choix button b { font-size: 16px; }
+.seg.pref-choix button:focus-visible { outline: 3px solid var(--orange, #d9692e); outline-offset: 2px; }
+.pref-box > .note { margin: 0; }
 .rg-menu button:focus-visible, .rg-tous:focus-visible { outline: 3px solid var(--orange, #d9692e); outline-offset: 2px; }
 @media (max-width: 1099px) {
   body.ui-v2.connecte .rg-tous { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin: 0 0 10px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 12px;

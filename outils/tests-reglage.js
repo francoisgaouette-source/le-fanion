@@ -124,5 +124,60 @@ if (avant) {
   egal('L’Échange : le HTML de Réglage est identique (écran, réglages propres, arrivée)', apres, rendus(vieux));
 } else console.log('(L’Échange : comparaison avec f5cb6f7 sautée, commit introuvable)');
 
+// ================= Mes préférences de jeu (Mon Fanion) : sur cet appareil (ls), aucune donnée en base =================
+{
+  const memoire = {}, lsVrai = { get: (k, d) => k in memoire ? JSON.parse(memoire[k]) : d, set: (k, v) => { memoire[k] = JSON.stringify(v); } };
+  let toasts = [], rendus = 0, clic = null;
+  const FP = faux(true, { ls: lsVrai, toast: m => toasts.push(m), render: () => { rendus++; }, document: { addEventListener: (t, f) => { if (t === 'click' && String(f).includes('[data-pref]')) clic = f; } } });
+  FP.S.courses = []; FP.S.jeux = [];
+  const P = charger(['golf/preferences.js', 'golf/partie.js', 'golf/terrains.js', 'golf/nouvelle-partie.js', 'golf/sport.js', 'commun/compte.js', 'commun/textos-push.js', 'golf/profil.js', 'golf/module.js'].map(lire).join('\n'),
+    ['prefsReglage', 'distanceTexte', 'vergesTrou', 'appliquerJeuPrefere', 'noteJeuPrefere', 'newDraft', 'reglagesPropresHtml'], FP);
+  const g = { course: { tees: [{ name: 'Blancs', yards: [350, 410] }] }, players: [{ tee: 'Blancs' }] };
+  const presse = h => [...h.matchAll(/data-pref="([a-z]+)" data-val="([a-z]*)" aria-pressed="true"/g)].map(m => m[1] + ':' + m[2]);
+  const toucher = (cle, val) => clic({ target: { closest: s => s === '[data-pref]' ? { dataset: { pref: cle, val } } : null }, preventDefault() {} });
+
+  // Par défaut : verges et aucun jeu ; rien de changé à l'écran quand la préférence est absente
+  egal('préférences : valeurs par défaut', presse(P.prefsReglage()), ['distance:verges', 'jeu:']);
+  egal('sans préférence : les verges du trou, comme avant', P.vergesTrou(g, 1), '350 v (Blancs)');
+  egal('sans préférence : rien en mémoire', Object.keys(memoire), []);
+  vrai('Mon Fanion : la boîte « Mes préférences de jeu »', /<div data-sec="monfanion">[\s\S]*Mes préférences de jeu[\s\S]*Distances[\s\S]*Jeu préféré/.test(P.reglagesPropresHtml()));
+  vrai('pas de Pointage, de saisie vocale ni de Stableford (sans effet réel)', !/Pointage|vocale|Stableford|Samuel/.test(P.prefsReglage()));
+  const d0 = P.newDraft(); FP.S.jeuPrefPour = d0; P.appliquerJeuPrefere(d0);
+  egal('sans jeu préféré : Nouvelle partie garde « Pas de jeu »', [d0.sansJeu, d0.mode, d0.perPoint], [true, 'full', '1']);
+
+  // Changer en un toucher : la valeur, la persistance après relecture, le toast
+  toucher('distance', 'metres');
+  egal('mètres : gardés sur l’appareil', lsVrai.get('pelland.prefDistance'), 'metres');
+  egal('mètres : le toast et l’écran redessiné', [toasts.pop(), rendus], ['Distances en mètres.', 1]);
+  egal('mètres : relus, le bouton Mètres est enfoncé', presse(P.prefsReglage()), ['distance:metres', 'jeu:']);
+  egal('mètres : la carte de pointage dit 320 m', P.vergesTrou(g, 1), '320 m (Blancs)');
+  egal('mètres : 410 verges = 375 m', P.distanceTexte(410), '375 m');
+  egal('mètres : le total des tertres (fiche du terrain)', P.distanceTexte(6500), (5944).toLocaleString('fr-CA') + ' m');
+  toucher('distance', 'verges'); egal('revenir aux verges', [P.vergesTrou(g, 1), toasts.pop()], ['350 v (Blancs)', 'Distances en verges.']);
+
+  // Jeu préféré : choisi d'avance dans un brouillon neuf, selon le nombre de joueurs
+  toucher('jeu', 'vegas');
+  egal('Vegas : gardé et annoncé', [lsVrai.get('pelland.prefJeu'), toasts.pop()], ['vegas', 'Jeu préféré : Vegas. Il sera choisi d’avance dans Nouvelle partie.']);
+  egal('Vegas : relu, le bouton Vegas est enfoncé', presse(P.prefsReglage()), ['distance:verges', 'jeu:vegas']);
+  let d = P.newDraft(); FP.S.jeuPrefPour = d; d.count = 4; P.appliquerJeuPrefere(d);
+  egal('Vegas à 4 : choisi, 0,25 $ le point', [d.sansJeu, d.format, d.mode, d.perPoint], [false, 'vegas', 'bas', '0.25']);
+  vrai('Vegas : la note dans Nouvelle partie', /Ton jeu préféré \(Réglage\) : Vegas\./.test(P.noteJeuPrefere(d)));
+  d.count = 3; P.appliquerJeuPrefere(d);
+  egal('Vegas à 3 : impossible, « Pas de jeu »', [d.sansJeu, d.mode, d.perPoint], [true, 'full', '1']);
+  vrai('Vegas à 3 : la note le dit', /Vegas, à 4 joueurs\./.test(P.noteJeuPrefere(d)));
+  toucher('jeu', 'match'); d = P.newDraft(); FP.S.jeuPrefPour = d; d.count = 2; P.appliquerJeuPrefere(d);
+  egal('Partie par trous à 2 : match play, 10 $', [d.sansJeu, d.format, d.perPoint], [false, 'match', '10']);
+  toucher('jeu', 'skins'); d = P.newDraft(); FP.S.jeuPrefPour = d; d.count = 3; P.appliquerJeuPrefere(d);
+  egal('Skins à 3 : choisi', [d.sansJeu, d.format], [false, 'skins']);
+  // L'organisateur touche au jeu (S.jeuPrefPour = null) ou reprend un brouillon : la préférence ne s'applique plus
+  FP.S.jeuPrefPour = null; d.sansJeu = true; d.count = 4; P.appliquerJeuPrefere(d);
+  egal('choix de l’organisateur respecté', [d.sansJeu, P.noteJeuPrefere(d)], [true, '']);
+  vrai('rien dans le brouillon (aucune nouvelle donnée en base)', !/jeuPref|prefJeu/.test(JSON.stringify(d)));
+  toucher('jeu', ''); egal('Aucun jeu préféré', [lsVrai.get('pelland.prefJeu'), toasts.pop()], ['', 'Aucun jeu préféré.']);
+  toucher('jeu', 'inconnu'); egal('valeur inconnue : aucun jeu', lsVrai.get('pelland.prefJeu'), '');
+  // Le Réglage de L'Échange n'a pas ces préférences
+  vrai('L’Échange : pas de « Mes préférences de jeu »', !/Mes préférences de jeu|data-pref=/.test(apres.join('')) && !JSON.parse(fs.readFileSync(path.join(racine, 'src/apps/raquette.json'), 'utf8')).fichiers.includes('golf/preferences.js'));
+}
+
 console.log(`${ok} essais réussis${ko ? `, ${ko} ÉCHECS` : ''}.`);
 process.exit(ko ? 1 : 0);

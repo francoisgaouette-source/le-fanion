@@ -161,9 +161,10 @@
   }
   function vSetup() {
     $('#barTitle').textContent = 'Nouvelle partie';
-    const d = S.draft || (S.draft = newDraft());
+    if (!S.draft) S.jeuPrefPour = S.draft = newDraft();   // brouillon neuf : le jeu préféré (Réglage) peut s'y appliquer
+    const d = S.draft;
     while (d.players.length < 4) d.players.push({ name: '', index: '', tee: (d.players[0] || {}).tee || 'II' });
-    syncCount(d);
+    syncCount(d); appliquerJeuPrefere(d);
     const games = gamesFor(d.count); if (!games.includes(d.format)) d.format = games[0];
     const teamsUsed = teamGame(d.format, d.count);
     // Le bas handicap selon le jeu : obligatoire (pas de choix), recommandé ou au choix
@@ -235,7 +236,7 @@
       </section>` : ''}
       <section class="card">
         <div class="step">Jeu</div>
-        <div class="seg np-jeu-choix"><button type="button" data-sansjeu="0" aria-pressed="${!d.sansJeu}"><b>Jeu</b><small>On joue pour des points</small></button><button type="button" data-sansjeu="1" aria-pressed="${!!d.sansJeu}"><b>Pas de jeu</b><small>Seulement les coups</small></button></div>
+        <div class="seg np-jeu-choix"><button type="button" data-sansjeu="0" aria-pressed="${!d.sansJeu}"><b>Jeu</b><small>On joue pour des points</small></button><button type="button" data-sansjeu="1" aria-pressed="${!!d.sansJeu}"><b>Pas de jeu</b><small>Seulement les coups</small></button></div>${noteJeuPrefere(d)}
         ${d.sansJeu ? `<p class="note">Pas de jeu : on compte seulement les coups de chacun, au brut et au net.</p>` : `
         <div class="games">${games.map(x => `<button type="button" data-game="${x}" aria-pressed="${d.format === x}">${esc(fmtLabel(x))}<span class="info" role="button" data-info="jeu-${esc(x)}" aria-label="Explication et animation : ${esc(fmtLabel(x))}">i</span></button>`).join('')}</div>
         ${d.format === 'wolf' ? `<p class="note">Le loup tourne dans l’ordre des joueurs : joueur 1 au trou 1, joueur 2 au trou 2, etc.</p>` : ''}

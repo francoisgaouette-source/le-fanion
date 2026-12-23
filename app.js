@@ -2935,9 +2935,10 @@ ${SPORT.bienvenueVous}</ul></section>
   }
   function vSetup() {
     $('#barTitle').textContent = 'Nouvelle partie';
-    const d = S.draft || (S.draft = newDraft());
+    if (!S.draft) S.jeuPrefPour = S.draft = newDraft();   // brouillon neuf : le jeu préféré (Réglage) peut s'y appliquer
+    const d = S.draft;
     while (d.players.length < 4) d.players.push({ name: '', index: '', tee: (d.players[0] || {}).tee || 'II' });
-    syncCount(d);
+    syncCount(d); appliquerJeuPrefere(d);
     const games = gamesFor(d.count); if (!games.includes(d.format)) d.format = games[0];
     const teamsUsed = teamGame(d.format, d.count);
     // Le bas handicap selon le jeu : obligatoire (pas de choix), recommandé ou au choix
@@ -3009,7 +3010,7 @@ ${SPORT.bienvenueVous}</ul></section>
       </section>` : ''}
       <section class="card">
         <div class="step">Jeu</div>
-        <div class="seg np-jeu-choix"><button type="button" data-sansjeu="0" aria-pressed="${!d.sansJeu}"><b>Jeu</b><small>On joue pour des points</small></button><button type="button" data-sansjeu="1" aria-pressed="${!!d.sansJeu}"><b>Pas de jeu</b><small>Seulement les coups</small></button></div>
+        <div class="seg np-jeu-choix"><button type="button" data-sansjeu="0" aria-pressed="${!d.sansJeu}"><b>Jeu</b><small>On joue pour des points</small></button><button type="button" data-sansjeu="1" aria-pressed="${!!d.sansJeu}"><b>Pas de jeu</b><small>Seulement les coups</small></button></div>${noteJeuPrefere(d)}
         ${d.sansJeu ? `<p class="note">Pas de jeu : on compte seulement les coups de chacun, au brut et au net.</p>` : `
         <div class="games">${games.map(x => `<button type="button" data-game="${x}" aria-pressed="${d.format === x}">${esc(fmtLabel(x))}<span class="info" role="button" data-info="jeu-${esc(x)}" aria-label="Explication et animation : ${esc(fmtLabel(x))}">i</span></button>`).join('')}</div>
         ${d.format === 'wolf' ? `<p class="note">Le loup tourne dans l’ordre des joueurs : joueur 1 au trou 1, joueur 2 au trou 2, etc.</p>` : ''}
@@ -3184,13 +3185,13 @@ ${SPORT.bienvenueVous}</ul></section>
   // ==== src/golf/partie.js ====
   // ---------------- Partie ----------------
   // Verges du trou pour les tertres joués dans la partie (cartes préparées dans la console depuis le 9 décembre 2026).
-  // Rien si la carte du terrain n'a pas de verges.
+  // Rien si la carte du terrain n'a pas de verges. En mètres si le joueur l'a choisi (Mes préférences de jeu, preferences.js).
   function vergesTrou(g, h) {
     const tees = ((g.course || {}).tees || []).filter(t => Array.isArray(t.yards) && t.yards[h - 1] > 0);
     if (!tees.length) return '';
     const joues = [...new Set((g.players || []).map(p => p.tee).filter(Boolean))];
     const l = (joues.length ? tees.filter(t => joues.includes(t.name)) : tees.slice(0, 1)).slice(0, 3);
-    return l.map(t => `${t.yards[h - 1]} v${l.length > 1 || joues.length ? ' (' + esc(t.name) + ')' : ''}`).join(' · ');
+    return l.map(t => `${distanceTexte(t.yards[h - 1])}${l.length > 1 || joues.length ? ' (' + esc(t.name) + ')' : ''}`).join(' · ');
   }
   // L'en-tête d'une partie, comme la page d'une ronde : le lieu et la date bien visibles (Francois, 8 décembre 2026)
   function partieTete(g) {
@@ -3887,7 +3888,7 @@ ${SPORT.bienvenueVous}</ul></section>
       <h3>${esc(c.name)}</h3><p class="note">${esc([c.city, c.region].filter(Boolean).join(' · ') || 'Québec')}</p>
       ${c.descriptif ? `<p class="terr-desc">${esc(c.descriptif)}</p>` : ''}
       <div class="terr-chiffres"><span><b>${n || '–'}</b> trous</span><span><b>${par || '–'}</b> normale</span><span><b>${tees.length || '–'}</b> tertre${tees.length > 1 ? 's' : ''}</span></div>
-      ${tees.length ? `<div class="terr-tertres">${tees.map(x => `<span class="chip alt">${esc(x.name)}${x.rating ? ` · ${esc(String(x.rating).replace('.', ','))}/${esc(x.slope || '')}` : ''}${Array.isArray(x.yards) && x.yards.every(y => y > 0) ? ` · ${x.yards.reduce((s, y) => s + y, 0).toLocaleString('fr-CA')} v` : ''}</span>`).join('')}</div>` : ''}
+      ${tees.length ? `<div class="terr-tertres">${tees.map(x => `<span class="chip alt">${esc(x.name)}${x.rating ? ` · ${esc(String(x.rating).replace('.', ','))}/${esc(x.slope || '')}` : ''}${Array.isArray(x.yards) && x.yards.every(y => y > 0) ? ` · ${distanceTexte(x.yards.reduce((s, y) => s + y, 0))}` : ''}</span>`).join('')}</div>` : ''}
       <div class="row">${lien ? `<a class="btn small" href="${esc(lien)}" target="_blank" rel="noopener">Visiter</a>` : ''}<button class="btn ghost small" data-close type="button">Fermer</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
   }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-fiche-terrain]'); if (!b) return; const c = S.courses.find(x => x.id === b.dataset.ficheTerrain); if (c) ficheTerrainSheet(c); });
@@ -4275,7 +4276,7 @@ ${SPORT.bienvenueVous}</ul></section>
         render();
       });
       const pt = $('#partner'); if (pt) pt.onchange = () => { const j = +pt.value; d.teams = [[0, j], [1, 2, 3].filter(i => i !== j)]; refresh(); };
-      v.querySelectorAll('[data-game]').forEach(b => b.onclick = () => { const was = d.format; d.format = b.dataset.game; if (hcpRegle(d.format) !== 'choix') d.mode = 'bas'; const jj = jeuOf(d.format); if (jj && jj.pp) d.perPoint = String(jj.pp);
+      v.querySelectorAll('[data-game]').forEach(b => b.onclick = () => { S.jeuPrefPour = null; const was = d.format; d.format = b.dataset.game; if (hcpRegle(d.format) !== 'choix') d.mode = 'bas'; const jj = jeuOf(d.format); if (jj && jj.pp) d.perPoint = String(jj.pp);
         // Vegas : les points montent vite, on propose 0,25 $ le point (sauf si un montant a déjà été choisi)
         if (d.format === 'vegas' && was !== 'vegas' && (d.perPoint === '1' || !d.perPoint)) d.perPoint = '0.25'; else if (was === 'vegas' && d.format !== 'vegas' && d.perPoint === '0.25') d.perPoint = '1';
         if (d.format === 'match' && was !== 'match' && (d.perPoint === '1' || !d.perPoint)) d.perPoint = '10'; else if (was === 'match' && d.format !== 'match' && d.perPoint === '10') d.perPoint = '1';
@@ -4289,7 +4290,7 @@ ${SPORT.bienvenueVous}</ul></section>
         inp.oninput = () => { const p = pl()[i]; if (p) { p.index = inp.value; inp.classList.toggle('vide', !inp.value.trim()); refresh(); } }; });
       v.querySelectorAll('[data-np-ptee]').forEach(s => s.onchange = () => { const [k, i] = s.dataset.npPtee.split('|').map(Number), pl = k < 0 || k === (d.gi || 0) ? d.players : d.groupes[k].players; if (pl[i]) { pl[i].tee = s.value; (d.teesManuels = d.teesManuels || {})[L.norm(pl[i].name)] = s.value; } render(); });
       v.querySelectorAll('[data-np-teesans]').forEach(b => b.onclick = () => { d.teeSans = b.dataset.npTeesans; render(); });
-      v.querySelectorAll('[data-sansjeu]').forEach(b => b.onclick = () => { d.sansJeu = b.dataset.sansjeu === '1'; d.mode = d.sansJeu ? 'full' : 'bas'; /* Pas de jeu : le net avec le handicap complet de chacun */ render(); });
+      v.querySelectorAll('[data-sansjeu]').forEach(b => b.onclick = () => { S.jeuPrefPour = null; d.sansJeu = b.dataset.sansjeu === '1'; d.mode = d.sansJeu ? 'full' : 'bas'; /* Pas de jeu : le net avec le handicap complet de chacun */ render(); });
       v.querySelectorAll('[data-holes]').forEach(b => b.onclick = () => { d.holes = b.dataset.holes; render(); });
       v.querySelectorAll('[data-count]').forEach(b => b.onclick = () => {
         const n = +b.dataset.count; if (n === (d.count || 4)) return;
@@ -9477,6 +9478,61 @@ Règle 8.1` }
     lireProfil(); const ph = await photoProfil(fi); if (!ph) return toast('Cette image ne s’ouvre pas.');
     S.profilForm.photo = ph; render();
   });
+  // ==== src/golf/preferences.js ====
+  // ---------- Mes préférences de jeu (nouveau Réglage, d'après la maquette de ChatGPT, 22 décembre 2026) ----------
+  // Gardées sur cet appareil seulement (ls), aucune donnée en base. Seuls les réglages qui ont un vrai effet sont là :
+  //  - Distances : les verges des trous (carte de pointage) et des tertres (fiche du terrain), en verges ou en mètres ;
+  //  - Jeu préféré : choisi d'avance dans Nouvelle partie, quand le nombre de joueurs le permet.
+  // Pas bâtis (voir le rapport du 22 décembre 2026) : « Pointage » (les jeux comptent au net : cacher le brut ou le net
+  // à un seul endroit tromperait), Stableford (pas un jeu de Nouvelle partie, seulement une compétition), la saisie
+  // vocale (cachée, Francois doit décider) et la section Samuel (Samuel ne fait rien seul aujourd'hui).
+  const PREF_DISTANCE = 'pelland.prefDistance', PREF_JEU = 'pelland.prefJeu';
+  // [clé, nom, à qui ça s'applique] ; '' = aucun jeu (on compte les coups, au brut et au net : la partie par coups)
+  const JEUX_PREFERES = [['', 'Aucun', 'Partie par coups'], ['vegas', 'Vegas', 'À 4 joueurs'], ['skins', 'Skins', 'À 2, 3 ou 4'], ['match', 'Partie par trous', 'À 2 joueurs']];
+  const enMetres = () => ls.get(PREF_DISTANCE, 'verges') === 'metres';
+  // Une distance en verges, écrite dans l'unité choisie (1 verge = 0,9144 m) ; sans préférence : en verges, comme avant
+  function distanceTexte(verges) {
+    const v = Number(verges) || 0;
+    return enMetres() ? `${Math.round(v * 0.9144).toLocaleString('fr-CA')} m` : `${v.toLocaleString('fr-CA')} v`;
+  }
+  function jeuPrefere() { const k = ls.get(PREF_JEU, ''); return JEUX_PREFERES.some(x => x[0] === k) ? k : ''; }
+  // Nouvelle partie : tant que l'organisateur n'a pas touché au choix du jeu (S.jeuPrefPour = ce brouillon), le jeu préféré
+  // est choisi s'il se joue avec ce nombre de joueurs ; sinon, « Pas de jeu » (le choix par défaut). Rien dans le brouillon lui-même.
+  function appliquerJeuPrefere(d) {
+    const f = jeuPrefere(); if (!f || S.jeuPrefPour !== d) return;
+    const pp = { vegas: '0.25', match: '10' }, defaut = ['', '1', '0.25', '10'].includes(d.perPoint);
+    if (gamesFor(d.count).includes(f)) { d.sansJeu = false; d.format = f; d.mode = 'bas'; if (defaut) d.perPoint = pp[f] || '1'; }
+    else { d.sansJeu = true; d.mode = 'full'; if (defaut) d.perPoint = '1'; }
+  }
+  // La note sous le choix du jeu, pour que l'organisateur sache d'où vient ce choix
+  function noteJeuPrefere(d) {
+    const f = jeuPrefere(); if (!f || S.jeuPrefPour !== d) return '';
+    const nom = (JEUX_PREFERES.find(x => x[0] === f) || [])[1];
+    return `<p class="note pref-note">Ton jeu préféré (Réglage) : ${esc(nom)}${gamesFor(d.count).includes(f) ? '' : `, ${esc((JEUX_PREFERES.find(x => x[0] === f) || [])[2].toLowerCase())}`}.</p>`;
+  }
+  // La boîte « Mes préférences de jeu », dans Mon Fanion
+  function prefsReglage() {
+    const m = enMetres(), j = jeuPrefere();
+    const choix = (cle, val, on, b, s) => `<button type="button" data-pref="${cle}" data-val="${val}" aria-pressed="${on}"><b>${b}</b>${s ? `<small>${s}</small>` : ''}</button>`;
+    return `<h3 class="acct-h">Mes préférences de jeu</h3><div class="acct-box pref-box">
+      <div class="pref-ligne"><div><b>Distances</b><small>Sur la carte de pointage et la fiche du terrain.</small></div>
+        <div class="seg pref-choix" role="group" aria-label="Distances">${choix('distance', 'verges', !m, 'Verges', '')}${choix('distance', 'metres', m, 'Mètres', '')}</div></div>
+      <div class="pref-ligne"><div><b>Jeu préféré</b><small>Choisi d’avance quand tu crées une partie.</small></div>
+        <div class="seg pref-choix" role="group" aria-label="Jeu préféré">${JEUX_PREFERES.map(([k, n, s]) => choix('jeu', k, j === k, esc(n), esc(s))).join('')}</div></div>
+      <p class="note">Gardées sur cet appareil.</p></div>`;
+  }
+  function choisirPref(cle, val) {
+    if (cle === 'distance') { ls.set(PREF_DISTANCE, val === 'metres' ? 'metres' : 'verges'); toast(val === 'metres' ? 'Distances en mètres.' : 'Distances en verges.'); }
+    else if (cle === 'jeu') { const x = JEUX_PREFERES.find(y => y[0] === val) || JEUX_PREFERES[0]; ls.set(PREF_JEU, x[0]);
+      toast(x[0] ? `Jeu préféré : ${x[1]}. Il sera choisi d’avance dans Nouvelle partie.` : 'Aucun jeu préféré.'); }
+    else return;
+    render();
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-pref]'); if (!b) return;
+    e.preventDefault(); if (typeof lireProfil === 'function') lireProfil();   // garde ce qui est tapé dans le profil de golfeur
+    choisirPref(b.dataset.pref, b.dataset.val);
+  });
   // ==== src/golf/listes.js ====
   // =====================================================================
   // Enjeux (anciennement Organiser > Listes ; nouveau nom et quatre sortes : décisions de Francois, 6 décembre 2026).
@@ -10752,8 +10808,8 @@ Règle 8.1` }
     // Réglages du Fanion : le profil de golfeur (index, tertre, terrain principal, photo, carte de membre), qui
     // s'ouvrait par le bouton « Profil » de l'en-tête avant le menu commun (brief UI v2, 6 décembre 2026)
     // Profil = mon profil de golfeur, directement dans Réglages (Francois, 7 décembre 2026) ; la carte commune « Mon profil » est cachée (styles.css)
-    // Mon Fanion (nouveau Réglage, 22 décembre 2026) : le profil de golfeur, puis la photo de la carte de membre (facultative)
-    reglagesPropres: () => { const b = $('#barTitle'), t = b && b.textContent, h = vProfil(); if (b) b.textContent = t; return `<div class="pf-reglages">${h}</div>`; },   // pas de carte de membre (retirée par Francois le 7 décembre 2026 ; elle serait lisible par chaque organisateur)
+    // Mon Fanion (nouveau Réglage, 22 décembre 2026) : le profil de golfeur, puis « Mes préférences de jeu » (preferences.js, sur cet appareil)
+    reglagesPropres: () => { const b = $('#barTitle'), t = b && b.textContent, h = vProfil(); if (b) b.textContent = t; return `<div class="pf-reglages">${h}${prefsReglage()}</div>`; },   // pas de carte de membre (retirée par Francois le 7 décembre 2026 ; elle serait lisible par chaque organisateur)
     // Les autres morceaux du Fanion dans Réglage, chacun avec sa section : les notifications de l'app et l'aide (💡 et ?)
     reglagesPlus: () => [['notification', notifReglage()], ['aide', aideReglage()]],
     // « Sur cet appareil » : le bloc commun Installer, sous un titre, dans Mon Fanion
