@@ -97,7 +97,9 @@
   // Anciens noms (fiches : { groupe, nom, anciens, id }) : dans mon groupe, d'abord mon identifiant ou mon nom ACTUEL ; un
   // ancien nom ne sert que si le nom actuel n'est pas dans la partie. Et si un autre joueur actuel du groupe porte aujourd'hui
   // cet ancien nom (joueursGroupes : { groupe: [{ id, name }] }, la liste déjà chargée sur l'appareil), on ne peut pas savoir
-  // qui c'est : la partie n'est pas comptée, et c'est dit à l'écran. Liste du groupe inconnue : l'ancien nom compte, comme avant.
+  // qui c'est : la partie n'est pas comptée, et c'est dit à l'écran. Liste du groupe pas encore chargée : on ne sait pas ; les montants de cette partie
+  // restent visibles, à part (so.aVerifier, « À vérifier au retour de la connexion »), hors des soldes et sans « Réglé ».
+  // Liste chargée et personne d'autre ne porte ce nom : l'ancien nom compte.
   // Moi : ma fiche (mesIds), sinon un de mes noms écrit pareil, sinon un seul joueur dont le nom sans accents est le mien.
   // Deux joueurs possibles : la partie n'est pas comptée, et c'est dit à l'écran (so.incertains).
   // « Réglé » : rangé sous la clé de la personne (cleNom). Les anciens « Réglé », rangés sous le nom sans accents (L.norm),
@@ -127,7 +129,8 @@
       const pris = ancien != null && ((joueursGroupes || {})[gr.groupe] || []).some(p => p && !f.ids.has(p.id) && memeNom(p.name, ancien));   // mon ancien nom, porté aujourd'hui par un autre
       if (moi.length > 1 || gr.ambigu || pris) { if (gr.ambigu || gr.dettes.length) incertains.push({ quoi: gr.quoi, quand: gr.quand, ambigu: !!gr.ambigu, ...(pris ? { ancien } : {}) }); return; }
       const personne = k => cles.filter(c => c === cles[k]).length > 1 ? { k: cles[k] + '#' + gr.id + '#' + k, nom: gr.noms[k], seul: gr.quoi } : { k: cles[k], nom: gr.noms[k] };
-      const ou = { groupe: gr.groupe, quoi: gr.quoi };
+      const verifier = ancien != null && !(joueursGroupes || {})[gr.groupe];   // la liste du groupe n'est pas sur l'appareil
+      const ou = { groupe: gr.groupe, quoi: gr.quoi, ...(verifier ? { verifier: true } : {}) };
       gr.dettes.forEach(x => {
         if (x.i === moi[0]) liens.push({ ...personne(x.j), ...ou, c: -x.c, quand: gr.quand });
         else if (x.j === moi[0]) liens.push({ ...personne(x.i), ...ou, c: x.c, quand: gr.quand });
@@ -136,11 +139,13 @@
     const coupe = l => Math.max(regles[l.k] || 0, regles[L.norm(l.nom)] || 0), b = {};
     liens.forEach(l => {
       if (coupe(l) >= l.quand) return;
-      const x = b[l.k] = b[l.k] || { k: l.k, nom: l.nom, c: 0, q: -1 };
+      const kb = (l.verifier ? 'verifier:' : '') + l.k, x = b[kb] = b[kb] || { k: kb, nom: l.nom, c: 0, q: -1, verifier: !!l.verifier };
       if (l.quand > x.q || (l.quand === x.q && l.nom < x.nom)) { x.nom = l.nom; x.q = l.quand; x.quoi = l.quoi; }   // le nom tel qu'écrit la dernière fois
       x.c += l.c; x.groupe = l.groupe; if (l.seul) x.seul = l.seul;
     });
-    const so = Object.values(b).filter(x => x.c).map(x => ({ k: x.k, nom: x.nom, m: x.c / 100, groupe: x.groupe || null, quoi: x.quoi, ...(x.seul ? { seul: x.seul } : {}) })).sort((x, y) => y.m - x.m);
+    const ligneSo = x => ({ k: x.k, nom: x.nom, m: x.c / 100, groupe: x.groupe || null, quoi: x.quoi, ...(x.seul ? { seul: x.seul } : {}) });
+    const so = Object.values(b).filter(x => x.c && !x.verifier).map(ligneSo).sort((x, y) => y.m - x.m);
+    so.aVerifier = Object.values(b).filter(x => x.c && x.verifier).map(ligneSo).sort((x, y) => y.m - x.m);   // à part : jamais additionnés aux soldes sûrs
     so.incertains = incertains;
     // Les anciens « Réglé » qui couvrent maintenant deux personnes ou plus
     so.ambigus = Object.entries(regles).filter(([k]) => !/^(nom|id):/.test(k)).map(([n, t]) => {
@@ -310,7 +315,7 @@
           ${dois.length ? `<div class="lbl">Tu leur dois</div><ul class="pf-soldes">${dois.map(ligne).join('')}</ul>` : ''}
           ${(P.listes || []).filter(x => x.gagnant && joueursPari(x).some(n => noms.some(m => L.norm(m) === L.norm(n)))).map(x => `<p class="note">⛳ Comprend la cagnotte « ${esc(x.nom)} » : ${esc(x.gagnant.nom)} a réussi un trou d’un coup ; chacun des autres lui doit ${fmt$(+x.montant || 0)}.</p>`).join('')}
           <p class="note">Qui te doit et à qui tu dois, selon les parties terminées : chaque perdant paie les gagnants, au prorata. « Réglé » remet le compte à zéro avec ce joueur.</p>`
-        : '<p class="note">Personne ne te doit rien et tu ne dois rien à personne.</p>'}${notesComptes(so)}</section>`;
+        : so.aVerifier.length ? '' : '<p class="note">Personne ne te doit rien et tu ne dois rien à personne.</p>'}${aVerifierHtml(so)}${notesComptes(so)}</section>`;
     }
     return classement + comptes;
   }
@@ -333,8 +338,16 @@
     (so.ambigus || []).forEach(x => { const u = [...new Set(x.noms)]; n.push(`Un ancien « Réglé » du ${jourLong(x.quand)} visait ${u.length > 1 ? 'à la fois ' + u.join(' et ') : 'plusieurs joueurs nommés ' + u[0]}. Ce qui précède cette date reste réglé pour chacun ; vérifie avec eux au besoin.`); });
     return n.map(t => `<p class="note pf-incertain">⚠️ ${esc(t[0].toUpperCase() + t.slice(1))}</p>`).join('');
   }
+  // Les montants d'une vieille partie où seul mon ancien nom paraît, quand la liste des joueurs du groupe n'est pas encore
+  // sur l'appareil : visibles, mais à part, et « Régler » inactif (rien n'est écrit tant qu'on ne sait pas qui c'est)
+  function aVerifierHtml(so) {
+    if (!(so.aVerifier || []).length) return '';
+    return `<div class="lbl">À vérifier au retour de la connexion</div><ul class="pf-soldes pf-verifier">${so.aVerifier.map(x => `<li class="pf-solde"><span>${esc(x.nom)}<small> · ${x.m > 0 ? 'te doit' : 'tu lui dois'}, ${esc(x.quoi || '')}</small></span><b class="${x.m > 0 ? 'plus' : 'moins'}">${fmt$(Math.abs(x.m))}</b><button class="btn ghost small" type="button" disabled aria-disabled="true">Régler</button></li>`).join('')}</ul>
+      <p class="note">Dans ces parties, tu jouais sous ton ancien nom. Dès que la liste des joueurs du groupe sera chargée, on vérifiera que personne d’autre ne porte ce nom. Ces montants ne sont pas comptés dans tes soldes.</p>`;
+  }
   async function reglerProfil(k) {
     const P = S.profil; if (!P) return;
+    if (/^verifier:/.test(String(k))) return;   // à vérifier : jamais de « Réglé »
     if (S.pfConfirme !== k) { S.pfConfirme = k; render(); return; }
     // Chaque fiche (une par groupe) garde ses propres « Réglé » : on n'y ajoute que la clé de cette paire, sans recopier
     // celles des autres groupes. Une écriture qui échoue laisse les autres fiches telles quelles (la lecture prend le plus récent).

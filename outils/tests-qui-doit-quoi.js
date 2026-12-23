@@ -12,8 +12,8 @@ const code = morceau('  // Qui doit à qui dans une partie', '  async function c
   + morceau('  // Les dettes des cagnottes gagnées', '  // ---------- L\'écran Enjeux')
   + morceau('  // Les cas où l\'app ne peut pas savoir qui est qui', '  async function reglerProfil');
 const L = require('../logic.js');
-const M = new Function('L', 'gainsPartie', 'confEnAttente', 'esc', 'Store', 'S', code + '\nreturn { dettesPartie, centsPaires, soldesProfil, dettesListes, notesComptes, cleNom, precisionLigne };')(
-  L, g => (g.gains || []).slice(), () => false, s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'), {}, {});
+const M = new Function('L', 'gainsPartie', 'confEnAttente', 'esc', 'Store', 'S', 'fmt$', code + '\nreturn { dettesPartie, centsPaires, soldesProfil, dettesListes, notesComptes, cleNom, precisionLigne, aVerifierHtml };')(
+  L, g => (g.gains || []).slice(), () => false, s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'), {}, {}, m => m.toFixed(2).replace('.', ',') + ' $');
 
 // Comparaison : les clés d'un objet en ordre (les soldes sont des { nom: montant })
 const canon = x => JSON.stringify(x, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(c => [c, v[c]])) : v);
@@ -244,13 +244,39 @@ console.log(`${ok} tests réussis.`);
       egal('… même sans la liste des joueurs du groupe', lit([recente]), [[['Alex', -5, 'B']], []]);
       egal('vieille partie où seul « Alex » est inscrit, Alex porté par un autre : signalé, rien compté', lit([vieille], joueurs), [[], ['Alex']]);
       egal('… la note le dit', /« Alex » était ton ancien nom/.test(M.notesComptes(M.soldesProfil([vieille], ['Jean', 'Alex'], {}, [], ['fB'], fiche, joueurs))), true);
-      egal('… liste du groupe inconnue : l’ancien nom compte, comme avant', lit([vieille], {}), [[['Paul', 3, 'B']], []]);
       const inv = g => ({ ...JSON.parse(JSON.stringify(g)), players: [...g.players].reverse(), gains: [...g.gains].reverse() });
       egal('resynchronisation (reçues deux fois, joueurs inversés) : pareil', lit([inv(vieille), recente, vieille, inv(recente)], joueurs), lit([recente, vieille], joueurs));
       egal('… et les deux ensemble donnent bien la dette et le signalement', lit([recente, vieille], joueurs), [[['Alex', -5, 'B']], ['Alex']]);
       // Renommage simple, sans collision : les anciennes parties comptent comme avant
       const ren = [{ groupe: 'B', nom: 'Jean', anciens: ['Jo'], id: 'fB' }], jB = { B: [{ id: 'fB', name: 'Jean' }, { id: 'p', name: 'Paul' }] };
       egal('renommage simple (Jo devenu Jean) : la vieille partie compte', M.soldesProfil([partie(['Jo', 'Paul'], [4, -4], jour(1), { groupId: 'B' }), partie(['Jean', 'Paul'], [1, -1], jour(4), { groupId: 'B' })], ['Jean', 'Jo'], {}, [], ['fB'], ren, jB).map(x => [x.nom, x.m]), [['Paul', 5]]);
+    }
+    // ---------- Ancien nom, liste du groupe pas chargée : « À vérifier au retour de la connexion » ----------
+    {
+      const fiche = [{ groupe: 'B', nom: 'Jean', anciens: ['Alex'], id: 'fB' }];
+      const vieille = partie(['Alex', 'Paul'], [3, -3], jour(1), { groupId: 'B' }), autre = partie(['Jean', 'Zoé'], [-2, 2], jour(4), { groupId: 'B' });
+      const sa = M.soldesProfil([vieille, autre], ['Jean', 'Alex'], {}, [], ['fB'], fiche, {});
+      egal('(a) liste inconnue : la paire est à part, hors des soldes sûrs', [sa.map(x => [x.nom, x.m]), sa.aVerifier.map(x => [x.nom, x.m]), sa.incertains.length], [[['Zoé', -2]], [['Paul', 3]], 0]);
+      const h = M.aVerifierHtml(sa);
+      egal('(a) l’écran : « À vérifier au retour de la connexion », montant visible, « Régler » inactif', [/À vérifier au retour de la connexion/.test(h), /3,00 \$/.test(h), /<button[^>]*disabled[^>]*>Régler<\/button>/.test(h), /data-pf-regle/.test(h)], [true, true, true, false]);
+      egal('(a) sans liste du tout (paramètre absent) : pareil', M.soldesProfil([vieille], ['Jean', 'Alex'], {}, [], ['fB'], fiche).aVerifier.length, 1);
+      const fA = { id: 'fB', regles: {} }, w1 = await essai([fA], sa.aVerifier[0].k), w2 = await essai([fA], sa.aVerifier[0].k);
+      egal('(a) même en appelant reglerProfil (deux fois) : rien n’est écrit', [w1, w2, fA.regles], [[], [], {}]);
+      egal('(a) « Réglé » avec Zoé : les autres dettes restent normales, la paire à vérifier ne bouge pas', (() => { const k = sa.find(x => x.nom === 'Zoé').k, so = M.soldesProfil([vieille, autre], ['Jean', 'Alex'], { [k]: jour(9) }, [], ['fB'], fiche, {}); return [so.length, so.aVerifier.map(x => x.m)]; })(), [0, [3]]);
+      // (b) La liste arrive, et « Alex » appartient à un autre joueur
+      const jb = { B: [{ id: 'fB', name: 'Jean' }, { id: 'jx', name: 'Alex' }] }, recente = partie(['Jean', 'Alex'], [-5, 5], jour(5), { groupId: 'B' });
+      const sb = M.soldesProfil([vieille, recente], ['Jean', 'Alex'], {}, [], ['fB'], fiche, jb);
+      egal('(b) liste chargée, Alex est un autre : vieille partie non comptée, signalée, rien à vérifier', [sb.map(x => [x.nom, x.m]), sb.aVerifier.length, sb.incertains.map(x => x.ancien)], [[['Alex', -5]], 0, ['Alex']]);
+      const fB2 = { id: 'fB', regles: {} }, w3 = await essai([fB2], sb[0].k);
+      const sc = M.soldesProfil([vieille, recente], ['Jean', 'Alex'], fB2.regles, [], ['fB'], fiche, jb);
+      egal('(b) régler l’Alex actuel : une seule clé écrite, la vieille partie toujours pas comptée ni réglée', [w3.length, Object.keys(fB2.regles), sc.length, sc.aVerifier.length, sc.incertains.length], [1, [sb[0].k], 0, 0, 1]);
+      // (c) La liste arrive, personne ne porte « Alex »
+      const sd = M.soldesProfil([vieille], ['Jean', 'Alex'], {}, [], ['fB'], fiche, { B: [{ id: 'fB', name: 'Jean' }, { id: 'p', name: 'Paul' }] });
+      egal('(c) liste chargée sans collision : comptée comme avant', [sd.map(x => [x.nom, x.m]), sd.aVerifier.length, sd.incertains.length], [[['Paul', 3]], 0, 0]);
+      // (d) Renommage simple (Jo devenu Jean), liste connue
+      const ren = [{ groupe: 'B', nom: 'Jean', anciens: ['Jo'], id: 'fB' }], jB = { B: [{ id: 'fB', name: 'Jean' }, { id: 'p', name: 'Paul' }] };
+      const se = M.soldesProfil([partie(['Jo', 'Paul'], [4, -4], jour(1), { groupId: 'B' }), partie(['Jean', 'Paul'], [1, -1], jour(4), { groupId: 'B' })], ['Jean', 'Jo'], {}, [], ['fB'], ren, jB);
+      egal('(d) renommage simple, liste connue : inchangé', [se.map(x => [x.nom, x.m]), se.aVerifier.length], [[['Paul', 5]], 0]);
     }
     if (ko) { console.error(ko + ' échec(s).'); process.exit(1); } else console.log('Réglé entre groupes : ' + ok + ' au total.');
   })();
