@@ -8864,7 +8864,7 @@ Règle 8.1` }
       const par = {}; (await Store.inv('inv_etat', { p_app: 'fanion', p_groupe: o.groupId }) || []).forEach(r => { par[r.membre] = { envoye: !!r.envoyee_le, vu: !!r.vu_le }; });
       const change = x.gid !== o.groupId || JSON.stringify(par) !== JSON.stringify(x.par); S.invEtat = { gid: o.groupId, at: Date.now(), par };
       if (change && !force && $('#sheetWrap').hidden && !S.orgDraft) render();
-    } catch (e) { S.invEtat = { gid: o.groupId, at: Date.now(), par: x.gid === o.groupId ? x.par : {} }; }   // hors ligne : on réessaie plus tard
+    } catch (e) { S.invEtat = { gid: o.groupId, at: Date.now(), panne: true, par: x.gid === o.groupId ? x.par : {} }; }   // hors ligne : on réessaie plus tard
     finally { S.invCharge = false; }
   }
   // Dans la liste des invités : « Lien ouvert » ou « Lien envoyé » au lieu de « Pas encore répondu »
@@ -8880,11 +8880,14 @@ Règle 8.1` }
   // Rend false si rien n'est parti (STOP, erreur) : l'envoi n'est alors pas noté
   async function envoyerLien(o, p) {
     if (!p.phone || refuseTexto(p)) return false;
-    const { lien, arret } = await Store.inviterPerso(o, p); if (arret) { retenirStop([p.phone]); return false; }
+    await chargerEnvois(o); const premier = (S.invEtat || {}).gid === o.groupId && !S.invEtat.panne && !(envoiDe(o, p) || {}).envoye;
+    // Rien n'est parti : une première invitation est effacée, pour que le joueur puisse encore répondre par le lien de groupe
+    const rate = async () => { if (premier) await Store.inv('inv_retirer', { p_app: 'fanion', p_groupe: o.groupId, p_membre: membreDe(o, p), p_effacer: true }).catch(() => 0); return false; };
+    const { lien, arret } = await Store.inviterPerso(o, p); if (arret) { retenirStop([p.phone]); return rate(); }
     const auto = BETA || await smsService();
     // Noté avant d'ouvrir Messages : sur le téléphone, l'app passe alors à l'arrière-plan
-    const n = await Store.noterInvite(o, p, auto ? 'texto' : 'sms'); if (n && n.ok === false) return false;
-    return await openSms([dix(p.phone)], texteLien(o, p, lien)) !== false;
+    const n = await Store.noterInvite(o, p, auto ? 'texto' : 'sms'); if (n && n.ok === false) return rate();
+    return await openSms([dix(p.phone)], texteLien(o, p, lien)) !== false || rate();
   }
   async function copierLien(o, p) {
     const { lien } = await Store.inviterPerso(o, p); await Store.noterInvite(o, p, 'copie');
@@ -8903,7 +8906,7 @@ Règle 8.1` }
         <div class="row">${auto && aEnvoyer.length > 1 ? `<button class="btn sms-btn" type="button" data-ltous ${occupe ? 'disabled' : ''}>${occupe ? 'Un instant…' : `Tous (${aEnvoyer.length})`}</button>` : ''}<button class="btn ghost small" type="button" data-close>Fermer</button></div>`;
       const faire = f => async () => { if (occupe) return; occupe = true; draw(sh); try { await f(); } catch (e) { toast('Ça n’a pas marché. Réessaie dans un instant.'); } await chargerEnvois(o, true); occupe = false; if (!$('#sheetWrap').hidden && sh.querySelector('.liens-l')) draw(sh); };
       const joueur = id => l.find(p => p.id === id);
-      sh.querySelectorAll('[data-lenvoi]').forEach(b => b.onclick = faire(async () => { const p = joueur(b.dataset.lenvoi); if (!await envoyerLien(o, p)) toast(`Rien n’est parti pour ${prenomDe(p.name)}.`); }));
+      sh.querySelectorAll('[data-lenvoi]').forEach(b => b.onclick = faire(async () => { const p = joueur(b.dataset.lenvoi); if (!await envoyerLien(o, p)) toast(`Rien n’est parti pour ${prenomDe(p.name)}. Copie-lui son lien.`); }));
       sh.querySelectorAll('[data-lcopie]').forEach(b => b.onclick = faire(async () => { const x = await copierLien(o, joueur(b.dataset.lcopie)); if (x) montre[b.dataset.lcopie] = x; }));
       const t = sh.querySelector('[data-ltous]');
       if (t) t.onclick = faire(async () => { let n = 0; for (const p of aEnvoyer) if (await envoyerLien(o, p)) n++; toast(`${BETA ? 'Bêta : ' : ''}${n} texto${n > 1 ? 's' : ''} ${BETA ? 'simulé' : 'envoyé'}${n > 1 ? 's' : ''}, un par joueur${BETA ? '. Rien n’est parti.' : '.'}`); });
