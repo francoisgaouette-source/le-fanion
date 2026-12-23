@@ -2595,7 +2595,21 @@ ${SPORT.bienvenueVous}</ul></section>
   }
   // Répartir des joueurs sur k départs (4 au plus par départ, groupes équilibrés) ; ceux en trop sont en attente.
   // pc = null : au hasard ; sinon on cherche les groupes qui réunissent le moins de paires déjà vues (carrés : on évite les répétitions)
-  function groupesDeparts(names, k, pc) {
+  // paires (facultatif) : les joueurs à garder ensemble ; sans ce paramètre, celles de la sortie dont on forme les départs.
+  // Sans paire, le tirage est exactement celui d'avant (groupesDepartsSimple).
+  function groupesDeparts(names, k, pc, paires) {
+    const duContexte = paires === undefined, pv = pairesValides(duContexte ? pairesContexte() : paires, names);
+    if (!pv.length) return groupesDepartsSimple(names, k, pc);
+    k = Math.max(1, Math.min(k, Math.floor(names.length / 2) || 1));
+    const placed = Math.min(names.length, 4 * k), base = Math.floor(placed / k), plus = placed % k;
+    const sizes = Array.from({ length: k }, (_, i) => base + (i < plus ? 1 : 0)).filter(z => z > 0);
+    const pris = names.slice(0, placed), attente = names.slice(placed), blocs = blocsEnsemble(pris, pv);
+    const cout = pc ? gs => gs.reduce((t, g) => { for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) { const x = pc(g[i], g[j]); t += x * x + x; } return t; }, 0) : null;
+    const r = formerAvecBlocs(blocs, sizes, cout, 80), avis = avisPaires(pv, r.groups, attente);
+    if (duContexte && avis.length && typeof toast === 'function') toast(avis.join(' '));
+    return pc ? { groups: r.groups, waiting: attente, deja: r.cout, avis } : { groups: r.groups, waiting: attente, avis };
+  }
+  function groupesDepartsSimple(names, k, pc) {
     k = Math.max(1, Math.min(k, Math.floor(names.length / 2) || 1));   // jamais un joueur seul
     const placed = Math.min(names.length, 4 * k), base = Math.floor(placed / k), plus = placed % k;
     const sizes = Array.from({ length: k }, (_, i) => base + (i < plus ? 1 : 0)).filter(z => z > 0);
@@ -2616,8 +2630,16 @@ ${SPORT.bienvenueVous}</ul></section>
     }
     return { groups: best, waiting: attente, deja: bestC };
   }
-  function autoGroups(names, pc, hasard) {
+  // paires (facultatif) : les joueurs à garder ensemble ; sans paire, exactement comme avant
+  function autoGroups(names, pc, hasard, paires) {
     if (hasard) pc = () => 0;
+    const pv = pairesValides(paires || [], names);
+    if (pv.length) {
+      const sizes = groupSizes(names.length), placed = sizes.reduce((a, b) => a + b, 0), pris = names.slice(0, placed), attente = names.slice(placed);
+      const cout = gs => gs.reduce((t, g) => { let c = 0; for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) c += pc(g[i], g[j]); return t + c; }, 0);
+      const r = sizes.length ? formerAvecBlocs(blocsEnsemble(pris, pv), sizes, cout, 60) : { groups: [] };
+      return { groups: r.groups, waiting: attente, avis: avisPaires(pv, r.groups, attente) };
+    }
     const sizes = groupSizes(names.length), placed = sizes.reduce((a, b) => a + b, 0);
     const cost = gs => gs.reduce((t, g) => { let c = 0; for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) c += pc(g[i], g[j]); return t + c; }, 0);
     let best = null, bestC = Infinity;
@@ -2644,17 +2666,19 @@ ${SPORT.bienvenueVous}</ul></section>
     const names = reps.map(r => r.name);
     let games = []; try { games = await Store.listGames(); } catch (e) { }
     const pc = pairHistory(games, S.quatuors);
-    let mode = 'varier', res = autoGroups(names, pc, false);
+    const paires = pairesDe(o, dt);
+    let mode = 'varier', res = autoGroups(names, pc, false, paires);
     const label = `${o.course.replace(/^Club de golf /i, '')} – ${fmtDate(dt, o)}`;
     const draw = () => openSheet(`<h3>Répartition</h3><p class="note">${esc(label)} · ${names.length} disponibles : <b>${esc(groupsText(names.length))}</b>.</p>
       <div class="seg"><button type="button" data-gmode="varier" aria-pressed="${mode === 'varier'}"><b>Varier</b><small>Selon les parties passées de tous</small></button><button type="button" data-gmode="hasard" aria-pressed="${mode === 'hasard'}"><b>Au hasard</b><small>Tirage aléatoire</small></button></div>
       <p class="note">${mode === 'varier' ? 'Les groupes évitent de remettre ensemble ceux qui ont souvent joué ensemble, pour que chacun joue avec tout le monde.' : 'Les joueurs sont répartis au hasard.'}</p>
       <div class="auto-groups">${res.groups.map((g, i) => `<div class="auto-g"><b>Groupe ${i + 1}${g.length === 3 ? ' (3 joueurs)' : ''}</b><span>${g.map(esc).join(', ')}</span>${onPlay ? `<button class="btn small" data-gplay="${i}" type="button" style="margin-top:8px">Jouer</button>` : ''}</div>`).join('')}
       ${res.waiting.length ? `<div class="auto-g wait"><b>En attente</b><span>${res.waiting.map(esc).join(', ')}</span></div>` : ''}</div>
+      ${(res.avis || []).length ? `<p class="note">${res.avis.map(esc).join(' ')}</p>` : ''}
       <div class="row"><button class="btn${onPlay ? ' ghost small' : ''}" data-autosave type="button">Enregistrer</button><button class="btn ghost small" data-autoredo type="button">Refaire</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
         sh.querySelector('[data-close]').onclick = closeSheet;
-        sh.querySelectorAll('[data-gmode]').forEach(b => b.onclick = () => { mode = b.dataset.gmode; res = autoGroups(names, pc, mode === 'hasard'); draw(); });
-        sh.querySelector('[data-autoredo]').onclick = () => { res = autoGroups(names, pc, mode === 'hasard'); draw(); };
+        sh.querySelectorAll('[data-gmode]').forEach(b => b.onclick = () => { mode = b.dataset.gmode; res = autoGroups(names, pc, mode === 'hasard', paires); draw(); });
+        sh.querySelector('[data-autoredo]').onclick = () => { res = autoGroups(names, pc, mode === 'hasard', paires); draw(); };
         sh.querySelectorAll('[data-gplay]').forEach(b => b.onclick = () => { closeSheet(); onPlay(res.groups[+b.dataset.gplay]); });
         sh.querySelector('[data-autosave]').onclick = async () => {
           const add = res.groups.map((g, i) => ({ id: 'q' + Date.now().toString(36) + i, name: `${label}${res.groups.length > 1 ? ' – groupe ' + (i + 1) : ''}`, players: g.slice(), date: dt }));
@@ -2671,6 +2695,114 @@ ${SPORT.bienvenueVous}</ul></section>
     x.players.forEach((n, i) => { if (d.players[i]) { d.players[i].name = n; d.players[i].custom = false; } });
     const r = x.players.findIndex(n => L.norm(n) === me); if (r >= 0) d.responsable = r;
     return d;
+  }
+
+  // ---------------- Garder deux joueurs ensemble (idée n° 11, retenue par Francois le 14 décembre 2026) ----------------
+  // L'organisateur lie deux joueurs d'une sortie (« Garder ensemble », page Ronde, carte « Quatuor et départ »).
+  // Gardé dans les données JSON de l'invitation : o.ensemble = { [date]: [[nomA, nomB], …] }. Une paire ne vaut que pour cette date.
+  // Les tirages (au hasard, varier, intelligent) mettent toujours les deux dans le même départ ; le placement à la main l'emporte.
+  const pairesDe = (o, dt) => (((o && o.ensemble) || {})[dt] || []).filter(p => Array.isArray(p) && p.length === 2);
+  // Les paires qui comptent pour ces joueurs : les deux sont là et différents, sans doublon (un joueur désisté : paire ignorée)
+  function pairesValides(paires, noms) {
+    const ici = new Map((noms || []).map(n => [L.norm(n || ''), n])), vues = new Set(), r = [];
+    (paires || []).forEach(p => {
+      if (!Array.isArray(p) || p.length !== 2) return;
+      const a = L.norm(p[0] || ''), b = L.norm(p[1] || '');
+      if (!a || !b || a === b || !ici.has(a) || !ici.has(b)) return;
+      const cle = [a, b].sort().join('|'); if (vues.has(cle)) return; vues.add(cle); r.push([ici.get(a), ici.get(b)]);
+    });
+    return r;
+  }
+  // Les blocs : les joueurs reliés par des paires (A avec B et B avec C : A, B et C ensemble). Un joueur sans paire est un bloc de 1.
+  function blocsEnsemble(noms, paires) {
+    const chef = new Map(noms.map(n => [n, n])), racine = n => { while (chef.get(n) !== n) n = chef.get(n); return n; };
+    paires.forEach(([a, b]) => { if (chef.has(a) && chef.has(b)) { const x = racine(a), y = racine(b); if (x !== y) chef.set(y, x); } });
+    const m = new Map(); noms.forEach(n => { const r = racine(n); if (!m.has(r)) m.set(r, []); m.get(r).push(n); });
+    return [...m.values()];
+  }
+  const melangerListe = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+  // Placer des blocs dans des départs de tailles fixes sans couper un bloc ; null si c'est impossible
+  function placerBlocs(blocs, sizes) {
+    const multi = melangerListe(blocs.filter(b => b.length > 1)).sort((a, b) => b.length - a.length);
+    const seuls = melangerListe(blocs.filter(b => b.length === 1).map(b => b[0]));
+    const ordre = melangerListe(sizes.map((_, i) => i)), reste = sizes.slice(), gs = sizes.map(() => []);
+    let pas = 0;
+    const essayer = i => {
+      if (i === multi.length) return true;
+      if (++pas > 20000) return false;   // trop long : on coupera un bloc
+      const b = multi[i], vus = new Set();
+      for (const g of ordre) {
+        if (reste[g] < b.length || vus.has(reste[g])) continue;   // deux départs avec la même place libre : un seul essai
+        vus.add(reste[g]); reste[g] -= b.length; gs[g].push(...b);
+        if (essayer(i + 1)) return true;
+        reste[g] += b.length; gs[g].splice(gs[g].length - b.length, b.length);
+      }
+      return false;
+    };
+    if (!essayer(0)) return null;
+    let s = 0; gs.forEach((g, i) => { while (g.length < sizes[i]) g.push(seuls[s++]); });
+    return gs.map(melangerListe);
+  }
+  // Placer les blocs ; un bloc trop gros pour un départ, ou qui ne tient pas avec les autres, est coupé (personne n'est perdu)
+  function couperEtPlacer(blocs, sizes) {
+    const max = Math.max(...sizes); let bs = [];
+    blocs.forEach(b => { for (let i = 0; i < b.length; i += max) bs.push(b.slice(i, i + max)); });
+    for (;;) {
+      const gs = placerBlocs(bs, sizes); if (gs) return { groups: gs, fixes: new Set(bs.filter(b => b.length > 1).flat()) };
+      const petit = bs.filter(b => b.length > 1).sort((a, b) => a.length - b.length)[0];   // le plus petit bloc perd un joueur
+      bs = bs.filter(b => b !== petit).concat([petit.slice(0, -1), petit.slice(-1)]);
+    }
+  }
+  // Former les départs avec les blocs : au hasard (cout = null), ou en cherchant le plus petit coût,
+  // en échangeant seulement les joueurs sans paire (comme avant)
+  function formerAvecBlocs(blocs, sizes, cout, essais) {
+    if (!cout) return { groups: couperEtPlacer(blocs, sizes).groups };
+    let best = null, bestC = Infinity;
+    for (let r = 0; r < essais; r++) {
+      const { groups: gs, fixes } = couperEtPlacer(blocs, sizes); let c = cout(gs), mieux = true;
+      while (mieux) { mieux = false;
+        for (let a = 0; a < gs.length; a++) for (let b = a + 1; b < gs.length; b++) for (let i = 0; i < gs[a].length; i++) for (let j = 0; j < gs[b].length; j++) {
+          if (fixes.has(gs[a][i]) || fixes.has(gs[b][j])) continue;
+          [gs[a][i], gs[b][j]] = [gs[b][j], gs[a][i]]; const c2 = cout(gs);
+          if (c2 < c - 1e-9) { c = c2; mieux = true; } else [gs[a][i], gs[b][j]] = [gs[b][j], gs[a][i]];
+        } }
+      if (c < bestC) { bestC = c; best = gs.map(g => g.slice()); }
+    }
+    return { groups: best, cout: bestC };
+  }
+  // Les paires qui ne partent pas ensemble, dites simplement
+  // formes : les départs déjà enregistrés (l'organisateur a pu les changer à la main : on le dit sans rien refaire)
+  function avisPaires(paires, groupes, attente, formes) {
+    const ou = n => { const i = (groupes || []).findIndex(g => (g.joueurs || g).some(x => L.norm(x) === L.norm(n))); return i >= 0 ? i : (attente || []).some(x => L.norm(x) === L.norm(n)) ? 'attente' : null; };
+    return paires.map(([a, b]) => {
+      const x = ou(a), y = ou(b); if (x === y && x !== 'attente') return '';
+      if (x === null || y === null) return '';   // un des deux n'est plus là : paire ignorée
+      if (x === 'attente' && y === 'attente') return `${a} et ${b} sont en attente tous les deux.`;
+      if (x === 'attente' || y === 'attente') return `${a} et ${b} ne partent pas ensemble : ${x === 'attente' ? a : b} est en attente, les départs sont pleins.`;
+      return formes ? `${a} et ${b} ne sont pas dans le même départ.` : `${a} et ${b} ne partent pas ensemble : ils ne tiennent pas dans le même départ.`;
+    }).filter(Boolean);
+  }
+  // Une nouvelle paire : deux joueurs choisis, différents, pas déjà liés. Rend le message d'erreur, ou '' si la paire est bonne.
+  function verifierPaire(paires, a, b) {
+    const x = L.norm(a || ''), y = L.norm(b || '');
+    if (!x || !y) return 'Choisis deux joueurs.';
+    if (x === y) return 'Choisis deux joueurs différents.';
+    if ((paires || []).some(p => [L.norm(p[0] || ''), L.norm(p[1] || '')].sort().join('|') === [x, y].sort().join('|'))) return `${a} et ${b} sont déjà ensemble.`;
+    return '';
+  }
+  // La sortie dont on forme les départs (boutons « Répartir » et « Modifier » de la page Ronde) : ses paires servent au tirage.
+  // Oubliée dès qu'on touche ailleurs que dans la fenêtre ouverte (Nouvelle partie n'a pas de paire).
+  let ensembleCtx = null;
+  if (typeof document !== 'undefined') document.addEventListener('click', e => {
+    if (!e.target || !e.target.closest) return;
+    const f = e.target.closest('[data-org-former]');
+    if (f) { const [id, dt] = String(f.dataset.orgFormer || '').split('|'); ensembleCtx = { id, dt: +dt }; }
+    else if (!e.target.closest('#sheetWrap')) ensembleCtx = null;
+  }, true);
+  function pairesContexte() {
+    if (!ensembleCtx) return [];
+    const o = ((typeof S !== 'undefined' && S.offres) || []).find(x => x.id === ensembleCtx.id);
+    return o ? pairesDe(o, ensembleCtx.dt) : [];
   }
   // ==== src/commun/offres.js ====
   // ---------------- Offres de parties ----------------
@@ -8906,10 +9038,46 @@ Règle 8.1` }
       ${l ? `${departsHtml(l, 'Départ')}<p class="note">★ Responsable : il tient la carte de son foursome.</p>`
         : `<p class="note">${noms.length >= 2 ? 'Les foursomes ne sont pas encore formés.' : 'Il faut au moins deux inscrits pour former un foursome.'}</p>`}
       ${attente.length ? `<p class="note">En attente : ${esc(attente.join(', '))}</p>` : ''}
+      ${orga && noms.length >= 2 && !ca ? ensembleHtml(o, dt, noms, l) : ''}
       ${!o.comp && (o.jeux || {})[dt] ? `<p class="note">${esc(jeuTexte((o.jeux || {})[dt]))}</p>` : ''}
       ${orga && noms.length >= 2 && !ca ? `<div class="row"><button class="btn small" type="button" data-org-former="${esc(o.id)}|${dt}">${fs ? 'Modifier' : 'Répartir'}</button></div>` : ''}</section>
       ${o.comp ? ongletJeu(o, dt, orga) : l || ca ? ongletPointage(o, dt, orga) : ''}`;   // l'onglet Pointage n'est plus affiché : démarrer la ronde et ouvrir les cartes se font ici
   }
+  // Garder deux joueurs ensemble (idée n° 11 ; calculs dans quatuors.js) : les paires de cette sortie, « Séparer », puis deux joueurs à lier
+  function ensembleHtml(o, dt, noms, l) {
+    const paires = pairesDe(o, dt), ici = new Set(noms.map(n => L.norm(n)));
+    const pv = pairesValides(paires, noms);
+    const avis = l ? avisPaires(pv, l.map(g => g.joueurs), noms.filter(n => !l.some(g => g.joueurs.includes(n))), true) : [];
+    const gros = blocsEnsemble(noms, pv).filter(b => b.length > 4);
+    const opts = t => `<option value="">— ${t} —</option>` + noms.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+    return `<div class="ens" data-ens="${esc(o.id)}|${dt}"><div class="lbl">Garder ensemble</div>
+      <p class="note">Deux joueurs qui partent ensemble : Samuel les met dans le même départ quand il forme les départs (au hasard ou intelligemment). Pour cette sortie seulement.</p>
+      ${paires.length ? `<div class="list">${paires.map((p, i) => { const parti = p.filter(n => !ici.has(L.norm(n)));
+        return `<div class="item"><div><b>${esc(p[0])} et ${esc(p[1])}</b>${parti.length ? `<span>${esc(parti.join(' et '))} n’${parti.length > 1 ? 'sont' : 'est'} plus inscrit${parti.length > 1 ? 's' : ''} : la paire ne compte pas.</span>` : ''}</div>
+          <button class="btn ghost small" type="button" data-ens-separer="${i}">Séparer</button></div>`; }).join('')}</div>` : ''}
+      ${gros.map(b => `<p class="note">${esc(b.join(', '))} : ${b.length} joueurs liés, ça ne tient pas dans un départ. Samuel en séparera.</p>`).join('')}
+      ${avis.length ? `<p class="note">${avis.map(esc).join(' ')}</p>` : ''}
+      <div class="org-2"><label>Joueur<select data-ens-a>${opts('Joueur')}</select></label><label>Avec<select data-ens-b>${opts('Avec')}</select></label></div>
+      <div class="row"><button class="btn ghost small" type="button" data-ens-lier>Garder ensemble</button></div></div>`;
+  }
+  // Lier ou séparer une paire : gardée dans l'invitation (o.ensemble), sans refaire les départs déjà formés
+  document.addEventListener('click', async e => {
+    if (!e.target.closest) return;
+    const li = e.target.closest('[data-ens-lier]'), se = e.target.closest('[data-ens-separer]'), bloc = e.target.closest('[data-ens]');
+    if ((!li && !se) || !bloc) return;
+    const [id, j] = bloc.dataset.ens.split('|'), dt = +j, o = (S.offres || []).find(x => x.id === id); if (!o) return;
+    const avant = pairesDe(o, dt);
+    let liste, a = '', b = '';
+    if (li) { a = bloc.querySelector('[data-ens-a]').value; b = bloc.querySelector('[data-ens-b]').value;
+      const err = verifierPaire(avant, a, b); if (err) return toast(err);
+      liste = avant.concat([[a, b]]); }
+    else liste = avant.filter((_, i) => i !== +se.dataset.ensSeparer);
+    const ensemble = { ...(o.ensemble || {}), [dt]: liste };
+    (li || se).disabled = true;
+    try { await Store.saveOffre({ id: o.id, groupId: o.groupId, ensemble }, true); o.ensemble = ensemble; render();
+      toast(li ? `${a} et ${b} partiront ensemble.` : 'La paire est séparée.'); }
+    catch (er) { (li || se).disabled = false; toast('Enregistrement impossible : ' + er.message); }
+  });
   function ongletPointage(o, dt, orga) {
     const ca = (o.cartes || {})[dt], ids = ca ? [].concat(ca.ids || []) : [], br = (o.brouillons || {})[dt];
     const me = L.norm(monNomDans(o.groupId)), monF = ((o.foursomes || {})[dt] || []).find(g => g.joueurs.some(n => L.norm(n) === me));
