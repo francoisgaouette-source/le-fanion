@@ -7,6 +7,10 @@
   const L = window.PellandLogic;
   const $ = (s, el = document) => el.querySelector(s);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // Adresse d'image qu'on peut afficher (sécurité, 23 décembre 2026) : https: sans guillemets, < > ni espaces, ou une image data:
+  // (les photos prises dans l'app). Sinon '' : pas d'image. Le résultat passe quand même par esc() dans le HTML.
+  const imageSure = u => { const s = String(u == null ? '' : u).trim();
+    return (s.length < 2000 && /^https:\/\/[^\s"'<>`\\]+$/i.test(s)) || /^data:image\/(png|jpe?g|webp|gif);base64,[a-z0-9+/=]+$/i.test(s) ? s : ''; };
   const ls = {
     get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* stockage indisponible */ } }
@@ -3868,7 +3872,8 @@ ${SPORT.bienvenueVous}</ul></section>
   function ficheTerrainSheet(c) {
     const n = (c.holes || []).length, par = (c.holes || []).reduce((s, h) => s + (Number(h.par) || 0), 0), tees = (c.tees || []).filter(x => x && x.name);
     const lien = c.site ? (/^https?:/i.test(c.site) ? c.site : 'https://' + c.site) : '';
-    openSheet(`${c.photo ? `<img class="terr-photo" src="${c.photo}" alt="${esc(c.name)}">` : ''}
+    const photo = imageSure(c.photo);   // sécurité (23 décembre 2026) : https: ou data:image seulement, et esc()
+    openSheet(`${photo ? `<img class="terr-photo" src="${esc(photo)}" alt="${esc(c.name)}">` : ''}
       <h3>${esc(c.name)}</h3><p class="note">${esc([c.city, c.region].filter(Boolean).join(' · ') || 'Québec')}</p>
       ${c.descriptif ? `<p class="terr-desc">${esc(c.descriptif)}</p>` : ''}
       <div class="terr-chiffres"><span><b>${n || '–'}</b> trous</span><span><b>${par || '–'}</b> normale</span><span><b>${tees.length || '–'}</b> tertre${tees.length > 1 ? 's' : ''}</span></div>
@@ -7941,7 +7946,7 @@ Règle 8.1` }
       ${ea.vues ? `<section class="card ea-resultats"><h2>Ton élan, image par image</h2>
         <p class="note ea-legende"><span style="color:#d4a800">━</span> ta colonne · <span>┅</span> ta colonne à l’adresse · <span style="color:#2bb5cf">━</span> épaules · <span style="color:#f08a3c">━</span> hanches · <span style="color:#ff5b5b">◯</span> ta tête à l’adresse</p>
         ${ea.vues.map(r => `<h3>${r.vue === 'face' ? 'De face' : 'De derrière'}</h3>
-          <div class="ea-images">${r.images.map((src, k) => `<figure><img src="${src}" alt="${esc(EA_PHASES[k])}"><figcaption>${esc(EA_PHASES[k])}</figcaption></figure>`).join('')}</div>
+          <div class="ea-images">${r.images.map((src, k) => `<figure>${imageSure(src) ? `<img src="${esc(imageSure(src))}" alt="${esc(EA_PHASES[k])}">` : ''}<figcaption>${esc(EA_PHASES[k])}</figcaption></figure>`).join('')}</div>
           ${r.mesures.length ? `<ul class="ea-mesures">${r.mesures.map(([n, x, aide]) => `<li><b>${esc(n)} : ${esc(x)}</b><small>${esc(aide)}</small></li>`).join('')}</ul>` : ''}`).join('')}
         </section>` : ''}
       ${ea.reponse ? `<section class="card elan-reponse"><h2>Ce que ${esc(MARQUE.personnage)} voit</h2><div class="elan-texte">${esc(ea.reponse).replace(/\n/g, '<br>')}</div>
@@ -9308,7 +9313,7 @@ Règle 8.1` }
   function carteMembreHtml(c) {
     const choisir = t => `<label class="btn${c ? ' ghost' : ''} pf-carte-btn">${t}<input type="file" id="pfCarte" accept="image/*" hidden></label>`;
     return `<section class="card pf-carte"><h2>Carte de membre</h2>
-      ${c ? `<img class="pf-carte-img" src="${esc(c)}" alt="Ma carte de membre">
+      ${c ? `${imageSure(c) ? `<img class="pf-carte-img" src="${esc(imageSure(c))}" alt="Ma carte de membre">` : ''}
         <div class="pf-carte-actions">${choisir('Remplacer')}<button class="btn ghost" type="button" data-pf-cartex>${S.pfCarteX ? 'Confirmer ?' : 'Enlever'}</button></div>`
       : `<p class="note">Ajoute une photo de ta carte de membre : prends-la avec le téléphone ou choisis une image.</p>${choisir('Téléverser ma carte')}`}
     </section>`;
@@ -10480,7 +10485,7 @@ Règle 8.1` }
     const heure = t => new Date(t).toLocaleString('fr-CA', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).replace(/(\d+):(\d+)/, '$1 h $2');
     const peutEffacer = x => x.auteurUid === Store.uid || canOrganize();
     const item = x => `<div class="sv-item">
-        ${x.type === 'photo' && x.image ? `<button class="sv-photo" type="button" data-sv-voir="${esc(x.id)}"><img src="${esc(x.image)}" alt="${esc(x.texte || 'Photo de la partie')}" loading="lazy"></button>` : ''}
+        ${x.type === 'photo' && imageSure(x.image) ? `<button class="sv-photo" type="button" data-sv-voir="${esc(x.id)}"><img src="${esc(imageSure(x.image))}"alt="${esc(x.texte || 'Photo de la partie')}" loading="lazy"></button>` : ''}
         ${x.texte ? `<p class="sv-texte">${esc(x.texte)}</p>` : ''}
         <p class="sv-qui">${esc(x.auteur || '')}${x.trou ? ` · trou ${esc(String(x.trou))}` : ''} · ${esc(heure(x.at || Date.now()))}
           ${peutEffacer(x) ? ` · <button class="linkbtn" type="button" data-sv-effacer="${esc(x.id)}">${S.svConfirme === x.id ? 'Confirmer ?' : 'Effacer'}</button>` : ''}</p></div>`;
@@ -10494,7 +10499,7 @@ Règle 8.1` }
   function feuilleSouvenir(g, image) {
     const n = (g.course && g.course.holes || []).length || 18, h = g.currentHole || '';
     openSheet(`<h3>${image ? 'Ajouter la photo' : 'Ajouter une note'}</h3>
-      ${image ? `<img class="sv-apercu" src="${esc(image)}" alt="">` : ''}
+      ${imageSure(image) ? `<img class="sv-apercu" src="${esc(imageSure(image))}" alt="">` : ''}
       <label>${image ? 'Légende' : 'Note'}<textarea id="svTexte" rows="${image ? 2 : 4}" placeholder="${image ? 'ex. Trou d’un coup de Daniel !' : 'ex. Vent fort de face au 12.'}"></textarea></label>
       <label>Trou<select id="svTrou"><option value="">—</option>${Array.from({ length: n }, (_, i) => i + 1).map(k => `<option value="${k}" ${k === h ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
       <div class="row"><button class="btn small" type="button" id="svGo">Ajouter</button><button class="btn ghost small" type="button" data-close>Annuler</button></div>`, sh => {
@@ -10515,7 +10520,7 @@ Règle 8.1` }
     if (S.view !== 'game' || !e.target.closest || !S.game) return;
     const g = S.game;
     if (e.target.closest('[data-sv-note]')) { feuilleSouvenir(g, ''); return; }
-    const v = e.target.closest('[data-sv-voir]'); if (v) { const x = ((S.souv || {}).list || []).find(y => y.id === v.dataset.svVoir); if (x) openSheet(`<img class="sv-grande" src="${esc(x.image)}" alt="">${x.texte ? `<p>${esc(x.texte)}</p>` : ''}<div class="row"><button class="btn ghost small" type="button" data-close>Fermer</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; }); return; }
+    const v = e.target.closest('[data-sv-voir]'); if (v) { const x = ((S.souv || {}).list || []).find(y => y.id === v.dataset.svVoir); if (x) openSheet(`${imageSure(x.image) ? `<img class="sv-grande" src="${esc(imageSure(x.image))}" alt="">` : ''}${x.texte ? `<p>${esc(x.texte)}</p>` : ''}<div class="row"><button class="btn ghost small" type="button" data-close>Fermer</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; }); return; }
     const ef = e.target.closest('[data-sv-effacer]'); if (ef) { const id = ef.dataset.svEffacer;
       if (S.svConfirme !== id) { S.svConfirme = id; render(); return; }
       S.svConfirme = null; Souvenirs.effacer(g.id, id).then(() => { toast('Effacé.'); chargerSouvenirs(g, true); }).catch(er => toast('Impossible d’effacer : ' + (er.message || er))); }

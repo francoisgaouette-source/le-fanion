@@ -111,7 +111,7 @@
   function carteMembreHtml(c) {
     const choisir = t => `<label class="btn${c ? ' ghost' : ''} pf-carte-btn">${t}<input type="file" id="pfCarte" accept="image/*" hidden></label>`;
     return `<section class="card pf-carte"><h2>Carte de membre</h2>
-      ${c ? `<img class="pf-carte-img" src="${esc(c)}" alt="Ma carte de membre">
+      ${c ? `${imageSure(c) ? `<img class="pf-carte-img" src="${esc(imageSure(c))}" alt="Ma carte de membre">` : ''}
         <div class="pf-carte-actions">${choisir('Remplacer')}<button class="btn ghost" type="button" data-pf-cartex>${S.pfCarteX ? 'Confirmer ?' : 'Enlever'}</button></div>`
       : `<p class="note">Ajoute une photo de ta carte de membre : prends-la avec le téléphone ou choisis une image.</p>${choisir('Téléverser ma carte')}`}
     </section>`;
