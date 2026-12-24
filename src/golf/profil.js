@@ -155,6 +155,8 @@
     return so;
   }
 
+  // Au retour du réseau, des comptes faits hors ligne sont rechargés depuis la base
+  window.addEventListener('online', () => { if (S.profil && S.profil.horsLigne) { S.profil = null; if (['profil', 'argent', 'compte', 'listes'].includes(S.view)) render(); } });
   async function chargerProfil() {
     const P = { recs: [], jeux: [] };
     // Une demande qui ne revient pas (hors réseau) ne laisse plus « Chargement… » pour toujours : on attend au plus 1,5 s hors ligne,
@@ -166,6 +168,7 @@
     else { const me = L.norm(ls.get('pelland.me', '') || ''); P.recs = me ? ((await auPlus(Store.listPlayers(true, true), [])) || []).filter(p => L.norm(p.name) === me) : []; }
     P.jeux = (await auPlus(Store.listGames(), [])) || [];
     P.listes = (await auPlus(chargerListes(P.jeux), [])) || [];
+    P.horsLigne = navigator.onLine === false;
     S.profil = P; S.profilForm = null; if (['profil', 'argent', 'compte', 'listes'].includes(S.view)) render();   // « listes » : Qui doit quoi au bas de Pari (sinon « Chargement… » restait)
   }
   const premier = (recs, k) => (recs.map(x => x[k]).find(v => v != null && String(v).trim() !== '') || '');
@@ -303,6 +306,7 @@
   function argentSections() {
     if (!S.profil) { if (!S.profilCharge) { S.profilCharge = true; chargerProfil().finally(() => { S.profilCharge = false; }); } return '<p class="note">Chargement…</p>'; }
     const P = S.profil, gj = gainsJoueurs(P.jeux);
+    const horsLigne = P.horsLigne ? '<p class="note">Hors réseau : ces comptes viennent de la copie gardée sur ton appareil (tes parties les plus récentes). Ils se mettent à jour au retour du réseau.</p>' : '';
     const signe = m => (m > 0 ? '+' : m < 0 ? '−' : '') + fmt$(Math.abs(m));
     const classement = `<section class="card ar-gains"><h2>Gain</h2>
       ${gj.length ? `<ol class="ar-liste">${gj.map((x, i) => `<li><span class="ar-rang">${i + 1}</span><span class="ar-nom">${esc(x.nom)}<small>${x.n} partie${x.n > 1 ? 's' : ''}</small></span><b class="${x.m > 0 ? 'plus' : x.m < 0 ? 'moins' : ''}">${signe(x.m)}</b></li>`).join('')}</ol>
@@ -320,7 +324,7 @@
           <p class="note">Qui te doit et à qui tu dois, selon les parties terminées : chaque perdant paie les gagnants, au prorata. « Régler » remet le compte à zéro avec ce joueur.</p>`
         : so.aVerifier.length ? '' : '<p class="note">Personne ne te doit rien et tu ne dois rien à personne.</p>'}${aVerifierHtml(so)}${notesComptes(so)}</section>`;
     }
-    return classement + comptes;
+    return horsLigne + classement + comptes;
   }
   // Les cas où l'app ne peut pas savoir qui est qui (homonymes, 22 décembre 2026) : une petite note, rien de compté en silence
   const jourLong = t => new Date(t).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long', year: 'numeric' });
