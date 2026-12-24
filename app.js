@@ -11151,6 +11151,7 @@ Règle 8.1` }
     S.groups = l; if (ownerId() === avant) return;
     if (!isOrganizer(meId())) {
       [S.players, S.bank, S.retiredPl].forEach(t => (t || []).forEach(p => { if (p.id !== meId()) { delete p.phone; delete p.phoneHint; } }));
+      try { localStorage.removeItem('fanion.snap.' + gid + '.' + (Store.uid || '')); } catch (e) { }   // la copie d'ouverture (demarrage.js) : sinon les numéros reviendraient en rouvrant l'app hors réseau
       Store.arrets = null; closeSheet();
     }
     render();
