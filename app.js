@@ -605,6 +605,8 @@
     // La copie des parties est rangée par compte (comme la file) : un autre compte sur l'appareil ne la lit jamais (Banc d'essai, cas 7b, 24 décembre 2026)
     cleParties() { return this.cleFile('parties'); },
     cacheGames(l) { if (!this.copiesAMoi() || !(l || []).length) return; const cle = this.cleParties(), all = ls.get(cle, {}); l.forEach(g => { if (g && g.id) all[g.id] = g; }); const ids = Object.keys(all); if (ids.length > 40) ids.sort((a, b) => (all[a].updatedAt || 0) - (all[b].updatedAt || 0)).slice(0, ids.length - 40).forEach(k => delete all[k]); ls.set(cle, all); },
+    // Les parties de ce groupe gardées sur l'appareil pour ce compte, avec les cartes en attente (sans attendre la base)
+    partiesCopie() { let list = Object.values(ls.get(this.cleParties(), {})).filter(g => g.groupId === this.gid); const q = ls.get(this.cleFile('file'), {}); Object.values(q).filter(g => g.groupId === this.gid).forEach(g => { list = list.filter(x => x.id !== g.id).concat([g]); }); return list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); },
     cachedGame(id) { return ls.get(this.cleParties(), {})[id] || null; },
     async getGame(id) {
       if (this.mode === 'cloud') {
@@ -765,7 +767,7 @@
         let list = [];
         try { if (navigator.onLine === false) throw new Error('hors ligne');   // hors réseau : la copie de l'appareil, sans attendre la base (Banc d'essai, 24 décembre 2026)
           list = (ok(await this.sb.from('parties').select('data').eq('group_id', this.gid).order('updated_at', { ascending: false }).limit(200)) || []).map(r => fromDb(r.data)); list.forEach(g => { if (!this.pending(g.id)) this.vueServeur(g); }); this.cacheGames(list.filter(g => !this.pending(g.id))); }
-        catch (e) { list = Object.values(ls.get(this.cleParties(), {})).filter(g => g.groupId === this.gid); }
+        catch (e) { list = this.partiesCopie(); }
         const q = ls.get(this.cleFile('file'), {}); Object.values(q).filter(g => g.groupId === this.gid).forEach(g => { list = list.filter(x => x.id !== g.id).concat([g]); });
         return list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 200);
       }
@@ -9366,6 +9368,7 @@ Règle 8.1` }
   }
 
   // Au retour du réseau, des comptes faits hors ligne sont rechargés depuis la base
+  if (typeof document !== 'undefined') document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-ar-recharger]')) { S.profil = null; render(); } });
   if (typeof window !== 'undefined') window.addEventListener('online', () => { if (S.profil && S.profil.horsLigne) { S.profil = null; if (['profil', 'argent', 'compte', 'listes'].includes(S.view)) render(); } });
   async function chargerProfil() {
     const P = { recs: [], jeux: [] };
@@ -9376,9 +9379,15 @@ Règle 8.1` }
     const cleRecs = 'fanion.mesfiches.' + (Store.uid || ''), RIEN = {};
     if (Store.mode === 'cloud') { const r = await auPlus(Store.myPlayers(), RIEN); if (r === RIEN) P.recs = Store.uid ? ls.get(cleRecs, []) || [] : []; else { P.recs = r || []; if (Store.uid) ls.set(cleRecs, P.recs); } }
     else { const me = L.norm(ls.get('pelland.me', '') || ''); P.recs = me ? ((await auPlus(Store.listPlayers(true, true), [])) || []).filter(p => L.norm(p.name) === me) : []; }
-    P.jeux = (await auPlus(Store.listGames(), [])) || [];
-    P.listes = (await auPlus(chargerListes(P.jeux), [])) || [];
-    P.horsLigne = navigator.onLine === false;
+    // Réseau lent (pas de réponse à temps) ou absent : la copie de l'appareil, et la page le dit. Jamais un faux « rien à payer »
+    // (ChatGPT, dossier 7afb153f, 24 décembre 2026)
+    const PAS = {}, j = await auPlus(Store.listGames(), PAS);
+    P.copie = j === PAS || navigator.onLine === false;
+    P.jeux = j === PAS ? (Store.partiesCopie ? Store.partiesCopie() : []) : (j || []);
+    const li = await auPlus(chargerListes(P.jeux), PAS);
+    if (li === PAS) P.copie = true;
+    P.listes = li === PAS ? [] : (li || []);
+    P.horsLigne = P.copie;
     S.profil = P; S.profilForm = null; if (['profil', 'argent', 'compte', 'listes'].includes(S.view)) render();   // « listes » : Qui doit quoi au bas de Pari (sinon « Chargement… » restait)
   }
   const premier = (recs, k) => (recs.map(x => x[k]).find(v => v != null && String(v).trim() !== '') || '');
@@ -9516,12 +9525,12 @@ Règle 8.1` }
   function argentSections() {
     if (!S.profil) { if (!S.profilCharge) { S.profilCharge = true; chargerProfil().finally(() => { S.profilCharge = false; }); } return '<p class="note">Chargement…</p>'; }
     const P = S.profil, gj = gainsJoueurs(P.jeux);
-    const horsLigne = P.horsLigne ? '<p class="note">Hors réseau : ces comptes viennent de la copie gardée sur ton appareil (tes parties les plus récentes). Ils se mettent à jour au retour du réseau.</p>' : '';
+    const horsLigne = P.horsLigne ? `<p class="note">${navigator.onLine === false ? 'Hors réseau' : 'Le réseau ne répond pas'} : ces comptes viennent de la copie gardée sur ton appareil (tes parties les plus récentes) et peuvent être incomplets. Ils se mettent à jour au retour du réseau. <button class="linkbtn" type="button" data-ar-recharger>Réessayer</button></p>` : '';
     const signe = m => (m > 0 ? '+' : m < 0 ? '−' : '') + fmt$(Math.abs(m));
     const classement = `<section class="card ar-gains"><h2>Gain</h2>
       ${gj.length ? `<ol class="ar-liste">${gj.map((x, i) => `<li><span class="ar-rang">${i + 1}</span><span class="ar-nom">${esc(x.nom)}<small>${x.n} partie${x.n > 1 ? 's' : ''}</small></span><b class="${x.m > 0 ? 'plus' : x.m < 0 ? 'moins' : ''}">${signe(x.m)}</b></li>`).join('')}</ol>
         <p class="note">Le total de chaque joueur, pour toutes les parties terminées où il y avait de l’argent en jeu (le jeu et les extras).</p>`
-      : '<p class="note">Aucune partie terminée avec de l’argent en jeu pour l’instant.</p>'}</section>`;
+      : P.horsLigne ? '<p class="note">Aucune partie gardée sur ton appareil : le classement s’affichera au retour du réseau.</p>' : '<p class="note">Aucune partie terminée avec de l’argent en jeu pour l’instant.</p>'}</section>`;
     let comptes = '';
     if (P.recs.length) {
       const noms = [P.recs[0].name, ...P.recs.map(x => x.name), ...P.recs.flatMap(x => x.anciensNoms || [])];
@@ -9532,7 +9541,7 @@ Règle 8.1` }
           ${dois.length ? `<div class="lbl">Tu leur dois</div><ul class="pf-soldes">${dois.map(ligne).join('')}</ul>` : ''}
           ${(P.listes || []).filter(x => x.gagnant && joueursPari(x).some(n => noms.some(m => L.norm(m) === L.norm(n)))).map(x => `<p class="note">⛳ Comprend la cagnotte « ${esc(x.nom)} » : ${esc(x.gagnant.nom)} a réussi un trou d’un coup ; chacun des autres lui doit ${fmt$(+x.montant || 0)}.</p>`).join('')}
           <p class="note">Qui te doit et à qui tu dois, selon les parties terminées : chaque perdant paie les gagnants, au prorata. « Régler » remet le compte à zéro avec ce joueur.</p>`
-        : so.aVerifier.length ? '' : '<p class="note">Personne ne te doit rien et tu ne dois rien à personne.</p>'}${aVerifierHtml(so)}${notesComptes(so)}</section>`;
+        : so.aVerifier.length ? '' : P.horsLigne ? '<p class="note">Rien à afficher pour l’instant d’après la copie de ton appareil. Tes vrais comptes s’afficheront au retour du réseau.</p>' : '<p class="note">Personne ne te doit rien et tu ne dois rien à personne.</p>'}${aVerifierHtml(so)}${notesComptes(so)}</section>`;
     }
     return horsLigne + classement + comptes;
   }
