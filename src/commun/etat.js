@@ -56,6 +56,7 @@
     document.body.classList.toggle('view-home', S.view === 'home');
     if (fermee) commonNav(v); else bind[S.view] && bind[S.view](v);
     gabarit();   // menus et colonnes selon l'appareil (gabarit.js)
+    if (MODULE.apresRendu) MODULE.apresRendu(S.view);   // Le Fanion : la bande « Carte de pointage » (golf/carte.js)
     leoApres();
   }
 

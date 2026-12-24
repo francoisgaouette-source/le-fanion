@@ -27,11 +27,12 @@
     reglagesPlus: () => [['notification', notifReglage()], ['aide', aideReglage()]],
     // « Sur cet appareil » : le bloc commun Installer, sous un titre, dans Mon Fanion
     reglagesMonte: rg => appareilReglage(rg),
-    vues: { home: vHome, gang: vGang, jeux: vJeux, jeuEdit: vJeuEdit, quatuors: vQuatuors, setup: vSetup, game: () => S.game && confEnAttente(S.game) && !isOwner() ? partieTete(S.game) + confirmationHtml(S.game) : (S.game ? confirmationHtml(S.game) : '') + (S.game && S.game.status === 'terminée' ? partieTete(S.game) + resumePartie(S.game) : '') + vGame() + (S.game ? correctionsHtml(S.game) : '') + souvenirsHtml(S.game) + faireConnaitreAuBesoin(S.game), join: vJoin, history: vHistory, live: vHistory, comps: vComps, compOrg: vCompOrg, compEdit: vCompEdit, comp: vComp, compTv: vCompTv, regles: vRegles, etiquette: vEtiquette, academie: vAcademie, labo: vLabo, apprendre: vApprendre, histoire: vHistoire, offre: vOffreGolf, voyages: vVoyages, saison: vSaison, dispos: vDispos, ligue: vLigue, profil: vProfil, argent: vArgent, listes: vListes, vitrineOrg: vVitrineOrg, vitrinePlus: vVitrinePlus, forfaits: vForfaits },
+    vues: { home: () => vHome() + decouverteHtml(), carte: vCarte, gang: vGang, jeux: vJeux, jeuEdit: vJeuEdit, quatuors: vQuatuors, setup: vSetup, game: () => S.game && confEnAttente(S.game) && !isOwner() ? partieTete(S.game) + confirmationHtml(S.game) : (S.game ? confirmationHtml(S.game) : '') + (S.game && S.game.status === 'terminée' ? partieTete(S.game) + resumePartie(S.game) : '') + vGame() + (S.game ? correctionsHtml(S.game) : '') + souvenirsHtml(S.game) + faireConnaitreAuBesoin(S.game), join: vJoin, history: vHistory, live: vHistory, comps: vComps, compOrg: vCompOrg, compEdit: vCompEdit, comp: vComp, compTv: vCompTv, regles: vRegles, etiquette: vEtiquette, academie: vAcademie, labo: vLabo, apprendre: vApprendre, histoire: vHistoire, offre: vOffreGolf, voyages: vVoyages, saison: vSaison, dispos: vDispos, ligue: vLigue, profil: vProfil, argent: vArgent, listes: vListes, vitrineOrg: vVitrineOrg, vitrinePlus: vVitrinePlus, forfaits: vForfaits },
     // Première visite sans compte : une phrase devient une partie, des invitations et une carte de pointage (essai.js)
     essai: essaiGolf,
     // L'app selon l'appareil (appareil.js) : onglets, liste des parties (iPad paysage), détails de la partie (ordinateur)
     onglets: ONGLETS_GOLF, liste: listeGolf, detail: detailGolf, menu: menuGolf,
+    apresRendu: view => bandeCarte(view),
     // Avant de changer d'écran : on arrête de suivre en direct ce qu'on quitte
     quitter(view) {
       if (S.unwatch && view !== 'game') { S.unwatch(); S.unwatch = null; S.game = null; }
@@ -53,6 +54,8 @@
       if ((view === 'history' || view === 'live') && opts && opts.histTab === 'comps') Store.listOffres().then(l => { S.offres = l; if (['history', 'live'].includes(S.view)) render(); }).catch(() => {});   // Compétition : les invitations en préparation
       if (view === 'players') Promise.all([Store.listGames().catch(() => S.historyList || []), Store.listOffres().catch(() => S.offres || [])]).then(([l, o]) => { S.historyList = l; S.offres = o; if (S.view === 'players') render(); });
       if (view === 'labo') S.laboList = null;
+      if (view === 'carte') Store.listGames().then(l => { S.historyList = l; if (S.view === 'carte') render(); }).catch(() => { if (S.historyList == null) S.historyList = []; if (S.view === 'carte') render(); });
+      if ((view === 'history' || view === 'live') && opts && opts.histTab === 'comps') chargerLigueCarte();
       if (view === 'listes') { S.profil = null; S.pfConfirme = null; S.listes = null; S.listeDraft = null; S.liConfirme = null; S.liAnnG = null; S.liSel = null; S.liTab = S.liTab || 'encours'; }
       if (view === 'profil' || view === 'compte') { S.profil = null; S.profilForm = null; S.pfConfirme = null; }   // le profil de golfeur est aussi dans Réglages
       if (view === 'compte') { S.rgSec = null; S.rgListe = false; S.pfCarteX = false; }   // Réglage s'ouvre toujours sur Mon Fanion
@@ -62,13 +65,13 @@
     },
     // Bouton retour : vrai si le module s'en occupe (sinon : accueil)
     retour() {
-      // Sur ordinateur, ces écrans sont dans le menu de gauche : le retour va à l'accueil ; ailleurs, à la page Apprendre (l'étiquette : aux Règles)
-      if (['regles', 'etiquette', 'academie', 'labo', 'histoire'].includes(S.view) && !matchMedia('(min-width: 1100px)').matches) go('apprendre');
-      else if (S.view === 'quatuors' && (S.rondeSel || S.rondeTab || (S.orgDraft && !S.orgDraft.comp))) { S.rondeSel = null; S.rondeTab = null; S.orgDraft = null; render(); }   // dossier d'une ronde → accueil de Ronde
+      // Règles, Laboratoire, Académie et L'univers du golf : le retour va à l'Accueil (la page Apprendre n'est plus au menu, 24 décembre 2026)
+      if (S.view === 'quatuors' && (S.rondeSel || S.rondeTab || (S.orgDraft && !S.orgDraft.comp))) { S.rondeSel = null; S.rondeTab = null; S.orgDraft = null; render(); }   // dossier d'une ronde → accueil de Ronde
       else if (S.view === 'listes' && (S.liSel || S.listeDraft)) { if (S.listeDraft) S.listeDraft = null; else S.liSel = null; render(); }   // page d'un pari → la liste des paris
       else if (S.view === 'compTv') go('comp');
       else if (S.view === 'comp' && S.compMatch) { S.compMatch = null; render(); }
       else if (S.view === 'comp') go('comps');
+      else if (S.view === 'comps') go('live', { histTab: 'comps' });
       else if (S.view === 'ligue' && S.ligueSoir) { S.ligueSoir = null; render(); }
       else if (S.view === 'ligue') go('live', { histTab: 'comps' });
       else if (S.view === 'saison') go('live', { histTab: 'tout' });

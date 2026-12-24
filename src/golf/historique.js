@@ -30,18 +30,19 @@
   // chacune avec son statut « En cours » ou « Terminée ». Les choix Parties / Compétitions du menu restent pour filtrer.
   function competitionsPage() {
     $('#barTitle').textContent = 'Compétition';
-    if (S.orgDraft && S.orgDraft.comp && canOrganize()) return mrTete('Compétition', 'Une nouvelle compétition : le format, le terrain, la date et qui inviter.', '') + formulaireHtml(S.orgDraft);   // le même formulaire que la ronde, sans quitter Compétition
+    if (S.orgDraft && S.orgDraft.comp && canOrganize()) return mrTete('Compétition', 'Une nouvelle compétition : le format, le terrain, la date et qui inviter.', '') + avecLigue(formulaireHtml(S.orgDraft));   // le même formulaire que la ronde, sans quitter Compétition
     if (S.compList == null) return mrTete('Compétition', 'Chargement…', '');
     const l = S.compList.slice(), par = k => l.filter(c => etatComp(c) === k);
     const avenir = par('avenir').sort((a, b) => (a.date || '').localeCompare(b.date || '')), encours = par('encours'), finies = par('fini').sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    const lig = k => etatLigue() === k ? { n: 1, h: carteLigue(k) } : { n: 0, h: '' };   // la ligue du groupe, comme une compétition (ligue.js)
     const proch = avenir[0] || encours[0], prep = mesComps().filter(r => !(r.o.cartes || {})[r.dt]);   // les compétitions en préparation (invitations), comme les rondes
-    return mrTete('Compétition', !proch && prep[0] ? `En préparation : ${esc(titreOffre(prep[0].o))}, ${esc(fmtDate(prep[0].dt, prep[0].o))}.` : proch ? `Prochaine : ${esc(proch.name)}, ${esc(new Date(proch.date + 'T12:00').toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' }))}.` : 'Aucune compétition à venir pour l’instant.', '<button class="btn ghost mr-creer" type="button" data-ligue-ouvrir>Ligue</button>' + (canOrganize() ? '<button class="btn mr-creer" type="button" data-go-comporg>＋ Créer</button>' : ''))
+    return mrTete('Compétition', !proch && prep[0] ? `En préparation : ${esc(titreOffre(prep[0].o))}, ${esc(fmtDate(prep[0].dt, prep[0].o))}.` : proch ? `Prochaine : ${esc(proch.name)}, ${esc(new Date(proch.date + 'T12:00').toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' }))}.` : 'Aucune compétition à venir pour l’instant.', '<button class="btn ghost mr-creer" type="button" data-comp-formats>Format</button>' + (canOrganize() ? '<button class="btn mr-creer" type="button" data-go-comporg>＋ Créer</button>' : ''))
       // La bande sombre, comme Ronde, Pari et Résultats (Francois, 8 décembre 2026)
       + sectionMoi(mesInvitations().filter(x => x.o.comp), { sous: 'Mes invitations aux compétitions', vide: 'Aucune invitation à une compétition. Quand un organisateur vous invite, elle apparaît ici.' })   // les réponses aux compétitions restent ici (Francois, 8 décembre 2026)
       + mrCols([
-        { k: 'avenir', titre: 'À venir', couleur: 'var(--orange)', n: prep.length + avenir.length, html: prep.map(r => carteRonde(r, 'orange')).join('') + avenir.map(c => carteComp(c, 'avenir')).join(''), vide: 'Aucune compétition à venir.' },
-        { k: 'encours', titre: 'En cours', couleur: 'var(--marque)', n: encours.length, html: encours.map(c => carteComp(c, 'encours')).join(''), vide: 'Aucune compétition en cours.' },
-        { k: 'finies', titre: 'Terminée', couleur: '#9aa69e', n: finies.length, html: finies.map(c => carteComp(c, 'fini')).join(''), vide: 'Aucune compétition terminée.' },
+        { k: 'avenir', titre: 'À venir', couleur: 'var(--orange)', n: prep.length + avenir.length + lig('avenir').n, html: lig('avenir').h + prep.map(r => carteRonde(r, 'orange')).join('') + avenir.map(c => carteComp(c, 'avenir')).join(''), vide: 'Aucune compétition à venir.' },
+        { k: 'encours', titre: 'En cours', couleur: 'var(--marque)', n: encours.length + lig('encours').n, html: lig('encours').h + encours.map(c => carteComp(c, 'encours')).join(''), vide: 'Aucune compétition en cours.' },
+        { k: 'finies', titre: 'Terminée', couleur: '#9aa69e', n: finies.length + lig('fini').n, html: lig('fini').h + finies.map(c => carteComp(c, 'fini')).join(''), vide: 'Aucune compétition terminée.' },
       ]);
   }
   // L'étiquette En cours / Terminée, collée au nom de la carte

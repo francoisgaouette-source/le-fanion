@@ -2475,3 +2475,16 @@ main:has(> .regles-sam) { align-content: start; }
 .acc-defi .essai-av { width: 48px; height: 48px; }
 .defi-boutons { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .defi-boutons .btn, .defi-boutons .linkbtn { min-height: 44px; }
+
+/* La bande « Carte de pointage » (golf/carte.js, 24 décembre 2026) : sous l'en-tête, téléphone et tablette, pendant une partie */
+.bande-carte { position: sticky; z-index: 19; display: flex; align-items: stretch; background: var(--surface); border-bottom: 1px solid var(--line); box-shadow: 0 2px 8px rgba(12,36,22,.08); }
+.bande-carte[hidden] { display: none; }
+.bande-carte button { border: 0; background: none; color: var(--ink); min-height: 52px; padding: 6px 16px; font: inherit; cursor: pointer; }
+.bande-carte .bc-ouvrir { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; text-align: left; color: var(--orange-fonce); }
+.bande-carte .bc-ouvrir span { min-width: 0; display: grid; }
+.bande-carte .bc-ouvrir small { color: var(--muted); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bande-carte .bc-changer { flex: none; font-weight: 700; text-decoration: underline; }
+.bande-carte .bc-changer:only-child { flex: 1; }
+body.tv-mode .bande-carte, body:not(.connecte) .bande-carte { display: none; }
+@media (min-width: 1100px) { .bande-carte { display: none; } }
+@media print { .bande-carte { display: none; } }

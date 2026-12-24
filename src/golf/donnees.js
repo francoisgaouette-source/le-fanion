@@ -204,7 +204,9 @@
       ls.set('pelland.jeux.' + this.gid, list);
     },
     async deleteGame(id) {
-      if (this.mode === 'cloud') { const q = ls.get(this.cleFile('file'), {}); delete q[id]; ls.set(this.cleFile('file'), q); ok(await this.sb.from('parties').delete().eq('id', id)); return; }
+      if (this.mode === 'cloud') { const q = ls.get(this.cleFile('file'), {}); delete q[id]; ls.set(this.cleFile('file'), q); ok(await this.sb.from('parties').delete().eq('id', id));
+        if (this.copiesAMoi()) { const c = ls.get(this.cleParties(), {}); if (c[id]) { delete c[id]; ls.set(this.cleParties(), c); } }   // effacée pour vrai : la copie de l'appareil aussi, la bande « Carte » ne la propose plus
+        return; }
       const all = ls.get('pelland.games', {}); delete all[id]; ls.set('pelland.games', all);
     },
     async listComps() {
