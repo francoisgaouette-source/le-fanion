@@ -6,6 +6,8 @@
     sansGroupe: true,
     // La liste des « STOP » aux textos (idée 7, 14 décembre 2026) : la base du Fanion la tient (20261221_textos_arretes.sql)
     stopTextos: true,
+    // Le cellulaire des autres joueurs : seulement pour l'organisateur et le propriétaire ; chacun voit le sien (Francois, dossier 5184cccc, 24 décembre 2026)
+    cellulairesOrganisateurs: true,
     // Tout est ouvert gratuitement jusqu'à l'ouverture des paiements (décision de Francois, 10 décembre 2026).
     // Pour remettre les forfaits : enlever cette ligne (rien d'autre à défaire ; les vrais forfaits payés ne sont pas touchés).
     ouvert: { max: 32, court: 'Gratuit : tout est ouvert.' },
