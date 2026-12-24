@@ -239,11 +239,12 @@
     },
     async listGames() {
       if (this.mode === 'cloud') {
-        let list = [];
+        let list = [], copie = false;
         try { if (navigator.onLine === false) throw new Error('hors ligne');   // hors réseau : la copie de l'appareil, sans attendre la base (Banc d'essai, 24 décembre 2026)
           list = (ok(await this.sb.from('parties').select('data').eq('group_id', this.gid).order('updated_at', { ascending: false }).limit(200)) || []).map(r => fromDb(r.data)); list.forEach(g => { if (!this.pending(g.id)) this.vueServeur(g); }); this.cacheGames(list.filter(g => !this.pending(g.id))); }
-        catch (e) { list = this.partiesCopie(); }
+        catch (e) { list = this.partiesCopie(); copie = true; }
         const q = ls.get(this.cleFile('file'), {}); Object.values(q).filter(g => g.groupId === this.gid).forEach(g => { list = list.filter(x => x.id !== g.id).concat([g]); });
+        this.lectureCopie = copie;   // la dernière lecture vient de la copie de l'appareil (base injoignable) : la page le dit (Banc d'essai L1, 24 décembre 2026)
         return list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 200);
       }
       return Object.values(ls.get('pelland.games', {})).filter(g => (g.groupId || 'pelland') === this.gid).sort((a, b) => b.createdAt - a.createdAt);

@@ -764,11 +764,12 @@
     },
     async listGames() {
       if (this.mode === 'cloud') {
-        let list = [];
+        let list = [], copie = false;
         try { if (navigator.onLine === false) throw new Error('hors ligne');   // hors réseau : la copie de l'appareil, sans attendre la base (Banc d'essai, 24 décembre 2026)
           list = (ok(await this.sb.from('parties').select('data').eq('group_id', this.gid).order('updated_at', { ascending: false }).limit(200)) || []).map(r => fromDb(r.data)); list.forEach(g => { if (!this.pending(g.id)) this.vueServeur(g); }); this.cacheGames(list.filter(g => !this.pending(g.id))); }
-        catch (e) { list = this.partiesCopie(); }
+        catch (e) { list = this.partiesCopie(); copie = true; }
         const q = ls.get(this.cleFile('file'), {}); Object.values(q).filter(g => g.groupId === this.gid).forEach(g => { list = list.filter(x => x.id !== g.id).concat([g]); });
+        this.lectureCopie = copie;   // la dernière lecture vient de la copie de l'appareil (base injoignable) : la page le dit (Banc d'essai L1, 24 décembre 2026)
         return list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 200);
       }
       return Object.values(ls.get('pelland.games', {})).filter(g => (g.groupId || 'pelland') === this.gid).sort((a, b) => b.createdAt - a.createdAt);
@@ -9382,7 +9383,7 @@ Règle 8.1` }
     // Réseau lent (pas de réponse à temps) ou absent : la copie de l'appareil, et la page le dit. Jamais un faux « rien à payer »
     // (ChatGPT, dossier 7afb153f, 24 décembre 2026)
     const PAS = {}, j = await auPlus(Store.listGames(), PAS);
-    P.copie = j === PAS || navigator.onLine === false;
+    P.copie = j === PAS || navigator.onLine === false || !!Store.lectureCopie;
     P.jeux = j === PAS ? (Store.partiesCopie ? Store.partiesCopie() : []) : (j || []);
     const li = await auPlus(chargerListes(P.jeux), PAS);
     if (li === PAS) P.copie = true;

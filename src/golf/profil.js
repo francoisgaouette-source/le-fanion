@@ -170,7 +170,7 @@
     // Réseau lent (pas de réponse à temps) ou absent : la copie de l'appareil, et la page le dit. Jamais un faux « rien à payer »
     // (ChatGPT, dossier 7afb153f, 24 décembre 2026)
     const PAS = {}, j = await auPlus(Store.listGames(), PAS);
-    P.copie = j === PAS || navigator.onLine === false;
+    P.copie = j === PAS || navigator.onLine === false || !!Store.lectureCopie;
     P.jeux = j === PAS ? (Store.partiesCopie ? Store.partiesCopie() : []) : (j || []);
     const li = await auPlus(chargerListes(P.jeux), PAS);
     if (li === PAS) P.copie = true;
