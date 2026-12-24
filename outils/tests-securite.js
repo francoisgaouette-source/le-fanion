@@ -71,16 +71,17 @@ egal('plus aucun ancien filtre http()', (worker.match(/const http = u => \(typeo
 const morceauDroits = lire('src/golf/module.js').replace(/\r/g, '').match(/  async function relireDroits\(\) \{[\s\S]*?\n  \}\n/);
 vrai('relireDroits est dans module.js', morceauDroits);
 const droits = async (o = {}) => {
-  const S = { groups: [{ id: 'g1', owner: 'moi' }], players: [{ id: 'moi', phone: '1' }, { id: 'p2', phone: '2', phoneHint: '22' }], bank: [{ id: 'p3', phone: '3' }], retiredPl: [{ id: 'p4', phone: '4' }] }; let rendus = 0;
+  const S = { groups: [{ id: 'g1', owner: o.avant || 'moi' }], players: [{ id: 'moi', phone: '1' }, { id: 'p2', phone: '2', phoneHint: '22' }], bank: [{ id: 'p3', phone: '3' }], retiredPl: [{ id: 'p4', phone: '4' }] }; let rendus = 0;
   const Store = { gid: 'g1', mode: 'cloud', arrets: {}, listGroups: async () => { if (o.change) Store.gid = 'g2'; return o.groupes || [{ id: 'g1', owner: o.owner || 'moi' }]; }, listPlayers: async () => { throw new Error('coupé'); }, listBank: async () => { throw new Error('coupé'); } };
-  const ownerId = () => S.groups[0].owner, copies = new Set(['fanion.snap.g1.u1', 'fanion.snap.g2.u1']); Store.uid = 'u1';
-  await new Function('SPORT', 'Store', 'S', 'navigator', 'ownerId', 'isOrganizer', 'meId', 'closeSheet', 'render', 'localStorage', morceauDroits[0] + '\nreturn relireDroits();')({ cellulairesOrganisateurs: !o.raquette }, Store, S, { onLine: !o.coupe }, ownerId, id => id === ownerId(), () => 'moi', () => {}, () => { rendus++; }, { removeItem: k => copies.delete(k) });
-  return { tel: [...S.players, ...S.bank, ...S.retiredPl].filter(p => p.phone).map(p => p.id), arrets: !!Store.arrets, rendus: rendus > 0, copies: [...copies] };
+  const page = { pathname: '/', href: '' }, ownerId = () => S.groups[0].owner, copies = new Set(['fanion.snap.g1.u1', 'fanion.snap.g2.u1']); Store.uid = 'u1';
+  await new Function('SPORT', 'Store', 'S', 'navigator', 'ownerId', 'isOrganizer', 'meId', 'closeSheet', 'render', 'localStorage', 'location', morceauDroits[0] + '\nreturn relireDroits();')({ cellulairesOrganisateurs: !o.raquette }, Store, S, { onLine: !o.coupe }, ownerId, id => id === ownerId(), () => 'moi', () => {}, () => { rendus++; }, { removeItem: k => copies.delete(k) }, page);
+  return { tel: [...S.players, ...S.bank, ...S.retiredPl].filter(p => p.phone).map(p => p.id), arrets: !!Store.arrets, rendus: rendus > 0, copies: [...copies], neuf: page.href === '/' && Store.sorti === true };
 };
 const TOUS = ['moi', 'p2', 'p3', 'p4'];
 (async () => {
-egal('propriétaire inchangé : rien ne bouge', await droits(), { tel: TOUS, arrets: true, rendus: false, copies: ['fanion.snap.g1.u1', 'fanion.snap.g2.u1'] });
-egal('groupe transféré : seulement mon numéro, même si la relecture échoue', await droits({ owner: 'denis' }), { tel: ['moi'], arrets: false, rendus: true, copies: ['fanion.snap.g2.u1'] });
+egal('propriétaire inchangé : rien ne bouge', await droits(), { tel: TOUS, arrets: true, rendus: false, copies: ['fanion.snap.g1.u1', 'fanion.snap.g2.u1'], neuf: false });
+egal('groupe transféré : seulement mon numéro, même si la relecture échoue', await droits({ owner: 'denis' }), { tel: ['moi'], arrets: false, rendus: true, copies: ['fanion.snap.g2.u1'], neuf: true });
+const gagne = await droits({ avant: 'denis' }); egal('je deviens propriétaire : pas de page neuve', [gagne.neuf, gagne.rendus, gagne.tel], [false, true, TOUS]);
 egal('lecture des groupes impossible : rien ne bouge', (await droits({ groupes: [] })).tel, TOUS);
 egal('hors ligne : rien ne bouge', (await droits({ owner: 'denis', coupe: true })).tel, TOUS);
 egal('L’Échange : inchangé', (await droits({ owner: 'denis', raquette: true })).tel, TOUS);

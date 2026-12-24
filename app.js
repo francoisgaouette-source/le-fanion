@@ -11143,7 +11143,7 @@ Règle 8.1` }
   // =====================================================================
   // Le propriétaire du groupe a changé pendant que l'app était ouverte (Francois, 5184cccc, 24 décembre 2026) : l'ancien perd tout de suite
   // les cellulaires déjà chargés, sans attendre un redémarrage. La base refuse déjà la lecture ; ceci vide ce qui est resté à l'écran.
-  // Relu en ouvrant Joueur et quand on revient à l'app. Sans réseau ou si la lecture échoue : rien ne change.
+  // Relu en ouvrant Joueur, au retour du réseau et quand on revient à l'app. Sans réseau ou si la lecture échoue : rien ne change.
   async function relireDroits() {
     if (!SPORT.cellulairesOrganisateurs || Store.mode !== 'cloud' || Store.needLogin || navigator.onLine === false) return;
     const gid = Store.gid, avant = ownerId(), l = await Store.listGroups().catch(() => []);
@@ -11152,13 +11152,16 @@ Règle 8.1` }
     if (!isOrganizer(meId())) {
       [S.players, S.bank, S.retiredPl].forEach(t => (t || []).forEach(p => { if (p.id !== meId()) { delete p.phone; delete p.phoneHint; } }));
       try { localStorage.removeItem('fanion.snap.' + gid + '.' + (Store.uid || '')); } catch (e) { }   // la copie d'ouverture (demarrage.js) : sinon les numéros reviendraient en rouvrant l'app hors réseau
-      Store.arrets = null; closeSheet();
+      Store.arrets = null; closeSheet(); render();
+      // Comme à la déconnexion : plus aucune copie écrite, puis la page repart à neuf. Une ancienne réponse encore en route ne remet rien.
+      Store.sorti = true; location.href = location.pathname; return;
     }
     render();
     const [j, b] = await Promise.all([Store.listPlayers().catch(() => null), S.bank ? Store.listBank().catch(() => null) : null]);
     if (gid !== Store.gid) return; if (j) S.players = j; if (b) S.bank = b; render();
   }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') relireDroits(); });
+  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('online', () => relireDroits());   // au retour du réseau, sans changer d'écran
   // Mes joueurs : « Dernière partie : … · Prochaine : … » sous le nom (parties de l'historique et invitations où il a dit Oui)
   function joueurDates(p) {
     if (S.historyList == null && S.offres == null) return '';
