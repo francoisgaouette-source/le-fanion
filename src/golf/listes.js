@@ -73,12 +73,21 @@
     }
     return l.sort((a, b) => (b.annee - a.annee) || ((b.createdAt || 0) - (a.createdAt || 0)));
   }
-  // Les dettes des cagnottes gagnées : chacun des autres joueurs de la liste doit le montant au gagnant
+  // Les dettes des cagnottes gagnées : chacun des autres joueurs de la liste doit le montant au gagnant.
+  // Une entrée par enjeu, de la même forme qu'une partie pour « Qui doit quoi » (groupesComptes, profil.js) : les noms,
+  // les dettes en cents (i paie j), la date. Le gagnant est reconnu à son nom exact (cleNom), sinon au nom sans accents
+  // s'il n'y a qu'un joueur possible ; deux joueurs possibles (deux « Luc ») : ambigu, rien ne compte (homonymes, 22 décembre 2026).
   function dettesListes(listes) {
-    const out = [];
-    (listes || []).filter(x => x.gagnant).forEach(x => joueursPari(x).filter(n => L.norm(n) !== L.norm(x.gagnant.nom))
-      .forEach(n => out.push({ de: n, a: x.gagnant.nom, m: +x.montant || 0, quand: x.gagnant.quand || 0 })));
-    return out;
+    return (listes || []).filter(x => x.gagnant).map(x => {
+      const noms = joueursPari(x).slice(), g = x.gagnant.nom || '', c = Math.round((+x.montant || 0) * 100), places = noms.map((n, k) => k);
+      let w = places.filter(k => cleNom(noms[k]) === cleNom(g));
+      if (!w.length) w = places.filter(k => L.norm(noms[k]) === L.norm(g));
+      const e = { id: 'l' + x.id, groupe: x.groupId || null, nom: x.nom || '', noms, quand: x.gagnant.quand || 0, dettes: [] };
+      if (w.length > 1) return { ...e, ambigu: true };
+      if (!w.length) { noms.push(g); w = [noms.length - 1]; }
+      if (c > 0) noms.forEach((n, k) => { if (k !== w[0]) e.dettes.push({ de: n, a: g, i: k, j: w[0], c, m: c / 100 }); });
+      return e;
+    });
   }
 
   // ---------- L'écran Enjeux (organisateur : créer, déclarer ; participant : ceux dont il fait partie) ----------
