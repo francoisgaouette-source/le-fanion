@@ -68,7 +68,7 @@
       rchat.msgs.push({ role: 'assistant', content: d.text || '' });
       // Samuel garde sa réponse à une première question : la même question ne lui fait plus chercher la règle
       if (rchat.msgs.length === 2 && d.text && !/\?\s*$/.test(d.text)) retenirRegle(q, d.text, uid);
-    } catch (e) { if (Store.uid !== uid || rchat.uid !== uid) return; rchat.msgs.pop(); rchat.brouillon = q; rchat.erreur = e.message || 'Pas de réseau pour l’instant. Réessaie dans un moment.'; }
+    } catch (e) { if (Store.uid !== uid || rchat.uid !== uid) return; rchat.msgs.pop(); rchat.brouillon = q; rchat.erreur = (e instanceof TypeError || !e.message) ? 'Pas de réseau pour l’instant. Réessaie dans un moment.' : e.message; }   // sans réseau, fetch lance un TypeError (« Failed to fetch », « Load failed ») : le texte brut du navigateur n'est pas montré (Banc d'essai, 24 décembre 2026)
     rchat.occupe = false; if (S.view === 'regles') { render(); rchatBas(); }
   }
   const rchatBas = () => setTimeout(() => { const f = $('#rchatFil'); if (f) f.scrollTop = f.scrollHeight; }, 30);
