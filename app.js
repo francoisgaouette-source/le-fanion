@@ -591,7 +591,7 @@
     },
     // Les copies de lecture (cartes, accueil, derniers joueurs, dernière partie) partent ; les scores en attente restent, pour leur compte
     viderCopies() {
-      try { Object.keys(localStorage).filter(k => ['fanion.parties', 'pelland.lastPlayers', 'pelland.lastGame', 'pelland.lastGameInfo'].includes(k) || k.startsWith('fanion.snap.')).forEach(k => localStorage.removeItem(k)); } catch (e) { }
+      try { Object.keys(localStorage).filter(k => ['fanion.parties', 'pelland.lastPlayers', 'pelland.lastGame', 'pelland.lastGameInfo'].includes(k) || k.startsWith('fanion.snap.') || k.startsWith('fanion.mesfiches.')).forEach(k => localStorage.removeItem(k)); } catch (e) { }
     },
     cacheGame(g) { if (!this.copiesAMoi()) return; const all = ls.get('fanion.parties', {}); all[g.id] = g; const ids = Object.keys(all); if (ids.length > 40) ids.sort((a, b) => (all[a].updatedAt || 0) - (all[b].updatedAt || 0)).slice(0, ids.length - 40).forEach(k => delete all[k]); ls.set('fanion.parties', all); },
     cachedGame(id) { return ls.get('fanion.parties', {})[id] || null; },
@@ -752,7 +752,8 @@
     async listGames() {
       if (this.mode === 'cloud') {
         let list = [];
-        try { list = (ok(await this.sb.from('parties').select('data').eq('group_id', this.gid).order('updated_at', { ascending: false }).limit(200)) || []).map(r => fromDb(r.data)); list.forEach(g => { if (!this.pending(g.id)) this.vueServeur(g); }); }
+        try { if (navigator.onLine === false) throw new Error('hors ligne');   // hors réseau : la copie de l'appareil, sans attendre la base (Banc d'essai, 24 décembre 2026)
+          list = (ok(await this.sb.from('parties').select('data').eq('group_id', this.gid).order('updated_at', { ascending: false }).limit(200)) || []).map(r => fromDb(r.data)); list.forEach(g => { if (!this.pending(g.id)) this.vueServeur(g); }); }
         catch (e) { list = Object.values(ls.get('fanion.parties', {})).filter(g => g.groupId === this.gid); }
         const q = ls.get(this.cleFile('file'), {}); Object.values(q).filter(g => g.groupId === this.gid).forEach(g => { list = list.filter(x => x.id !== g.id).concat([g]); });
         return list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 200);
@@ -9239,12 +9240,15 @@ Règle 8.1` }
 
   async function chargerProfil() {
     const P = { recs: [], jeux: [] };
-    try {
-      if (Store.mode === 'cloud') P.recs = await Store.myPlayers();
-      else { const me = L.norm(ls.get('pelland.me', '') || ''); P.recs = me ? (await Store.listPlayers(true, true)).filter(p => L.norm(p.name) === me) : []; }
-    } catch (e) { }
-    try { P.jeux = await Store.listGames(); } catch (e) { }
-    try { P.listes = await chargerListes(P.jeux); } catch (e) { P.listes = []; }
+    // Une demande qui ne revient pas (hors réseau) ne laisse plus « Chargement… » pour toujours : on attend au plus 1,5 s hors ligne,
+    // 10 s sinon, puis on montre ce que l'appareil sait déjà (Banc d'essai, cas 7, 24 décembre 2026)
+    const auPlus = (p, repli) => Promise.race([Promise.resolve(p).catch(() => repli), new Promise(r => setTimeout(() => r(repli), navigator.onLine === false ? 1500 : 10000))]);
+    // La dernière copie de mes fiches (avec les « Régler ») reste sur l'appareil, pour ce compte seulement : hors réseau, les comptes restent justes
+    const cleRecs = 'fanion.mesfiches.' + (Store.uid || ''), RIEN = {};
+    if (Store.mode === 'cloud') { const r = await auPlus(Store.myPlayers(), RIEN); if (r === RIEN) P.recs = Store.uid ? ls.get(cleRecs, []) || [] : []; else { P.recs = r || []; if (Store.uid) ls.set(cleRecs, P.recs); } }
+    else { const me = L.norm(ls.get('pelland.me', '') || ''); P.recs = me ? ((await auPlus(Store.listPlayers(true, true), [])) || []).filter(p => L.norm(p.name) === me) : []; }
+    P.jeux = (await auPlus(Store.listGames(), [])) || [];
+    P.listes = (await auPlus(chargerListes(P.jeux), [])) || [];
     S.profil = P; S.profilForm = null; if (['profil', 'argent', 'compte', 'listes'].includes(S.view)) render();   // « listes » : Qui doit quoi au bas de Pari (sinon « Chargement… » restait)
   }
   const premier = (recs, k) => (recs.map(x => x[k]).find(v => v != null && String(v).trim() !== '') || '');

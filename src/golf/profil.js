@@ -42,12 +42,15 @@
 
   async function chargerProfil() {
     const P = { recs: [], jeux: [] };
-    try {
-      if (Store.mode === 'cloud') P.recs = await Store.myPlayers();
-      else { const me = L.norm(ls.get('pelland.me', '') || ''); P.recs = me ? (await Store.listPlayers(true, true)).filter(p => L.norm(p.name) === me) : []; }
-    } catch (e) { }
-    try { P.jeux = await Store.listGames(); } catch (e) { }
-    try { P.listes = await chargerListes(P.jeux); } catch (e) { P.listes = []; }
+    // Une demande qui ne revient pas (hors réseau) ne laisse plus « Chargement… » pour toujours : on attend au plus 1,5 s hors ligne,
+    // 10 s sinon, puis on montre ce que l'appareil sait déjà (Banc d'essai, cas 7, 24 décembre 2026)
+    const auPlus = (p, repli) => Promise.race([Promise.resolve(p).catch(() => repli), new Promise(r => setTimeout(() => r(repli), navigator.onLine === false ? 1500 : 10000))]);
+    // La dernière copie de mes fiches (avec les « Régler ») reste sur l'appareil, pour ce compte seulement : hors réseau, les comptes restent justes
+    const cleRecs = 'fanion.mesfiches.' + (Store.uid || ''), RIEN = {};
+    if (Store.mode === 'cloud') { const r = await auPlus(Store.myPlayers(), RIEN); if (r === RIEN) P.recs = Store.uid ? ls.get(cleRecs, []) || [] : []; else { P.recs = r || []; if (Store.uid) ls.set(cleRecs, P.recs); } }
+    else { const me = L.norm(ls.get('pelland.me', '') || ''); P.recs = me ? ((await auPlus(Store.listPlayers(true, true), [])) || []).filter(p => L.norm(p.name) === me) : []; }
+    P.jeux = (await auPlus(Store.listGames(), [])) || [];
+    P.listes = (await auPlus(chargerListes(P.jeux), [])) || [];
     S.profil = P; S.profilForm = null; if (['profil', 'argent', 'compte', 'listes'].includes(S.view)) render();   // « listes » : Qui doit quoi au bas de Pari (sinon « Chargement… » restait)
   }
   const premier = (recs, k) => (recs.map(x => x[k]).find(v => v != null && String(v).trim() !== '') || '');

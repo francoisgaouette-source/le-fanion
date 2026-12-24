@@ -110,7 +110,7 @@
           indice: "Dans ta ronde, section « Quatuor et départ » : touche « Répartir », choisis le jeu, puis « Enregistrer ».", valeur: "meaningful_action", bravo: "Le jeu est choisi.",
           async reussie(ctx) { return premiere(ctx, await miennes(ctx), (o) => Object.values(o.jeux || {}).some((j) => j && j.format)); } },
         { id: "quatuors", titre: "Forme les quatuors", resultat: "Les groupes de ta sortie sont enregistrés. Avec cinq joueurs, un groupe incomplet est accepté.",
-          indice: "Dans ta ronde, section « Quatuor et départ » : touche « Répartir », Samuel propose les groupes, tu enregistres.", valeur: "teams_saved", bravo: "Les quatuors sont formés.",
+          indice: "Dans ta ronde, section « Quatuor et départ » : touche « Répartir », Samuel propose les groupes, tu enregistres.", valeur: "teams_saved", bravo: "Le jeu est choisi et les quatuors sont formés.",   // « Répartir » enregistre les deux d'un coup : le rappel les nomme tous les deux (Banc d'essai, 24 décembre 2026)
           async reussie(ctx) { return premiere(ctx, await miennes(ctx), (o) => Object.values(o.foursomes || {}).some((l) => Array.isArray(l) && l.some((g) => (g.joueurs || []).length > 0))); } },
         { id: "labo", titre: "Explore le Laboratoire", facultative: true, resultat: "Tu as ouvert le Laboratoire : tes parties, ton élan et tes notes.",
           indice: "Le Laboratoire est dans le menu (au téléphone : « Plus »).", valeur: "meaningful_action", bravo: "Tu as trouvé le Laboratoire.",
