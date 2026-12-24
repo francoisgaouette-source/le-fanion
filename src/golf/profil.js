@@ -41,7 +41,7 @@
   }
 
   // Au retour du réseau, des comptes faits hors ligne sont rechargés depuis la base
-  window.addEventListener('online', () => { if (S.profil && S.profil.horsLigne) { S.profil = null; if (['profil', 'argent', 'compte', 'listes'].includes(S.view)) render(); } });
+  if (typeof window !== 'undefined') window.addEventListener('online', () => { if (S.profil && S.profil.horsLigne) { S.profil = null; if (['profil', 'argent', 'compte', 'listes'].includes(S.view)) render(); } });
   async function chargerProfil() {
     const P = { recs: [], jeux: [] };
     // Une demande qui ne revient pas (hors réseau) ne laisse plus « Chargement… » pour toujours : on attend au plus 1,5 s hors ligne,
