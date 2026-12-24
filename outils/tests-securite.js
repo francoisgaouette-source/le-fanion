@@ -67,5 +67,25 @@ for (const b of ['https://www.golfquebec.org/carte.pdf', 'http://club.test/photo
 egal('les trois filtres http() du serveur passent par urlPropre', (worker.match(/const http = u => urlPropre\(u, (null|'')\);/g) || []).length, 3);
 egal('plus aucun ancien filtre http()', (worker.match(/const http = u => \(typeof u/g) || []).length, 0);
 
+// ---- L'ancien propriétaire, app restée ouverte : ses cellulaires chargés partent (golf/module.js, relireDroits)
+const morceauDroits = lire('src/golf/module.js').replace(/\r/g, '').match(/  async function relireDroits\(\) \{[\s\S]*?\n  \}\n/);
+vrai('relireDroits est dans module.js', morceauDroits);
+const droits = async (o = {}) => {
+  const S = { groups: [{ id: 'g1', owner: 'moi' }], players: [{ id: 'moi', phone: '1' }, { id: 'p2', phone: '2', phoneHint: '22' }], bank: [{ id: 'p3', phone: '3' }], retiredPl: [{ id: 'p4', phone: '4' }] }; let rendus = 0;
+  const Store = { gid: 'g1', mode: 'cloud', arrets: {}, listGroups: async () => { if (o.change) Store.gid = 'g2'; return o.groupes || [{ id: 'g1', owner: o.owner || 'moi' }]; }, listPlayers: async () => { throw new Error('coupé'); }, listBank: async () => { throw new Error('coupé'); } };
+  const ownerId = () => S.groups[0].owner;
+  await new Function('SPORT', 'Store', 'S', 'navigator', 'ownerId', 'isOrganizer', 'meId', 'closeSheet', 'render', morceauDroits[0] + '\nreturn relireDroits();')({ cellulairesOrganisateurs: !o.raquette }, Store, S, { onLine: !o.coupe }, ownerId, id => id === ownerId(), () => 'moi', () => {}, () => { rendus++; });
+  return { tel: [...S.players, ...S.bank, ...S.retiredPl].filter(p => p.phone).map(p => p.id), arrets: !!Store.arrets, rendus: rendus > 0 };
+};
+const TOUS = ['moi', 'p2', 'p3', 'p4'];
+(async () => {
+egal('propriétaire inchangé : rien ne bouge', await droits(), { tel: TOUS, arrets: true, rendus: false });
+egal('groupe transféré : seulement mon numéro, même si la relecture échoue', await droits({ owner: 'denis' }), { tel: ['moi'], arrets: false, rendus: true });
+egal('lecture des groupes impossible : rien ne bouge', (await droits({ groupes: [] })).tel, TOUS);
+egal('hors ligne : rien ne bouge', (await droits({ owner: 'denis', coupe: true })).tel, TOUS);
+egal('L’Échange : inchangé', (await droits({ owner: 'denis', raquette: true })).tel, TOUS);
+egal('groupe changé pendant la lecture : rien ne bouge', (await droits({ owner: 'denis', change: true })).tel, TOUS);
+
 console.log(`${ok} tests réussis${ko ? `, ${ko} échecs` : ''}.`);
 process.exit(ko ? 1 : 0);
+})();

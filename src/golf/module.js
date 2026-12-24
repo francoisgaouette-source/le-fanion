@@ -1,6 +1,23 @@
   // =====================================================================
   // Le module golf, vu du tronc commun : écrans, navigation, données au démarrage, liens d'ouverture
   // =====================================================================
+  // Le propriétaire du groupe a changé pendant que l'app était ouverte (Francois, 5184cccc, 24 décembre 2026) : l'ancien perd tout de suite
+  // les cellulaires déjà chargés, sans attendre un redémarrage. La base refuse déjà la lecture ; ceci vide ce qui est resté à l'écran.
+  // Relu en ouvrant Joueur et quand on revient à l'app. Sans réseau ou si la lecture échoue : rien ne change.
+  async function relireDroits() {
+    if (!SPORT.cellulairesOrganisateurs || Store.mode !== 'cloud' || Store.needLogin || navigator.onLine === false) return;
+    const gid = Store.gid, avant = ownerId(), l = await Store.listGroups().catch(() => []);
+    if (gid !== Store.gid || !l.some(g => g.id === gid)) return;
+    S.groups = l; if (ownerId() === avant) return;
+    if (!isOrganizer(meId())) {
+      [S.players, S.bank, S.retiredPl].forEach(t => (t || []).forEach(p => { if (p.id !== meId()) { delete p.phone; delete p.phoneHint; } }));
+      Store.arrets = null; closeSheet();
+    }
+    render();
+    const [j, b] = await Promise.all([Store.listPlayers().catch(() => null), S.bank ? Store.listBank().catch(() => null) : null]);
+    if (gid !== Store.gid) return; if (j) S.players = j; if (b) S.bank = b; render();
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') relireDroits(); });
   // Mes joueurs : « Dernière partie : … · Prochaine : … » sous le nom (parties de l'historique et invitations où il a dit Oui)
   function joueurDates(p) {
     if (S.historyList == null && S.offres == null) return '';
@@ -51,6 +68,7 @@
       if (view === 'quatuors') { if (S.orgDraft && S.orgDraft.comp) S.orgDraft = null; Store.listOffres().then(l => { S.offres = l; if (S.view === 'quatuors') render(); }); Store.listQuatuors().then(l => { S.quatuors = l; }); }
       if (view === 'history' || view === 'live') { S.historyList = null; S.confirmDelGame = null; if (S.orgDraft && S.orgDraft.comp) S.orgDraft = null; }
       if ((view === 'history' || view === 'live') && opts && opts.histTab === 'comps') Store.listOffres().then(l => { S.offres = l; if (['history', 'live'].includes(S.view)) render(); }).catch(() => {});   // Compétition : les invitations en préparation
+      if (view === 'players' || view === 'gang') relireDroits();
       if (view === 'players') Promise.all([Store.listGames().catch(() => S.historyList || []), Store.listOffres().catch(() => S.offres || [])]).then(([l, o]) => { S.historyList = l; S.offres = o; if (S.view === 'players') render(); });
       if (view === 'labo') S.laboList = null;
       if (view === 'listes') { S.profil = null; S.pfConfirme = null; S.listes = null; S.listeDraft = null; S.liConfirme = null; S.liAnnG = null; S.liSel = null; S.liTab = S.liTab || 'encours'; }
