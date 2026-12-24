@@ -120,7 +120,10 @@
     },
     async savePhone(id, digits, strict, groupId) {
       const r = await this.sb.from('telephones').upsert({ player_id: id, group_id: groupId || this.gid, phone: digits, e164: this.phoneE164(digits) });
-      if (r.error) { console.warn('telephones', r.error.message); this.phonesBlocked = true; if (strict) throw new Error(/duplicate|unique/i.test(r.error.message) ? 'Ce cellulaire est déjà inscrit.' : 'Numéro non conservé : ' + r.error.message); }
+      if (r.error) { console.warn('telephones', r.error.message);
+        // Refus des règles d'accès (pas le droit de changer ce numéro) : une phrase claire, et pas l'avis « la base a refusé » (Banc d'essai, 24 décembre 2026)
+        if (r.error.code === '42501' || /row-level security|permission denied/i.test(r.error.message)) { if (strict) throw new Error('Seul un organisateur du groupe, ou la personne elle-même, peut changer ce numéro.'); return; }
+        this.phonesBlocked = true; if (strict) throw new Error(/duplicate|unique/i.test(r.error.message) ? 'Ce cellulaire est déjà inscrit.' : 'Numéro non conservé. Réessaie dans un moment.'); }
       else this.phonesBlocked = false;
     },
     // ---- Nouveaux terrains : proposés par les joueurs, approuvés par l'équipe Fanion (table admins) avant d'entrer dans la banque commune
