@@ -185,7 +185,7 @@
       ${ea.vues ? `<section class="card ea-resultats"><h2>Ton élan, image par image</h2>
         <p class="note ea-legende"><span style="color:#d4a800">━</span> ta colonne · <span>┅</span> ta colonne à l’adresse · <span style="color:#2bb5cf">━</span> épaules · <span style="color:#f08a3c">━</span> hanches · <span style="color:#ff5b5b">◯</span> ta tête à l’adresse</p>
         ${ea.vues.map(r => `<h3>${r.vue === 'face' ? 'De face' : 'De derrière'}</h3>
-          <div class="ea-images">${r.images.map((src, k) => `<figure><img src="${src}" alt="${esc(EA_PHASES[k])}"><figcaption>${esc(EA_PHASES[k])}</figcaption></figure>`).join('')}</div>
+          <div class="ea-images">${r.images.map((src, k) => `<figure>${imageSure(src) ? `<img src="${esc(imageSure(src))}" alt="${esc(EA_PHASES[k])}">` : ''}<figcaption>${esc(EA_PHASES[k])}</figcaption></figure>`).join('')}</div>
           ${r.mesures.length ? `<ul class="ea-mesures">${r.mesures.map(([n, x, aide]) => `<li><b>${esc(n)} : ${esc(x)}</b><small>${esc(aide)}</small></li>`).join('')}</ul>` : ''}`).join('')}
         </section>` : ''}
       ${ea.reponse ? `<section class="card elan-reponse"><h2>Ce que ${esc(MARQUE.personnage)} voit</h2><div class="elan-texte">${esc(ea.reponse).replace(/\n/g, '<br>')}</div>

@@ -50,7 +50,7 @@
     const heure = t => new Date(t).toLocaleString('fr-CA', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).replace(/(\d+):(\d+)/, '$1 h $2');
     const peutEffacer = x => x.auteurUid === Store.uid || canOrganize();
     const item = x => `<div class="sv-item">
-        ${x.type === 'photo' && x.image ? `<button class="sv-photo" type="button" data-sv-voir="${esc(x.id)}"><img src="${esc(x.image)}" alt="${esc(x.texte || 'Photo de la partie')}" loading="lazy"></button>` : ''}
+        ${x.type === 'photo' && imageSure(x.image) ? `<button class="sv-photo" type="button" data-sv-voir="${esc(x.id)}"><img src="${esc(imageSure(x.image))}"alt="${esc(x.texte || 'Photo de la partie')}" loading="lazy"></button>` : ''}
         ${x.texte ? `<p class="sv-texte">${esc(x.texte)}</p>` : ''}
         <p class="sv-qui">${esc(x.auteur || '')}${x.trou ? ` · trou ${esc(String(x.trou))}` : ''} · ${esc(heure(x.at || Date.now()))}
           ${peutEffacer(x) ? ` · <button class="linkbtn" type="button" data-sv-effacer="${esc(x.id)}">${S.svConfirme === x.id ? 'Confirmer ?' : 'Effacer'}</button>` : ''}</p></div>`;
@@ -64,7 +64,7 @@
   function feuilleSouvenir(g, image) {
     const n = (g.course && g.course.holes || []).length || 18, h = g.currentHole || '';
     openSheet(`<h3>${image ? 'Ajouter la photo' : 'Ajouter une note'}</h3>
-      ${image ? `<img class="sv-apercu" src="${esc(image)}" alt="">` : ''}
+      ${imageSure(image) ? `<img class="sv-apercu" src="${esc(imageSure(image))}" alt="">` : ''}
       <label>${image ? 'Légende' : 'Note'}<textarea id="svTexte" rows="${image ? 2 : 4}" placeholder="${image ? 'ex. Trou d’un coup de Daniel !' : 'ex. Vent fort de face au 12.'}"></textarea></label>
       <label>Trou<select id="svTrou"><option value="">—</option>${Array.from({ length: n }, (_, i) => i + 1).map(k => `<option value="${k}" ${k === h ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
       <div class="row"><button class="btn small" type="button" id="svGo">Ajouter</button><button class="btn ghost small" type="button" data-close>Annuler</button></div>`, sh => {
@@ -85,7 +85,7 @@
     if (S.view !== 'game' || !e.target.closest || !S.game) return;
     const g = S.game;
     if (e.target.closest('[data-sv-note]')) { feuilleSouvenir(g, ''); return; }
-    const v = e.target.closest('[data-sv-voir]'); if (v) { const x = ((S.souv || {}).list || []).find(y => y.id === v.dataset.svVoir); if (x) openSheet(`<img class="sv-grande" src="${esc(x.image)}" alt="">${x.texte ? `<p>${esc(x.texte)}</p>` : ''}<div class="row"><button class="btn ghost small" type="button" data-close>Fermer</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; }); return; }
+    const v = e.target.closest('[data-sv-voir]'); if (v) { const x = ((S.souv || {}).list || []).find(y => y.id === v.dataset.svVoir); if (x) openSheet(`${imageSure(x.image) ? `<img class="sv-grande" src="${esc(imageSure(x.image))}" alt="">` : ''}${x.texte ? `<p>${esc(x.texte)}</p>` : ''}<div class="row"><button class="btn ghost small" type="button" data-close>Fermer</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; }); return; }
     const ef = e.target.closest('[data-sv-effacer]'); if (ef) { const id = ef.dataset.svEffacer;
       if (S.svConfirme !== id) { S.svConfirme = id; render(); return; }
       S.svConfirme = null; Souvenirs.effacer(g.id, id).then(() => { toast('Effacé.'); chargerSouvenirs(g, true); }).catch(er => toast('Impossible d’effacer : ' + (er.message || er))); }

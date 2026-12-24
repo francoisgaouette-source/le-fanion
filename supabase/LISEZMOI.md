@@ -91,6 +91,15 @@ Faite, pas encore en ligne (`main` reste sur Firebase) :
 - L'Échange utilise le même serveur et le même numéro, avec sa propre base : sa liste reste à faire avant ses vrais textos.
 - Essais : `node outils/tests-stop.js` et `node supabase/tests/textos_arretes.mjs <dossier de @electric-sql/pglite>`.
 
+## Sécurité : numéros, comptes des fiches et terrains (23 décembre 2026, dossier 831d570a ; sur une branche, pas encore appliqué)
+
+- `migrations/20261223_securite.sql` (idempotente, la même pour la base d'essai puis la vraie base) :
+  le numéro d'un joueur s'écrit, se change ou s'efface seulement par lui-même (`ma_fiche`) ou par le propriétaire ou un organisateur (`organise`) ;
+  `acct` et `auth_email` d'une fiche ne changent jamais depuis l'app (déclencheur `proteger_compte_joueur`) ; `relier_joueur` refuse une fiche
+  déjà reliée à un autre compte (sauf son ancien compte Firebase noté dans `anciens_comptes`) ; `reprendre_ancien_compte` ne donne plus `admins` ;
+  `terrains` : modifier et créer réservés à l'équipe (`est_admin()`), la console passe par la clé de service.
+- Essais : `node supabase/tests/securite.mjs <dossier de @electric-sql/pglite>` et `node outils/tests-securite.js` (photos et filtre d'adresses du serveur).
+
 ## Répertoire des terrains du Québec (6 décembre 2026)
 - Demande de Francois : Samuel répertorie tous les terrains de golf du Québec avec la mention privé, semi-privé ou public, une photo, un descriptif, le site web et l'adresse, et ils arrivent dans la banque.
 - Table `terrains_repertoire` (migration `migrations/20261206_terrains_repertoire.sql`) : une ligne par club, `statut` = `a_verifier`, `en_banque` ou `ecarte`. Aucune règle d'accès : seul `console-pont` (clé de service) la lit et la change. L'app ne la voit jamais.

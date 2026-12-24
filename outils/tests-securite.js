@@ -1,0 +1,71 @@
+#!/usr/bin/env node
+/* Tests de sécurité du code client et du serveur (dossier 831d570a, 23 décembre 2026) : node outils/tests-securite.js
+   - esc() et imageSure() (src/commun/entete.js) : une photo piégée ne produit aucun attribut onerror ;
+   - chaque photo affichée passe par esc(imageSure(…)) ;
+   - le filtre d'adresses du serveur (urlPropre, worker.js) refuse les adresses piégées. */
+'use strict';
+const fs = require('fs'), path = require('path');
+const lire = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+let ok = 0, ko = 0;
+const egal = (nom, a, b) => { const A = JSON.stringify(a), B = JSON.stringify(b); if (A === B) ok++; else { ko++; console.error(`ÉCHEC ${nom} : ${A} au lieu de ${B}`); } };
+const vrai = (nom, v) => egal(nom, !!v, true);
+
+// ---- esc et imageSure, tirés tels quels de src/commun/entete.js
+const entete = lire('src/commun/entete.js');
+const ligneEsc = entete.match(/^\s*const esc = .*$/m), blocImage = entete.match(/^\s*const imageSure = [\s\S]*?\? s : ''; };$/m);
+vrai('esc est dans entete.js', ligneEsc); vrai('imageSure est dans entete.js', blocImage);
+const { esc, imageSure } = new Function(ligneEsc[0] + '\n' + blocImage[0] + '\nreturn { esc, imageSure };')();
+
+const piege = 'https://x.test/a.jpg" onerror="alert(1)';
+const pieges = [piege, 'https://x.test/a.jpg"onerror="alert(1)"', "https://x.test/a.jpg'onerror='alert(1)'", 'https://x.test/<script>.jpg',
+  'javascript:alert(1)', 'JAVASCRIPT:alert(1)', 'http://x.test/a.jpg', ' data:text/html;base64,PHNjcmlwdD4=', 'data:image/svg+xml,<svg onload=alert(1)>',
+  'data:image/png;base64,AAA" onerror="alert(1)', '//x.test/a.jpg', 'https://x.test/a b.jpg', 'https://x.test/a`b.jpg', 'https://x.test/a\\b.jpg'];
+// La fiche du terrain (src/golf/terrains.js), comme l'app la bâtit
+const fiche = c => { const photo = imageSure(c.photo); return `${photo ? `<img class="terr-photo" src="${esc(photo)}" alt="${esc(c.name)}">` : ''}`; };
+// Les attributs d'une balise, lus comme le navigateur : nom=valeur, la valeur entre guillemets restant une seule valeur
+const attributs = html => [...html.matchAll(/\s([a-z-]+)\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi)].map(m => m[1].toLowerCase());
+for (const p of pieges) {
+  egal('refusée : ' + p, imageSure(p), '');
+  const html = fiche({ photo: p, name: 'Club "piégé" <b>' });
+  vrai('aucun onerror : ' + p, !/onerror|onload/i.test(attributs(html).join(' ')));
+}
+egal('la photo piégée ne donne pas d’image du tout', fiche({ photo: piege, name: 'X' }), '');
+// Même si une adresse passait, esc() garde tout dans l'attribut src
+const html = `<img src="${esc(piege)}">`;
+egal('esc : un seul attribut', attributs(html), ['src']);
+vrai('esc : les guillemets sont échappés', html.includes('&quot;'));
+// Les bonnes adresses passent
+const bonnes = ['https://static.wixstatic.com/media/abc.jpg', 'https://x.test/a.jpg?w=600&h=400', 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==',
+  'data:image/png;base64,iVBORw0KGgo=', 'data:image/webp;base64,UklGRg=='];
+for (const b of bonnes) egal('acceptée : ' + b.slice(0, 50), imageSure(b), b);
+egal('la fiche montre une vraie photo', fiche({ photo: bonnes[1], name: 'Le Versant' }), '<img class="terr-photo" src="https://x.test/a.jpg?w=600&amp;h=400" alt="Le Versant">');
+egal('rien sans photo', [fiche({}), imageSure(null), imageSure(undefined), imageSure('')], ['', '', '', '']);
+
+// ---- Chaque photo affichée passe par esc(imageSure(…))
+const photos = { 'src/golf/terrains.js': 'terr-photo', 'src/golf/souvenirs.js': 'sv-photo', 'src/golf/profil.js': 'pf-carte-img', 'src/golf/elan-auto.js': 'ea-images' };
+for (const [f, repere] of Object.entries(photos)) {
+  const src = lire(f);
+  vrai(f + ' : ' + repere + ' est là', src.includes(repere));
+  const imgs = [...src.matchAll(/<img [^>]*src="\$\{([^}]*\}?)\}"/g)].map(m => m[1]);
+  vrai(f + ' : au moins une image', imgs.length);
+  // Seule exception : l'aperçu des photos choisies sur le téléphone (terrains.js, URL.createObjectURL : une adresse blob: du navigateur)
+  for (const x of imgs) if (!(f === 'src/golf/terrains.js' && x === 'u')) vrai(f + ' : src="${' + x + '}" passe par esc(imageSure(…))', /^esc\((imageSure\([^)]*\)|photo)\)$/.test(x));
+  if (f === 'src/golf/terrains.js') vrai('terrains.js : l’aperçu u vient de URL.createObjectURL', /map\(f => URL\.createObjectURL\(f\)\)[^\n]*src="\$\{u\}"/.test(src));
+}
+vrai('terrains.js : photo = imageSure(c.photo)', /const photo = imageSure\(c\.photo\)/.test(lire('src/golf/terrains.js')));
+
+// ---- Le filtre d'adresses du serveur (worker.js)
+const worker = lire('worker.js');
+const ligneUrl = worker.match(/^const urlPropre = .*$/m);
+vrai('urlPropre est dans worker.js', ligneUrl);
+const urlPropre = new Function(ligneUrl[0] + '\nreturn urlPropre;')();
+for (const p of [piege, 'https://x.test/a.jpg"onerror="alert(1)"', "https://x.test/a'b", 'https://x.test/<b>', 'https://x.test/a>b', 'https://x.test/a b',
+  'https://x.test/a\tb', 'https://x.test/a\nb', 'javascript:alert(1)', 'ftp://x.test/a', 'https://x.test/' + 'a'.repeat(600), 42, null])
+  egal('serveur : refusée ' + JSON.stringify(p).slice(0, 50), [urlPropre(p, null), urlPropre(p, '')], [null, '']);
+for (const b of ['https://www.golfquebec.org/carte.pdf', 'http://club.test/photo.jpg?x=1&y=2', 'https://static.wixstatic.com/media/a~mv2.jpg/v1/fill/w_600,h_400/a.jpg'])
+  egal('serveur : acceptée ' + b.slice(0, 40), urlPropre(b, null), b);
+egal('les trois filtres http() du serveur passent par urlPropre', (worker.match(/const http = u => urlPropre\(u, (null|'')\);/g) || []).length, 3);
+egal('plus aucun ancien filtre http()', (worker.match(/const http = u => \(typeof u/g) || []).length, 0);
+
+console.log(`${ok} tests réussis${ko ? `, ${ko} échecs` : ''}.`);
+process.exit(ko ? 1 : 0);

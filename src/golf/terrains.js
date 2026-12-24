@@ -55,7 +55,8 @@
   function ficheTerrainSheet(c) {
     const n = (c.holes || []).length, par = (c.holes || []).reduce((s, h) => s + (Number(h.par) || 0), 0), tees = (c.tees || []).filter(x => x && x.name);
     const lien = c.site ? (/^https?:/i.test(c.site) ? c.site : 'https://' + c.site) : '';
-    openSheet(`${c.photo ? `<img class="terr-photo" src="${c.photo}" alt="${esc(c.name)}">` : ''}
+    const photo = imageSure(c.photo);   // sécurité (23 décembre 2026) : https: ou data:image seulement, et esc()
+    openSheet(`${photo ? `<img class="terr-photo" src="${esc(photo)}" alt="${esc(c.name)}">` : ''}
       <h3>${esc(c.name)}</h3><p class="note">${esc([c.city, c.region].filter(Boolean).join(' · ') || 'Québec')}</p>
       ${c.descriptif ? `<p class="terr-desc">${esc(c.descriptif)}</p>` : ''}
       <div class="terr-chiffres"><span><b>${n || '–'}</b> trous</span><span><b>${par || '–'}</b> normale</span><span><b>${tees.length || '–'}</b> tertre${tees.length > 1 ? 's' : ''}</span></div>

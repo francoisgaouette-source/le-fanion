@@ -456,6 +456,9 @@ async function chargerSourcesGolf() {
     SOURCES_GOLF_MONDE = liste([...monde, 'la fédération de golf du pays']);
   } catch (e) { }
 }
+// Adresse web reçue de Samuel (carte, photo, page) : http(s) sans espaces, guillemets, < > ni ` \ (sécurité, 23 décembre 2026).
+// Essayée par outils/tests-securite.js (qui lit cette ligne telle quelle).
+const urlPropre = (u, vide) => (typeof u === 'string' && /^https?:\/\/[^\s"'<>`\\]+$/i.test(u) && u.length < 600 ? u : vide);
 const siteValide = u => (typeof u === 'string' && /^https?:\/\/[^\s<>"]+$/i.test(u.trim()) && u.length < 200 ? u.trim() : '');
 // Répertoire des terrains du Québec (console) : la liste complète des clubs d'une région administrative.
 // 9 décembre 2026 : Haiku ratait des clubs (Pinegrove), mêlait le grand Montréal aux régions voisines et laissait
@@ -537,7 +540,7 @@ Réponds par : {"name":"…","city":"…","holes":[{"par":4,"si":7}, … 18 trou
   if (si.some(x => x === null) || new Set(si).size !== 18 || si.some(x => x < 1 || x > 18)) alertes.push('Les handicaps des trous ne vont pas de 1 à 18 sans doublon.');
   if (!tees.length || tees.some(t => !t.rating || !t.slope || t.slope < 55 || t.slope > 155 || t.rating < 50 || t.rating > 80)) alertes.push('Vérifiez l’évaluation et le slope des tertres.');
   // La carte de pointage source, jointe pour la vérification : on confirme que l'adresse donne bien une image ou un PDF
-  const http = u => (typeof u === 'string' && /^https?:\/\/[^\s]+$/i.test(u) && u.length < 600 ? u : null);
+  const http = u => urlPropre(u, null);
   let carte = null;
   const f = http(data.carte_fichier);
   if (f) { const t = await typeCarte(f); if (t) carte = { url: f, type: t }; }
@@ -851,7 +854,7 @@ Ne contredis jamais la référence de l’app. Si l’usage habituel sur le web 
 Réponds par : {"joueurs":"…","but":"…","etapes":[{"titre":"…","texte":"…"}],"exemple":"…","argent":["…"],"handicap":null,"anim":{"scenes":[{"texte":"…","joueurs":[{"nom":"Toi","note":"4"}],"equipes":false,"boites":["…"],"gros":"…"}]},"verifie":[{"point":"…","source":"https://…"}],"ecarts":"…","confiance":"haute","notes":"ce qui manque ou semble douteux"}`
   });
   const t = (x, n) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, n);
-  const http = u => (typeof u === 'string' && /^https?:\/\/[^\s]+$/i.test(u) && u.length < 600 ? u : '');
+  const http = u => urlPropre(u, '');
   const etapes = (Array.isArray(data.etapes) ? data.etapes : []).map(e => ({ titre: t(e && e.titre, 60), texte: t(e && e.texte, 320) })).filter(e => e.titre && e.texte).slice(0, 7);
   const fiche = { joueurs: t(data.joueurs, 120), but: t(data.but, 260), etapes, exemple: t(data.exemple, 600),
     argent: (Array.isArray(data.argent) ? data.argent : [data.argent]).map(x => t(x, 300)).filter(Boolean).slice(0, 4), handicap: data.handicap ? t(data.handicap, 200) : '',
@@ -888,7 +891,7 @@ async function ficheClub(env, { nom, ville, site, region }) {
 3. "acces" : "public" (tout le monde peut réserver), "semi_prive" (club de membres qui ouvre aussi des parties au public) ou "prive" (membres et invités seulement), d'après le site du club; null si ce n'est pas clair. "adresse" : l'adresse civique complète du club (numéro, rue, ville, code postal). "site" : l'adresse du site officiel.
 Réponds par : {"descriptif":"…","photo_fichier":"https://…","photo_page":"https://…","photo_credit":null,"acces":"public","adresse":"…","site":"https://…","notes":"ce qui manque ou semble douteux"}`
   });
-  const http = u => (typeof u === 'string' && /^https?:\/\/[^\s]+$/i.test(u) && u.length < 600 ? u : null);
+  const http = u => urlPropre(u, null);
   let photo = null;
   const f = http(data.photo_fichier);
   if (f && await typeCarte(f) === 'image') {
