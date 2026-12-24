@@ -21,7 +21,12 @@
     // Réglages du Fanion : le profil de golfeur (index, tertre, terrain principal, photo, carte de membre), qui
     // s'ouvrait par le bouton « Profil » de l'en-tête avant le menu commun (brief UI v2, 6 décembre 2026)
     // Profil = mon profil de golfeur, directement dans Réglages (Francois, 7 décembre 2026) ; la carte commune « Mon profil » est cachée (styles.css)
-    reglagesPropres: () => { const b = $('#barTitle'), t = b && b.textContent, h = vProfil(); if (b) b.textContent = t; return `<div class="pf-reglages">${h}</div>`; },
+    // Mon Fanion (nouveau Réglage, 22 décembre 2026) : le profil de golfeur, puis « Mes préférences de jeu » (preferences.js, sur cet appareil)
+    reglagesPropres: () => { const b = $('#barTitle'), t = b && b.textContent, h = vProfil(); if (b) b.textContent = t; return `<div class="pf-reglages">${h}${prefsReglage()}</div>`; },   // pas de carte de membre (retirée par Francois le 7 décembre 2026 ; elle serait lisible par chaque organisateur)
+    // Les autres morceaux du Fanion dans Réglage, chacun avec sa section : les notifications de l'app et l'aide (💡 et ?)
+    reglagesPlus: () => [['notification', notifReglage()], ['aide', aideReglage()]],
+    // « Sur cet appareil » : le bloc commun Installer, sous un titre, dans Mon Fanion
+    reglagesMonte: rg => appareilReglage(rg),
     vues: { home: vHome, gang: vGang, jeux: vJeux, jeuEdit: vJeuEdit, quatuors: vQuatuors, setup: vSetup, game: () => S.game && confEnAttente(S.game) && !isOwner() ? partieTete(S.game) + confirmationHtml(S.game) : (S.game ? confirmationHtml(S.game) : '') + (S.game && S.game.status === 'terminée' ? partieTete(S.game) + resumePartie(S.game) : '') + vGame() + (S.game ? correctionsHtml(S.game) : '') + souvenirsHtml(S.game) + faireConnaitreAuBesoin(S.game), join: vJoin, history: vHistory, live: vHistory, comps: vComps, compOrg: vCompOrg, compEdit: vCompEdit, comp: vComp, compTv: vCompTv, regles: vRegles, etiquette: vEtiquette, academie: vAcademie, labo: vLabo, apprendre: vApprendre, histoire: vHistoire, offre: vOffreGolf, voyages: vVoyages, saison: vSaison, dispos: vDispos, ligue: vLigue, profil: vProfil, argent: vArgent, listes: vListes, vitrineOrg: vVitrineOrg, vitrinePlus: vVitrinePlus, forfaits: vForfaits },
     // Première visite sans compte : une phrase devient une partie, des invitations et une carte de pointage (essai.js)
     essai: essaiGolf,
@@ -50,6 +55,7 @@
       if (view === 'labo') S.laboList = null;
       if (view === 'listes') { S.profil = null; S.pfConfirme = null; S.listes = null; S.listeDraft = null; S.liConfirme = null; S.liAnnG = null; S.liSel = null; S.liTab = S.liTab || 'encours'; }
       if (view === 'profil' || view === 'compte') { S.profil = null; S.profilForm = null; S.pfConfirme = null; }   // le profil de golfeur est aussi dans Réglages
+      if (view === 'compte') { S.rgSec = null; S.rgListe = false; S.pfCarteX = false; }   // Réglage s'ouvre toujours sur Mon Fanion
       if (view === 'voyages') { S.voyages = null; S.historyList = null; S.voyageEdit = null; }
       if (view === 'setup') { setHeard('Touchez le micro et dites les joueurs et leurs index.'); setReply(''); }
       if (view === 'game') { setHeard('Appuyez sur le micro et parlez.'); setReply(''); }
@@ -83,7 +89,7 @@
     // Mes joueurs, au design « Mes rondes » (Francois, 7 décembre 2026) : en-tête, puis la bande du groupe avec ses chiffres
     // Réglages : le même haut de page que les autres menus (titre, puis la bande sombre)
     reglagesTete: () => { const f = modeBeta() || (organisateurPaye() && canOrganize() ? 'organisateur' : aParticipant() ? 'participant' : 'gratuit');
-      return mrTete('Réglage', 'Ton profil de golfeur, ton forfait, tes factures et tes données.', '')
+      return mrTete('Réglage', 'Ton Fanion, tes notifications, ton compte, ton forfait et tes données.', '')
         + mrMoi('Mon compte Le Fanion', [SPORT.ouvert ? ['Gratuit', '', false] : [NF(f) || NF('gratuit'), 'forfait', f !== 'gratuit'], [(S.players || []).length, 'joueur']], ''); },
     joueursTete: banque => { const n = S.players.length, sans = S.players.filter(p => !hasAccepted(p)).length;
       return mrTete('Joueur', 'Seuls les actifs reçoivent tes invitations. <span class="sans-compte">En rouge</span> : le joueur n’a pas encore créé son compte.', '<button class="btn mr-creer" data-ajoutj type="button" aria-label="Ajouter un joueur">＋ Ajouter</button>')

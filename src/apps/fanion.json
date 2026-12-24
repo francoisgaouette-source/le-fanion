@@ -94,6 +94,7 @@
     "golf/ronde.js",
     "golf/voyages.js",
     "golf/profil.js",
+    "golf/preferences.js",
     "golf/listes.js",
     "golf/bilan.js",
     "golf/corrections.js",

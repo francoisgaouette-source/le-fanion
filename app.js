@@ -36,7 +36,11 @@
     // Compte gratuit : répondre aux invitations et jouer ses parties, rien d'autre (forfait.js, vueFermee)
     titreEcran: true,
     // Réglages en sections, comme la maquette (6 décembre 2026) : sur ordinateur, un menu à gauche et une section à la fois
-    reglagesMenu: [['profil', 'Profil'], ['forfait', 'Mon forfait'], ['factures', 'Facturation'], ['beta', 'Testeur bêta'], ['deconnexion', 'Se déconnecter']],   // « Se déconnecter » au menu (Francois, 7 décembre 2026)
+    // Le nouveau Réglage, d'après la maquette de ChatGPT (approuvé par Francois, 22 décembre 2026) : « Mon Fanion » en premier,
+    // ouvert par défaut. Une section sans contenu reste cachée. « Se déconnecter » au menu (Francois, 7 décembre 2026).
+    reglagesMenu: [['monfanion', 'Mon Fanion'], ['notification', 'Notification'], ['profil', 'Mon profil'], ['forfait', 'Mon forfait'], ['factures', 'Facturation'], ['donnees', 'Confidentialité'], ['beta', 'Testeur bêta'], ['aide', 'Aide'], ['deconnexion', 'Se déconnecter']],
+    // Où va chaque morceau (compte.js) : le profil de golfeur et l'installation dans « Mon Fanion », les textos dans « Notification »
+    reglagesSections: { propres: 'monfanion', textos: 'notification', installer: 'monfanion' },
     vuesGratuites: ['home', 'game', 'offre', 'join', 'compte', 'login', 'dispos', 'ligue'],
     // Le sondage « Recommanderiez-vous… » attend au moins 2 parties terminées (retour.js)
     assezUtilise: () => (S.historyList || []).filter(g => g.status === 'terminée').length >= 2,
@@ -1916,7 +1920,7 @@ ${SPORT.bienvenueVous}</ul></section>
     // Le sport peut ranger les Réglages en sections (Le Fanion, comme la maquette : sur ordinateur, un menu à gauche et une section à la fois)
     // Le module peut mettre un en-tête au-dessus (Le Fanion : titre et bande sombre, comme les autres menus ; Francois, 8 décembre 2026)
     if (!S.fromLogin) return (MODULE.reglagesTete ? MODULE.reglagesTete() : '') + (SPORT.reglagesMenu
-      ? `<div class="rg-cadre"><nav class="rg-menu" aria-label="Menu du réglage">${SPORT.reglagesMenu.map(([k, t]) => `<button type="button" data-rg-sec="${k}">${esc(k === 'forfait' && SPORT.ouvert ? 'Gratuit' : t)}</button>`).join('')}</nav><div id="rgCommuns"></div></div>`
+      ? `<div class="rg-cadre"><button type="button" class="rg-tous" data-rg-tous aria-expanded="false" aria-controls="rgMenu">Tous les réglages</button><nav class="rg-menu" id="rgMenu" aria-label="Menu du réglage">${SPORT.reglagesMenu.map(([k, t]) => `<button type="button" data-rg-sec="${k}">${esc(k === 'forfait' && SPORT.ouvert ? 'Gratuit' : t)}</button>`).join('')}</nav><div id="rgCommuns"></div></div>`
       : '<div id="rgCommuns"></div>');
     if (S.acctGroups == null) { Store.myGroupList().then(l => { S.acctGroups = l; S.myPlayers = l; if (S.view === 'compte') render(); }).catch(() => { S.acctGroups = []; render(); }); return '<p class="note">Chargement…</p>'; }
     const u = { uid: Store.uid }, cell = (Store.e164 || '').replace(/^\+1/, '');
@@ -1941,15 +1945,16 @@ ${SPORT.bienvenueVous}</ul></section>
     const l = S.acctGroups || [], u = Store.uid;
     // Le module peut ajouter ses propres réglages en tête (ex. Le Fanion : le profil de golfeur)
     // Avec des sections (SPORT.reglagesMenu), chaque morceau dit la sienne (data-sec)
-    const sec = (k, h) => !SPORT.reglagesMenu || !h ? h : `<div data-sec="${k}">${h}</div>`;
-    return `${sec('profil', MODULE.reglagesPropres ? MODULE.reglagesPropres() : '')}${sec('profil', mesTextosHtml())}${sec('forfait', forfaitHtml())}
+    // Le sport peut changer la section d'un morceau (SPORT.reglagesSections ; Le Fanion : « Mon Fanion », « Notification »)
+    const sec = (k, h) => !SPORT.reglagesMenu || !h ? h : `<div data-sec="${(SPORT.reglagesSections || {})[k] || k}">${h}</div>`;
+    return `${sec('propres', MODULE.reglagesPropres ? MODULE.reglagesPropres() : '')}${sec('textos', mesTextosHtml())}${sec('forfait', forfaitHtml())}
       ${SG() ? sec('forfait', SPORT.offre ? '' : organiserMoiHtml()) : `<h3 class="acct-h acct-h-act"><span>Groupe (${l.filter(x => !x.archived).length})</span><button class="btn ghost small" data-viral type="button">+ Créer</button></h3>
       ${groupRows(l.filter(x => !x.archived), Store.gid, l)}
       ${l.some(x => x.archived) ? `<h3 class="acct-h">Groupe archivé (${l.filter(x => x.archived).length})</h3>
         ${groupRows(l.filter(x => x.archived), Store.gid, l)}<p class="note">Un groupe archivé garde ses joueurs, ses parties et ses résultats. Son propriétaire peut le rétablir.</p>` : ''}
       <p class="note">Ce sont les groupes où ton cellulaire est inscrit. Pour en rejoindre un autre, demande à son organisateur de t’ajouter dans Joueurs.</p>`}
       ${sec('beta', typeof carteTesteur === 'function' ? carteTesteur() : '')}
-      ${typeof forfaitsAppHtml === 'function' ? forfaitsAppHtml() : ''}
+      ${typeof forfaitsAppHtml === 'function' ? forfaitsAppHtml() : ''}${MODULE.reglagesPlus ? MODULE.reglagesPlus().map(([k, h]) => sec(k, h)).join('') : ''}
       ${u ? `<p class="note uid-ligne" data-sec="profil">Identifiant du compte, pour l’aide : <code>${esc(u)}</code> <button class="linkbtn" data-copyuid="${esc(u)}" type="button">Copier</button>${P.admin ? ' · <b>approbateur des terrains ✓</b>' : ''}</p>` : ''}`;
   }
   // Forfait du groupe actif (le propriétaire peut passer au forfait Groupe ou le renouveler)
@@ -2049,15 +2054,24 @@ ${SPORT.bienvenueVous}</ul></section>
   // section choisie se voit (classe rg-hors, styles.css) ; au téléphone, tout reste l'un sous l'autre, comme avant.
   // « Se déconnecter » a sa propre section si le module la met dans son menu (Le Fanion), sinon il reste sous Profil
   const SECTION_BLOC = { profil: 'profil', get deconnexion() { return (SPORT.reglagesMenu || []).some(x => x[0] === 'deconnexion') ? 'deconnexion' : 'profil'; }, forfait: 'forfait', annuler: 'forfait', factures: 'factures', donnees: 'donnees' };
+  // Au téléphone et à l'iPad (Le Fanion, 22 décembre 2026) : une section à la fois aussi ; « Tous les réglages » ouvre la liste
+  // des sections (S.rgListe), toucher une section l'affiche. La première section du menu s'ouvre par défaut.
   function sectionsReglages(v) {
-    v.querySelectorAll('[data-rg]').forEach(b => { b.dataset.sec = SECTION_BLOC[b.dataset.rg] || 'profil'; });
+    const carte = SPORT.reglagesSections || {};
+    v.querySelectorAll('[data-rg]').forEach(b => { b.dataset.sec = carte[b.dataset.rg] || SECTION_BLOC[b.dataset.rg] || 'profil'; });
     const presentes = SPORT.reglagesMenu.map(x => x[0]).filter(k => v.querySelector(`#rgCommuns [data-sec="${k}"]`));
     if (!presentes.includes(S.rgSec)) S.rgSec = presentes[0];
+    const cadre = v.querySelector('.rg-cadre'), tous = v.querySelector('[data-rg-tous]');
     const montrer = () => {
       v.querySelectorAll('#rgCommuns [data-sec]').forEach(b => b.classList.toggle('rg-hors', b.dataset.sec !== S.rgSec));
       v.querySelectorAll('[data-rg-sec]').forEach(b => { b.hidden = !presentes.includes(b.dataset.rgSec); b.setAttribute('aria-pressed', b.dataset.rgSec === S.rgSec); });
+      if (cadre) cadre.classList.toggle('rg-liste', !!S.rgListe);
+      if (tous) tous.setAttribute('aria-expanded', !!S.rgListe);
     };
-    v.querySelectorAll('[data-rg-sec]').forEach(b => b.onclick = () => { S.rgSec = b.dataset.rgSec; montrer(); });
+    v.querySelectorAll('[data-rg-sec]').forEach(b => b.onclick = () => { S.rgSec = b.dataset.rgSec; const etaitListe = S.rgListe; S.rgListe = false; montrer();
+      if (etaitListe && tous) { tous.focus(); cadre.scrollIntoView({ block: 'start' }); } });
+    if (tous) tous.onclick = () => { S.rgListe = !S.rgListe; montrer();
+      if (S.rgListe) { const b = v.querySelector(`[data-rg-sec="${S.rgSec}"]`); if (b) b.focus(); } };
     montrer();
   }
   function bindCompte(v) {
@@ -2069,6 +2083,7 @@ ${SPORT.bienvenueVous}</ul></section>
           base: { url: window.APP_CONFIG.supabaseUrl, cle: window.APP_CONFIG.supabaseKey },
           surDeconnexion: () => Store.logout(), notifications: true,   // notifications push : sur iPhone, l'écran d'accueil (bloc commun des Réglages)
           propres: el => { el.innerHTML = S.acctGroups == null ? '<p class="note">Chargement…</p>' : reglagesPropresHtml(); } });
+        if (MODULE.reglagesMonte) MODULE.reglagesMonte(rg);   // le module range ses blocs (Le Fanion : « Sur cet appareil »)
         if (SPORT.reglagesMenu) sectionsReglages(v);
         if (SPORT.offre) rg.classList.add('rg-offre');   // le bloc commun « Mon forfait » et « Quitter » cèdent la place à ceux de l'app
         const ftl = v.querySelector('[data-fo-telecharger]'); if (ftl) ftl.onclick = () => { const b = rg.querySelector('[data-rg-action="telecharger"]'); if (b) {
@@ -2935,9 +2950,10 @@ ${SPORT.bienvenueVous}</ul></section>
   }
   function vSetup() {
     $('#barTitle').textContent = 'Nouvelle partie';
-    const d = S.draft || (S.draft = newDraft());
+    if (!S.draft) S.jeuPrefPour = S.draft = newDraft();   // brouillon neuf : le jeu préféré (Réglage) peut s'y appliquer
+    const d = S.draft;
     while (d.players.length < 4) d.players.push({ name: '', index: '', tee: (d.players[0] || {}).tee || 'II' });
-    syncCount(d);
+    syncCount(d); appliquerJeuPrefere(d);
     const games = gamesFor(d.count); if (!games.includes(d.format)) d.format = games[0];
     const teamsUsed = teamGame(d.format, d.count);
     // Le bas handicap selon le jeu : obligatoire (pas de choix), recommandé ou au choix
@@ -3009,7 +3025,7 @@ ${SPORT.bienvenueVous}</ul></section>
       </section>` : ''}
       <section class="card">
         <div class="step">Jeu</div>
-        <div class="seg np-jeu-choix"><button type="button" data-sansjeu="0" aria-pressed="${!d.sansJeu}"><b>Jeu</b><small>On joue pour des points</small></button><button type="button" data-sansjeu="1" aria-pressed="${!!d.sansJeu}"><b>Pas de jeu</b><small>Seulement les coups</small></button></div>
+        <div class="seg np-jeu-choix"><button type="button" data-sansjeu="0" aria-pressed="${!d.sansJeu}"><b>Jeu</b><small>On joue pour des points</small></button><button type="button" data-sansjeu="1" aria-pressed="${!!d.sansJeu}"><b>Pas de jeu</b><small>Seulement les coups</small></button></div>${noteJeuPrefere(d)}
         ${d.sansJeu ? `<p class="note">Pas de jeu : on compte seulement les coups de chacun, au brut et au net.</p>` : `
         <div class="games">${games.map(x => `<button type="button" data-game="${x}" aria-pressed="${d.format === x}">${esc(fmtLabel(x))}<span class="info" role="button" data-info="jeu-${esc(x)}" aria-label="Explication et animation : ${esc(fmtLabel(x))}">i</span></button>`).join('')}</div>
         ${d.format === 'wolf' ? `<p class="note">Le loup tourne dans l’ordre des joueurs : joueur 1 au trou 1, joueur 2 au trou 2, etc.</p>` : ''}
@@ -3184,13 +3200,13 @@ ${SPORT.bienvenueVous}</ul></section>
   // ==== src/golf/partie.js ====
   // ---------------- Partie ----------------
   // Verges du trou pour les tertres joués dans la partie (cartes préparées dans la console depuis le 9 décembre 2026).
-  // Rien si la carte du terrain n'a pas de verges.
+  // Rien si la carte du terrain n'a pas de verges. En mètres si le joueur l'a choisi (Mes préférences de jeu, preferences.js).
   function vergesTrou(g, h) {
     const tees = ((g.course || {}).tees || []).filter(t => Array.isArray(t.yards) && t.yards[h - 1] > 0);
     if (!tees.length) return '';
     const joues = [...new Set((g.players || []).map(p => p.tee).filter(Boolean))];
     const l = (joues.length ? tees.filter(t => joues.includes(t.name)) : tees.slice(0, 1)).slice(0, 3);
-    return l.map(t => `${t.yards[h - 1]} v${l.length > 1 || joues.length ? ' (' + esc(t.name) + ')' : ''}`).join(' · ');
+    return l.map(t => `${distanceTexte(t.yards[h - 1])}${l.length > 1 || joues.length ? ' (' + esc(t.name) + ')' : ''}`).join(' · ');
   }
   // L'en-tête d'une partie, comme la page d'une ronde : le lieu et la date bien visibles (Francois, 8 décembre 2026)
   function partieTete(g) {
@@ -3888,7 +3904,7 @@ ${SPORT.bienvenueVous}</ul></section>
       <h3>${esc(c.name)}</h3><p class="note">${esc([c.city, c.region].filter(Boolean).join(' · ') || 'Québec')}</p>
       ${c.descriptif ? `<p class="terr-desc">${esc(c.descriptif)}</p>` : ''}
       <div class="terr-chiffres"><span><b>${n || '–'}</b> trous</span><span><b>${par || '–'}</b> normale</span><span><b>${tees.length || '–'}</b> tertre${tees.length > 1 ? 's' : ''}</span></div>
-      ${tees.length ? `<div class="terr-tertres">${tees.map(x => `<span class="chip alt">${esc(x.name)}${x.rating ? ` · ${esc(String(x.rating).replace('.', ','))}/${esc(x.slope || '')}` : ''}${Array.isArray(x.yards) && x.yards.every(y => y > 0) ? ` · ${x.yards.reduce((s, y) => s + y, 0).toLocaleString('fr-CA')} v` : ''}</span>`).join('')}</div>` : ''}
+      ${tees.length ? `<div class="terr-tertres">${tees.map(x => `<span class="chip alt">${esc(x.name)}${x.rating ? ` · ${esc(String(x.rating).replace('.', ','))}/${esc(x.slope || '')}` : ''}${Array.isArray(x.yards) && x.yards.every(y => y > 0) ? ` · ${distanceTexte(x.yards.reduce((s, y) => s + y, 0))}` : ''}</span>`).join('')}</div>` : ''}
       <div class="row">${lien ? `<a class="btn small" href="${esc(lien)}" target="_blank" rel="noopener">Visiter</a>` : ''}<button class="btn ghost small" data-close type="button">Fermer</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
   }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-fiche-terrain]'); if (!b) return; const c = S.courses.find(x => x.id === b.dataset.ficheTerrain); if (c) ficheTerrainSheet(c); });
@@ -4276,7 +4292,7 @@ ${SPORT.bienvenueVous}</ul></section>
         render();
       });
       const pt = $('#partner'); if (pt) pt.onchange = () => { const j = +pt.value; d.teams = [[0, j], [1, 2, 3].filter(i => i !== j)]; refresh(); };
-      v.querySelectorAll('[data-game]').forEach(b => b.onclick = () => { const was = d.format; d.format = b.dataset.game; if (hcpRegle(d.format) !== 'choix') d.mode = 'bas'; const jj = jeuOf(d.format); if (jj && jj.pp) d.perPoint = String(jj.pp);
+      v.querySelectorAll('[data-game]').forEach(b => b.onclick = () => { S.jeuPrefPour = null; const was = d.format; d.format = b.dataset.game; if (hcpRegle(d.format) !== 'choix') d.mode = 'bas'; const jj = jeuOf(d.format); if (jj && jj.pp) d.perPoint = String(jj.pp);
         // Vegas : les points montent vite, on propose 0,25 $ le point (sauf si un montant a déjà été choisi)
         if (d.format === 'vegas' && was !== 'vegas' && (d.perPoint === '1' || !d.perPoint)) d.perPoint = '0.25'; else if (was === 'vegas' && d.format !== 'vegas' && d.perPoint === '0.25') d.perPoint = '1';
         if (d.format === 'match' && was !== 'match' && (d.perPoint === '1' || !d.perPoint)) d.perPoint = '10'; else if (was === 'match' && d.format !== 'match' && d.perPoint === '10') d.perPoint = '1';
@@ -4290,7 +4306,7 @@ ${SPORT.bienvenueVous}</ul></section>
         inp.oninput = () => { const p = pl()[i]; if (p) { p.index = inp.value; inp.classList.toggle('vide', !inp.value.trim()); refresh(); } }; });
       v.querySelectorAll('[data-np-ptee]').forEach(s => s.onchange = () => { const [k, i] = s.dataset.npPtee.split('|').map(Number), pl = k < 0 || k === (d.gi || 0) ? d.players : d.groupes[k].players; if (pl[i]) { pl[i].tee = s.value; (d.teesManuels = d.teesManuels || {})[L.norm(pl[i].name)] = s.value; } render(); });
       v.querySelectorAll('[data-np-teesans]').forEach(b => b.onclick = () => { d.teeSans = b.dataset.npTeesans; render(); });
-      v.querySelectorAll('[data-sansjeu]').forEach(b => b.onclick = () => { d.sansJeu = b.dataset.sansjeu === '1'; d.mode = d.sansJeu ? 'full' : 'bas'; /* Pas de jeu : le net avec le handicap complet de chacun */ render(); });
+      v.querySelectorAll('[data-sansjeu]').forEach(b => b.onclick = () => { S.jeuPrefPour = null; d.sansJeu = b.dataset.sansjeu === '1'; d.mode = d.sansJeu ? 'full' : 'bas'; /* Pas de jeu : le net avec le handicap complet de chacun */ render(); });
       v.querySelectorAll('[data-holes]').forEach(b => b.onclick = () => { d.holes = b.dataset.holes; render(); });
       v.querySelectorAll('[data-count]').forEach(b => b.onclick = () => {
         const n = +b.dataset.count; if (n === (d.count || 4)) return;
@@ -9458,6 +9474,31 @@ Règle 8.1` }
     </section>`;
   }
 
+  // ---------- Le nouveau Réglage (22 décembre 2026) : les morceaux propres au Fanion, rangés par SPORT.reglagesMenu ----------
+  // Mon Fanion : la carte de membre en photo, facultative, sous le profil de golfeur (seulement si le profil existe)
+  function carteReglage() {
+    const P = S.profil; if (!P || !P.recs.length) return '';
+    return carteMembreHtml(premier(P.recs, 'carteMembre'));
+  }
+  // Notification : les notifications de l'app sur cet appareil (Push, textos-push.js) ; « Activer » si elles ne le sont pas
+  function notifReglage() {
+    if (typeof Push === 'undefined' || Store.mode !== 'cloud' || Store.needLogin) return '';
+    if (Push.on()) return `<h3 class="acct-h">Notification de l’app</h3><div class="acct-box acct-g"><div><b>Activées sur cet appareil</b><small>Les nouvelles dates, les rappels, le début des parties et les résultats. Pour les couper : les réglages du téléphone.</small></div></div>`;
+    return pushCard();
+  }
+  // Aide : la petite fenêtre commune (aide.js), la même que 💡 et ? en haut de l'écran
+  function aideReglage() {
+    if (!window.Aide) return '';
+    return `<h3 class="acct-h">Aide</h3><div class="acct-box acct-g"><div><b>Une question ou une idée ?</b><small>Écris à l’équipe du Fanion. Tu retrouves ton message et notre réponse dans ton compte.</small></div>
+      <div class="row rg-aide"><button class="btn ghost small" data-aide="question" type="button">Demander</button><button class="btn ghost small" data-aide="idee" type="button">Proposer</button></div></div>`;
+  }
+  // Mon Fanion : le bloc commun Installer (reglages.js) sous le titre « Sur cet appareil » ; caché avec lui quand l'app est installée
+  function appareilReglage(rg) {
+    const inst = rg && rg.querySelector('[data-rg="installer"]'); if (!inst || inst.parentNode.classList.contains('rg-appareil')) return;
+    const z = document.createElement('div'); z.className = 'rg-appareil'; z.dataset.sec = (SPORT.reglagesSections || {}).installer || 'profil';
+    z.innerHTML = '<h3 class="acct-h">Sur cet appareil</h3>';
+    inst.before(z); z.appendChild(inst);
+  }
   function lireProfil() {
     const f = S.profilForm; if (!f) return;
     const v = s => { const e = $(s); return e ? e.value : null; };
@@ -9610,6 +9651,61 @@ Règle 8.1` }
     const fi = e.target.files && e.target.files[0]; if (!fi) return;
     lireProfil(); const ph = await photoProfil(fi); if (!ph) return toast('Cette image ne s’ouvre pas.');
     S.profilForm.photo = ph; render();
+  });
+  // ==== src/golf/preferences.js ====
+  // ---------- Mes préférences de jeu (nouveau Réglage, d'après la maquette de ChatGPT, 22 décembre 2026) ----------
+  // Gardées sur cet appareil seulement (ls), aucune donnée en base. Seuls les réglages qui ont un vrai effet sont là :
+  //  - Distances : les verges des trous (carte de pointage) et des tertres (fiche du terrain), en verges ou en mètres ;
+  //  - Jeu préféré : choisi d'avance dans Nouvelle partie, quand le nombre de joueurs le permet.
+  // Pas bâtis (voir le rapport du 22 décembre 2026) : « Pointage » (les jeux comptent au net : cacher le brut ou le net
+  // à un seul endroit tromperait), Stableford (pas un jeu de Nouvelle partie, seulement une compétition), la saisie
+  // vocale (cachée, Francois doit décider) et la section Samuel (Samuel ne fait rien seul aujourd'hui).
+  const PREF_DISTANCE = 'pelland.prefDistance', PREF_JEU = 'pelland.prefJeu';
+  // [clé, nom, à qui ça s'applique] ; '' = aucun jeu (on compte les coups, au brut et au net : la partie par coups)
+  const JEUX_PREFERES = [['', 'Aucun', 'Partie par coups'], ['vegas', 'Vegas', 'À 4 joueurs'], ['skins', 'Skins', 'À 2, 3 ou 4'], ['match', 'Partie par trous', 'À 2 joueurs']];
+  const enMetres = () => ls.get(PREF_DISTANCE, 'verges') === 'metres';
+  // Une distance en verges, écrite dans l'unité choisie (1 verge = 0,9144 m) ; sans préférence : en verges, comme avant
+  function distanceTexte(verges) {
+    const v = Number(verges) || 0;
+    return enMetres() ? `${Math.round(v * 0.9144).toLocaleString('fr-CA')} m` : `${v.toLocaleString('fr-CA')} v`;
+  }
+  function jeuPrefere() { const k = ls.get(PREF_JEU, ''); return JEUX_PREFERES.some(x => x[0] === k) ? k : ''; }
+  // Nouvelle partie : tant que l'organisateur n'a pas touché au choix du jeu (S.jeuPrefPour = ce brouillon), le jeu préféré
+  // est choisi s'il se joue avec ce nombre de joueurs ; sinon, « Pas de jeu » (le choix par défaut). Rien dans le brouillon lui-même.
+  function appliquerJeuPrefere(d) {
+    const f = jeuPrefere(); if (!f || S.jeuPrefPour !== d) return;
+    const pp = { vegas: '0.25', match: '10' }, defaut = ['', '1', '0.25', '10'].includes(d.perPoint);
+    if (gamesFor(d.count).includes(f)) { d.sansJeu = false; d.format = f; d.mode = 'bas'; if (defaut) d.perPoint = pp[f] || '1'; }
+    else { d.sansJeu = true; d.mode = 'full'; if (defaut) d.perPoint = '1'; }
+  }
+  // La note sous le choix du jeu, pour que l'organisateur sache d'où vient ce choix
+  function noteJeuPrefere(d) {
+    const f = jeuPrefere(); if (!f || S.jeuPrefPour !== d) return '';
+    const nom = (JEUX_PREFERES.find(x => x[0] === f) || [])[1];
+    return `<p class="note pref-note">Ton jeu préféré (Réglage) : ${esc(nom)}${gamesFor(d.count).includes(f) ? '' : `, ${esc((JEUX_PREFERES.find(x => x[0] === f) || [])[2].toLowerCase())}`}.</p>`;
+  }
+  // La boîte « Mes préférences de jeu », dans Mon Fanion
+  function prefsReglage() {
+    const m = enMetres(), j = jeuPrefere();
+    const choix = (cle, val, on, b, s) => `<button type="button" data-pref="${cle}" data-val="${val}" aria-pressed="${on}"><b>${b}</b>${s ? `<small>${s}</small>` : ''}</button>`;
+    return `<h3 class="acct-h">Mes préférences de jeu</h3><div class="acct-box pref-box">
+      <div class="pref-ligne"><div><b>Distances</b><small>Sur la carte de pointage et la fiche du terrain.</small></div>
+        <div class="seg pref-choix" role="group" aria-label="Distances">${choix('distance', 'verges', !m, 'Verges', '')}${choix('distance', 'metres', m, 'Mètres', '')}</div></div>
+      <div class="pref-ligne"><div><b>Jeu préféré</b><small>Choisi d’avance quand tu crées une partie.</small></div>
+        <div class="seg pref-choix" role="group" aria-label="Jeu préféré">${JEUX_PREFERES.map(([k, n, s]) => choix('jeu', k, j === k, esc(n), esc(s))).join('')}</div></div>
+      <p class="note">Gardées sur cet appareil.</p></div>`;
+  }
+  function choisirPref(cle, val) {
+    if (cle === 'distance') { ls.set(PREF_DISTANCE, val === 'metres' ? 'metres' : 'verges'); toast(val === 'metres' ? 'Distances en mètres.' : 'Distances en verges.'); }
+    else if (cle === 'jeu') { const x = JEUX_PREFERES.find(y => y[0] === val) || JEUX_PREFERES[0]; ls.set(PREF_JEU, x[0]);
+      toast(x[0] ? `Jeu préféré : ${x[1]}. Il sera choisi d’avance dans Nouvelle partie.` : 'Aucun jeu préféré.'); }
+    else return;
+    render();
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-pref]'); if (!b) return;
+    e.preventDefault(); if (typeof lireProfil === 'function') lireProfil();   // garde ce qui est tapé dans le profil de golfeur
+    choisirPref(b.dataset.pref, b.dataset.val);
   });
   // ==== src/golf/listes.js ====
   // =====================================================================
@@ -10895,7 +10991,12 @@ Règle 8.1` }
     // Réglages du Fanion : le profil de golfeur (index, tertre, terrain principal, photo, carte de membre), qui
     // s'ouvrait par le bouton « Profil » de l'en-tête avant le menu commun (brief UI v2, 6 décembre 2026)
     // Profil = mon profil de golfeur, directement dans Réglages (Francois, 7 décembre 2026) ; la carte commune « Mon profil » est cachée (styles.css)
-    reglagesPropres: () => { const b = $('#barTitle'), t = b && b.textContent, h = vProfil(); if (b) b.textContent = t; return `<div class="pf-reglages">${h}</div>`; },
+    // Mon Fanion (nouveau Réglage, 22 décembre 2026) : le profil de golfeur, puis « Mes préférences de jeu » (preferences.js, sur cet appareil)
+    reglagesPropres: () => { const b = $('#barTitle'), t = b && b.textContent, h = vProfil(); if (b) b.textContent = t; return `<div class="pf-reglages">${h}${prefsReglage()}</div>`; },   // pas de carte de membre (retirée par Francois le 7 décembre 2026 ; elle serait lisible par chaque organisateur)
+    // Les autres morceaux du Fanion dans Réglage, chacun avec sa section : les notifications de l'app et l'aide (💡 et ?)
+    reglagesPlus: () => [['notification', notifReglage()], ['aide', aideReglage()]],
+    // « Sur cet appareil » : le bloc commun Installer, sous un titre, dans Mon Fanion
+    reglagesMonte: rg => appareilReglage(rg),
     vues: { home: vHome, gang: vGang, jeux: vJeux, jeuEdit: vJeuEdit, quatuors: vQuatuors, setup: vSetup, game: () => S.game && confEnAttente(S.game) && !isOwner() ? partieTete(S.game) + confirmationHtml(S.game) : (S.game ? confirmationHtml(S.game) : '') + (S.game && S.game.status === 'terminée' ? partieTete(S.game) + resumePartie(S.game) : '') + vGame() + (S.game ? correctionsHtml(S.game) : '') + souvenirsHtml(S.game) + faireConnaitreAuBesoin(S.game), join: vJoin, history: vHistory, live: vHistory, comps: vComps, compOrg: vCompOrg, compEdit: vCompEdit, comp: vComp, compTv: vCompTv, regles: vRegles, etiquette: vEtiquette, academie: vAcademie, labo: vLabo, apprendre: vApprendre, histoire: vHistoire, offre: vOffreGolf, voyages: vVoyages, saison: vSaison, dispos: vDispos, ligue: vLigue, profil: vProfil, argent: vArgent, listes: vListes, vitrineOrg: vVitrineOrg, vitrinePlus: vVitrinePlus, forfaits: vForfaits },
     // Première visite sans compte : une phrase devient une partie, des invitations et une carte de pointage (essai.js)
     essai: essaiGolf,
@@ -10924,6 +11025,7 @@ Règle 8.1` }
       if (view === 'labo') S.laboList = null;
       if (view === 'listes') { S.profil = null; S.pfConfirme = null; S.listes = null; S.listeDraft = null; S.liConfirme = null; S.liAnnG = null; S.liSel = null; S.liTab = S.liTab || 'encours'; }
       if (view === 'profil' || view === 'compte') { S.profil = null; S.profilForm = null; S.pfConfirme = null; }   // le profil de golfeur est aussi dans Réglages
+      if (view === 'compte') { S.rgSec = null; S.rgListe = false; S.pfCarteX = false; }   // Réglage s'ouvre toujours sur Mon Fanion
       if (view === 'voyages') { S.voyages = null; S.historyList = null; S.voyageEdit = null; }
       if (view === 'setup') { setHeard('Touchez le micro et dites les joueurs et leurs index.'); setReply(''); }
       if (view === 'game') { setHeard('Appuyez sur le micro et parlez.'); setReply(''); }
@@ -10957,7 +11059,7 @@ Règle 8.1` }
     // Mes joueurs, au design « Mes rondes » (Francois, 7 décembre 2026) : en-tête, puis la bande du groupe avec ses chiffres
     // Réglages : le même haut de page que les autres menus (titre, puis la bande sombre)
     reglagesTete: () => { const f = modeBeta() || (organisateurPaye() && canOrganize() ? 'organisateur' : aParticipant() ? 'participant' : 'gratuit');
-      return mrTete('Réglage', 'Ton profil de golfeur, ton forfait, tes factures et tes données.', '')
+      return mrTete('Réglage', 'Ton Fanion, tes notifications, ton compte, ton forfait et tes données.', '')
         + mrMoi('Mon compte Le Fanion', [SPORT.ouvert ? ['Gratuit', '', false] : [NF(f) || NF('gratuit'), 'forfait', f !== 'gratuit'], [(S.players || []).length, 'joueur']], ''); },
     joueursTete: banque => { const n = S.players.length, sans = S.players.filter(p => !hasAccepted(p)).length;
       return mrTete('Joueur', 'Seuls les actifs reçoivent tes invitations. <span class="sans-compte">En rouge</span> : le joueur n’a pas encore créé son compte.', '<button class="btn mr-creer" data-ajoutj type="button" aria-label="Ajouter un joueur">＋ Ajouter</button>')

@@ -245,6 +245,31 @@
     </section>`;
   }
 
+  // ---------- Le nouveau Réglage (22 décembre 2026) : les morceaux propres au Fanion, rangés par SPORT.reglagesMenu ----------
+  // Mon Fanion : la carte de membre en photo, facultative, sous le profil de golfeur (seulement si le profil existe)
+  function carteReglage() {
+    const P = S.profil; if (!P || !P.recs.length) return '';
+    return carteMembreHtml(premier(P.recs, 'carteMembre'));
+  }
+  // Notification : les notifications de l'app sur cet appareil (Push, textos-push.js) ; « Activer » si elles ne le sont pas
+  function notifReglage() {
+    if (typeof Push === 'undefined' || Store.mode !== 'cloud' || Store.needLogin) return '';
+    if (Push.on()) return `<h3 class="acct-h">Notification de l’app</h3><div class="acct-box acct-g"><div><b>Activées sur cet appareil</b><small>Les nouvelles dates, les rappels, le début des parties et les résultats. Pour les couper : les réglages du téléphone.</small></div></div>`;
+    return pushCard();
+  }
+  // Aide : la petite fenêtre commune (aide.js), la même que 💡 et ? en haut de l'écran
+  function aideReglage() {
+    if (!window.Aide) return '';
+    return `<h3 class="acct-h">Aide</h3><div class="acct-box acct-g"><div><b>Une question ou une idée ?</b><small>Écris à l’équipe du Fanion. Tu retrouves ton message et notre réponse dans ton compte.</small></div>
+      <div class="row rg-aide"><button class="btn ghost small" data-aide="question" type="button">Demander</button><button class="btn ghost small" data-aide="idee" type="button">Proposer</button></div></div>`;
+  }
+  // Mon Fanion : le bloc commun Installer (reglages.js) sous le titre « Sur cet appareil » ; caché avec lui quand l'app est installée
+  function appareilReglage(rg) {
+    const inst = rg && rg.querySelector('[data-rg="installer"]'); if (!inst || inst.parentNode.classList.contains('rg-appareil')) return;
+    const z = document.createElement('div'); z.className = 'rg-appareil'; z.dataset.sec = (SPORT.reglagesSections || {}).installer || 'profil';
+    z.innerHTML = '<h3 class="acct-h">Sur cet appareil</h3>';
+    inst.before(z); z.appendChild(inst);
+  }
   function lireProfil() {
     const f = S.profilForm; if (!f) return;
     const v = s => { const e = $(s); return e ? e.value : null; };
