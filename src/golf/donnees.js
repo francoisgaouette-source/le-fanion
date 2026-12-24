@@ -75,7 +75,9 @@
     viderCopies() {
       try { Object.keys(localStorage).filter(k => ['fanion.parties', 'pelland.lastPlayers', 'pelland.lastGame', 'pelland.lastGameInfo'].includes(k) || k.startsWith('fanion.snap.') || k.startsWith('fanion.mesfiches.')).forEach(k => localStorage.removeItem(k)); } catch (e) { }
     },
-    cacheGame(g) { if (!this.copiesAMoi()) return; const all = ls.get('fanion.parties', {}); all[g.id] = g; const ids = Object.keys(all); if (ids.length > 40) ids.sort((a, b) => (all[a].updatedAt || 0) - (all[b].updatedAt || 0)).slice(0, ids.length - 40).forEach(k => delete all[k]); ls.set('fanion.parties', all); },
+    cacheGame(g) { this.cacheGames([g]); },
+    // Les parties reçues en ligne restent aussi sur l'appareil (les 40 plus récentes) : hors réseau, « Les comptes du 19e » reste juste (Banc d'essai, cas 7, 24 décembre 2026)
+    cacheGames(l) { if (!this.copiesAMoi() || !(l || []).length) return; const all = ls.get('fanion.parties', {}); l.forEach(g => { if (g && g.id) all[g.id] = g; }); const ids = Object.keys(all); if (ids.length > 40) ids.sort((a, b) => (all[a].updatedAt || 0) - (all[b].updatedAt || 0)).slice(0, ids.length - 40).forEach(k => delete all[k]); ls.set('fanion.parties', all); },
     cachedGame(id) { return ls.get('fanion.parties', {})[id] || null; },
     async getGame(id) {
       if (this.mode === 'cloud') {
@@ -235,7 +237,7 @@
       if (this.mode === 'cloud') {
         let list = [];
         try { if (navigator.onLine === false) throw new Error('hors ligne');   // hors réseau : la copie de l'appareil, sans attendre la base (Banc d'essai, 24 décembre 2026)
-          list = (ok(await this.sb.from('parties').select('data').eq('group_id', this.gid).order('updated_at', { ascending: false }).limit(200)) || []).map(r => fromDb(r.data)); list.forEach(g => { if (!this.pending(g.id)) this.vueServeur(g); }); }
+          list = (ok(await this.sb.from('parties').select('data').eq('group_id', this.gid).order('updated_at', { ascending: false }).limit(200)) || []).map(r => fromDb(r.data)); list.forEach(g => { if (!this.pending(g.id)) this.vueServeur(g); }); this.cacheGames(list.filter(g => !this.pending(g.id))); }
         catch (e) { list = Object.values(ls.get('fanion.parties', {})).filter(g => g.groupId === this.gid); }
         const q = ls.get(this.cleFile('file'), {}); Object.values(q).filter(g => g.groupId === this.gid).forEach(g => { list = list.filter(x => x.id !== g.id).concat([g]); });
         return list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 200);

@@ -593,7 +593,9 @@
     viderCopies() {
       try { Object.keys(localStorage).filter(k => ['fanion.parties', 'pelland.lastPlayers', 'pelland.lastGame', 'pelland.lastGameInfo'].includes(k) || k.startsWith('fanion.snap.') || k.startsWith('fanion.mesfiches.')).forEach(k => localStorage.removeItem(k)); } catch (e) { }
     },
-    cacheGame(g) { if (!this.copiesAMoi()) return; const all = ls.get('fanion.parties', {}); all[g.id] = g; const ids = Object.keys(all); if (ids.length > 40) ids.sort((a, b) => (all[a].updatedAt || 0) - (all[b].updatedAt || 0)).slice(0, ids.length - 40).forEach(k => delete all[k]); ls.set('fanion.parties', all); },
+    cacheGame(g) { this.cacheGames([g]); },
+    // Les parties reçues en ligne restent aussi sur l'appareil (les 40 plus récentes) : hors réseau, « Les comptes du 19e » reste juste (Banc d'essai, cas 7, 24 décembre 2026)
+    cacheGames(l) { if (!this.copiesAMoi() || !(l || []).length) return; const all = ls.get('fanion.parties', {}); l.forEach(g => { if (g && g.id) all[g.id] = g; }); const ids = Object.keys(all); if (ids.length > 40) ids.sort((a, b) => (all[a].updatedAt || 0) - (all[b].updatedAt || 0)).slice(0, ids.length - 40).forEach(k => delete all[k]); ls.set('fanion.parties', all); },
     cachedGame(id) { return ls.get('fanion.parties', {})[id] || null; },
     async getGame(id) {
       if (this.mode === 'cloud') {
@@ -753,7 +755,7 @@
       if (this.mode === 'cloud') {
         let list = [];
         try { if (navigator.onLine === false) throw new Error('hors ligne');   // hors réseau : la copie de l'appareil, sans attendre la base (Banc d'essai, 24 décembre 2026)
-          list = (ok(await this.sb.from('parties').select('data').eq('group_id', this.gid).order('updated_at', { ascending: false }).limit(200)) || []).map(r => fromDb(r.data)); list.forEach(g => { if (!this.pending(g.id)) this.vueServeur(g); }); }
+          list = (ok(await this.sb.from('parties').select('data').eq('group_id', this.gid).order('updated_at', { ascending: false }).limit(200)) || []).map(r => fromDb(r.data)); list.forEach(g => { if (!this.pending(g.id)) this.vueServeur(g); }); this.cacheGames(list.filter(g => !this.pending(g.id))); }
         catch (e) { list = Object.values(ls.get('fanion.parties', {})).filter(g => g.groupId === this.gid); }
         const q = ls.get(this.cleFile('file'), {}); Object.values(q).filter(g => g.groupId === this.gid).forEach(g => { list = list.filter(x => x.id !== g.id).concat([g]); });
         return list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 200);
@@ -9238,6 +9240,8 @@ Règle 8.1` }
     return Object.values(b).map(x => ({ ...x, m: Math.round(x.m * 100) / 100 })).filter(x => Math.abs(x.m) >= 0.01).sort((x, y) => y.m - x.m);
   }
 
+  // Au retour du réseau, des comptes faits hors ligne sont rechargés depuis la base
+  window.addEventListener('online', () => { if (S.profil && S.profil.horsLigne) { S.profil = null; if (['profil', 'argent', 'compte', 'listes'].includes(S.view)) render(); } });
   async function chargerProfil() {
     const P = { recs: [], jeux: [] };
     // Une demande qui ne revient pas (hors réseau) ne laisse plus « Chargement… » pour toujours : on attend au plus 1,5 s hors ligne,
@@ -9249,6 +9253,7 @@ Règle 8.1` }
     else { const me = L.norm(ls.get('pelland.me', '') || ''); P.recs = me ? ((await auPlus(Store.listPlayers(true, true), [])) || []).filter(p => L.norm(p.name) === me) : []; }
     P.jeux = (await auPlus(Store.listGames(), [])) || [];
     P.listes = (await auPlus(chargerListes(P.jeux), [])) || [];
+    P.horsLigne = navigator.onLine === false;
     S.profil = P; S.profilForm = null; if (['profil', 'argent', 'compte', 'listes'].includes(S.view)) render();   // « listes » : Qui doit quoi au bas de Pari (sinon « Chargement… » restait)
   }
   const premier = (recs, k) => (recs.map(x => x[k]).find(v => v != null && String(v).trim() !== '') || '');
@@ -9386,6 +9391,7 @@ Règle 8.1` }
   function argentSections() {
     if (!S.profil) { if (!S.profilCharge) { S.profilCharge = true; chargerProfil().finally(() => { S.profilCharge = false; }); } return '<p class="note">Chargement…</p>'; }
     const P = S.profil, gj = gainsJoueurs(P.jeux);
+    const horsLigne = P.horsLigne ? '<p class="note">Hors réseau : ces comptes viennent de la copie gardée sur ton appareil (tes parties les plus récentes). Ils se mettent à jour au retour du réseau.</p>' : '';
     const signe = m => (m > 0 ? '+' : m < 0 ? '−' : '') + fmt$(Math.abs(m));
     const classement = `<section class="card ar-gains"><h2>Gain</h2>
       ${gj.length ? `<ol class="ar-liste">${gj.map((x, i) => `<li><span class="ar-rang">${i + 1}</span><span class="ar-nom">${esc(x.nom)}<small>${x.n} partie${x.n > 1 ? 's' : ''}</small></span><b class="${x.m > 0 ? 'plus' : x.m < 0 ? 'moins' : ''}">${signe(x.m)}</b></li>`).join('')}</ol>
@@ -9403,7 +9409,7 @@ Règle 8.1` }
           <p class="note">Qui te doit et à qui tu dois, selon les parties terminées : chaque perdant paie les gagnants, au prorata. « Réglé » remet le compte à zéro avec ce joueur.</p>`
         : '<p class="note">Personne ne te doit rien et tu ne dois rien à personne.</p>'}</section>`;
     }
-    return classement + comptes;
+    return horsLigne + classement + comptes;
   }
   async function reglerProfil(k) {
     const P = S.profil; if (!P) return;
