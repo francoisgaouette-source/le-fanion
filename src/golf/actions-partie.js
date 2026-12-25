@@ -24,6 +24,9 @@
     if (g && g.ownerUid !== Store.uid) { const ng = JSON.parse(JSON.stringify(g)); ng.ownerUid = Store.uid; await Store.saveGame(ng); }
     await Store.deleteGame(id);
     // Effacée pour vrai : ni l'Accueil, ni la bande « Carte de pointage », ni Ronde ne la proposent encore (Banc d'essai M6c, 24 décembre 2026)
+    oublierPartie(id);
+  }
+  function oublierPartie(id) {
     if (S.historyList) S.historyList = S.historyList.filter(x => x.id !== id);
     if (S.game && S.game.id === id) S.game = null;
     if (ls.get('pelland.lastGame', null) === id) { ls.set('pelland.lastGame', null); ls.set('pelland.lastGameInfo', null); }
@@ -35,13 +38,15 @@
     if (S.unwatchPres) S.unwatchPres();
     S.unwatchPres = Store.watchPresence(id, p => { S.presenceBlocked = p === null; S.presence = p || {}; if (S.view === 'game' && S.game) render(); });
     let first = true;
+    const introuvable = () => { $('#view').innerHTML = `<section class="card"><h2>Partie ${esc(id)} introuvable</h2><p class="note">Elle a peut-être été effacée. Sinon, vérifie le code avec le responsable.</p></section>`; };
     S.unwatch = Store.watchGame(id, g => {
       if (!Store.copiesAMoi()) return;   // déconnexion, ou autre compte : une lecture tardive ne doit pas réécrire la dernière partie pour le compte suivant
+      if (!g) { oublierPartie(id); if (S.view === 'game') { S.game = null; render(); introuvable(); } return; }   // effacée, peut-être par quelqu'un d'autre
       const keepHole = S.game && !isOwner() ? S.game.currentHole : null;
       S.game = g; if (keepHole && !first) { /* les joueurs suivent le trou du responsable */ }
       first = false; ls.set('pelland.lastGame', id); ls.set('pelland.lastGameInfo', { id, createdAt: g.createdAt, course: g.course.name, players: g.players.map(p => p.name), hole: L.trouCourant(g) }); render();
     });
-    setTimeout(() => { if (S.view === 'game' && !S.game) { $('#view').innerHTML = `<section class="card"><h2>Partie ${esc(id)} introuvable</h2><p class="note">Vérifiez le code avec le responsable.</p></section>`; } }, 6000);
+    setTimeout(() => { if (S.view === 'game' && !S.game) introuvable(); }, 6000);
   }
 
   // Applique des actions (responsable seulement) et enregistre.

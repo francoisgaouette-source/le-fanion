@@ -611,6 +611,8 @@
     cacheGames(l) { if (!this.copiesAMoi() || !(l || []).length) return; const cle = this.cleParties(), all = ls.get(cle, {}); l.forEach(g => { if (g && g.id) all[g.id] = g; }); const ids = Object.keys(all); if (ids.length > 40) ids.sort((a, b) => (all[a].updatedAt || 0) - (all[b].updatedAt || 0)).slice(0, ids.length - 40).forEach(k => delete all[k]); ls.set(cle, all); },
     // Les parties de ce groupe gardées sur l'appareil pour ce compte, avec les cartes en attente (sans attendre la base)
     partiesCopie() { let list = Object.values(ls.get(this.cleParties(), {})).filter(g => g.groupId === this.gid); const q = ls.get(this.cleFile('file'), {}); Object.values(q).filter(g => g.groupId === this.gid).forEach(g => { list = list.filter(x => x.id !== g.id).concat([g]); }); return list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); },
+    // Une partie effacée (par moi, ou par quelqu'un d'autre) : sa copie part de l'appareil. Une carte en attente d'envoi reste toujours.
+    oublierCopies(ids) { if (!this.copiesAMoi()) return; const c = ls.get(this.cleParties(), {}), l = ids.filter(id => c[id] && !this.pending(id)); if (l.length) { l.forEach(id => { delete c[id]; }); ls.set(this.cleParties(), c); } },
     cachedGame(id) { return ls.get(this.cleParties(), {})[id] || null; },
     async getGame(id) {
       if (this.mode === 'cloud') {
@@ -694,7 +696,8 @@
       (this._subs[id] = this._subs[id] || []).push(cb);
       if (this.mode === 'cloud') {
         const c = this.cachedGame(id); if (c) cb(c);
-        this.getGame(id).then(g => g && cb(g)).catch(e => toast('Lecture impossible : ' + e.message));
+        // La base répond « rien » pour ce compte : la partie est effacée (ou n'est plus à nous). L'ancien lien ne rouvre pas la copie de l'appareil.
+        this.getGame(id).then(async g => { if (g) return cb(g); if (await this.compteOuvert()) { this.oublierCopies([id]); cb(null); } }).catch(e => toast('Lecture impossible : ' + e.message));
         const off = this.watch('parties', 'id', id, r => { if (!this.pending(id)) { const g = fromDb(r.data); this.vueServeur(g); this.cacheGame(g); cb(g); } });
         return () => { off(); this._subs[id] = (this._subs[id] || []).filter(x => x !== cb); };
       }
@@ -734,7 +737,7 @@
     },
     async deleteGame(id) {
       if (this.mode === 'cloud') { const q = ls.get(this.cleFile('file'), {}); delete q[id]; ls.set(this.cleFile('file'), q); ok(await this.sb.from('parties').delete().eq('id', id));
-        if (this.copiesAMoi()) { const c = ls.get(this.cleParties(), {}); if (c[id]) { delete c[id]; ls.set(this.cleParties(), c); } }   // effacée pour vrai : la copie de l'appareil aussi, la bande « Carte » ne la propose plus
+        this.oublierCopies([id]);   // effacée pour vrai : la copie de l'appareil aussi, la bande « Carte » ne la propose plus
         return; }
       const all = ls.get('pelland.games', {}); delete all[id]; ls.set('pelland.games', all);
     },
@@ -770,9 +773,11 @@
     },
     async listGames() {
       if (this.mode === 'cloud') {
-        let list = [], copie = false;
+        let list = [], copie = false; const debut = Date.now(), gid = this.gid;
         try { if (navigator.onLine === false) throw new Error('hors ligne');   // hors réseau : la copie de l'appareil, sans attendre la base (Banc d'essai, 24 décembre 2026)
-          list = (ok(await this.sb.from('parties').select('data').eq('group_id', this.gid).order('updated_at', { ascending: false }).limit(200)) || []).map(r => fromDb(r.data)); list.forEach(g => { if (!this.pending(g.id)) this.vueServeur(g); }); this.cacheGames(list.filter(g => !this.pending(g.id))); }
+          list = (ok(await this.sb.from('parties').select('data').eq('group_id', gid).order('updated_at', { ascending: false }).limit(200)) || []).map(r => fromDb(r.data)); list.forEach(g => { if (!this.pending(g.id)) this.vueServeur(g); }); this.cacheGames(list.filter(g => !this.pending(g.id)));
+          // La liste complète du groupe : une copie qui n'y est plus a été effacée par quelqu'un d'autre. Pas une partie créée pendant la lecture.
+          if (list.length < 200 && await this.compteOuvert()) { const la = new Set(list.map(g => g.id)); this.oublierCopies(Object.values(ls.get(this.cleParties(), {})).filter(g => g.groupId === gid && !la.has(g.id) && Math.max(g.updatedAt || 0, g.createdAt || 0) < debut - 60e3).map(g => g.id)); } }
         catch (e) { list = this.partiesCopie(); copie = true; }
         const q = ls.get(this.cleFile('file'), {}); Object.values(q).filter(g => g.groupId === this.gid).forEach(g => { list = list.filter(x => x.id !== g.id).concat([g]); });
         this.lectureCopie = copie;   // la dernière lecture vient de la copie de l'appareil (base injoignable) : la page le dit (Banc d'essai L1, 24 décembre 2026)
@@ -4634,6 +4639,9 @@ ${SPORT.bienvenueVous}</ul></section>
     if (g && g.ownerUid !== Store.uid) { const ng = JSON.parse(JSON.stringify(g)); ng.ownerUid = Store.uid; await Store.saveGame(ng); }
     await Store.deleteGame(id);
     // Effacée pour vrai : ni l'Accueil, ni la bande « Carte de pointage », ni Ronde ne la proposent encore (Banc d'essai M6c, 24 décembre 2026)
+    oublierPartie(id);
+  }
+  function oublierPartie(id) {
     if (S.historyList) S.historyList = S.historyList.filter(x => x.id !== id);
     if (S.game && S.game.id === id) S.game = null;
     if (ls.get('pelland.lastGame', null) === id) { ls.set('pelland.lastGame', null); ls.set('pelland.lastGameInfo', null); }
@@ -4645,13 +4653,15 @@ ${SPORT.bienvenueVous}</ul></section>
     if (S.unwatchPres) S.unwatchPres();
     S.unwatchPres = Store.watchPresence(id, p => { S.presenceBlocked = p === null; S.presence = p || {}; if (S.view === 'game' && S.game) render(); });
     let first = true;
+    const introuvable = () => { $('#view').innerHTML = `<section class="card"><h2>Partie ${esc(id)} introuvable</h2><p class="note">Elle a peut-être été effacée. Sinon, vérifie le code avec le responsable.</p></section>`; };
     S.unwatch = Store.watchGame(id, g => {
       if (!Store.copiesAMoi()) return;   // déconnexion, ou autre compte : une lecture tardive ne doit pas réécrire la dernière partie pour le compte suivant
+      if (!g) { oublierPartie(id); if (S.view === 'game') { S.game = null; render(); introuvable(); } return; }   // effacée, peut-être par quelqu'un d'autre
       const keepHole = S.game && !isOwner() ? S.game.currentHole : null;
       S.game = g; if (keepHole && !first) { /* les joueurs suivent le trou du responsable */ }
       first = false; ls.set('pelland.lastGame', id); ls.set('pelland.lastGameInfo', { id, createdAt: g.createdAt, course: g.course.name, players: g.players.map(p => p.name), hole: L.trouCourant(g) }); render();
     });
-    setTimeout(() => { if (S.view === 'game' && !S.game) { $('#view').innerHTML = `<section class="card"><h2>Partie ${esc(id)} introuvable</h2><p class="note">Vérifiez le code avec le responsable.</p></section>`; } }, 6000);
+    setTimeout(() => { if (S.view === 'game' && !S.game) introuvable(); }, 6000);
   }
 
   // Applique des actions (responsable seulement) et enregistre.

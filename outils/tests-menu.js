@@ -79,6 +79,22 @@ vrai('carte de la ligue', /Ligue du mardi[\s\S]*1 \/ 4 soirées/.test(monde({ li
   const essai = async (panne) => { const S = { game: partie('A'), historyList: [partie('A'), partie('B')] }, Store = { uid: 'u1', saveGame: async () => {}, deleteGame: async () => { if (panne) throw new Error('panne'); } };
     await new Function('S', 'Store', 'ls', f + '\nreturn removeGame;')(S, Store, { get: () => null, set() {} })('A').catch(() => {}); return [S.game && S.game.id, ids(S.historyList)]; };
   egal('effacée : ni ouverte, ni dans la liste', await essai(false), [null, ['B']]); egal('effacement raté : la carte reste', await essai(true), ['A', ['A', 'B']]);
+  // ---- Effacée par quelqu'un d'autre : la copie de cet appareil part, jamais une carte en attente (ChatGPT, dossier af873560) ----
+  { const D = lire('golf/donnees.js'), mem = {}, copie = x => JSON.parse(JSON.stringify(x)), vieux = (id, o) => partie(id, o), srv = { liste: [], panne: null, compte: true };
+    const q = { select: () => q, eq: (k, v) => { q.id = k === 'id' ? v : null; return q; }, order: () => q, limit: async () => srv.panne ? { error: srv.panne } : { data: srv.liste.map(data => ({ data })) }, maybeSingle: async () => srv.panne ? { error: srv.panne } : { data: srv.liste.filter(g => g.id === q.id).map(data => ({ data }))[0] || null } };
+    const Store = {}; new Function('Store', 'ls', 'ok', 'fromDb', 'toast', 'navigator', 'BETA', D.slice(D.indexOf('  Object.assign(Store, {'), D.indexOf('\n  });') + 6))(Store, { get: (k, d) => k in mem ? copie(mem[k]) : d, set: (k, v) => { mem[k] = copie(v); } }, r => { if (r.error) throw r.error; return r.data; }, x => x, () => {}, { onLine: true }, false);
+    Object.assign(Store, { mode: 'cloud', uid: 'u1', gid: 'g1', sb: { from: () => q }, _subs: {}, watch: () => () => {}, compteOuvert: async () => srv.compte });
+    const poser = () => { mem['fanion.parties.u1'] = { A: vieux('A'), B: vieux('B'), N: vieux('N', { updatedAt: Date.now() }), X: vieux('X', { groupId: 'g2' }), P: vieux('P') }; mem['fanion.file.u1'] = { P: vieux('P') }; }, la = () => Object.keys(mem['fanion.parties.u1']).sort().join('');
+    srv.liste = [vieux('B')]; poser(); await Store.listGames(); egal('A effacée ailleurs : sa copie part ; la neuve, l’autre groupe et celle en attente restent', la(), 'BNPX');
+    poser(); srv.compte = false; srv.liste = []; await Store.listGames(); egal('session perdue, liste vide : on garde tout', la(), 'ABNPX'); srv.compte = true;
+    poser(); srv.panne = new Error('panne'); await Store.listGames(); egal('base en panne : on garde tout', la(), 'ABNPX'); srv.panne = null;
+    const ouvrir = async id => { const vus = []; Store.watchGame(id, g => vus.push(g && g.id)); await new Promise(r => setImmediate(r)); await new Promise(r => setImmediate(r)); return vus; };
+    poser(); srv.liste = [vieux('B')]; egal('ancien lien d’une partie effacée : la copie s’efface devant la base', [await ouvrir('A'), la()], [['A', null], 'BNPX']);
+    poser(); egal('carte en attente : elle s’ouvre', await ouvrir('P'), ['P', 'P']); srv.panne = new Error('panne'); poser(); egal('lien, base en panne : la copie reste', [await ouvrir('A'), la()], [['A', 'A'], 'ABNPX']); }
+  { const g = src.slice(src.indexOf('  function oublierPartie('), src.indexOf('  // Applique des actions')), vue = { innerHTML: '' }, S = { historyList: [partie('A'), partie('B')], undo: [] }, mem = {}; let cb, rendus = 0;
+    new Function('S', 'Store', 'ls', 'L', 'render', '$', 'esc', 'isOwner', 'setTimeout', g + '\nreturn openGame;')(S, { watchPresence: () => () => {}, watchGame: (id, f) => { cb = f; return () => {}; }, copiesAMoi: () => true }, { get: (k, d) => k in mem ? mem[k] : d, set: (k, v) => { mem[k] = v; } }, { trouCourant: () => 7 }, () => { rendus++; }, () => vue, esc, () => false, () => {})('A');
+    cb(partie('A')); egal('la copie s’affiche d’abord', [S.game.id, mem['pelland.lastGame']], ['A', 'A']); cb(null);
+    egal('puis la base dit « effacée » : plus rien ne la propose', [S.game, ids(S.historyList), mem['pelland.lastGame'], /introuvable[\s\S]*effacée/.test(vue.innerHTML)], [null, ['B'], null, true]); }
   // ---- « Plus » au téléphone (Banc d'essai M8) ----
   const plusSrc = lire('golf/finis-partie.js'), fp = plusSrc.slice(plusSrc.indexOf('  function feuillePlus()'));
   const feuille = gratuit => { let html = '', alle = null; const btns = []; const corps = fp.slice(0, fp.indexOf('\n  }\n') + 5);
