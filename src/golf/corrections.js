@@ -96,7 +96,14 @@
   document.addEventListener('click', async e => {
     const b = e.target.closest && e.target.closest('[data-effacee-remettre],[data-effacee-laisser]'); if (!b) return;
     const id = b.dataset.effaceeRemettre || b.dataset.effaceeLaisser, oui = !!b.dataset.effaceeRemettre; b.disabled = true;
-    if (!await Store.choisirEffacee(id, oui, b.dataset.vu)) { toast('Cette partie a changé. Regarde l’avis avant de choisir.'); return render(); }
+    if (!await Store.choisirEffacee(id, oui, b.dataset.vu)) {
+      if (effaceesDe().includes(id)) toast('Cette partie a changé. Regarde l’avis avant de choisir.');
+      else {   // l'autre onglet a déjà répondu : rien n'est refait ; laissée, sa carte se ferme ici aussi
+        toast('Ton choix est déjà fait.');
+        if ((ls.get(Store.cleFile('laissees'), {}) || {})[id] && !Store.pending(id)) { if (S.historyList) S.historyList = S.historyList.filter(x => x.id !== id); if (S.game && S.game.id === id) { go('home'); S.game = null; } }
+      }
+      return render();
+    }
     if (oui) return render();
     if (ls.get('pelland.lastGame', null) === id) { ls.set('pelland.lastGame', null); ls.set('pelland.lastGameInfo', null); }
     if (S.historyList) S.historyList = S.historyList.filter(x => x.id !== id);
