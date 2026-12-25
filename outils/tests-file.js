@@ -129,6 +129,12 @@ const depart = carte({}, T, 'u-b', 'autre'), vieille = carte({ 7: 4 }, T + 1), n
   egal('droits perdus sans rien toucher : l’avis perd ses détails au prochain passage', await perd({ uid: 'u-b' }, z => z.envoyer()), vide);
   { const s = { uid: 'u-b' }, z = appareil({ 'fanion.file.u-b': q(B4), 'fanion.depart.u-b': q(depart) }, null, 'u-b', s); await z.envoyer(); s.uid = 'u-c'; await z.choisir(true); egal('un autre compte ouvert : rien ne part, la file de B reste à B', [z.carte(), z.envois(), z.attend(), z.refus()], [null, 0, 1, {}]);
     s.uid = 'u-b'; s.groupeMuet = true; const w = parti({ uid: 'u-b' }); await w.envoyer(); await w.envoyer(); egal('toujours membre : le choix attend', [w.attend(), w.file().effacee], [1, true]); }
+  // Deux onglets, deux avis identiques : le premier choix règle la question (ChatGPT, dossier af873560)
+  y = parti(); await y.envoyer(); { const vu = y.file().updatedAt; await y.choisir(false, vu); await y.choisir(true, vu); egal('« Laisser », puis « Remettre » du même avis dans l’autre onglet : rien ne revient', [y.carte(), y.envois(), y.attend()], [null, 0, 0]); }
+  y = parti(); await y.envoyer(); { const vu = y.file().updatedAt; await y.choisir(true, vu); await y.choisir(false, vu); egal('« Remettre », puis « Laisser » du même avis : la partie reste', [y.srv(), y.envois(), y.attend()], [[4, null], 1, 0]); }
+  // La carte laissée, encore ouverte dans l'autre onglet : un score de plus ne la recrée pas, la question revient
+  y = parti(); await y.envoyer(); await y.choisir(false); y.saisir(carte({ 7: 4, 8: 6 }, T + 9)); await y.envoyer(); egal('« Laisser », puis un score dans l’autre onglet : pas recréée, la question revient', [y.carte(), y.envois(), (y.file() || {}).effacee], [null, 0, true]);
+  await y.choisir(true); egal('… et « Remettre » la ramène une fois', [y.srv(), y.envois(), y.attend()], [[4, 6], 1, 0]);
   y = parti({ uid: 'u-b', groupeMuet: true }); await y.envoyer(); egal('dans le doute (lecture en panne) : le score attend', [y.carte(), y.attend(), y.file().effacee], [null, 1, undefined]);
   { const s = { uid: 'u-b', entre: v => { v.carte = null; } }; y = appareil({ 'fanion.file.u-b': q(B4), 'fanion.depart.u-b': q(depart) }, depart, 'u-b', s); await y.envoyer().catch(() => {}); egal('effacée juste avant l’écriture : pas recréée', [y.carte(), y.envois()], [null, 0]); }
   // Limite connue : la réponse de la création s'est perdue, puis quelqu'un a effacé. L'appareil ne peut pas le savoir : il recrée, comme une vraie création hors ligne
