@@ -38,7 +38,7 @@
     if (S.unwatchPres) S.unwatchPres();
     S.unwatchPres = Store.watchPresence(id, p => { S.presenceBlocked = p === null; S.presence = p || {}; if (S.view === 'game' && S.game) render(); });
     let first = true;
-    const introuvable = () => { $('#view').innerHTML = `<section class="card"><h2>Partie ${esc(id)} introuvable</h2><p class="note">Elle a peut-être été effacée. Sinon, vérifie le code avec le responsable.</p></section>`; };
+    const introuvable = () => { $('#barTitle').textContent = 'Carte de pointage'; $('#view').innerHTML = `<section class="card"><h2>Partie ${esc(id)} introuvable</h2><p class="note">Elle a peut-être été effacée. Sinon, vérifie le code avec le responsable.</p></section>`; };
     S.unwatch = Store.watchGame(id, g => {
       if (!Store.copiesAMoi()) return;   // déconnexion, ou autre compte : une lecture tardive ne doit pas réécrire la dernière partie pour le compte suivant
       if (!g) { oublierPartie(id); if (S.view === 'game') { S.game = null; render(); introuvable(); } return; }   // effacée, peut-être par quelqu'un d'autre
