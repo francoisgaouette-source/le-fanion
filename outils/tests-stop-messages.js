@@ -19,7 +19,7 @@ function monde({ connus, lecture = [], mode = 'cloud', stopTextos = true, serveu
   const S = { players, bank: [], view: 'home' }, feuille = { hidden: true }, ecoute = {}, doc = { hidden: false, addEventListener(t, f) { (ecoute[t] = ecoute[t] || []).push(f); }, removeEventListener(t, f) { ecoute[t] = (ecoute[t] || []).filter(g => g !== f); } };
   const voir = cache => { doc.hidden = cache; (ecoute.visibilitychange || []).slice().forEach(f => f()); };
   const env = { window: win, location: { hostname: 'app.lefanion.ai' }, document: doc, $: () => feuille, navigator: { userAgent: 'Android' }, MARQUE: { api: '', duNom: '', site: '' }, SPORT: { stopTextos }, Store, S,
-    toast: t => m.avis.push(t), dix: n => String(n || '').replace(/\D/g, '').slice(-10), fmtPhone: x => x, esc: x => x, render() { }, APP: '', setTimeout: f => setTimeout(f, 0), lignePayant: () => '', joueursGratuits: () => [],
+    toast: t => m.avis.push(t), dix: n => String(n || '').replace(/\D/g, '').slice(-10), fmtPhone: x => x, esc: x => x, render() { }, APP: '', setTimeout: (f, ms) => setTimeout(f, ms === 8000 && m.lecture !== 'lente' ? 8000 : 0), lignePayant: () => '', joueursGratuits: () => [],
     fetch: async u => { if (String(u).endsWith('/status')) return { ok: true, json: async () => ({ ready: serveur }) }; if (panne) throw new Error('coupure'); return { ok: true, json: async () => ({ sent: 1 }) }; } };
   // Ce que le fichier déclare lui-même n'a pas à être fourni
   for (const k of Object.keys(env)) if (new RegExp('^  (?:const|let|function|async function) ' + k + '\\b', 'm').test(src)) delete env[k];
@@ -53,6 +53,13 @@ const A = '5145550101', B = '5145550102', a = x => x.m.ouverts.map(u => [u.inclu
     compte: x => { x.Store.uid = 'u2'; }, groupe: x => { x.Store.gid = 'g2'; }, 'fenêtre de choix rouverte': x => { x.feuille.hidden = false; } };
   for (const [nom, pendant] of Object.entries(gestes)) for (const voie of ['openSmsApp', 'openSms']) {
     x = monde({ lecture: [], pendant }); egal(`${nom} changé (${voie}) : fermé, et c’est dit`, [await x[voie]([A], 'Salut'), a(x), x.m.avis.length, /tu as changé/.test(x.m.avis[0])], [false, [], 1, true]); }
+  // Partir puis revenir avant la fin de la lecture : l'ancienne demande reste annulée, un nouveau toucher ouvre
+  const tour = (change, remet) => async x => { change(x); await new Promise(f => setTimeout(f, 250)); remet(x); };
+  const retours = { page: tour(gestes.écran, x => { x.S.view = 'home'; }), compte: tour(gestes.compte, x => { x.Store.uid = 'u1'; }), groupe: tour(gestes.groupe, x => { x.Store.gid = 'g1'; }), 'fenêtre de choix': tour(gestes['fenêtre de choix rouverte'], x => { x.feuille.hidden = true; }) };
+  await Promise.all(Object.entries(retours).flatMap(([nom, pendant]) => ['openSmsApp', 'openSms'].map(async voie => {
+    let une = true; const x = monde({ lecture: [], pendant: y => { if (une) { une = false; return pendant(y); } } });
+    egal(`${nom} : parti puis revenu (${voie}) : fermé, et c’est dit`, [await x[voie]([A], 'Salut'), a(x), /tu as changé/.test(x.m.avis[0])], [false, [], true]);
+    await x[voie]([A], 'Salut'); egal(`${nom} : un nouveau toucher ouvre (${voie})`, a(x), [[true, false]]); })));
   x = monde({ lecture: [], pendant: gestes.compte }); await x.openSmsApp([A], 'Salut'); egal('compte changé : la liste lue pour l’ancien compte n’est pas gardée', x.Store.arrets, null);
   x = monde({ lecture: 'coupure', pendant: gestes.écran }); await x.openSmsApp([A], 'Salut'); egal('écran changé et lecture ratée : un seul avis', x.m.avis.length, 1);
   // « J'ai le goût de jouer » : l'app envoie, puis ouvre elle-même la page de la partie. Ce n'est pas un changement d'idée.

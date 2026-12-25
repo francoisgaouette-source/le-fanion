@@ -6200,11 +6200,11 @@ ${SPORT.bienvenueVous}</ul></section>
   // elle-même de page juste après l'envoi (« J'ai le goût de jouer »).
   function momentEnvoi() {
     const page = () => JSON.stringify([S.view, S.offreId, S.rondeSel, S.game && S.game.id]), feuille = () => !$('#sheetWrap').hidden;
-    const gid = Store.gid, uid = Store.uid; let p, f;
-    return {
-      pret: Promise.resolve().then(() => { p = page(); f = feuille(); }),
-      change: () => Store.gid !== gid || Store.uid !== uid || page() !== p || (!f && feuille()),
-    };
+    const gid = Store.gid, uid = Store.uid; let p, f, parti = false;
+    const change = () => (parti = parti || Store.gid !== gid || Store.uid !== uid || page() !== p || (!f && feuille()));
+    // Partir puis revenir compte aussi : on regarde pendant toute l'attente (une minute au plus), et une demande annulée le reste
+    const pret = Promise.resolve().then(() => { p = page(); f = feuille(); const t = setInterval(() => { if (change() || Date.now() - debut > 60000) clearInterval(t); }, 100), debut = Date.now(); });
+    return { pret, change };
   }
   let dernierMessage = null;   // le dernier message demandé : lui seul s'ouvre
   // Le serveur vient d'apprendre un STOP que l'app ouverte ne connaissait pas : on le retient tout de suite
