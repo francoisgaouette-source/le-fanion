@@ -105,3 +105,10 @@ Faite, pas encore en ligne (`main` reste sur Firebase) :
 - Table `terrains_repertoire` (migration `migrations/20261206_terrains_repertoire.sql`) : une ligne par club, `statut` = `a_verifier`, `en_banque` ou `ecarte`. Aucune règle d'accès : seul `console-pont` (clé de service) la lit et la change. L'app ne la voit jamais.
 - `worker.js`, `/api/terrains` : l'action `region` donne maintenant `acces`, `adresse` et `site` pour chaque club; l'action `fiche` aussi (lus sur le site du club). Pour l'équipe de la console, le plafond passe à 250 recherches à l'heure (40 pour les organisateurs).
 - Un terrain de la banque peut porter `acces` (`public`, `semi_prive`, `prive`) et `adresse` (dans `data`).
+
+## Cellulaires et anciens joueurs (24 et 25 décembre 2026, dossier 5184cccc ; appliqué nulle part encore)
+- `migrations/20261224_cellulaires_organisateurs.sql`, puis `migrations/20261225_anciens_joueurs.sql`, dans cet ordre, avec l'app qui les accompagne.
+- Les anciens joueurs quittent `donnees_groupe.data.joueursRetires` pour la table `anciens_joueurs` (propriétaire seulement). Un déclencheur enlève
+  cette liste de toute écriture dans `donnees_groupe`. `remettre_ancien(id)` : tout ou rien, jamais de doublon.
+- Essai : `node supabase/tests/anciens_joueurs.mjs <dossier de @electric-sql/pglite>`.
+- Base d'essai d'abord. Vraie base : décision à part de Francois, au moment de « publie ».

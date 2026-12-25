@@ -77,8 +77,24 @@ const droits = async (o = {}) => {
   await new Function('SPORT', 'Store', 'S', 'navigator', 'ownerId', 'isOrganizer', 'meId', 'closeSheet', 'render', 'localStorage', 'location', morceauDroits[0] + '\nreturn relireDroits();')({ cellulairesOrganisateurs: !o.raquette }, Store, S, { onLine: !o.coupe }, ownerId, id => id === ownerId(), () => 'moi', () => {}, () => { rendus++; }, { removeItem: k => copies.delete(k) }, page);
   return { tel: [...S.players, ...S.bank, ...S.retiredPl].filter(p => p.phone).map(p => p.id), arrets: !!Store.arrets, rendus: rendus > 0, copies: [...copies], neuf: page.href === '/' && Store.sorti === true };
 };
+// ---- Les anciens joueurs : « Remettre » et ✕ (commun/liaisons.js) disent seulement ce que la base a confirmé
+const boutonsAnciens = lire('src/commun/liaisons.js').replace(/\r/g, '').match(/      const relireAnciens = [\s\S]*?(?=      v\.querySelectorAll\('\[data-phone\]'\))/);
+vrai('les boutons des anciens joueurs sont dans liaisons.js', boutonsAnciens);
+const anciens = async (geste, o = {}) => {
+  const b = { dataset: { remettre: '0', oublier: '0' }, disabled: false }, S = { players: [], bank: [], retiredPl: [{ id: 'a', name: 'Alain', phone: '5145550111' }, { id: 'b', name: 'Béa', phone: '' }] }, dit = [], invite = [], appels = [];
+  const panne = o.erreur && new Error(o.erreur), Store = { listPlayers: async () => o.actif ? [{ id: 'ancien-a' }] : [], listBank: async () => [], retiredPlayers: async () => o.actif ? [{ id: 'b', name: 'Béa' }] : S.retiredPl,
+    remettreAncien: async x => { appels.push(x.id); if (panne) throw panne; return { id: 'ancien-' + x.id, deja: !!o.deja }; }, oublierAncien: async x => { appels.push(x.id); if (panne) throw panne; } };
+  new Function('v', 'S', 'Store', 'roomLeft', 'toast', 'SG', 'planOf', 'render', 'inviteText', boutonsAnciens[0])({ querySelectorAll: q => q.includes(geste) ? [b] : [] }, S, Store, () => 5, t => dit.push(t), () => true, () => ({ max: 32 }), () => {}, (n, t, id) => invite.push(id));
+  await b.onclick(); return { dit, invite, appels, restent: S.retiredPl.map(x => x.id), actifs: S.players.length };
+};
 const TOUS = ['moi', 'p2', 'p3', 'p4'];
 (async () => {
+egal('remettre : confirmé, puis l’invitation', await anciens('remettre', { actif: true }), { dit: ['Alain est de retour dans tes joueurs.'], invite: ['ancien-a'], appels: ['a'], restent: ['b'], actifs: 1 });
+egal('déjà remis : pas de deuxième invitation', await anciens('remettre', { actif: true, deja: true }), { dit: ['Alain est déjà dans tes joueurs.'], invite: [], appels: ['a'], restent: ['b'], actifs: 1 });
+egal('réponse perdue : on relit et on demande de vérifier', await anciens('remettre', { actif: true, erreur: 'Failed to fetch' }), { dit: ['Pas de réponse. Vérifie si Alain est déjà dans tes joueurs avant de réessayer.'], invite: [], appels: ['a'], restent: ['b'], actifs: 1 });
+egal('refus : rien n’est annoncé', await anciens('remettre', { erreur: 'refus' }), { dit: ['Impossible : refus'], invite: [], appels: ['a'], restent: ['a', 'b'], actifs: 0 });
+egal('enlever : seulement A', await anciens('oublier'), { dit: ['Alain est enlevé de la banque.'], invite: [], appels: ['a'], restent: ['b'], actifs: 0 });
+egal('enlever raté : A reste et l’erreur est dite', await anciens('oublier', { erreur: 'coupé' }), { dit: ['Impossible : coupé'], invite: [], appels: ['a'], restent: ['a', 'b'], actifs: 0 });
 egal('propriétaire inchangé : rien ne bouge', await droits(), { tel: TOUS, arrets: true, rendus: false, copies: ['fanion.snap.g1.u1', 'fanion.snap.g2.u1'], neuf: false });
 egal('groupe transféré : seulement mon numéro, même si la relecture échoue', await droits({ owner: 'denis' }), { tel: ['moi'], arrets: false, rendus: true, copies: ['fanion.snap.g2.u1'], neuf: true });
 const gagne = await droits({ avant: 'denis' }); egal('je deviens propriétaire : pas de page neuve', [gagne.neuf, gagne.rendus, gagne.tel], [false, true, TOUS]);

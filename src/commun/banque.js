@@ -256,7 +256,7 @@
       ${inviter ? '' : banqueHtml()}
       ${isProprio() && (S.retiredPl || []).length ? `<h3 class="acct-h">Joueur retiré (${S.retiredPl.length})</h3><p class="note"><b>Banque : ${S.players.length + S.retiredPl.length} / ${BANQUE_MAX} joueurs</b> (${SG() ? 'tes joueurs et les retirés' : 'groupe et retirés'} ; au-delà, les plus anciens retirés sont oubliés). Ils ne font plus partie du groupe : plus de notifications ni d’accès. Leur nom et leur cellulaire restent ici pour les remettre en un geste.</p>
         <div class="list">${S.retiredPl.map((x, i) => `<div class="item pl-row retire-row"><div><b>${esc(x.name)}</b><span>${x.phone ? '☎ ' + esc(fmtPhone(x.phone)) + ' · ' : ''}retiré le ${new Date(x.retireLe).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' })}</span></div>
-          <span class="row" style="flex-wrap:nowrap;flex:none"><button class="btn small" data-remettre="${i}" type="button">Remettre</button><button class="btn ghost small" data-oublier="${i}" type="button" aria-label="Enlever ${esc(x.name)} de la banque">✕</button></span></div>`).join('')}</div>` : ''}`;
+          <span class="row" style="flex-wrap:nowrap;flex:none">${x.phone && S.players.concat(S.bank || []).some(p => p.phone === x.phone) ? `<span class="note">Déjà ${SG() ? 'dans tes joueurs' : 'dans le groupe'}</span>` : `<button class="btn small" data-remettre="${i}" type="button">Remettre</button>`}<button class="btn ghost small" data-oublier="${i}" type="button" aria-label="Enlever ${esc(x.name)} de la banque">✕</button></span></div>`).join('')}</div>` : ''}`;
   }
   // Statut d'invitation d'un joueur : compte créé, invité en attente, ou sans cellulaire
   // Notifications de chaque joueur, pour l'organisateur (lu dans subs du groupe)

@@ -286,7 +286,7 @@
       const r = await this.sb.from('telephones').upsert({ player_id: id, group_id: groupId || this.gid, phone: digits, e164: this.phoneE164(digits) });
       if (r.error) { console.warn('telephones', r.error.message);
         // Refus des règles d'accès (pas le droit de changer ce numéro) : une phrase claire, et pas l'avis « la base a refusé » (Banc d'essai, 24 décembre 2026)
-        if (r.error.code === '42501' || /row-level security|permission denied/i.test(r.error.message)) { if (strict) throw new Error('Seul un organisateur du groupe, ou la personne elle-même, peut changer ce numéro.'); return; }
+        if (r.error.code === '42501' || /row-level security|permission denied/i.test(r.error.message)) { if (strict) throw new Error(`${SPORT.cellulairesOrganisateurs ? 'Seul l’organisateur' : 'Seul un organisateur du groupe'}, ou la personne elle-même, peut changer ce numéro.`); return; }
         this.phonesBlocked = true; if (strict) throw new Error(/duplicate|unique/i.test(r.error.message) ? 'Ce cellulaire est déjà inscrit.' : 'Numéro non conservé. Réessaie dans un moment.'); }
       else this.phonesBlocked = false;
     },
@@ -434,13 +434,27 @@
       ls.set('pelland.players', ls.get('pelland.players', []).map(x => x.id === id ? { ...x, name: name.trim() } : x));
     },
     // Joueurs retirés du groupe : gardés dans la banque (nom, cellulaire) pour les remettre en un geste
+    // Le Fanion : les anciens joueurs sont dans une table à part, seulement pour le propriétaire (20261225_anciens_joueurs.sql, dossier 5184cccc)
     async retiredPlayers() {
+      if (this.mode === 'cloud' && SPORT.cellulairesOrganisateurs) return (ok(await this.sb.from('anciens_joueurs').select('id, name, phone, retire_le').eq('group_id', this.gid).order('retire_le', { ascending: false })) || []).map(x => ({ id: x.id, name: x.name, phone: x.phone, retireLe: +x.retire_le }));
       if (this.mode === 'cloud') { const g = await this.gdata(); return (g && g.joueursRetires) || []; }
       return ls.get('pelland.joueursRetires', []);
     },
     async setRetiredPlayers(list) {
       if (this.mode === 'cloud') return this.setGdata('joueursRetires', list);
       ls.set('pelland.joueursRetires', list);
+    },
+    // Un seul à la fois : jamais toute la liste renvoyée (une vieille page ramènerait les autres)
+    async oublierAncien(x) {
+      if (this.mode === 'cloud' && SPORT.cellulairesOrganisateurs) { ok(await this.sb.from('anciens_joueurs').delete().eq('id', x.id)); return; }
+      await this.setRetiredPlayers((S.retiredPl || []).filter(y => y !== x));
+    },
+    // Remettre : { id, deja }. Dans Le Fanion, une seule opération dans la base ; refaite, elle rend le même joueur
+    async remettreAncien(x) {
+      if (this.mode === 'cloud' && SPORT.cellulairesOrganisateurs) return ok(await this.sb.rpc('remettre_ancien', { p_id: x.id }));
+      const np = await this.savePlayer(x.name, S.players.length);
+      if (x.phone && x.phone.length >= 10) { try { await this.setPhone(np, x.phone); } catch (e) { } }
+      await this.oublierAncien(x); return { id: np && np.id, deja: false };
     },
     async keepInBank(p) {
       if (!p) return;
@@ -3941,7 +3955,7 @@ ${SPORT.bienvenueVous}</ul></section>
       ${inviter ? '' : banqueHtml()}
       ${isProprio() && (S.retiredPl || []).length ? `<h3 class="acct-h">Joueur retiré (${S.retiredPl.length})</h3><p class="note"><b>Banque : ${S.players.length + S.retiredPl.length} / ${BANQUE_MAX} joueurs</b> (${SG() ? 'tes joueurs et les retirés' : 'groupe et retirés'} ; au-delà, les plus anciens retirés sont oubliés). Ils ne font plus partie du groupe : plus de notifications ni d’accès. Leur nom et leur cellulaire restent ici pour les remettre en un geste.</p>
         <div class="list">${S.retiredPl.map((x, i) => `<div class="item pl-row retire-row"><div><b>${esc(x.name)}</b><span>${x.phone ? '☎ ' + esc(fmtPhone(x.phone)) + ' · ' : ''}retiré le ${new Date(x.retireLe).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' })}</span></div>
-          <span class="row" style="flex-wrap:nowrap;flex:none"><button class="btn small" data-remettre="${i}" type="button">Remettre</button><button class="btn ghost small" data-oublier="${i}" type="button" aria-label="Enlever ${esc(x.name)} de la banque">✕</button></span></div>`).join('')}</div>` : ''}`;
+          <span class="row" style="flex-wrap:nowrap;flex:none">${x.phone && S.players.concat(S.bank || []).some(p => p.phone === x.phone) ? `<span class="note">Déjà ${SG() ? 'dans tes joueurs' : 'dans le groupe'}</span>` : `<button class="btn small" data-remettre="${i}" type="button">Remettre</button>`}<button class="btn ghost small" data-oublier="${i}" type="button" aria-label="Enlever ${esc(x.name)} de la banque">✕</button></span></div>`).join('')}</div>` : ''}`;
   }
   // Statut d'invitation d'un joueur : compte créé, invité en attente, ou sans cellulaire
   // Notifications de chaque joueur, pour l'organisateur (lu dans subs du groupe)
@@ -4135,28 +4149,33 @@ ${SPORT.bienvenueVous}</ul></section>
       });
       v.querySelectorAll('[data-reinv]').forEach(b => b.onclick = () => { const p = (S.bank || []).find(x => x.id === b.dataset.reinv); if (p) inviteText(p.name, p.phone, p.id); });
       if (canOrganize() && !S.retiredPlAt) { S.retiredPlAt = 1; Store.retiredPlayers().then(l => { S.retiredPl = l; if (l.length && S.view === 'players') render(); }).catch(() => { }); }
+      const relireAnciens = async () => { const [j, q, a] = await Promise.all([Store.listPlayers(), Store.listBank(), Store.retiredPlayers()].map(p => p.catch(() => null))); if (j) S.players = j; if (q) S.bank = q; if (a) S.retiredPl = a; };
       v.querySelectorAll('[data-remettre]').forEach(b => b.onclick = async () => {
         const x = S.retiredPl[+b.dataset.remettre]; if (!x) return;
         if (roomLeft() <= 0) return toast(`${SG() ? 'Ta liste est complète' : 'Le groupe est complet'} (${S.players.length} / ${planOf().max}).`);
         b.disabled = true;
         try {
-          const np = await Store.savePlayer(x.name, S.players.length);
-          if (x.phone && x.phone.length >= 10) { try { await Store.setPhone(np, x.phone); } catch (e) { } }
-          S.retiredPl = S.retiredPl.filter(y => y !== x); await Store.setRetiredPlayers(S.retiredPl);
-          S.players = await Store.listPlayers(); S.bank = await Store.listBank().catch(() => S.bank); toast(`${x.name} est de retour ${SG() ? 'dans tes joueurs' : 'dans le groupe'}.`); render();
-          if (x.phone) inviteText(x.name, x.phone, np && np.id);
-        } catch (e) { b.disabled = false; toast('Impossible : ' + e.message); }
+          const r = await Store.remettreAncien(x); await relireAnciens();
+          toast(r.deja ? `${x.name} est déjà ${SG() ? 'dans tes joueurs' : 'dans le groupe'}.` : `${x.name} est de retour ${SG() ? 'dans tes joueurs' : 'dans le groupe'}.`); render();
+          if (x.phone && !r.deja) inviteText(x.name, x.phone, r.id);
+        } catch (e) {
+          // La réponse s'est peut-être perdue après l'enregistrement : on relit avant de permettre un autre essai
+          await relireAnciens(); render(); toast(/fetch|network|Failed/i.test(e.message || '') ? `Pas de réponse. Vérifie si ${x.name} est déjà ${SG() ? 'dans tes joueurs' : 'dans le groupe'} avant de réessayer.` : 'Impossible : ' + e.message);
+        }
       });
       v.querySelectorAll('[data-oublier]').forEach(b => b.onclick = async () => {
         const x = S.retiredPl[+b.dataset.oublier]; if (!x) return;
-        S.retiredPl = S.retiredPl.filter(y => y !== x); try { await Store.setRetiredPlayers(S.retiredPl); } catch (e) { } toast(`${x.name} est enlevé de la banque.`); render();
+        b.disabled = true;
+        try { await Store.oublierAncien(x); S.retiredPl = S.retiredPl.filter(y => y !== x); toast(`${x.name} est enlevé de la banque.`); }
+        catch (e) { toast('Impossible : ' + e.message); }
+        render();
       });
       v.querySelectorAll('[data-phone]').forEach(b => b.onclick = () => {
         const pl = S.players.find(x => x.id === b.dataset.phone);
         openSheet(`<h3>Téléphone de ${esc(pl.name)}</h3>
           <p class="note">${pl.phone ? `Numéro actuel : <b style="font-size:20px">${esc(fmtPhone(pl.phone))}</b>` : pl.authEmail ? `Numéro actuel : se termine par <b>${esc(pl.phoneHint || '')}</b>. Entre le numéro complet une fois ci-dessous et touche Enregistrer : il s’affichera ensuite.` : 'Aucun numéro pour l’instant.'}</p>
           <label>${pl.authEmail ? 'Nouveau numéro' : 'Numéro'}<input id="phIn" type="tel" inputmode="tel" placeholder="450 555-1234" value="${esc(pl.phone ? fmtPhone(pl.phone) : '')}"></label>
-          <p class="note">Ce numéro sert à se connecter. Il est visible seulement par ${SG() ? 'les joueurs de l’organisateur' : 'les joueurs du groupe'}.</p>
+          <p class="note">Ce numéro sert à se connecter. Il est visible seulement par ${SPORT.cellulairesOrganisateurs ? 'l’organisateur et la personne elle-même' : SG() ? 'les joueurs de l’organisateur' : 'les joueurs du groupe'}.</p>
           ${Store.phonesBlocked ? '<div class="warn">La base a refusé d’enregistrer ce numéro. Réessaie, ou écris à ' + MARQUE.courriel + '.</div>' : ''}
           <div class="row"><button class="btn small" id="phSave" type="button">Enregistrer</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
           sh.querySelector('[data-close]').onclick = closeSheet;
