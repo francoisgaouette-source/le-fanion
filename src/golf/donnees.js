@@ -132,25 +132,49 @@
           if (!r.error || droits) {
             if (now[id] && now[id].updatedAt === g.updatedAt) { delete now[id]; ls.set(this.cleFile('file'), now); }
             if (!r.error) { this.vueServeur(g); const b = ls.get(this.cleFile('depart'), {}); if (now[id]) b[id] = JSON.parse(JSON.stringify(g)); else delete b[id]; ls.set(this.cleFile('depart'), b); if (now[id]) suite = true; }
-            if (r.error) toast('Non enregistré : ' + r.error.message);
+            if (r.error) { toast('Non enregistré : ' + r.error.message); if (!now[id]) await this.noterRefus(g); }
           } else if (!/fetch|network|Failed/i.test(r.error.message || '')) toast('Score gardé sur cet appareil. Il repartira plus tard.');   // refus passager ou inconnu : rien n'est effacé, on réessaie au prochain score, au retour du réseau ou à l'ouverture
           else break;
         }
       } catch (e) { /* réseau : on réessaiera */ } finally { this._flushing = false; }
       if (suite) return this.flush();   // un score tapé pendant l'envoi : il part maintenant
     },
-    // Envoie une carte. Si quelqu'un d'autre l'a changée depuis notre point de départ, rien n'est écrasé : on fusionne
-    // et la carte fusionnée repart (au prochain passage, ci-dessous). Sinon, l'enregistrement habituel.
+    // Envoie une carte sans jamais écraser celle de quelqu'un d'autre (Francois, dossier 68b8d28e, 24 décembre 2026) :
+    // - chaque écriture porte la version qu'on a lue : si la carte a changé entre la lecture et l'écriture, rien n'est écrit et on relit ;
+    // - une carte absente est créée, jamais posée par-dessus une carte apparue entre-temps ;
+    // - quelqu'un d'autre l'a changée : on fusionne, et la carte fusionnée repart (au prochain passage, ci-dessous) ;
+    // - lecture impossible, ou carte qui change sans arrêt : le score attend dans la file.
     async envoyerPartie(g) {
-      const base = ls.get(this.cleFile('depart'), {})[g.id], simple = () => this.sb.rpc('partie_enregistrer', { p_id: g.id, p_group: g.groupId, p_owner: g.ownerUid || '', p_data: toDb(g) });
-      if (!base || !base.updatedAt) return simple();
-      const u = await this.sb.from('parties').update({ data: toDb(g), ...(g.ownerUid ? { owner_uid: g.ownerUid } : {}) }).eq('id', g.id).eq('data->>updatedAt', String(base.updatedAt)).select('id');
-      if (u.error || (u.data || []).length) return u;
-      const s = await this.sb.from('parties').select('data').eq('id', g.id).maybeSingle();
-      if (s.error) return s;
-      const eux = s.data && fromDb(s.data.data);
-      if (!eux || eux.appareil === g.appareil || !eux.updatedAt) return simple();   // carte effacée, ou notre propre envoi dont la réponse s'est perdue
+      const base = ls.get(this.cleFile('depart'), {})[g.id], connue = base && base.updatedAt;
+      const ecrire = (version, resp) => {
+        let q = this.sb.from('parties').update({ data: toDb(g), ...(g.ownerUid ? { owner_uid: g.ownerUid } : {}) }).eq('id', g.id);
+        q = version ? q.eq('data->>updatedAt', String(version)) : q.is('data->>updatedAt', null);
+        return (resp === undefined ? q : q.eq('owner_uid', resp)).select('id');
+      };
+      if (connue) { const u = await ecrire(base.updatedAt); if (u.error || (u.data || []).length) return u; }
+      for (let n = 0; n < 3; n++) {
+        const s = await this.sb.from('parties').select('data, owner_uid').eq('id', g.id).maybeSingle();
+        if (s.error) return s;
+        if (!s.data) {
+          const r = await this.sb.from('parties').insert({ id: g.id, group_id: g.groupId, owner_uid: g.ownerUid || this.uid, data: toDb(g) });
+          if (r.error && r.error.code === '23505') continue;   // créée entre-temps : on la lit
+          return r;
+        }
+        const eux = fromDb(s.data.data), resp = s.data.owner_uid;
+        // Notre propre envoi, dont la réponse s'est perdue. Plus récente que la nôtre, elle vient d'un autre compte de cet appareil : on fusionne
+        if (eux.appareil === g.appareil && (eux.updatedAt || 0) <= (g.updatedAt || 0)) {
+          if (eux.updatedAt === g.updatedAt) return { data: [{ id: g.id }] };
+          const u = await ecrire(eux.updatedAt, resp); if (u.error || (u.data || []).length) return u;
+          continue;
+        }
+        return this.reunirPartie(g, connue ? base : baseInconnue(eux, g), eux);
+      }
+      return { error: { code: '40001', message: 'La carte change en ce moment.' } };
+    },
+    reunirPartie(g, base, eux) {
       const { g: fus, conflits, joueurs } = fusionnerCartes(base, eux, g);
+      // Le responsable a changé en ligne : un renvoi automatique ne le remet jamais à l'ancien (sinon, notre geste « devenir responsable » compte)
+      if ((eux.ownerUid || '') !== (base.ownerUid || '')) { fus.ownerUid = eux.ownerUid; fus.responsable = eux.responsable; }
       fus.id = g.id; fus.groupId = g.groupId; fus.updatedAt = Date.now(); fus.appareil = g.appareil;
       const q = ls.get(this.cleFile('file'), {}), b = ls.get(this.cleFile('depart'), {});
       if (q[g.id] && q[g.id].updatedAt !== g.updatedAt) return { fusion: true };   // un nouveau score vient d'arriver : on refera la fusion avec lui
@@ -160,6 +184,24 @@
       toast(joueurs ? 'Les joueurs de cette carte ont été changés ailleurs : vérifiez vos derniers scores.' : conflits.length ? 'Quelqu’un d’autre a corrigé la même carte : regardez les scores à confirmer.' : 'Vos changements et ceux d’un autre joueur ont été réunis.');
       setTimeout(() => this.flush(), 50);
       return { fusion: true };
+    },
+    // La base a refusé la carte pour de bon : un avis reste, pour ce compte, jusqu'à ce que la personne le ferme (corrections.js).
+    // La carte encore visible : les scores refusés. L'accès est retiré : un avis sans aucune donnée de la ronde.
+    async noterRefus(g) {
+      const s = await this.sb.from('parties').select('data').eq('id', g.id).maybeSingle().then(r => r, e => ({ error: e }));
+      const eux = !s.error && s.data ? fromDb(s.data.data) : null, retire = !s.error && !s.data;
+      const t = ls.get(this.cleFile('refus'), {}) || {}, cf = ls.get(this.cleFile('conflits'), {}) || {}, cle = retire ? 'acces' : g.id;
+      if (retire) { delete t[g.id]; t[cle] = { at: Date.now() }; }
+      else {
+        const vus = new Map(((t[cle] || {}).scores || []).map(x => [x.h + ':' + x.i, x])), base = ls.get(this.cleFile('depart'), {})[g.id];
+        scoresRefuses(base, eux, g).concat((cf[g.id] || []).map(x => ({ h: x.h, i: x.i, moi: x.moi }))).forEach(x => vus.set(x.h + ':' + x.i, x));
+        t[cle] = { at: Date.now(), scores: [...vus.values()].sort((a, b) => a.h - b.h || a.i - b.i) };
+      }
+      ls.set(this.cleFile('refus'), t);
+      if (cf[g.id]) { delete cf[g.id]; ls.set(this.cleFile('conflits'), cf); }   // la question n'a plus de sens : la réponse serait refusée aussi
+      const b = ls.get(this.cleFile('depart'), {}); if (b[g.id] && !this.pending(g.id)) { delete b[g.id]; ls.set(this.cleFile('depart'), b); }
+      if (eux && !this.pending(g.id)) { this.vueServeur(eux); this.cacheGame(eux); this._emit(eux); }   // l'écran montre la carte telle qu'elle est en ligne
+      if (S.view === 'home') render();
     },
     watchGame(id, cb) {
       (this._subs[id] = this._subs[id] || []).push(cb);

@@ -34,6 +34,17 @@
     if (!g.corrections.length) delete g.corrections;
     return { g, conflits };
   }
+  // Notre premier envoi n'a jamais été confirmé : on ne sait pas d'où l'autre est parti. Ce qui est en ligne reste ; nos scores s'ajoutent
+  // aux cases vides, et chaque score différent devient une question (dossier 68b8d28e)
+  function baseInconnue(eux, moi) {
+    const ev = {}; Object.keys(moi.events || {}).forEach(h => { const e = (eux.events || {})[h] || {}; ev[h] = {}; Object.keys(moi.events[h] || {}).forEach(k => { if (k in e) ev[h][k] = moi.events[h][k]; }); });
+    return { ...moi, ownerUid: moi.ownerUid, scores: {}, events: ev };
+  }
+  // Les scores que la base a refusés : ceux qu'on a changés, et que la carte en ligne ne montre pas
+  function scoresRefuses(base, eux, moi) {
+    if (eux && !memesJoueurs(eux, moi)) return [];
+    return cellulesDe(base, moi).filter(([h, i]) => { const m = caseDe(moi, h, i); return m != null && (!base || m !== caseDe(base, h, i)) && (!eux || m !== caseDe(eux, h, i)); }).map(([h, i]) => ({ h, i, moi: caseDe(moi, h, i) }));
+  }
   // Le prénom à afficher. Un conflit gardé par une version d'avant (sans « sur ») peut nommer la mauvaise personne : on le recalcule avec
   // l'historique de la carte, sans toucher aux scores. Aucune preuve, ou deux joueurs du même nom : personne n'est nommé.
   function autreDuConflit(g, c) {
@@ -42,10 +53,29 @@
   }
   // Quand les deux ont touché au même score : une question, et les deux réponses
   function conflitsHtml(g) {
-    const l = (ls.get(Store.cleFile('conflits'), {}) || {})[g.id] || []; if (!l.length) return '';
-    return `<section class="card conflit"><h2>Conflit de score</h2><p class="note">Quelqu’un d’autre a corrigé la carte en même temps que toi. Lequel est le bon?</p>
+    const l = (ls.get(Store.cleFile('conflits'), {}) || {})[g.id] || [], refus = refusHtml(g); if (!l.length) return refus;
+    return refus + `<section class="card conflit"><h2>Conflit de score</h2><p class="note">Quelqu’un d’autre a corrigé la carte en même temps que toi. Lequel est le bon?</p>
       ${l.map((c, k) => `<div class="conflit-l"><span><b>Trou ${c.h}</b> · ${esc((g.players[c.i] || {}).name || '')}</span><span class="row"><button class="btn small" type="button" data-conflit="${k}|moi">${c.moi == null ? 'Rien' : c.moi} (le tien)</button><button class="btn ghost small" type="button" data-conflit="${k}|eux">${c.eux == null ? 'Rien' : c.eux} (${esc(prenomDe(autreDuConflit(g, c)) || 'en ligne')})</button></span></div>`).join('')}</section>`;
   }
+  // « Non enregistré » reste sur la carte et à l'Accueil jusqu'à ce que la personne le ferme (dossier 68b8d28e). Rangé par compte.
+  const refusDe = () => ls.get(Store.cleFile('refus'), {}) || {};
+  function refusHtml(g) {
+    const r = refusDe()[g.id]; if (!r) return '';
+    const l = (r.scores || []).filter(x => g.players[x.i]);
+    return `<section class="card conflit" role="status"><h2>Score non enregistré</h2>${l.map(x => { const v = caseDe(g, x.h, x.i); return `<div class="conflit-l"><span><b>Trou ${x.h}</b> · ${esc(g.players[x.i].name || '')}</span><span>Ton ${x.moi} n’a pas été enregistré. ${v == null ? 'La carte n’a pas de score.' : v === x.moi ? `La carte montre maintenant ${v}.` : `La carte montre ${v}.`}</span></div>`; }).join('')}
+      <p class="note">${l.length ? '' : 'Tes derniers changements n’ont pas été enregistrés. '}${isOwner() ? '' : 'Quelqu’un d’autre est responsable de cette carte. Pour corriger, touche « Diriger » ou parle-lui.'}</p>
+      <div class="row"><button class="btn ghost small" type="button" data-refus-fermer="${esc(g.id)}">Fermer</button></div></section>`;
+  }
+  function refusAccueil() {
+    if (Store.needLogin) return '';
+    return Object.keys(refusDe()).map(id => `<section class="card conflit" role="status"><h2>Score non enregistré</h2><p class="note">Un score n’a pas pu être enregistré.</p>
+      <div class="row">${id === 'acces' ? '' : `<button class="btn small" type="button" data-refus-voir="${esc(id)}">Voir</button>`}<button class="btn ghost small" type="button" data-refus-fermer="${esc(id)}">Fermer</button></div></section>`).join('');
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-refus-fermer],[data-refus-voir]'); if (!b) return;
+    if (b.dataset.refusVoir) return openGame(b.dataset.refusVoir);
+    const t = refusDe(); delete t[b.dataset.refusFermer]; ls.set(Store.cleFile('refus'), t); render();
+  });
   function correctionsHtml(g) {
     const l = (g.corrections || []).slice().reverse(); if (!l.length) return '';
     return `<details class="card corrections"><summary>Historique des corrections (${l.length})</summary><ul>${l.map(c => `<li><b>Trou ${c.h}, ${esc(c.nom)}</b> : ${c.de} → ${c.a == null ? 'effacé' : c.a}<small>${esc(prenomDe(c.qui) || 'Quelqu’un')}, ${esc(new Date(c.at).toLocaleString('fr-CA', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}</small></li>`).join('')}</ul></details>`;
