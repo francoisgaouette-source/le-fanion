@@ -4165,12 +4165,21 @@ ${SPORT.bienvenueVous}</ul></section>
           await relireAnciens(); render(); toast(/fetch|network|Failed/i.test(e.message || '') ? `Pas de réponse. Vérifie si ${x.name} est déjà ${SG() ? 'dans tes joueurs' : 'dans le groupe'} avant de réessayer.` : 'Impossible : ' + e.message);
         }
       });
-      v.querySelectorAll('[data-oublier]').forEach(b => b.onclick = async () => {
+      v.querySelectorAll('[data-oublier]').forEach(b => b.onclick = () => {
         const x = S.retiredPl[+b.dataset.oublier]; if (!x) return;
+        const enlever = async () => {
         b.disabled = true;
-        try { await Store.oublierAncien(x); S.retiredPl = S.retiredPl.filter(y => y !== x); toast(`${x.name} est enlevé de la banque.`); }
+        try { await Store.oublierAncien(x); S.retiredPl = S.retiredPl.filter(y => y.id !== x.id); toast(`${x.name} est enlevé de la banque.`); }
         catch (e) { toast('Impossible : ' + e.message); }
         render();
+        };
+        if (!SPORT.cellulairesOrganisateurs) return enlever();
+        // Le geste ne se défait pas : on nomme la personne avant (ChatGPT, dossier af873560)
+        openSheet(`<h3>Enlever ${esc(x.name)} de la liste des joueurs retirés ?</h3><p class="note">Son nom${x.phone ? ' et son cellulaire seront effacés' : ' sera effacé'} de cette liste. Ce geste ne se défait pas.</p>
+          <div class="row"><button class="btn small" id="ancienGo" type="button" style="background:var(--red)">Enlever</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
+          sh.querySelector('[data-close]').onclick = closeSheet;
+          sh.querySelector('#ancienGo').onclick = () => { closeSheet(); return enlever(); };
+        });
       });
       v.querySelectorAll('[data-phone]').forEach(b => b.onclick = () => {
         const pl = S.players.find(x => x.id === b.dataset.phone);

@@ -81,11 +81,12 @@ const droits = async (o = {}) => {
 const boutonsAnciens = lire('src/commun/liaisons.js').replace(/\r/g, '').match(/      const relireAnciens = [\s\S]*?(?=      v\.querySelectorAll\('\[data-phone\]'\))/);
 vrai('les boutons des anciens joueurs sont dans liaisons.js', boutonsAnciens);
 const anciens = async (geste, o = {}) => {
-  const b = { dataset: { remettre: '0', oublier: '0' }, disabled: false }, S = { players: [], bank: [], retiredPl: [{ id: 'a', name: 'Alain', phone: '5145550111' }, { id: 'b', name: 'Béa', phone: '' }] }, dit = [], invite = [], appels = [];
+  const b = { dataset: { remettre: '0', oublier: '0' }, disabled: false }, S = { players: [], bank: [], retiredPl: [{ id: 'a', name: 'Alain', phone: '5145550111' }, { id: 'b', name: 'Béa', phone: '' }] }, dit = [], invite = [], appels = [], feuille = { go: {}, non: {}, fermee: false };
   const panne = o.erreur && new Error(o.erreur), Store = { listPlayers: async () => o.actif ? [{ id: 'ancien-a' }] : [], listBank: async () => [], retiredPlayers: async () => o.actif ? [{ id: 'b', name: 'Béa' }] : S.retiredPl,
     remettreAncien: async x => { appels.push(x.id); if (panne) throw panne; return { id: o.pris || 'ancien-' + x.id, deja: !!(o.deja || o.pris) }; }, oublierAncien: async x => { appels.push(x.id); if (panne) throw panne; } };
-  new Function('v', 'S', 'Store', 'roomLeft', 'toast', 'SG', 'planOf', 'render', 'inviteText', 'SPORT', 'NUMERO_PRIS', boutonsAnciens[0])({ querySelectorAll: q => q.includes(geste) ? [b] : [] }, S, Store, () => 5, t => dit.push(t), () => true, () => ({ max: 32 }), () => {}, (n, t, id) => invite.push(id), { cellulairesOrganisateurs: true }, 'NUMERO PRIS');
-  await b.onclick(); return { dit, invite, appels, restent: S.retiredPl.map(x => x.id), actifs: S.players.length };
+  new Function('v', 'S', 'Store', 'roomLeft', 'toast', 'SG', 'planOf', 'render', 'inviteText', 'SPORT', 'NUMERO_PRIS', 'openSheet', 'closeSheet', 'esc', boutonsAnciens[0])({ querySelectorAll: q => q.includes(geste) ? [b] : [] }, S, Store, () => 5, t => dit.push(t), () => true, () => ({ max: 32 }), () => {}, (n, t, id) => invite.push(id), { cellulairesOrganisateurs: !o.echange }, 'NUMERO PRIS', (h, f) => { feuille.h = h; f({ querySelector: k => k === '#ancienGo' ? feuille.go : feuille.non }); }, () => { feuille.fermee = true; }, String);
+  await b.onclick(); if (o.demande) { const avant = appels.length; if (o.demande === 'oui') await feuille.go.onclick(); else feuille.non.onclick(); return { titre: feuille.h.match(/<h3>(.*?)<\/h3>/)[1], avant, fermee: feuille.fermee, dit, appels, restent: S.retiredPl.map(x => x.id) }; }
+  return { dit, invite, appels, restent: S.retiredPl.map(x => x.id), actifs: S.players.length };
 };
 const TOUS = ['moi', 'p2', 'p3', 'p4'];
 (async () => {
@@ -94,8 +95,11 @@ egal('déjà remis : pas de deuxième invitation', await anciens('remettre', { a
 egal('le numéro est à quelqu’un d’autre : on le dit, l’ancien reste, pas d’invitation', await anciens('remettre', { pris: 'p2' }), { dit: ['NUMERO PRIS'], invite: [], appels: ['a'], restent: ['a', 'b'], actifs: 0 });
 egal('réponse perdue : on relit et on demande de vérifier', await anciens('remettre', { actif: true, erreur: 'Failed to fetch' }), { dit: ['Pas de réponse. Vérifie si Alain est déjà dans tes joueurs avant de réessayer.'], invite: [], appels: ['a'], restent: ['b'], actifs: 1 });
 egal('refus : rien n’est annoncé', await anciens('remettre', { erreur: 'refus' }), { dit: ['Impossible : refus'], invite: [], appels: ['a'], restent: ['a', 'b'], actifs: 0 });
-egal('enlever : seulement A', await anciens('oublier'), { dit: ['Alain est enlevé de la banque.'], invite: [], appels: ['a'], restent: ['b'], actifs: 0 });
-egal('enlever raté : A reste et l’erreur est dite', await anciens('oublier', { erreur: 'coupé' }), { dit: ['Impossible : coupé'], invite: [], appels: ['a'], restent: ['a', 'b'], actifs: 0 });
+const Q = 'Enlever Alain de la liste des joueurs retirés ?';
+egal('✕ : rien ne part avant la réponse ; Annuler garde A', await anciens('oublier', { demande: 'non' }), { titre: Q, avant: 0, fermee: true, dit: [], appels: [], restent: ['a', 'b'] });
+egal('✕ puis Enlever : seulement A, une fois', await anciens('oublier', { demande: 'oui' }), { titre: Q, avant: 0, fermee: true, dit: ['Alain est enlevé de la banque.'], appels: ['a'], restent: ['b'] });
+egal('L’Échange : ✕ comme avant', await anciens('oublier', { echange: true }), { dit: ['Alain est enlevé de la banque.'], invite: [], appels: ['a'], restent: ['b'], actifs: 0 });
+egal('enlever raté : A reste et l’erreur est dite', await anciens('oublier', { demande: 'oui', erreur: 'coupé' }), { titre: Q, avant: 0, fermee: true, dit: ['Impossible : coupé'], appels: ['a'], restent: ['a', 'b'] });
 egal('propriétaire inchangé : rien ne bouge', await droits(), { tel: TOUS, arrets: true, rendus: false, copies: ['fanion.snap.g1.u1', 'fanion.snap.g2.u1'], neuf: false });
 egal('groupe transféré : seulement mon numéro, même si la relecture échoue', await droits({ owner: 'denis' }), { tel: ['moi'], arrets: false, rendus: true, copies: ['fanion.snap.g2.u1'], neuf: true });
 const gagne = await droits({ avant: 'denis' }); egal('je deviens propriétaire : pas de page neuve', [gagne.neuf, gagne.rendus, gagne.tel], [false, true, TOUS]);
