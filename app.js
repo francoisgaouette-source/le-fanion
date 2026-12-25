@@ -642,7 +642,7 @@
     vueServeur(g) { if (g && g.id) this._serveur[g.id] = JSON.stringify(g); },
     async saveGame(g) {
       try { noterCorrections(this.mode === 'cloud' ? this.cachedGame(g.id) || this.pending(g.id) : ls.get('pelland.games', {})[g.id], g); } catch (e) { }
-      g.appareil = APPAREIL_ID();
+      g.appareil = APPAREIL_ID(); delete g.effacee;   // un nouveau score : flush revérifie si la partie existe encore
       g.updatedAt = Date.now(); if (!g.groupId) g.groupId = this.gid;
       if (this.mode === 'cloud') {
         if (!g.ownerUid) g.ownerUid = this.uid;
@@ -667,7 +667,9 @@
           if (this.sorti) break;
           // Un autre onglet a changé de compte ou l'a fermé : la carte attend son compte, elle ne part pas sous un autre nom
           if (!await this.compteOuvert()) { if (!this.sorti) toast('Score gardé sur cet appareil. Recharge la page pour l’envoyer.'); break; }
-          const r = await this.envoyerPartie(g);
+          // Effacée en ligne : la personne choisit (corrections.js). D'ici là, on revérifie seulement qu'elle est encore du groupe ; sinon l'avis perd tout détail
+          const r = g.effacee ? await this.carteEffacee(g) : await this.envoyerPartie(g);
+          if (g.effacee && r.error && r.error.code !== '42501') continue;
           if (r.error && (this.sorti || /JWT|permission denied for function/i.test(r.error.message || ''))) break;   // refus causé par la session (fermée ou expirée) : le score reste en attente
           if (r.fusion) continue;
           // Seul un vrai refus de droits retire la carte de la file, d'après le code de la base et jamais d'après le texte seul :
@@ -678,25 +680,68 @@
           if (!r.error || droits) {
             if (now[id] && now[id].updatedAt === g.updatedAt) { delete now[id]; ls.set(this.cleFile('file'), now); }
             if (!r.error) { this.vueServeur(g); const b = ls.get(this.cleFile('depart'), {}); if (now[id]) b[id] = JSON.parse(JSON.stringify(g)); else delete b[id]; ls.set(this.cleFile('depart'), b); if (now[id]) suite = true; }
-            if (r.error) toast('Non enregistré : ' + r.error.message);
+            if (r.error) { toast('Non enregistré : ' + r.error.message); if (!now[id]) await this.noterRefus(g); }
           } else if (!/fetch|network|Failed/i.test(r.error.message || '')) toast('Score gardé sur cet appareil. Il repartira plus tard.');   // refus passager ou inconnu : rien n'est effacé, on réessaie au prochain score, au retour du réseau ou à l'ouverture
           else break;
         }
       } catch (e) { /* réseau : on réessaiera */ } finally { this._flushing = false; }
       if (suite) return this.flush();   // un score tapé pendant l'envoi : il part maintenant
     },
-    // Envoie une carte. Si quelqu'un d'autre l'a changée depuis notre point de départ, rien n'est écrasé : on fusionne
-    // et la carte fusionnée repart (au prochain passage, ci-dessous). Sinon, l'enregistrement habituel.
+    // Envoie une carte sans jamais écraser celle de quelqu'un d'autre (Francois, dossier 68b8d28e, 24 décembre 2026) :
+    // - chaque écriture porte la version qu'on a lue : si la carte a changé entre la lecture et l'écriture, rien n'est écrit et on relit ;
+    // - une carte absente est créée, jamais posée par-dessus une carte apparue entre-temps ;
+    // - quelqu'un d'autre l'a changée : on fusionne, et la carte fusionnée repart (au prochain passage, ci-dessous) ;
+    // - une carte déjà vue en ligne et qui n'y est plus a été effacée par quelqu'un : elle ne revient jamais toute seule ;
+    // - lecture impossible, ou carte qui change sans arrêt : le score attend dans la file.
     async envoyerPartie(g) {
-      const base = ls.get(this.cleFile('depart'), {})[g.id], simple = () => this.sb.rpc('partie_enregistrer', { p_id: g.id, p_group: g.groupId, p_owner: g.ownerUid || '', p_data: toDb(g) });
-      if (!base || !base.updatedAt) return simple();
-      const u = await this.sb.from('parties').update({ data: toDb(g), ...(g.ownerUid ? { owner_uid: g.ownerUid } : {}) }).eq('id', g.id).eq('data->>updatedAt', String(base.updatedAt)).select('id');
-      if (u.error || (u.data || []).length) return u;
-      const s = await this.sb.from('parties').select('data').eq('id', g.id).maybeSingle();
-      if (s.error) return s;
-      const eux = s.data && fromDb(s.data.data);
-      if (!eux || eux.appareil === g.appareil || !eux.updatedAt) return simple();   // carte effacée, ou notre propre envoi dont la réponse s'est perdue
+      const base = ls.get(this.cleFile('depart'), {})[g.id], connue = base && base.updatedAt;
+      const ecrire = (version, resp) => {
+        let q = this.sb.from('parties').update({ data: toDb(g), ...(g.ownerUid ? { owner_uid: g.ownerUid } : {}) }).eq('id', g.id);
+        q = version ? q.eq('data->>updatedAt', String(version)) : q.is('data->>updatedAt', null);
+        return (resp === undefined ? q : q.eq('owner_uid', resp)).select('id');
+      };
+      if (connue) { const u = await ecrire(base.updatedAt); if (u.error || (u.data || []).length) return u; }
+      for (let n = 0; n < 3; n++) {
+        const s = await this.sb.from('parties').select('data, owner_uid').eq('id', g.id).maybeSingle();
+        if (s.error) return s;
+        if (!s.data) {
+          if (connue) return this.carteEffacee(g);
+          const r = await this.sb.from('parties').insert({ id: g.id, group_id: g.groupId, owner_uid: g.ownerUid || this.uid, data: toDb(g) });
+          if (r.error && r.error.code === '23505') continue;   // créée entre-temps : on la lit
+          return r;
+        }
+        const eux = fromDb(s.data.data), resp = s.data.owner_uid;
+        // Notre propre envoi, dont la réponse s'est perdue. Plus récente que la nôtre, elle vient d'un autre compte de cet appareil : on fusionne
+        if (eux.appareil === g.appareil && (eux.updatedAt || 0) <= (g.updatedAt || 0)) {
+          if (eux.updatedAt === g.updatedAt) return { data: [{ id: g.id }] };
+          const u = await ecrire(eux.updatedAt, resp); if (u.error || (u.data || []).length) return u;
+          continue;
+        }
+        return this.reunirPartie(g, connue ? base : baseInconnue(eux, g), eux);
+      }
+      return { error: { code: '40001', message: 'La carte change en ce moment.' } };
+    },
+    async carteEffacee(g) {
+      const m = await this.sb.from('groupes').select('id').eq('id', g.groupId).maybeSingle();
+      if (m.error) return m;
+      if (!m.data) return { error: { code: '42501', message: 'accès retiré.' } };   // plus membre du groupe : l'avis sans donnée (noterRefus)
+      const q = ls.get(this.cleFile('file'), {});
+      if (q[g.id] && q[g.id].updatedAt === g.updatedAt && !q[g.id].effacee) { q[g.id].effacee = true; ls.set(this.cleFile('file'), q); render(); }
+      return { fusion: true };
+    },
+    // Le choix de la personne : remettre la partie avec ses scores, ou la laisser effacée
+    async choisirEffacee(id, remettre) {
+      const q = ls.get(this.cleFile('file'), {}), b = ls.get(this.cleFile('depart'), {}); if (!q[id] || !q[id].effacee) return;
+      if (remettre) delete q[id].effacee; else delete q[id];
+      delete b[id]; ls.set(this.cleFile('depart'), b); ls.set(this.cleFile('file'), q);
+      if (remettre) return this.flush();
+      const cle = this.cleFile('parties'), t = ls.get(cle, {}); if (t[id]) { delete t[id]; ls.set(cle, t); }
+      delete this._serveur[id];
+    },
+    reunirPartie(g, base, eux) {
       const { g: fus, conflits, joueurs } = fusionnerCartes(base, eux, g);
+      // Le responsable a changé en ligne : un renvoi automatique ne le remet jamais à l'ancien (sinon, notre geste « devenir responsable » compte)
+      if ((eux.ownerUid || '') !== (base.ownerUid || '')) { fus.ownerUid = eux.ownerUid; fus.responsable = eux.responsable; }
       fus.id = g.id; fus.groupId = g.groupId; fus.updatedAt = Date.now(); fus.appareil = g.appareil;
       const q = ls.get(this.cleFile('file'), {}), b = ls.get(this.cleFile('depart'), {});
       if (q[g.id] && q[g.id].updatedAt !== g.updatedAt) return { fusion: true };   // un nouveau score vient d'arriver : on refera la fusion avec lui
@@ -706,6 +751,29 @@
       toast(joueurs ? 'Les joueurs de cette carte ont été changés ailleurs : vérifiez vos derniers scores.' : conflits.length ? 'Quelqu’un d’autre a corrigé la même carte : regardez les scores à confirmer.' : 'Vos changements et ceux d’un autre joueur ont été réunis.');
       setTimeout(() => this.flush(), 50);
       return { fusion: true };
+    },
+    // La base a refusé la carte pour de bon : un avis reste, pour ce compte, jusqu'à ce que la personne le ferme (corrections.js).
+    // La carte encore visible : les scores refusés. L'accès est retiré : un avis sans aucune donnée de la ronde.
+    async noterRefus(g) {
+      const s = await this.sb.from('parties').select('data').eq('id', g.id).maybeSingle().then(r => r, e => ({ error: e }));
+      const eux = !s.error && s.data ? fromDb(s.data.data) : null, retire = !s.error && !s.data;
+      const t = ls.get(this.cleFile('refus'), {}) || {}, cf = ls.get(this.cleFile('conflits'), {}) || {}, cle = retire ? 'acces' : g.id;
+      if (retire) {   // plus d'accès : ni l'avis, ni la copie de l'appareil, ni l'écran ne gardent la partie
+        delete t[g.id]; t[cle] = { at: Date.now() };
+        const kp = this.cleFile('parties'), c = ls.get(kp, {}); if (c[g.id]) { delete c[g.id]; ls.set(kp, c); }
+        if (S.historyList) S.historyList = S.historyList.filter(x => x.id !== g.id);
+        if (S.game && S.game.id === g.id) { S.game = null; if (S.view === 'game') go('home'); }
+      }
+      else {
+        const vus = new Map(((t[cle] || {}).scores || []).map(x => [x.h + ':' + x.i, x])), base = ls.get(this.cleFile('depart'), {})[g.id];
+        scoresRefuses(base, eux, g).concat((cf[g.id] || []).map(x => ({ h: x.h, i: x.i, moi: x.moi }))).forEach(x => vus.set(x.h + ':' + x.i, x));
+        t[cle] = { at: Date.now(), scores: [...vus.values()].sort((a, b) => a.h - b.h || a.i - b.i) };
+      }
+      ls.set(this.cleFile('refus'), t);
+      if (cf[g.id]) { delete cf[g.id]; ls.set(this.cleFile('conflits'), cf); }   // la question n'a plus de sens : la réponse serait refusée aussi
+      const b = ls.get(this.cleFile('depart'), {}); if (b[g.id] && !this.pending(g.id)) { delete b[g.id]; ls.set(this.cleFile('depart'), b); }
+      if (eux && !this.pending(g.id)) { this.vueServeur(eux); this.cacheGame(eux); this._emit(eux); }   // l'écran montre la carte telle qu'elle est en ligne
+      if (S.view === 'home') render();
     },
     watchGame(id, cb) {
       (this._subs[id] = this._subs[id] || []).push(cb);
@@ -10389,6 +10457,17 @@ Règle 8.1` }
     if (!g.corrections.length) delete g.corrections;
     return { g, conflits };
   }
+  // Notre premier envoi n'a jamais été confirmé : on ne sait pas d'où l'autre est parti. Ce qui est en ligne reste ; nos scores s'ajoutent
+  // aux cases vides, et chaque score différent devient une question (dossier 68b8d28e)
+  function baseInconnue(eux, moi) {
+    const ev = {}; Object.keys(moi.events || {}).forEach(h => { const e = (eux.events || {})[h] || {}; ev[h] = {}; Object.keys(moi.events[h] || {}).forEach(k => { if (k in e) ev[h][k] = moi.events[h][k]; }); });
+    return { ...moi, ownerUid: moi.ownerUid, scores: {}, events: ev };
+  }
+  // Les scores que la base a refusés : ceux qu'on a changés, et que la carte en ligne ne montre pas
+  function scoresRefuses(base, eux, moi) {
+    if (eux && !memesJoueurs(eux, moi)) return [];
+    return cellulesDe(base, moi).filter(([h, i]) => { const m = caseDe(moi, h, i); return m != null && (!base || m !== caseDe(base, h, i)) && (!eux || m !== caseDe(eux, h, i)); }).map(([h, i]) => ({ h, i, moi: caseDe(moi, h, i) }));
+  }
   // Le prénom à afficher. Un conflit gardé par une version d'avant (sans « sur ») peut nommer la mauvaise personne : on le recalcule avec
   // l'historique de la carte, sans toucher aux scores. Aucune preuve, ou deux joueurs du même nom : personne n'est nommé.
   function autreDuConflit(g, c) {
@@ -10397,10 +10476,55 @@ Règle 8.1` }
   }
   // Quand les deux ont touché au même score : une question, et les deux réponses
   function conflitsHtml(g) {
-    const l = (ls.get(Store.cleFile('conflits'), {}) || {})[g.id] || []; if (!l.length) return '';
-    return `<section class="card conflit"><h2>Conflit de score</h2><p class="note">Quelqu’un d’autre a corrigé la carte en même temps que toi. Lequel est le bon?</p>
+    const l = (ls.get(Store.cleFile('conflits'), {}) || {})[g.id] || [], refus = refusHtml(g); if (!l.length) return refus;
+    return refus + `<section class="card conflit"><h2>Conflit de score</h2><p class="note">Quelqu’un d’autre a corrigé la carte en même temps que toi. Lequel est le bon?</p>
       ${l.map((c, k) => `<div class="conflit-l"><span><b>Trou ${c.h}</b> · ${esc((g.players[c.i] || {}).name || '')}</span><span class="row"><button class="btn small" type="button" data-conflit="${k}|moi">${c.moi == null ? 'Rien' : c.moi} (le tien)</button><button class="btn ghost small" type="button" data-conflit="${k}|eux">${c.eux == null ? 'Rien' : c.eux} (${esc(prenomDe(autreDuConflit(g, c)) || 'en ligne')})</button></span></div>`).join('')}</section>`;
   }
+  // « Non enregistré » reste sur la carte et à l'Accueil jusqu'à ce que la personne le ferme (dossier 68b8d28e). Rangé par compte.
+  const refusDe = () => ls.get(Store.cleFile('refus'), {}) || {};
+  // Effacée en ligne par quelqu'un d'autre pendant que nos scores attendaient : elle ne revient que si la personne le demande
+  const effaceesDe = () => Object.keys(ls.get(Store.cleFile('file'), {}) || {}).filter(id => ls.get(Store.cleFile('file'), {})[id].effacee);
+  // Les scores en attente, nommés avant le choix : « Laisser » les perd pour de bon (ChatGPT, dossier af873560)
+  function scoresEnAttente(g, base) {
+    const l = [];
+    for (const h of Object.keys(g.scores || {})) (g.players || []).forEach((p, i) => { const v = caseDe(g, h, i); if (v !== (base ? caseDe(base, h, i) : null)) l.push({ h: +h, nom: p.name || '', v }); });
+    return l.sort((a, b) => a.h - b.h);
+  }
+  function effaceeHtml(id) {
+    const g = ls.get(Store.cleFile('file'), {})[id], l = scoresEnAttente(g, (ls.get(Store.cleFile('depart'), {}) || {})[id]);
+    const ou = [g.course && g.course.name, g.createdAt && new Date(g.createdAt).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' })].filter(Boolean).join(', ');
+    return `<section class="card conflit" role="status"><h2>Partie effacée</h2>${ou ? `<p><b>${esc(ou)}</b></p>` : ''}<p class="note">Quelqu’un a effacé cette partie. ${l.length ? (l.length > 1 ? 'Ces scores ne sont' : 'Ce score n’est') + ' plus que sur cet appareil :' : 'Tes derniers changements ne sont plus que sur cet appareil.'}</p>
+      ${l.map(x => `<div class="conflit-l"><span><b>Trou ${x.h}</b> · ${esc(x.nom)}</span><span>${x.v == null ? 'score enlevé' : x.v}</span></div>`).join('')}
+      <p class="note">« Remettre » ramène la partie pour tout le monde. « Laisser » efface ${l.length > 1 ? 'ces scores' : l.length ? 'ce score' : 'ces changements'} pour de bon.</p>
+      <div class="row"><button class="btn small" type="button" data-effacee-remettre="${esc(id)}">Remettre</button><button class="btn ghost small" type="button" data-effacee-laisser="${esc(id)}">Laisser</button></div></section>`;
+  }
+  function refusHtml(g) {
+    if (effaceesDe().includes(g.id)) return effaceeHtml(g.id);
+    const r = refusDe()[g.id]; if (!r) return '';
+    const l = (r.scores || []).filter(x => g.players[x.i]);
+    return `<section class="card conflit" role="status"><h2>Score non enregistré</h2>${l.map(x => { const v = caseDe(g, x.h, x.i); return `<div class="conflit-l"><span><b>Trou ${x.h}</b> · ${esc(g.players[x.i].name || '')}</span><span>Ton ${x.moi} n’a pas été enregistré. ${v == null ? 'La carte n’a pas de score.' : v === x.moi ? `La carte montre maintenant ${v}.` : `La carte montre ${v}.`}</span></div>`; }).join('')}
+      <p class="note">${l.length ? '' : 'Tes derniers changements n’ont pas été enregistrés. '}${isOwner() ? '' : 'Quelqu’un d’autre est responsable de cette carte. Pour corriger, touche « Diriger » ou parle-lui.'}</p>
+      <div class="row"><button class="btn ghost small" type="button" data-refus-fermer="${esc(g.id)}">Fermer</button></div></section>`;
+  }
+  function refusAccueil() {
+    if (Store.needLogin) return '';
+    return effaceesDe().map(effaceeHtml).join('') + Object.keys(refusDe()).map(id => `<section class="card conflit" role="status"><h2>Score non enregistré</h2><p class="note">Un score n’a pas pu être enregistré.</p>
+      <div class="row">${id === 'acces' ? '' : `<button class="btn small" type="button" data-refus-voir="${esc(id)}">Voir</button>`}<button class="btn ghost small" type="button" data-refus-fermer="${esc(id)}">Fermer</button></div></section>`).join('');
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-refus-fermer],[data-refus-voir]'); if (!b) return;
+    if (b.dataset.refusVoir) return openGame(b.dataset.refusVoir);
+    const t = refusDe(); delete t[b.dataset.refusFermer]; ls.set(Store.cleFile('refus'), t); render();
+  });
+  document.addEventListener('click', async e => {
+    const b = e.target.closest && e.target.closest('[data-effacee-remettre],[data-effacee-laisser]'); if (!b) return;
+    const id = b.dataset.effaceeRemettre || b.dataset.effaceeLaisser, oui = !!b.dataset.effaceeRemettre; b.disabled = true;
+    await Store.choisirEffacee(id, oui);
+    if (oui) return render();
+    if (ls.get('pelland.lastGame', null) === id) { ls.set('pelland.lastGame', null); ls.set('pelland.lastGameInfo', null); }
+    if (S.historyList) S.historyList = S.historyList.filter(x => x.id !== id);
+    go('home'); if (S.game && S.game.id === id) S.game = null; render();
+  });
   function correctionsHtml(g) {
     const l = (g.corrections || []).slice().reverse(); if (!l.length) return '';
     return `<details class="card corrections"><summary>Historique des corrections (${l.length})</summary><ul>${l.map(c => `<li><b>Trou ${c.h}, ${esc(c.nom)}</b> : ${c.de} → ${c.a == null ? 'effacé' : c.a}<small>${esc(prenomDe(c.qui) || 'Quelqu’un')}, ${esc(new Date(c.at).toLocaleString('fr-CA', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}</small></li>`).join('')}</ul></details>`;
@@ -11218,7 +11342,7 @@ Règle 8.1` }
     reglagesPlus: () => [['notification', notifReglage()], ['aide', aideReglage()]],
     // « Sur cet appareil » : le bloc commun Installer, sous un titre, dans Mon Fanion
     reglagesMonte: rg => appareilReglage(rg),
-    vues: { home: vHome, gang: vGang, jeux: vJeux, jeuEdit: vJeuEdit, quatuors: vQuatuors, setup: vSetup, game: () => S.game && confEnAttente(S.game) && !isOwner() ? partieTete(S.game) + confirmationHtml(S.game) : (S.game ? confirmationHtml(S.game) : '') + (S.game && S.game.status === 'terminée' ? partieTete(S.game) + resumePartie(S.game) : '') + vGame() + (S.game ? correctionsHtml(S.game) : '') + souvenirsHtml(S.game) + faireConnaitreAuBesoin(S.game), join: vJoin, history: vHistory, live: vHistory, comps: vComps, compOrg: vCompOrg, compEdit: vCompEdit, comp: vComp, compTv: vCompTv, regles: vRegles, etiquette: vEtiquette, academie: vAcademie, labo: vLabo, apprendre: vApprendre, histoire: vHistoire, offre: vOffreGolf, voyages: vVoyages, saison: vSaison, dispos: vDispos, ligue: vLigue, profil: vProfil, argent: vArgent, listes: vListes, vitrineOrg: vVitrineOrg, vitrinePlus: vVitrinePlus, forfaits: vForfaits },
+    vues: { home: () => refusAccueil() + vHome(), gang: vGang, jeux: vJeux, jeuEdit: vJeuEdit, quatuors: vQuatuors, setup: vSetup, game: () => S.game && confEnAttente(S.game) && !isOwner() ? partieTete(S.game) + confirmationHtml(S.game) : (S.game ? confirmationHtml(S.game) : '') + (S.game && S.game.status === 'terminée' ? partieTete(S.game) + resumePartie(S.game) : '') + vGame() + (S.game ? correctionsHtml(S.game) : '') + souvenirsHtml(S.game) + faireConnaitreAuBesoin(S.game), join: vJoin, history: vHistory, live: vHistory, comps: vComps, compOrg: vCompOrg, compEdit: vCompEdit, comp: vComp, compTv: vCompTv, regles: vRegles, etiquette: vEtiquette, academie: vAcademie, labo: vLabo, apprendre: vApprendre, histoire: vHistoire, offre: vOffreGolf, voyages: vVoyages, saison: vSaison, dispos: vDispos, ligue: vLigue, profil: vProfil, argent: vArgent, listes: vListes, vitrineOrg: vVitrineOrg, vitrinePlus: vVitrinePlus, forfaits: vForfaits },
     // Première visite sans compte : une phrase devient une partie, des invitations et une carte de pointage (essai.js)
     essai: essaiGolf,
     // L'app selon l'appareil (appareil.js) : onglets, liste des parties (iPad paysage), détails de la partie (ordinateur)
