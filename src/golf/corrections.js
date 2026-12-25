@@ -61,8 +61,20 @@
   const refusDe = () => ls.get(Store.cleFile('refus'), {}) || {};
   // Effacée en ligne par quelqu'un d'autre pendant que nos scores attendaient : elle ne revient que si la personne le demande
   const effaceesDe = () => Object.keys(ls.get(Store.cleFile('file'), {}) || {}).filter(id => ls.get(Store.cleFile('file'), {})[id].effacee);
-  const effaceeHtml = id => `<section class="card conflit" role="status"><h2>Partie effacée</h2><p class="note">Quelqu’un a effacé une partie où tu avais des scores à envoyer. Ils sont encore sur cet appareil.</p>
+  // Les scores en attente, nommés avant le choix : « Laisser » les perd pour de bon (ChatGPT, dossier af873560)
+  function scoresEnAttente(g, base) {
+    const l = [];
+    for (const h of Object.keys(g.scores || {})) (g.players || []).forEach((p, i) => { const v = caseDe(g, h, i); if (v !== (base ? caseDe(base, h, i) : null)) l.push({ h: +h, nom: p.name || '', v }); });
+    return l.sort((a, b) => a.h - b.h);
+  }
+  function effaceeHtml(id) {
+    const g = ls.get(Store.cleFile('file'), {})[id], l = scoresEnAttente(g, (ls.get(Store.cleFile('depart'), {}) || {})[id]);
+    const ou = [g.course && g.course.name, g.createdAt && new Date(g.createdAt).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' })].filter(Boolean).join(', ');
+    return `<section class="card conflit" role="status"><h2>Partie effacée</h2>${ou ? `<p><b>${esc(ou)}</b></p>` : ''}<p class="note">Quelqu’un a effacé cette partie. ${l.length ? (l.length > 1 ? 'Ces scores ne sont' : 'Ce score n’est') + ' plus que sur cet appareil :' : 'Tes derniers changements ne sont plus que sur cet appareil.'}</p>
+      ${l.map(x => `<div class="conflit-l"><span><b>Trou ${x.h}</b> · ${esc(x.nom)}</span><span>${x.v == null ? 'score enlevé' : x.v}</span></div>`).join('')}
+      <p class="note">« Remettre » ramène la partie pour tout le monde. « Laisser » efface ${l.length > 1 ? 'ces scores' : l.length ? 'ce score' : 'ces changements'} pour de bon.</p>
       <div class="row"><button class="btn small" type="button" data-effacee-remettre="${esc(id)}">Remettre</button><button class="btn ghost small" type="button" data-effacee-laisser="${esc(id)}">Laisser</button></div></section>`;
+  }
   function refusHtml(g) {
     if (effaceesDe().includes(g.id)) return effaceeHtml(g.id);
     const r = refusDe()[g.id]; if (!r) return '';
