@@ -648,10 +648,11 @@
         for (const id of Object.keys(q)) {
           const g = q[id];
           if (this.sorti) break;
-          if (g.effacee) continue;   // la partie a été effacée en ligne : la personne choisit (corrections.js)
           // Un autre onglet a changé de compte ou l'a fermé : la carte attend son compte, elle ne part pas sous un autre nom
           if (!await this.compteOuvert()) { if (!this.sorti) toast('Score gardé sur cet appareil. Recharge la page pour l’envoyer.'); break; }
-          const r = await this.envoyerPartie(g);
+          // Effacée en ligne : la personne choisit (corrections.js). D'ici là, on revérifie seulement qu'elle est encore du groupe ; sinon l'avis perd tout détail
+          const r = g.effacee ? await this.carteEffacee(g) : await this.envoyerPartie(g);
+          if (g.effacee && r.error && r.error.code !== '42501') continue;
           if (r.error && (this.sorti || /JWT|permission denied for function/i.test(r.error.message || ''))) break;   // refus causé par la session (fermée ou expirée) : le score reste en attente
           if (r.fusion) continue;
           // Seul un vrai refus de droits retire la carte de la file, d'après le code de la base et jamais d'après le texte seul :
@@ -708,7 +709,7 @@
       if (m.error) return m;
       if (!m.data) return { error: { code: '42501', message: 'accès retiré.' } };   // plus membre du groupe : l'avis sans donnée (noterRefus)
       const q = ls.get(this.cleFile('file'), {});
-      if (q[g.id] && q[g.id].updatedAt === g.updatedAt) { q[g.id].effacee = true; ls.set(this.cleFile('file'), q); render(); }
+      if (q[g.id] && q[g.id].updatedAt === g.updatedAt && !q[g.id].effacee) { q[g.id].effacee = true; ls.set(this.cleFile('file'), q); render(); }
       return { fusion: true };
     },
     // Le choix de la personne : remettre la partie avec ses scores, ou la laisser effacée
@@ -740,7 +741,12 @@
       const s = await this.sb.from('parties').select('data').eq('id', g.id).maybeSingle().then(r => r, e => ({ error: e }));
       const eux = !s.error && s.data ? fromDb(s.data.data) : null, retire = !s.error && !s.data;
       const t = ls.get(this.cleFile('refus'), {}) || {}, cf = ls.get(this.cleFile('conflits'), {}) || {}, cle = retire ? 'acces' : g.id;
-      if (retire) { delete t[g.id]; t[cle] = { at: Date.now() }; }
+      if (retire) {   // plus d'accès : ni l'avis, ni la copie de l'appareil, ni l'écran ne gardent la partie
+        delete t[g.id]; t[cle] = { at: Date.now() };
+        const kp = this.cleFile('parties'), c = ls.get(kp, {}); if (c[g.id]) { delete c[g.id]; ls.set(kp, c); }
+        if (S.historyList) S.historyList = S.historyList.filter(x => x.id !== g.id);
+        if (S.game && S.game.id === g.id) { S.game = null; if (S.view === 'game') go('home'); }
+      }
       else {
         const vus = new Map(((t[cle] || {}).scores || []).map(x => [x.h + ':' + x.i, x])), base = ls.get(this.cleFile('depart'), {})[g.id];
         scoresRefuses(base, eux, g).concat((cf[g.id] || []).map(x => ({ h: x.h, i: x.i, moi: x.moi }))).forEach(x => vus.set(x.h + ':' + x.i, x));
