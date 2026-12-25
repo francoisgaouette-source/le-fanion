@@ -73,7 +73,7 @@
     return `<section class="card conflit" role="status"><h2>Partie effacée</h2>${ou ? `<p><b>${esc(ou)}</b></p>` : ''}<p class="note">Quelqu’un a effacé cette partie. ${l.length ? (l.length > 1 ? 'Ces scores ne sont' : 'Ce score n’est') + ' plus que sur cet appareil :' : 'Tes derniers changements ne sont plus que sur cet appareil.'}</p>
       ${l.map(x => `<div class="conflit-l"><span><b>Trou ${x.h}</b> · ${esc(x.nom)}</span><span>${x.v == null ? 'score enlevé' : x.v}</span></div>`).join('')}
       <p class="note">« Remettre » ramène la partie pour tout le monde. « Laisser » efface ${l.length > 1 ? 'ces scores' : l.length ? 'ce score' : 'ces changements'} pour de bon.</p>
-      <div class="row"><button class="btn small" type="button" data-effacee-remettre="${esc(id)}">Remettre</button><button class="btn ghost small" type="button" data-effacee-laisser="${esc(id)}">Laisser</button></div></section>`;
+      <div class="row"><button class="btn small" type="button" data-effacee-remettre="${esc(id)}" data-vu="${esc(String(g.updatedAt))}">Remettre</button><button class="btn ghost small" type="button" data-effacee-laisser="${esc(id)}" data-vu="${esc(String(g.updatedAt))}">Laisser</button></div></section>`;
   }
   function refusHtml(g) {
     if (effaceesDe().includes(g.id)) return effaceeHtml(g.id);
@@ -96,7 +96,7 @@
   document.addEventListener('click', async e => {
     const b = e.target.closest && e.target.closest('[data-effacee-remettre],[data-effacee-laisser]'); if (!b) return;
     const id = b.dataset.effaceeRemettre || b.dataset.effaceeLaisser, oui = !!b.dataset.effaceeRemettre; b.disabled = true;
-    await Store.choisirEffacee(id, oui);
+    if (!await Store.choisirEffacee(id, oui, b.dataset.vu)) { toast('Cette partie a changé. Regarde l’avis avant de choisir.'); return render(); }
     if (oui) { render(); return Store.listGames().then(l => { S.historyList = l; render(); }).catch(() => {}); }
     if (ls.get('pelland.lastGame', null) === id) { ls.set('pelland.lastGame', null); ls.set('pelland.lastGameInfo', null); }
     if (S.historyList) S.historyList = S.historyList.filter(x => x.id !== id);
