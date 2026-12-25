@@ -184,13 +184,14 @@
       return { fusion: true };
     },
     // Le choix de la personne : remettre la partie avec ses scores, ou la laisser effacée
-    async choisirEffacee(id, remettre) {
-      const q = ls.get(this.cleFile('file'), {}), b = ls.get(this.cleFile('depart'), {}); if (!q[id] || !q[id].effacee) return;
+    // vu : la version que l'avis montrait. Un score entré depuis (autre onglet) : rien n'est fait, l'avis se remet à jour et la personne choisit de nouveau
+    async choisirEffacee(id, remettre, vu) {
+      const q = ls.get(this.cleFile('file'), {}), b = ls.get(this.cleFile('depart'), {}); if (!q[id] || !q[id].effacee || (vu != null && String(q[id].updatedAt) !== String(vu))) return false;
       if (remettre) delete q[id].effacee; else delete q[id];
       delete b[id]; ls.set(this.cleFile('depart'), b); ls.set(this.cleFile('file'), q);
-      if (remettre) return this.flush();
+      if (remettre) { await this.flush(); return true; }
       const cle = this.cleFile('parties'), t = ls.get(cle, {}); if (t[id]) { delete t[id]; ls.set(cle, t); }
-      delete this._serveur[id];
+      delete this._serveur[id]; return true;
     },
     reunirPartie(g, base, eux) {
       const { g: fus, conflits, joueurs } = fusionnerCartes(base, eux, g);
@@ -216,6 +217,7 @@
         delete t[g.id]; t[cle] = { at: Date.now() };
         const kp = this.cleFile('parties'), c = ls.get(kp, {}); if (c[g.id]) { delete c[g.id]; ls.set(kp, c); }
         if (S.historyList) S.historyList = S.historyList.filter(x => x.id !== g.id);
+        if (ls.get('pelland.lastGame', null) === g.id) { ls.set('pelland.lastGame', null); ls.set('pelland.lastGameInfo', null); }   // terrain et noms de la dernière partie ouverte
         if (S.game && S.game.id === g.id) { S.game = null; if (S.view === 'game') go('home'); }
       }
       else {
