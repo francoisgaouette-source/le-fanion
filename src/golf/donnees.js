@@ -159,7 +159,7 @@
         const s = await this.sb.from('parties').select('data, owner_uid').eq('id', g.id).maybeSingle();
         if (s.error) return s;
         if (!s.data) {
-          if (connue) return this.carteEffacee(g);
+          if (connue || (ls.get(this.cleFile('laissees'), {}) || {})[g.id]) return this.carteEffacee(g);   // laissée ici : la carte restée ouverte dans un autre onglet ne la recrée pas
           const r = await this.sb.from('parties').insert({ id: g.id, group_id: g.groupId, owner_uid: g.ownerUid || this.uid, data: toDb(g) });
           if (r.error && r.error.code === '23505') continue;   // créée entre-temps : on la lit
           return r;
@@ -188,6 +188,9 @@
     async choisirEffacee(id, remettre, vu) {
       const q = ls.get(this.cleFile('file'), {}), b = ls.get(this.cleFile('depart'), {}); if (!q[id] || !q[id].effacee || (vu != null && String(q[id].updatedAt) !== String(vu))) return false;
       if (remettre) delete q[id].effacee; else delete q[id];
+      // Retenir la partie laissée (90 jours) : c'est la seule trace, sur cet appareil, qu'elle a été effacée en ligne
+      const lt = ls.get(this.cleFile('laissees'), {}) || {}; Object.keys(lt).forEach(k => { if (Date.now() - lt[k] > 90 * 864e5) delete lt[k]; });
+      if (remettre) delete lt[id]; else lt[id] = Date.now(); ls.set(this.cleFile('laissees'), lt);
       delete b[id]; ls.set(this.cleFile('depart'), b); ls.set(this.cleFile('file'), q);
       if (remettre) { await this.flush(); return true; }
       const cle = this.cleFile('parties'), t = ls.get(cle, {}); if (t[id]) { delete t[id]; ls.set(cle, t); }
