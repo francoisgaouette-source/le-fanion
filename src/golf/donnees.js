@@ -96,7 +96,7 @@
     vueServeur(g) { if (g && g.id) this._serveur[g.id] = JSON.stringify(g); },
     async saveGame(g) {
       try { noterCorrections(this.mode === 'cloud' ? this.cachedGame(g.id) || this.pending(g.id) : ls.get('pelland.games', {})[g.id], g); } catch (e) { }
-      g.appareil = APPAREIL_ID();
+      g.appareil = APPAREIL_ID(); delete g.effacee;   // un nouveau score : flush revérifie si la partie existe encore
       g.updatedAt = Date.now(); if (!g.groupId) g.groupId = this.gid;
       if (this.mode === 'cloud') {
         if (!g.ownerUid) g.ownerUid = this.uid;
@@ -119,6 +119,7 @@
         for (const id of Object.keys(q)) {
           const g = q[id];
           if (this.sorti) break;
+          if (g.effacee) continue;   // la partie a été effacée en ligne : la personne choisit (corrections.js)
           // Un autre onglet a changé de compte ou l'a fermé : la carte attend son compte, elle ne part pas sous un autre nom
           if (!await this.compteOuvert()) { if (!this.sorti) toast('Score gardé sur cet appareil. Recharge la page pour l’envoyer.'); break; }
           const r = await this.envoyerPartie(g);
@@ -143,6 +144,7 @@
     // - chaque écriture porte la version qu'on a lue : si la carte a changé entre la lecture et l'écriture, rien n'est écrit et on relit ;
     // - une carte absente est créée, jamais posée par-dessus une carte apparue entre-temps ;
     // - quelqu'un d'autre l'a changée : on fusionne, et la carte fusionnée repart (au prochain passage, ci-dessous) ;
+    // - une carte déjà vue en ligne et qui n'y est plus a été effacée par quelqu'un : elle ne revient jamais toute seule ;
     // - lecture impossible, ou carte qui change sans arrêt : le score attend dans la file.
     async envoyerPartie(g) {
       const base = ls.get(this.cleFile('depart'), {})[g.id], connue = base && base.updatedAt;
@@ -156,6 +158,7 @@
         const s = await this.sb.from('parties').select('data, owner_uid').eq('id', g.id).maybeSingle();
         if (s.error) return s;
         if (!s.data) {
+          if (connue) return this.carteEffacee(g);
           const r = await this.sb.from('parties').insert({ id: g.id, group_id: g.groupId, owner_uid: g.ownerUid || this.uid, data: toDb(g) });
           if (r.error && r.error.code === '23505') continue;   // créée entre-temps : on la lit
           return r;
@@ -170,6 +173,23 @@
         return this.reunirPartie(g, connue ? base : baseInconnue(eux, g), eux);
       }
       return { error: { code: '40001', message: 'La carte change en ce moment.' } };
+    },
+    async carteEffacee(g) {
+      const m = await this.sb.from('groupes').select('id').eq('id', g.groupId).maybeSingle();
+      if (m.error) return m;
+      if (!m.data) return { error: { code: '42501', message: 'accès retiré.' } };   // plus membre du groupe : l'avis sans donnée (noterRefus)
+      const q = ls.get(this.cleFile('file'), {});
+      if (q[g.id] && q[g.id].updatedAt === g.updatedAt) { q[g.id].effacee = true; ls.set(this.cleFile('file'), q); render(); }
+      return { fusion: true };
+    },
+    // Le choix de la personne : remettre la partie avec ses scores, ou la laisser effacée
+    async choisirEffacee(id, remettre) {
+      const q = ls.get(this.cleFile('file'), {}), b = ls.get(this.cleFile('depart'), {}); if (!q[id] || !q[id].effacee) return;
+      if (remettre) delete q[id].effacee; else delete q[id];
+      delete b[id]; ls.set(this.cleFile('depart'), b); ls.set(this.cleFile('file'), q);
+      if (remettre) return this.flush();
+      const cle = this.cleFile('parties'), t = ls.get(cle, {}); if (t[id]) { delete t[id]; ls.set(cle, t); }
+      delete this._serveur[id];
     },
     reunirPartie(g, base, eux) {
       const { g: fus, conflits, joueurs } = fusionnerCartes(base, eux, g);

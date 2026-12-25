@@ -59,7 +59,12 @@
   }
   // « Non enregistré » reste sur la carte et à l'Accueil jusqu'à ce que la personne le ferme (dossier 68b8d28e). Rangé par compte.
   const refusDe = () => ls.get(Store.cleFile('refus'), {}) || {};
+  // Effacée en ligne par quelqu'un d'autre pendant que nos scores attendaient : elle ne revient que si la personne le demande
+  const effaceesDe = () => Object.keys(ls.get(Store.cleFile('file'), {}) || {}).filter(id => ls.get(Store.cleFile('file'), {})[id].effacee);
+  const effaceeHtml = id => `<section class="card conflit" role="status"><h2>Partie effacée</h2><p class="note">Quelqu’un a effacé une partie où tu avais des scores à envoyer. Ils sont encore sur cet appareil.</p>
+      <div class="row"><button class="btn small" type="button" data-effacee-remettre="${esc(id)}">Remettre</button><button class="btn ghost small" type="button" data-effacee-laisser="${esc(id)}">Laisser</button></div></section>`;
   function refusHtml(g) {
+    if (effaceesDe().includes(g.id)) return effaceeHtml(g.id);
     const r = refusDe()[g.id]; if (!r) return '';
     const l = (r.scores || []).filter(x => g.players[x.i]);
     return `<section class="card conflit" role="status"><h2>Score non enregistré</h2>${l.map(x => { const v = caseDe(g, x.h, x.i); return `<div class="conflit-l"><span><b>Trou ${x.h}</b> · ${esc(g.players[x.i].name || '')}</span><span>Ton ${x.moi} n’a pas été enregistré. ${v == null ? 'La carte n’a pas de score.' : v === x.moi ? `La carte montre maintenant ${v}.` : `La carte montre ${v}.`}</span></div>`; }).join('')}
@@ -68,13 +73,22 @@
   }
   function refusAccueil() {
     if (Store.needLogin) return '';
-    return Object.keys(refusDe()).map(id => `<section class="card conflit" role="status"><h2>Score non enregistré</h2><p class="note">Un score n’a pas pu être enregistré.</p>
+    return effaceesDe().map(effaceeHtml).join('') + Object.keys(refusDe()).map(id => `<section class="card conflit" role="status"><h2>Score non enregistré</h2><p class="note">Un score n’a pas pu être enregistré.</p>
       <div class="row">${id === 'acces' ? '' : `<button class="btn small" type="button" data-refus-voir="${esc(id)}">Voir</button>`}<button class="btn ghost small" type="button" data-refus-fermer="${esc(id)}">Fermer</button></div></section>`).join('');
   }
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-refus-fermer],[data-refus-voir]'); if (!b) return;
     if (b.dataset.refusVoir) return openGame(b.dataset.refusVoir);
     const t = refusDe(); delete t[b.dataset.refusFermer]; ls.set(Store.cleFile('refus'), t); render();
+  });
+  document.addEventListener('click', async e => {
+    const b = e.target.closest && e.target.closest('[data-effacee-remettre],[data-effacee-laisser]'); if (!b) return;
+    const id = b.dataset.effaceeRemettre || b.dataset.effaceeLaisser, oui = !!b.dataset.effaceeRemettre; b.disabled = true;
+    await Store.choisirEffacee(id, oui);
+    if (oui) return render();
+    if (ls.get('pelland.lastGame', null) === id) { ls.set('pelland.lastGame', null); ls.set('pelland.lastGameInfo', null); }
+    if (S.historyList) S.historyList = S.historyList.filter(x => x.id !== id);
+    go('home'); if (S.game && S.game.id === id) S.game = null; render();
   });
   function correctionsHtml(g) {
     const l = (g.corrections || []).slice().reverse(); if (!l.length) return '';

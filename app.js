@@ -625,7 +625,7 @@
     vueServeur(g) { if (g && g.id) this._serveur[g.id] = JSON.stringify(g); },
     async saveGame(g) {
       try { noterCorrections(this.mode === 'cloud' ? this.cachedGame(g.id) || this.pending(g.id) : ls.get('pelland.games', {})[g.id], g); } catch (e) { }
-      g.appareil = APPAREIL_ID();
+      g.appareil = APPAREIL_ID(); delete g.effacee;   // un nouveau score : flush revérifie si la partie existe encore
       g.updatedAt = Date.now(); if (!g.groupId) g.groupId = this.gid;
       if (this.mode === 'cloud') {
         if (!g.ownerUid) g.ownerUid = this.uid;
@@ -648,6 +648,7 @@
         for (const id of Object.keys(q)) {
           const g = q[id];
           if (this.sorti) break;
+          if (g.effacee) continue;   // la partie a été effacée en ligne : la personne choisit (corrections.js)
           // Un autre onglet a changé de compte ou l'a fermé : la carte attend son compte, elle ne part pas sous un autre nom
           if (!await this.compteOuvert()) { if (!this.sorti) toast('Score gardé sur cet appareil. Recharge la page pour l’envoyer.'); break; }
           const r = await this.envoyerPartie(g);
@@ -672,6 +673,7 @@
     // - chaque écriture porte la version qu'on a lue : si la carte a changé entre la lecture et l'écriture, rien n'est écrit et on relit ;
     // - une carte absente est créée, jamais posée par-dessus une carte apparue entre-temps ;
     // - quelqu'un d'autre l'a changée : on fusionne, et la carte fusionnée repart (au prochain passage, ci-dessous) ;
+    // - une carte déjà vue en ligne et qui n'y est plus a été effacée par quelqu'un : elle ne revient jamais toute seule ;
     // - lecture impossible, ou carte qui change sans arrêt : le score attend dans la file.
     async envoyerPartie(g) {
       const base = ls.get(this.cleFile('depart'), {})[g.id], connue = base && base.updatedAt;
@@ -685,6 +687,7 @@
         const s = await this.sb.from('parties').select('data, owner_uid').eq('id', g.id).maybeSingle();
         if (s.error) return s;
         if (!s.data) {
+          if (connue) return this.carteEffacee(g);
           const r = await this.sb.from('parties').insert({ id: g.id, group_id: g.groupId, owner_uid: g.ownerUid || this.uid, data: toDb(g) });
           if (r.error && r.error.code === '23505') continue;   // créée entre-temps : on la lit
           return r;
@@ -699,6 +702,23 @@
         return this.reunirPartie(g, connue ? base : baseInconnue(eux, g), eux);
       }
       return { error: { code: '40001', message: 'La carte change en ce moment.' } };
+    },
+    async carteEffacee(g) {
+      const m = await this.sb.from('groupes').select('id').eq('id', g.groupId).maybeSingle();
+      if (m.error) return m;
+      if (!m.data) return { error: { code: '42501', message: 'accès retiré.' } };   // plus membre du groupe : l'avis sans donnée (noterRefus)
+      const q = ls.get(this.cleFile('file'), {});
+      if (q[g.id] && q[g.id].updatedAt === g.updatedAt) { q[g.id].effacee = true; ls.set(this.cleFile('file'), q); render(); }
+      return { fusion: true };
+    },
+    // Le choix de la personne : remettre la partie avec ses scores, ou la laisser effacée
+    async choisirEffacee(id, remettre) {
+      const q = ls.get(this.cleFile('file'), {}), b = ls.get(this.cleFile('depart'), {}); if (!q[id] || !q[id].effacee) return;
+      if (remettre) delete q[id].effacee; else delete q[id];
+      delete b[id]; ls.set(this.cleFile('depart'), b); ls.set(this.cleFile('file'), q);
+      if (remettre) return this.flush();
+      const cle = this.cleFile('parties'), t = ls.get(cle, {}); if (t[id]) { delete t[id]; ls.set(cle, t); }
+      delete this._serveur[id];
     },
     reunirPartie(g, base, eux) {
       const { g: fus, conflits, joueurs } = fusionnerCartes(base, eux, g);
@@ -10424,7 +10444,12 @@ Règle 8.1` }
   }
   // « Non enregistré » reste sur la carte et à l'Accueil jusqu'à ce que la personne le ferme (dossier 68b8d28e). Rangé par compte.
   const refusDe = () => ls.get(Store.cleFile('refus'), {}) || {};
+  // Effacée en ligne par quelqu'un d'autre pendant que nos scores attendaient : elle ne revient que si la personne le demande
+  const effaceesDe = () => Object.keys(ls.get(Store.cleFile('file'), {}) || {}).filter(id => ls.get(Store.cleFile('file'), {})[id].effacee);
+  const effaceeHtml = id => `<section class="card conflit" role="status"><h2>Partie effacée</h2><p class="note">Quelqu’un a effacé une partie où tu avais des scores à envoyer. Ils sont encore sur cet appareil.</p>
+      <div class="row"><button class="btn small" type="button" data-effacee-remettre="${esc(id)}">Remettre</button><button class="btn ghost small" type="button" data-effacee-laisser="${esc(id)}">Laisser</button></div></section>`;
   function refusHtml(g) {
+    if (effaceesDe().includes(g.id)) return effaceeHtml(g.id);
     const r = refusDe()[g.id]; if (!r) return '';
     const l = (r.scores || []).filter(x => g.players[x.i]);
     return `<section class="card conflit" role="status"><h2>Score non enregistré</h2>${l.map(x => { const v = caseDe(g, x.h, x.i); return `<div class="conflit-l"><span><b>Trou ${x.h}</b> · ${esc(g.players[x.i].name || '')}</span><span>Ton ${x.moi} n’a pas été enregistré. ${v == null ? 'La carte n’a pas de score.' : v === x.moi ? `La carte montre maintenant ${v}.` : `La carte montre ${v}.`}</span></div>`; }).join('')}
@@ -10433,13 +10458,22 @@ Règle 8.1` }
   }
   function refusAccueil() {
     if (Store.needLogin) return '';
-    return Object.keys(refusDe()).map(id => `<section class="card conflit" role="status"><h2>Score non enregistré</h2><p class="note">Un score n’a pas pu être enregistré.</p>
+    return effaceesDe().map(effaceeHtml).join('') + Object.keys(refusDe()).map(id => `<section class="card conflit" role="status"><h2>Score non enregistré</h2><p class="note">Un score n’a pas pu être enregistré.</p>
       <div class="row">${id === 'acces' ? '' : `<button class="btn small" type="button" data-refus-voir="${esc(id)}">Voir</button>`}<button class="btn ghost small" type="button" data-refus-fermer="${esc(id)}">Fermer</button></div></section>`).join('');
   }
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-refus-fermer],[data-refus-voir]'); if (!b) return;
     if (b.dataset.refusVoir) return openGame(b.dataset.refusVoir);
     const t = refusDe(); delete t[b.dataset.refusFermer]; ls.set(Store.cleFile('refus'), t); render();
+  });
+  document.addEventListener('click', async e => {
+    const b = e.target.closest && e.target.closest('[data-effacee-remettre],[data-effacee-laisser]'); if (!b) return;
+    const id = b.dataset.effaceeRemettre || b.dataset.effaceeLaisser, oui = !!b.dataset.effaceeRemettre; b.disabled = true;
+    await Store.choisirEffacee(id, oui);
+    if (oui) return render();
+    if (ls.get('pelland.lastGame', null) === id) { ls.set('pelland.lastGame', null); ls.set('pelland.lastGameInfo', null); }
+    if (S.historyList) S.historyList = S.historyList.filter(x => x.id !== id);
+    go('home'); if (S.game && S.game.id === id) S.game = null; render();
   });
   function correctionsHtml(g) {
     const l = (g.corrections || []).slice().reverse(); if (!l.length) return '';
