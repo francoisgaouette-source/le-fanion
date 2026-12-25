@@ -730,13 +730,14 @@
       return { fusion: true };
     },
     // Le choix de la personne : remettre la partie avec ses scores, ou la laisser effacée
-    async choisirEffacee(id, remettre) {
-      const q = ls.get(this.cleFile('file'), {}), b = ls.get(this.cleFile('depart'), {}); if (!q[id] || !q[id].effacee) return;
+    // vu : la version que l'avis montrait. Un score entré depuis (autre onglet) : rien n'est fait, l'avis se remet à jour et la personne choisit de nouveau
+    async choisirEffacee(id, remettre, vu) {
+      const q = ls.get(this.cleFile('file'), {}), b = ls.get(this.cleFile('depart'), {}); if (!q[id] || !q[id].effacee || (vu != null && String(q[id].updatedAt) !== String(vu))) return false;
       if (remettre) delete q[id].effacee; else delete q[id];
       delete b[id]; ls.set(this.cleFile('depart'), b); ls.set(this.cleFile('file'), q);
-      if (remettre) return this.flush();
+      if (remettre) { await this.flush(); return true; }
       const cle = this.cleFile('parties'), t = ls.get(cle, {}); if (t[id]) { delete t[id]; ls.set(cle, t); }
-      delete this._serveur[id];
+      delete this._serveur[id]; return true;
     },
     reunirPartie(g, base, eux) {
       const { g: fus, conflits, joueurs } = fusionnerCartes(base, eux, g);
@@ -762,6 +763,7 @@
         delete t[g.id]; t[cle] = { at: Date.now() };
         const kp = this.cleFile('parties'), c = ls.get(kp, {}); if (c[g.id]) { delete c[g.id]; ls.set(kp, c); }
         if (S.historyList) S.historyList = S.historyList.filter(x => x.id !== g.id);
+        if (ls.get('pelland.lastGame', null) === g.id) { ls.set('pelland.lastGame', null); ls.set('pelland.lastGameInfo', null); }   // terrain et noms de la dernière partie ouverte
         if (S.game && S.game.id === g.id) { S.game = null; if (S.view === 'game') go('home'); }
       }
       else {
@@ -10496,7 +10498,7 @@ Règle 8.1` }
     return `<section class="card conflit" role="status"><h2>Partie effacée</h2>${ou ? `<p><b>${esc(ou)}</b></p>` : ''}<p class="note">Quelqu’un a effacé cette partie. ${l.length ? (l.length > 1 ? 'Ces scores ne sont' : 'Ce score n’est') + ' plus que sur cet appareil :' : 'Tes derniers changements ne sont plus que sur cet appareil.'}</p>
       ${l.map(x => `<div class="conflit-l"><span><b>Trou ${x.h}</b> · ${esc(x.nom)}</span><span>${x.v == null ? 'score enlevé' : x.v}</span></div>`).join('')}
       <p class="note">« Remettre » ramène la partie pour tout le monde. « Laisser » efface ${l.length > 1 ? 'ces scores' : l.length ? 'ce score' : 'ces changements'} pour de bon.</p>
-      <div class="row"><button class="btn small" type="button" data-effacee-remettre="${esc(id)}">Remettre</button><button class="btn ghost small" type="button" data-effacee-laisser="${esc(id)}">Laisser</button></div></section>`;
+      <div class="row"><button class="btn small" type="button" data-effacee-remettre="${esc(id)}" data-vu="${esc(String(g.updatedAt))}">Remettre</button><button class="btn ghost small" type="button" data-effacee-laisser="${esc(id)}" data-vu="${esc(String(g.updatedAt))}">Laisser</button></div></section>`;
   }
   function refusHtml(g) {
     if (effaceesDe().includes(g.id)) return effaceeHtml(g.id);
@@ -10519,7 +10521,7 @@ Règle 8.1` }
   document.addEventListener('click', async e => {
     const b = e.target.closest && e.target.closest('[data-effacee-remettre],[data-effacee-laisser]'); if (!b) return;
     const id = b.dataset.effaceeRemettre || b.dataset.effaceeLaisser, oui = !!b.dataset.effaceeRemettre; b.disabled = true;
-    await Store.choisirEffacee(id, oui);
+    if (!await Store.choisirEffacee(id, oui, b.dataset.vu)) { toast('Cette partie a changé. Regarde l’avis avant de choisir.'); return render(); }
     if (oui) return render();
     if (ls.get('pelland.lastGame', null) === id) { ls.set('pelland.lastGame', null); ls.set('pelland.lastGameInfo', null); }
     if (S.historyList) S.historyList = S.historyList.filter(x => x.id !== id);
