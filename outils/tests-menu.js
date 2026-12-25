@@ -73,4 +73,19 @@ const lg = (n, etat = 'valide') => ({ nom: 'Ligue du mardi', club: 'Essai', soir
 egal('états de la ligue', [undefined, { gid: 'g2', l: lg(1) }, { gid: 'g1', l: lg(0) }, { gid: 'g1', l: lg(1, 'publie') }, { gid: 'g1', l: lg(4) }].map(ligue => monde({ ligue }).etatLigue()), ['', '', 'avenir', 'encours', 'fini']);
 vrai('carte de la ligue', /Ligue du mardi[\s\S]*1 \/ 4 soirées/.test(monde({ ligue: { gid: 'g1', l: lg(1) } }).carteLigue('encours')));
 
-console.log(ko ? `${ko} échec(s), ${ok} réussis.` : `${ok} essais réussis.`); process.exit(ko ? 1 : 0);
+// ---- Effacer une partie (Banc d'essai M6c) : plus rien ne la propose, sans rouvrir l'app ----
+(async () => {
+  const src = lire('golf/actions-partie.js'), f = src.slice(src.indexOf('  async function removeGame('), src.indexOf('  function openGame('));
+  const essai = async (panne) => { const S = { game: partie('A'), historyList: [partie('A'), partie('B')] }, Store = { uid: 'u1', saveGame: async () => {}, deleteGame: async () => { if (panne) throw new Error('panne'); } };
+    await new Function('S', 'Store', 'ls', f + '\nreturn removeGame;')(S, Store, { get: () => null, set() {} })('A').catch(() => {}); return [S.game && S.game.id, ids(S.historyList)]; };
+  egal('effacée : ni ouverte, ni dans la liste', await essai(false), [null, ['B']]); egal('effacement raté : la carte reste', await essai(true), ['A', ['A', 'B']]);
+  // ---- « Plus » au téléphone (Banc d'essai M8) ----
+  const plusSrc = lire('golf/finis-partie.js'), fp = plusSrc.slice(plusSrc.indexOf('  function feuillePlus()'));
+  const feuille = gratuit => { let html = '', alle = null; const btns = []; const corps = fp.slice(0, fp.indexOf('\n  }\n') + 5);
+    new Function('voirVitrinePlus', 'ouvrirCarte', 'go', 'pageCachee', 'voirVitrineOrg', 'NF', 'window', 'finisPartie', 'openSheet', 'closeSheet', 'icone', 'esc', corps + '\nfeuillePlus();')(() => gratuit, () => {}, (v, o) => { alle = [v, o]; }, () => false, () => false, x => x, {}, () => {}, (h, cb) => { html = h;
+      const n = (h.match(/data-plus-choix/g) || []).length; for (let i = 0; i < n; i++) btns.push({ dataset: { plusChoix: String(i) } }); cb({ querySelector: () => ({}), querySelectorAll: () => btns }); }, () => {}, () => '', esc);
+    return { noms: [...html.matchAll(/<span>([^<]*)<\/span>/g)].map(x => x[1]), toucher: nom => { btns[[...html.matchAll(/<span>([^<]*)<\/span>/g)].findIndex(x => x[1] === nom)].onclick(); return alle; } }; };
+  const pl = feuille(false); egal('Plus : la Compétition a son entrée', pl.noms.slice(0, 2), ['Carte de pointage', 'Compétition']); egal('elle ouvre la page Compétition', pl.toucher('Compétition'), ['live', { histTab: 'comps' }]);
+  vrai('compte gratuit : pas de Compétition', !feuille(true).noms.includes('Compétition'));
+  console.log(ko ? `${ko} échec(s), ${ok} réussis.` : `${ok} essais réussis.`); process.exit(ko ? 1 : 0);
+})();

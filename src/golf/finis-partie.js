@@ -116,6 +116,7 @@
   function feuillePlus() {
     const plus = !voirVitrinePlus(), l = [
       ['carte', 'Carte de pointage', ouvrirCarte],
+      plus && ['trophee', 'Compétition', () => go('live', { histTab: 'comps' })],   // sinon, aucun chemin au téléphone et sur la tablette (Banc d'essai M8)
       plus && ['enjeux', 'Pari', () => go('listes')], plus && !pageCachee('labo') && ['labo', 'Laboratoire', () => go('labo')], plus && ['regles', 'Le code du golf', () => go('regles')],
       voirVitrineOrg() && ['joueurs', `Devenir ${NF('organisateur')}`, () => go('vitrineOrg')],
       window.EnveloppeBeta && EnveloppeBeta.visite && ['accueil', 'Revoir la visite', () => EnveloppeBeta.visite.ouvrir()], ['parties', 'Revoir l’exemple', () => finisPartie({ bouton: 'Continuer' })], ['reglages', 'Réglage', () => go('compte')],
