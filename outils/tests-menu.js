@@ -91,6 +91,12 @@ vrai('carte de la ligue', /Ligue du mardi[\s\S]*1 \/ 4 soirées/.test(monde({ li
     const ouvrir = async id => { const vus = []; Store.watchGame(id, g => vus.push(g && g.id)); await new Promise(r => setImmediate(r)); await new Promise(r => setImmediate(r)); return vus; };
     poser(); srv.liste = [vieux('B')]; egal('ancien lien d’une partie effacée : la copie s’efface devant la base', [await ouvrir('A'), la()], [['A', null], 'BNPX']);
     poser(); mem['fanion.file.u1'].P.effacee = true; egal('effacée, en attente du choix : dans aucune liste, mais gardée', [ids(Store.partiesCopie()).includes('P'), ids(await Store.listGames()), !!Store.pending('P')], [false, ['B'], true]);
+    { const m = monde({ copie: [partie('A'), partie('B')], liste: [partie('A'), partie('B')], der: 'A' }); m.env.Store.pending = id => id === 'A' ? { effacee: true } : null; m.ouvrirCarte(); egal('A effacée en attente, B en cours : « Carte de pointage » ouvre B', [ids(m.mesCartes()), m.vu.open], [['B'], ['B']]); }
+    for (const oui of [false, true]) {   // le choix sur A ne touche ni B, ni son score en attente, ni son point de départ
+      const B = { ...vieux('B'), scores: { 3: [5] } }; poser(); mem['fanion.file.u1'] = { A: { ...vieux('A'), effacee: true }, B }; mem['fanion.depart.u1'] = { A: vieux('A'), B: vieux('B') }; const envoyer = Store.flush; let parti = 0; Store.flush = async () => { parti++; };
+      await Store.choisirEffacee('A', oui); await Store.choisirEffacee('B', false); Store.flush = envoyer;
+      egal(`${oui ? 'Remettre' : 'Laisser'} A : B intacte`, [mem['fanion.file.u1'].B, mem['fanion.depart.u1'], 'B' in mem['fanion.parties.u1'], 'A' in mem['fanion.file.u1'], parti], [B, { B: vieux('B') }, true, oui, oui ? 1 : 0]); }
+    delete mem['fanion.depart.u1'];
     { const m = monde({ copie: [], liste: [partie('A')], der: 'A' }); m.env.Store.pending = id => id === 'A' ? { effacee: true } : null; egal('ni la bande ni la page ne la proposent', [ids(m.mesCartes()), m.carteAReprendre()], [[], null]); }
     poser(); egal('carte en attente : elle s’ouvre', await ouvrir('P'), ['P', 'P']); srv.panne = new Error('panne'); poser(); egal('lien, base en panne : la copie reste', [await ouvrir('A'), la()], [['A', 'A'], 'ABNPX']); }
   { const g = src.slice(src.indexOf('  function oublierPartie('), src.indexOf('  // Applique des actions')), vue = { innerHTML: '' }, titre = { textContent: 'Chargement…' }, S = { historyList: [partie('A'), partie('B')], undo: [] }, mem = {}; let cb, rendus = 0;
