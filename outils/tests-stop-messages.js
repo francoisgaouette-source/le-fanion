@@ -6,21 +6,24 @@ const fs = require('fs'), path = require('path');
 const src = fs.readFileSync(path.join(__dirname, '../src/commun/textos-push.js'), 'utf8').replace(/\r/g, '');
 let ok = 0, ko = 0;
 const egal = (nom, a, b) => { const A = JSON.stringify(a), B = JSON.stringify(b); if (A === B) ok++; else { ko++; console.error(`ÉCHEC ${nom} : ${A} au lieu de ${B}`); } };
-function monde({ connus, lecture = [], mode = 'cloud', stopTextos = true, serveur = false, panne = false }) {
-  const m = { ouverts: [], avis: [], lectures: 0, lecture }, loc = { set href(u) { m.ouverts.push(u); } }, win = { location: loc, addEventListener() { } }; win.top = win;
+function monde({ connus, lecture = [], mode = 'cloud', stopTextos = true, serveur = false, panne = false, pendant, players = [] }) {
+  const x = {}, m = { ouverts: [], avis: [], lectures: 0, lecture }, loc = { set href(u) { m.ouverts.push(u); } }, win = { location: loc, addEventListener() { } }; win.top = win;
   const liste = l => ({ gid: 'g1', joueurs: new Set(), nums: new Set(l) });
   // lecture : liste des refus, 'coupure', 'refus' (la base répond une erreur), 'vide' (réponse sans liste), 'lente' (jamais de réponse), 'change' (le groupe change pendant la lecture)
   const Store = { mode, gid: 'g1', uid: 'u1', arrets: connus ? liste(connus) : null, token: async () => 'j', sb: { rpc: async (nom, p) => {
-    m.lectures++; m.demande = [nom, p.p_group]; const l = m.lecture;
+    m.lectures++; m.demande = [nom, p.p_group]; const l = m.lecture; await null; await null; if (pendant) await pendant(x);
     if (l === 'coupure') throw new Error('réseau'); if (l === 'refus') return { data: null, error: { code: '42501' } }; if (l === 'vide') return { data: null, error: null };
     if (l === 'lente') return new Promise(() => { }); if (l === 'change') { Store.gid = 'g2'; return { data: [], error: null }; }
     return { data: l.map(n => ({ player_id: 'p-' + n, phone: n })), error: null }; } } };
-  const env = { window: win, location: { hostname: 'app.lefanion.ai' }, document: { addEventListener() { } }, navigator: { userAgent: 'Android' }, MARQUE: { api: '', duNom: '', site: '' }, SPORT: { stopTextos }, Store, S: { players: [], bank: [], view: '' },
+  // pendant(x) : ce que fait la personne pendant que la liste est relue
+  const S = { players, bank: [], view: 'home' }, feuille = { hidden: true }, ecoute = {}, doc = { hidden: false, addEventListener(t, f) { (ecoute[t] = ecoute[t] || []).push(f); }, removeEventListener(t, f) { ecoute[t] = (ecoute[t] || []).filter(g => g !== f); } };
+  const voir = cache => { doc.hidden = cache; (ecoute.visibilitychange || []).slice().forEach(f => f()); };
+  const env = { window: win, location: { hostname: 'app.lefanion.ai' }, document: doc, $: () => feuille, navigator: { userAgent: 'Android' }, MARQUE: { api: '', duNom: '', site: '' }, SPORT: { stopTextos }, Store, S,
     toast: t => m.avis.push(t), dix: n => String(n || '').replace(/\D/g, '').slice(-10), fmtPhone: x => x, esc: x => x, render() { }, APP: '', setTimeout: f => setTimeout(f, 0), lignePayant: () => '', joueursGratuits: () => [],
     fetch: async u => { if (String(u).endsWith('/status')) return { ok: true, json: async () => ({ ready: serveur }) }; if (panne) throw new Error('coupure'); return { ok: true, json: async () => ({ sent: 1 }) }; } };
   // Ce que le fichier déclare lui-même n'a pas à être fourni
   for (const k of Object.keys(env)) if (new RegExp('^  (?:const|let|function|async function) ' + k + '\\b', 'm').test(src)) delete env[k];
-  const f = new Function(...Object.keys(env), src + '\nreturn { openSms, openSmsApp };')(...Object.values(env)); return { ...f, m, Store };
+  const f = new Function(...Object.keys(env), src + '\nreturn { openSms, openSmsApp };')(...Object.values(env)); Object.assign(x, f, { m, Store, S, feuille, voir }); return x;
 }
 const A = '5145550101', B = '5145550102', a = x => x.m.ouverts.map(u => [u.includes(A), u.includes(B)]);
 (async () => {
@@ -45,5 +48,25 @@ const A = '5145550101', B = '5145550102', a = x => x.m.ouverts.map(u => [u.inclu
   x = monde({ lecture: 'coupure' }); await x.openSmsApp([], 'Salut'); egal('sans destinataire : comme avant', [x.m.ouverts.length, x.m.lectures], [1, 0]);
   x = monde({ mode: 'local' }); await x.openSmsApp([A], 'Salut'); egal('sans compte : comme avant', [x.m.ouverts.length, x.m.lectures], [1, 0]);
   x = monde({ stopTextos: false }); await x.openSmsApp([A], 'Salut'); egal('L’Échange : comme avant', [x.m.ouverts.length, x.m.lectures], [1, 0]);
+  // La personne change d'idée pendant la relecture : Messages ne s'ouvre pas après coup, et l'app le dit
+  const gestes = { écran: x => { x.S.view = 'players'; }, 'autre partie, même page': x => { x.S.offreId = 'o2'; }, 'autre ronde, même page': x => { x.S.rondeSel = 'r2'; },
+    compte: x => { x.Store.uid = 'u2'; }, groupe: x => { x.Store.gid = 'g2'; }, 'fenêtre de choix rouverte': x => { x.feuille.hidden = false; } };
+  for (const [nom, pendant] of Object.entries(gestes)) for (const voie of ['openSmsApp', 'openSms']) {
+    x = monde({ lecture: [], pendant }); egal(`${nom} changé (${voie}) : fermé, et c’est dit`, [await x[voie]([A], 'Salut'), a(x), x.m.avis.length, /tu as changé/.test(x.m.avis[0])], [false, [], 1, true]); }
+  x = monde({ lecture: [], pendant: gestes.compte }); await x.openSmsApp([A], 'Salut'); egal('compte changé : la liste lue pour l’ancien compte n’est pas gardée', x.Store.arrets, null);
+  x = monde({ lecture: 'coupure', pendant: gestes.écran }); await x.openSmsApp([A], 'Salut'); egal('écran changé et lecture ratée : un seul avis', x.m.avis.length, 1);
+  // « J'ai le goût de jouer » : l'app envoie, puis ouvre elle-même la page de la partie. Ce n'est pas un changement d'idée.
+  for (const voie of ['openSmsApp', 'openSms']) { x = monde({ lecture: [] }); const p = x[voie]([A], 'Salut'); x.S.view = 'offre'; x.S.offreId = 'o1'; await p; egal(`l’app change elle-même de page après l’envoi (${voie}) : s’ouvre`, a(x), [[true, false]]); }
+  x = monde({ lecture: [] }); x.feuille.hidden = false; const pf = x.openSmsApp([A], 'Salut'); x.feuille.hidden = true; await pf; egal('la fenêtre se ferme : s’ouvre', a(x), [[true, false]]);
+  // Une autre sélection pendant l'attente : seulement la dernière
+  x = monde({ lecture: [] }); let r1 = x.openSmsApp([A], 'Salut'), r2 = x.openSmsApp([B], 'Salut'); egal('deux joueurs de suite : seulement le dernier', [await r1, (await r2) !== false, a(x), x.m.avis.length], [false, true, [[false, true]], 1]);
+  x = monde({ lecture: [] }); r1 = x.openSmsApp([A], 'Salut'); r2 = x.openSmsApp([A], 'Salut'); await r1; await r2; egal('double toucher : une seule ouverture, aucun avis', [a(x), x.m.avis], [[[true, false]], []]);
+  // La personne retirée à la relecture est nommée
+  const players = [{ id: 'a', name: 'Alice Test', phone: A }, { id: 'b', name: 'Benoît Essai', phone: B }], dit = x => x.m.avis.filter(t => /Benoît Essai ne veut plus de textos/.test(t)).length;
+  for (const voie of ['openSmsApp', 'openSms']) {
+    x = monde({ connus: [], lecture: [B], players }); await x[voie]([A, B], 'Salut'); egal(`STOP tout neuf dans un envoi à plusieurs (${voie}) : nommé`, [a(x), dit(x)], [[[true, false]], 1]);
+    x.voir(true); x.voir(false); egal('redit au retour de Messages', dit(x), 2); x.voir(true); x.voir(false); egal('une seule fois', dit(x), 2); }
+  x = monde({ connus: [], lecture: [], players }); await x.openSms([A, B], 'Salut'); x.voir(true); x.voir(false); egal('aucun refus : aucun avis', x.m.avis, []);
+  x = monde({ connus: [B], lecture: [B], players }); await x.openSms([A, B], 'Salut'); await new Promise(f => setTimeout(f, 5)); egal('STOP déjà connu : nommé une seule fois', [a(x), dit(x)], [[[true, false]], 1]);
   console.log(`${ok} tests réussis${ko ? `, ${ko} échecs` : '.'}`); process.exit(ko ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

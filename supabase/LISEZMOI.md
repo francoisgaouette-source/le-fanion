@@ -85,7 +85,7 @@ Faite, pas encore en ligne (`main` reste sur Firebase) :
 - Serveur : `/api/sms` lit la liste avant chaque envoi et ajoute « STOP pour ne plus recevoir de textos. » ; si la liste ne répond pas, rien ne part.
   `/api/sms/recu` reçoit les STOP et les START de Twilio (signature vérifiée).
 - App : « Pas de texto » dans Joueur et sur l'Accueil, avis à l'envoi, carte « Texto » dans Réglage.
-- Messages : la liste est relue à chaque ouverture avec un destinataire ; lecture ratée ou de plus de 8 secondes = rien ne s'ouvre, même avec une ancienne liste.
+- Messages : la liste est relue à chaque ouverture avec un destinataire ; lecture ratée ou de plus de 8 secondes = rien ne s'ouvre, même avec une ancienne liste. Rien ne s'ouvre non plus si le compte, le groupe, la page ou la sélection change pendant la lecture. La personne retirée est nommée.
   Dans la vraie app, sans la migration, Messages ne s'ouvrirait donc plus avec un destinataire : l'étape (2) ci-dessous passe avant `main`.
 - **Ordre pour l'installer, chaque étape avec le oui de Francois** : (1) base d'essai et branche `beta` : FAIT le 21 décembre 2026 ; (2) vraie base, AVANT de publier `main` (`worker.js` part avec `main` : sans la
   migration, aucun texto automatique ne partirait) ; (3) secret `SUPABASE_SERVICE_ROLE_KEY` du projet « Le Fanion » dans le Worker `pelland`, collé par Francois ;

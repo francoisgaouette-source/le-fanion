@@ -24,13 +24,25 @@
   // Avant chaque ouverture de Messages, la liste est relue pour le groupe ouvert : un joueur a pu dire STOP depuis, même dans un autre groupe.
   // Rend true seulement si cette lecture réussit (une liste vide est une réussite). L'ancienne liste ne remplace jamais une lecture ratée.
   async function relireStop() {
-    const gid = Store.gid; let t;
+    const gid = Store.gid, uid = Store.uid; let t;
     try {
       const r = await Promise.race([Store.sb.rpc('textos_arretes', { p_group: gid }), new Promise((_, non) => { t = setTimeout(() => non(new Error('trop long')), 8000); })]);
-      if (r.error || !Array.isArray(r.data) || Store.gid !== gid) return false;
+      if (r.error || !Array.isArray(r.data) || Store.gid !== gid || Store.uid !== uid) return false;
       Store.arrets = { gid, joueurs: new Set(r.data.map(x => x.player_id)), nums: new Set(r.data.map(x => dix(x.phone))) }; return true;
     } catch (e) { return false; } finally { clearTimeout(t); }
   }
+  // Où en est la personne quand elle touche « Envoyer ». La lecture peut durer 8 secondes : si le compte, le groupe, la page ou la sélection
+  // a changé entre-temps, Messages ne s'ouvre pas après coup. La page est notée après le geste en cours, car l'app change parfois
+  // elle-même de page juste après l'envoi (« J'ai le goût de jouer »).
+  function momentEnvoi() {
+    const page = () => JSON.stringify([S.view, S.offreId, S.rondeSel, S.game && S.game.id]), feuille = () => !$('#sheetWrap').hidden;
+    const gid = Store.gid, uid = Store.uid; let p, f;
+    return {
+      pret: Promise.resolve().then(() => { p = page(); f = feuille(); }),
+      change: () => Store.gid !== gid || Store.uid !== uid || page() !== p || (!f && feuille()),
+    };
+  }
+  let dernierMessage = null;   // le dernier message demandé : lui seul s'ouvre
   // Le serveur vient d'apprendre un STOP que l'app ouverte ne connaissait pas : on le retient tout de suite
   function retenirStop(nums) {
     if (!listeStop()) Store.arrets = { gid: Store.gid, joueurs: new Set(), nums: new Set() };
@@ -165,19 +177,20 @@
     return S.smsReady;
   }
   // Rend false quand rien n'est parti et que Messages ne s'est pas ouvert (la relance n'est alors pas comptée)
-  async function openSms(nums, text, version) {
+  async function openSms(nums, text, version, moment) {
+    if (!moment && SPORT.stopTextos && Store.mode === 'cloud') moment = momentEnvoi();
     nums = (nums || []).filter(Boolean);
     if (!version && nums.length) {
       const t = trierStop(nums);
       if (!t.oui.length) { toast(t.phrase + ' Rien n’est parti.'); return false; }
-      if (t.non.length) { const parti = await openSms(t.oui, text); setTimeout(() => toast(t.phrase), 3200); return parti; }
+      if (t.non.length) { const parti = await openSms(t.oui, text, undefined, moment); setTimeout(() => toast(t.phrase), 3200); return parti; }
     }
     // Comptes gratuits : leur texto porte la ligne du forfait Participant (envoi automatique seulement : Messages n'ouvre qu'un texto)
     const ligne = !version && lignePayant(), gr = ligne ? new Set(joueursGratuits().map(p => dix(p.phone)).filter(Boolean)) : new Set();
     const aGr = nums.filter(n => gr.has(dix(n)));
     if (aGr.length && (BETA || (Store.mode === 'cloud' && await smsService()))) {
       const autres = nums.filter(n => !gr.has(dix(n)));
-      const a = autres.length ? await openSms(autres, text, 'normal') : false, b = await openSms(aGr, text + '\n\n' + ligne, 'gratuit');
+      const a = autres.length ? await openSms(autres, text, 'normal', moment) : false, b = await openSms(aGr, text + '\n\n' + ligne, 'gratuit', moment);
       return a === false && b === false ? false : undefined;
     }
     if (BETA && version === 'gratuit') return simule(`texto avec le forfait ${NF('participant')} à ${nums.length} compte${nums.length > 1 ? 's' : ''} gratuit${nums.length > 1 ? 's' : ''}`);
@@ -199,14 +212,30 @@
         toast('Envoi automatique impossible' + (d.error ? ' : ' + d.error : '') + '. Messages s’ouvre à la place.');
       } catch (e) { }
     }
-    return openSmsApp(nums, text);
+    return openSmsApp(nums, text, moment);
   }
-  function openSmsApp(nums, text) {
+  function openSmsApp(nums, text, moment) {
     if (!nums.length || !SPORT.stopTextos || Store.mode !== 'cloud') return ouvrirMessages(nums, text);
-    return relireStop().then(lue => lue ? ouvrirMessages(nums, text) : (toast('Messages ne s’ouvre pas : la liste des STOP ne répond pas. Réessaie dans un instant.'), false));
+    return ouvrirApresLecture(nums, text, moment || momentEnvoi());
+  }
+  async function ouvrirApresLecture(nums, text, moment) {
+    const moi = dernierMessage = { cle: nums.join() + '|' + text }, non = phrase => { if (phrase) toast(phrase); return false; };
+    await moment.pret; const lue = await relireStop();
+    if (dernierMessage !== moi) return non(dernierMessage.cle === moi.cle ? '' : 'Un seul message à la fois : seul le dernier s’ouvre.');
+    if (moment.change()) return non('Messages ne s’ouvre pas : tu as changé de page ou de choix. Recommence pour envoyer.');
+    if (!lue) return non('Messages ne s’ouvre pas : la liste des STOP ne répond pas. Réessaie dans un instant.');
+    return ouvrirMessages(nums, text);
+  }
+  // Messages passe par-dessus l'app et cache l'avis : on le redit une fois, au retour
+  function direAuRetour(phrase) {
+    const debut = Date.now(), f = () => {
+      if (document.hidden && Date.now() - debut < 5000) return;
+      document.removeEventListener('visibilitychange', f); if (!document.hidden) toast(phrase);
+    };
+    toast(phrase); document.addEventListener('visibilitychange', f);
   }
   function ouvrirMessages(nums, text) {
-    if (nums.length) { const t = trierStop(nums); if (!t.oui.length) { toast(t.phrase + ' Rien n’est parti.'); return false; } nums = t.oui; }
+    if (nums.length) { const t = trierStop(nums); if (!t.oui.length) { toast(t.phrase + ' Rien n’est parti.'); return false; } nums = t.oui; if (t.non.length && !BETA) direAuRetour(t.phrase); }
     if (BETA) return simule('texto');
     const body = encodeURIComponent(text), ios = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
     const url = ios ? `sms:/open?addresses=${nums.join(',')}&body=${body}` : `sms:${nums.join(',')}?body=${body}`;
