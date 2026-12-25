@@ -23,7 +23,7 @@
     reglagesMenu: [['monfanion', 'Mon Fanion'], ['notification', 'Notification'], ['profil', 'Mon profil'], ['forfait', 'Mon forfait'], ['factures', 'Facturation'], ['donnees', 'Confidentialité'], ['beta', 'Testeur bêta'], ['aide', 'Aide'], ['deconnexion', 'Se déconnecter']],
     // Où va chaque morceau (compte.js) : le profil de golfeur et l'installation dans « Mon Fanion », les textos dans « Notification »
     reglagesSections: { propres: 'monfanion', textos: 'notification', installer: 'monfanion' },
-    vuesGratuites: ['home', 'game', 'offre', 'join', 'compte', 'login', 'dispos', 'ligue'],
+    vuesGratuites: ['home', 'game', 'carte', 'offre', 'join', 'compte', 'login', 'dispos', 'ligue'],
     // Le sondage « Recommanderiez-vous… » attend au moins 2 parties terminées (retour.js)
     assezUtilise: () => (S.historyList || []).filter(g => g.status === 'terminée').length >= 2,
     // Les prix du 6 décembre 2026 (décision de Francois) : ce que l'app affiche. Ils remplacent les forfaits à la saison

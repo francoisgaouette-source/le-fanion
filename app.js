@@ -43,7 +43,7 @@
     reglagesMenu: [['monfanion', 'Mon Fanion'], ['notification', 'Notification'], ['profil', 'Mon profil'], ['forfait', 'Mon forfait'], ['factures', 'Facturation'], ['donnees', 'Confidentialité'], ['beta', 'Testeur bêta'], ['aide', 'Aide'], ['deconnexion', 'Se déconnecter']],
     // Où va chaque morceau (compte.js) : le profil de golfeur et l'installation dans « Mon Fanion », les textos dans « Notification »
     reglagesSections: { propres: 'monfanion', textos: 'notification', installer: 'monfanion' },
-    vuesGratuites: ['home', 'game', 'offre', 'join', 'compte', 'login', 'dispos', 'ligue'],
+    vuesGratuites: ['home', 'game', 'carte', 'offre', 'join', 'compte', 'login', 'dispos', 'ligue'],
     // Le sondage « Recommanderiez-vous… » attend au moins 2 parties terminées (retour.js)
     assezUtilise: () => (S.historyList || []).filter(g => g.status === 'terminée').length >= 2,
     // Les prix du 6 décembre 2026 (décision de Francois) : ce que l'app affiche. Ils remplacent les forfaits à la saison
@@ -627,7 +627,9 @@
     cleParties() { return this.cleFile('parties'); },
     cacheGames(l) { if (!this.copiesAMoi() || !(l || []).length) return; const cle = this.cleParties(), all = ls.get(cle, {}); l.forEach(g => { if (g && g.id) all[g.id] = g; }); const ids = Object.keys(all); if (ids.length > 40) ids.sort((a, b) => (all[a].updatedAt || 0) - (all[b].updatedAt || 0)).slice(0, ids.length - 40).forEach(k => delete all[k]); ls.set(cle, all); },
     // Les parties de ce groupe gardées sur l'appareil pour ce compte, avec les cartes en attente (sans attendre la base)
-    partiesCopie() { let list = Object.values(ls.get(this.cleParties(), {})).filter(g => g.groupId === this.gid); const q = ls.get(this.cleFile('file'), {}); Object.values(q).filter(g => g.groupId === this.gid).forEach(g => { list = list.filter(x => x.id !== g.id).concat([g]); }); return list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); },
+    partiesCopie() { let list = Object.values(ls.get(this.cleParties(), {})).filter(g => g.groupId === this.gid); const q = ls.get(this.cleFile('file'), {}); Object.values(q).filter(g => g.groupId === this.gid).forEach(g => { list = list.filter(x => x.id !== g.id).concat(g.effacee ? [] : [g]); }); return list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); },
+    // Une partie effacée (par moi, ou par quelqu'un d'autre) : sa copie part de l'appareil. Une carte en attente d'envoi reste toujours.
+    oublierCopies(ids) { if (!this.copiesAMoi()) return; const c = ls.get(this.cleParties(), {}), l = ids.filter(id => c[id] && !this.pending(id)); if (l.length) { l.forEach(id => { delete c[id]; }); ls.set(this.cleParties(), c); } },
     cachedGame(id) { return ls.get(this.cleParties(), {})[id] || null; },
     async getGame(id) {
       if (this.mode === 'cloud') {
@@ -726,7 +728,7 @@
       if (m.error) return m;
       if (!m.data) return { error: { code: '42501', message: 'accès retiré.' } };   // plus membre du groupe : l'avis sans donnée (noterRefus)
       const q = ls.get(this.cleFile('file'), {});
-      if (q[g.id] && q[g.id].updatedAt === g.updatedAt && !q[g.id].effacee) { q[g.id].effacee = true; ls.set(this.cleFile('file'), q); render(); }
+      if (q[g.id] && q[g.id].updatedAt === g.updatedAt && !q[g.id].effacee) { q[g.id].effacee = true; ls.set(this.cleFile('file'), q); if (S.historyList) S.historyList = S.historyList.filter(x => x.id !== g.id); render(); }   // l'avis la garde ; les listes et la bande « Carte » ne la proposent plus
       return { fusion: true };
     },
     // Le choix de la personne : remettre la partie avec ses scores, ou la laisser effacée
@@ -779,7 +781,8 @@
       (this._subs[id] = this._subs[id] || []).push(cb);
       if (this.mode === 'cloud') {
         const c = this.cachedGame(id); if (c) cb(c);
-        this.getGame(id).then(g => g && cb(g)).catch(e => toast('Lecture impossible : ' + e.message));
+        // La base répond « rien » pour ce compte : la partie est effacée (ou n'est plus à nous). L'ancien lien ne rouvre pas la copie de l'appareil.
+        this.getGame(id).then(async g => { if (g) return cb(g); if (await this.compteOuvert()) { this.oublierCopies([id]); cb(null); } }).catch(e => toast('Lecture impossible : ' + e.message));
         const off = this.watch('parties', 'id', id, r => { if (!this.pending(id)) { const g = fromDb(r.data); this.vueServeur(g); this.cacheGame(g); cb(g); } });
         return () => { off(); this._subs[id] = (this._subs[id] || []).filter(x => x !== cb); };
       }
@@ -818,7 +821,9 @@
       ls.set('pelland.jeux.' + this.gid, list);
     },
     async deleteGame(id) {
-      if (this.mode === 'cloud') { const q = ls.get(this.cleFile('file'), {}); delete q[id]; ls.set(this.cleFile('file'), q); ok(await this.sb.from('parties').delete().eq('id', id)); return; }
+      if (this.mode === 'cloud') { const q = ls.get(this.cleFile('file'), {}); delete q[id]; ls.set(this.cleFile('file'), q); ok(await this.sb.from('parties').delete().eq('id', id));
+        this.oublierCopies([id]);   // effacée pour vrai : la copie de l'appareil aussi, la bande « Carte » ne la propose plus
+        return; }
       const all = ls.get('pelland.games', {}); delete all[id]; ls.set('pelland.games', all);
     },
     async listComps() {
@@ -853,11 +858,13 @@
     },
     async listGames() {
       if (this.mode === 'cloud') {
-        let list = [], copie = false;
+        let list = [], copie = false; const debut = Date.now(), gid = this.gid;
         try { if (navigator.onLine === false) throw new Error('hors ligne');   // hors réseau : la copie de l'appareil, sans attendre la base (Banc d'essai, 24 décembre 2026)
-          list = (ok(await this.sb.from('parties').select('data').eq('group_id', this.gid).order('updated_at', { ascending: false }).limit(200)) || []).map(r => fromDb(r.data)); list.forEach(g => { if (!this.pending(g.id)) this.vueServeur(g); }); this.cacheGames(list.filter(g => !this.pending(g.id))); }
+          list = (ok(await this.sb.from('parties').select('data').eq('group_id', gid).order('updated_at', { ascending: false }).limit(200)) || []).map(r => fromDb(r.data)); list.forEach(g => { if (!this.pending(g.id)) this.vueServeur(g); }); this.cacheGames(list.filter(g => !this.pending(g.id)));
+          // La liste complète du groupe : une copie qui n'y est plus a été effacée par quelqu'un d'autre. Pas une partie créée pendant la lecture.
+          if (list.length < 200 && await this.compteOuvert()) { const la = new Set(list.map(g => g.id)); this.oublierCopies(Object.values(ls.get(this.cleParties(), {})).filter(g => g.groupId === gid && !la.has(g.id) && Math.max(g.updatedAt || 0, g.createdAt || 0) < debut - 60e3).map(g => g.id)); } }
         catch (e) { list = this.partiesCopie(); copie = true; }
-        const q = ls.get(this.cleFile('file'), {}); Object.values(q).filter(g => g.groupId === this.gid).forEach(g => { list = list.filter(x => x.id !== g.id).concat([g]); });
+        const q = ls.get(this.cleFile('file'), {}); Object.values(q).filter(g => g.groupId === this.gid).forEach(g => { list = list.filter(x => x.id !== g.id).concat(g.effacee ? [] : [g]); });
         this.lectureCopie = copie;   // la dernière lecture vient de la copie de l'appareil (base injoignable) : la page le dit (Banc d'essai L1, 24 décembre 2026)
         return list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 200);
       }
@@ -1011,6 +1018,7 @@
     document.body.classList.toggle('view-home', S.view === 'home');
     if (fermee) commonNav(v); else bind[S.view] && bind[S.view](v);
     gabarit();   // menus et colonnes selon l'appareil (gabarit.js)
+    if (MODULE.apresRendu) MODULE.apresRendu(S.view);   // Le Fanion : la bande « Carte de pointage » (golf/carte.js)
     leoApres();
   }
 
@@ -3647,18 +3655,19 @@ ${SPORT.bienvenueVous}</ul></section>
   // chacune avec son statut « En cours » ou « Terminée ». Les choix Parties / Compétitions du menu restent pour filtrer.
   function competitionsPage() {
     $('#barTitle').textContent = 'Compétition';
-    if (S.orgDraft && S.orgDraft.comp && canOrganize()) return mrTete('Compétition', 'Une nouvelle compétition : le format, le terrain, la date et qui inviter.', '') + formulaireHtml(S.orgDraft);   // le même formulaire que la ronde, sans quitter Compétition
+    if (S.orgDraft && S.orgDraft.comp && canOrganize()) return mrTete('Compétition', 'Une nouvelle compétition : le format, le terrain, la date et qui inviter.', '') + avecLigue(formulaireHtml(S.orgDraft));   // le même formulaire que la ronde, sans quitter Compétition
     if (S.compList == null) return mrTete('Compétition', 'Chargement…', '');
     const l = S.compList.slice(), par = k => l.filter(c => etatComp(c) === k);
     const avenir = par('avenir').sort((a, b) => (a.date || '').localeCompare(b.date || '')), encours = par('encours'), finies = par('fini').sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    const lig = k => etatLigue() === k ? { n: 1, h: carteLigue(k) } : { n: 0, h: '' };   // la ligue du groupe, comme une compétition (ligue.js)
     const proch = avenir[0] || encours[0], prep = mesComps().filter(r => !(r.o.cartes || {})[r.dt]);   // les compétitions en préparation (invitations), comme les rondes
-    return mrTete('Compétition', !proch && prep[0] ? `En préparation : ${esc(titreOffre(prep[0].o))}, ${esc(fmtDate(prep[0].dt, prep[0].o))}.` : proch ? `Prochaine : ${esc(proch.name)}, ${esc(new Date(proch.date + 'T12:00').toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' }))}.` : 'Aucune compétition à venir pour l’instant.', '<button class="btn ghost mr-creer" type="button" data-ligue-ouvrir>Ligue</button>' + (canOrganize() ? '<button class="btn mr-creer" type="button" data-go-comporg>＋ Créer</button>' : ''))
+    return mrTete('Compétition', !proch && prep[0] ? `En préparation : ${esc(titreOffre(prep[0].o))}, ${esc(fmtDate(prep[0].dt, prep[0].o))}.` : proch ? `Prochaine : ${esc(proch.name)}, ${esc(new Date(proch.date + 'T12:00').toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' }))}.` : 'Aucune compétition à venir pour l’instant.', '<button class="btn ghost mr-creer" type="button" data-comp-formats>Format</button>' + (canOrganize() ? '<button class="btn mr-creer" type="button" data-go-comporg>＋ Créer</button>' : ''))
       // La bande sombre, comme Ronde, Pari et Résultats (Francois, 8 décembre 2026)
       + sectionMoi(mesInvitations().filter(x => x.o.comp), { sous: 'Mes invitations aux compétitions', vide: 'Aucune invitation à une compétition. Quand un organisateur vous invite, elle apparaît ici.' })   // les réponses aux compétitions restent ici (Francois, 8 décembre 2026)
       + mrCols([
-        { k: 'avenir', titre: 'À venir', couleur: 'var(--orange)', n: prep.length + avenir.length, html: prep.map(r => carteRonde(r, 'orange')).join('') + avenir.map(c => carteComp(c, 'avenir')).join(''), vide: 'Aucune compétition à venir.' },
-        { k: 'encours', titre: 'En cours', couleur: 'var(--marque)', n: encours.length, html: encours.map(c => carteComp(c, 'encours')).join(''), vide: 'Aucune compétition en cours.' },
-        { k: 'finies', titre: 'Terminée', couleur: '#9aa69e', n: finies.length, html: finies.map(c => carteComp(c, 'fini')).join(''), vide: 'Aucune compétition terminée.' },
+        { k: 'avenir', titre: 'À venir', couleur: 'var(--orange)', n: prep.length + avenir.length + lig('avenir').n, html: lig('avenir').h + prep.map(r => carteRonde(r, 'orange')).join('') + avenir.map(c => carteComp(c, 'avenir')).join(''), vide: 'Aucune compétition à venir.' },
+        { k: 'encours', titre: 'En cours', couleur: 'var(--marque)', n: encours.length + lig('encours').n, html: lig('encours').h + encours.map(c => carteComp(c, 'encours')).join(''), vide: 'Aucune compétition en cours.' },
+        { k: 'finies', titre: 'Terminée', couleur: '#9aa69e', n: finies.length + lig('fini').n, html: lig('fini').h + finies.map(c => carteComp(c, 'fini')).join(''), vide: 'Aucune compétition terminée.' },
       ]);
   }
   // L'étiquette En cours / Terminée, collée au nom de la carte
@@ -4729,6 +4738,12 @@ ${SPORT.bienvenueVous}</ul></section>
     // une partie créée par un autre membre (ou avant la connexion par téléphone) : on en devient responsable, puis on l'efface
     if (g && g.ownerUid !== Store.uid) { const ng = JSON.parse(JSON.stringify(g)); ng.ownerUid = Store.uid; await Store.saveGame(ng); }
     await Store.deleteGame(id);
+    // Effacée pour vrai : ni l'Accueil, ni la bande « Carte de pointage », ni Ronde ne la proposent encore (Banc d'essai M6c, 24 décembre 2026)
+    oublierPartie(id);
+  }
+  function oublierPartie(id) {
+    if (S.historyList) S.historyList = S.historyList.filter(x => x.id !== id);
+    if (S.game && S.game.id === id) S.game = null;
     if (ls.get('pelland.lastGame', null) === id) { ls.set('pelland.lastGame', null); ls.set('pelland.lastGameInfo', null); }
   }
   function openGame(id) {
@@ -4738,13 +4753,15 @@ ${SPORT.bienvenueVous}</ul></section>
     if (S.unwatchPres) S.unwatchPres();
     S.unwatchPres = Store.watchPresence(id, p => { S.presenceBlocked = p === null; S.presence = p || {}; if (S.view === 'game' && S.game) render(); });
     let first = true;
+    const introuvable = () => { $('#barTitle').textContent = 'Carte de pointage'; $('#view').innerHTML = `<section class="card"><h2>Partie ${esc(id)} introuvable</h2><p class="note">Elle a peut-être été effacée. Sinon, vérifie le code avec le responsable.</p></section>`; };
     S.unwatch = Store.watchGame(id, g => {
       if (!Store.copiesAMoi()) return;   // déconnexion, ou autre compte : une lecture tardive ne doit pas réécrire la dernière partie pour le compte suivant
+      if (!g) { oublierPartie(id); if (S.view === 'game') { S.game = null; render(); introuvable(); } return; }   // effacée, peut-être par quelqu'un d'autre
       const keepHole = S.game && !isOwner() ? S.game.currentHole : null;
       S.game = g; if (keepHole && !first) { /* les joueurs suivent le trou du responsable */ }
       first = false; ls.set('pelland.lastGame', id); ls.set('pelland.lastGameInfo', { id, createdAt: g.createdAt, course: g.course.name, players: g.players.map(p => p.name), hole: L.trouCourant(g) }); render();
     });
-    setTimeout(() => { if (S.view === 'game' && !S.game) { $('#view').innerHTML = `<section class="card"><h2>Partie ${esc(id)} introuvable</h2><p class="note">Vérifiez le code avec le responsable.</p></section>`; } }, 6000);
+    setTimeout(() => { if (S.view === 'game' && !S.game) introuvable(); }, 6000);
   }
 
   // Applique des actions (responsable seulement) et enregistre.
@@ -5564,12 +5581,12 @@ ${SPORT.bienvenueVous}</ul></section>
     chargerApprobations();
     if (S.compList == null) { Store.listComps().then(l => { S.compList = l; if (S.view === 'comps') render(); }); return '<p class="note">Chargement…</p>'; }
     if (S.compLive) return compsEnCours();
-    return `<section class="card banque-tete"><div><h2>Format de compétition</h2><p class="note">${COMP_INFO.length} formats. Les formats de compétition, leurs règles et leur système de points. Tout se compte au brut ou au net, selon le handicap de chacun.</p></div>
+    return `<section class="card banque-tete"><div><h2>Format de compétition</h2><p class="note">${COMP_INFO.length + 1} formats. Les formats de compétition, leurs règles et leur système de points. Tout se compte au brut ou au net, selon le handicap de chacun.</p></div>
         ${canOrganize() ? '<button class="btn" data-fmtnew type="button" aria-label="Ajouter un format">Ajouter</button>' : ''}</section>
       <div class="jeux jeux-grille">${COMP_INFO.map(x => `<details class="card jeu"><summary><b>${esc(x.name)}${x.ready ? '' : ' <span class="soon-tag">Bientôt</span>'}</b><span>${esc(x.who)}</span>${x.duree ? `<span class="jeu-duree"><b>Durée :</b> ${esc(x.duree)}</span>` : ''}<small class="jeu-bref">${esc(x.rules[0])}</small>${animCompDe(x.f) ? `<button class="btn small jeu-anim" type="button" data-comp-anim="${x.f}"><span aria-hidden="true">▶</span> Regarder</button>` : ''}</summary>
         <h3>Règles</h3><ul>${x.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
         <h3>Le classement</h3><ul>${x.score.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
-        ${x.ready && isProprio() ? `<button class="btn small" data-compnew="${x.f}" type="button">Créer</button>` : ''}</details>`).join('')}</div>
+        ${x.ready && isProprio() ? `<button class="btn small" data-compnew="${x.f}" type="button">Créer</button>` : ''}</details>`).join('')}${formatLigueHtml()}</div>
       ${S.compList.length ? `<h2 class="jeux-h">Compétition créée</h2>
       <div class="list">${S.compList.map(compItem).join('')}</div>` : ''}`;
   }
@@ -6703,7 +6720,9 @@ ${SPORT.bienvenueVous}</ul></section>
   // « Plus » : les écrans moins utilisés, hors de la barre du bas (Francois, 11 décembre 2026)
   function feuillePlus() {
     const plus = !voirVitrinePlus(), l = [
-      plus && ['enjeux', 'Pari', () => go('listes')], plus && !pageCachee('labo') && ['labo', 'Laboratoire', () => go('labo')], plus && ['academie', 'Apprendre', () => go('apprendre')],
+      ['carte', 'Carte de pointage', ouvrirCarte],
+      plus && ['trophee', 'Compétition', () => go('live', { histTab: 'comps' })],   // sinon, aucun chemin au téléphone et sur la tablette (Banc d'essai M8)
+      plus && ['enjeux', 'Pari', () => go('listes')], plus && !pageCachee('labo') && ['labo', 'Laboratoire', () => go('labo')], plus && ['regles', 'Le code du golf', () => go('regles')],
       voirVitrineOrg() && ['joueurs', `Devenir ${NF('organisateur')}`, () => go('vitrineOrg')],
       window.EnveloppeBeta && EnveloppeBeta.visite && ['accueil', 'Revoir la visite', () => EnveloppeBeta.visite.ouvrir()], ['parties', 'Revoir l’exemple', () => finisPartie({ bouton: 'Continuer' })], ['reglages', 'Réglage', () => go('compte')],
     ].filter(Boolean);
@@ -7378,7 +7397,7 @@ Règle 8.1` }
       .then(r => r.ok ? r.json() : null).then(d => {
         if (!d || typeof d !== 'object') return;
         const avant = JSON.stringify(APPROB.statuts); APPROB.statuts = d; ls.set('fanion.animations', d);
-        if (avant !== JSON.stringify(d) && ['academie', 'regles', 'histoire', 'jeux', 'comps'].includes(S.view)) render();
+        if (avant !== JSON.stringify(d) && ['home', 'academie', 'regles', 'histoire', 'jeux', 'comps'].includes(S.view)) render();
       }).catch(() => { });
   }
   const leconVue = x => !x.aApprouver || APPROB.statuts[x.cle] === 'approuvee';
@@ -10520,7 +10539,7 @@ Règle 8.1` }
     const b = e.target.closest && e.target.closest('[data-effacee-remettre],[data-effacee-laisser]'); if (!b) return;
     const id = b.dataset.effaceeRemettre || b.dataset.effaceeLaisser, oui = !!b.dataset.effaceeRemettre; b.disabled = true;
     await Store.choisirEffacee(id, oui);
-    if (oui) return render();
+    if (oui) { render(); return Store.listGames().then(l => { S.historyList = l; render(); }).catch(() => {}); }
     if (ls.get('pelland.lastGame', null) === id) { ls.set('pelland.lastGame', null); ls.set('pelland.lastGameInfo', null); }
     if (S.historyList) S.historyList = S.historyList.filter(x => x.id !== id);
     go('home'); if (S.game && S.game.id === id) S.game = null; render();
@@ -10951,6 +10970,24 @@ Règle 8.1` }
     const nb = Math.ceil(ids.length / 4), base = Math.floor(ids.length / nb), plus = ids.length % nb; let k = 0;
     return Array.from({ length: nb }, (_, i) => { const t = base + (i < plus ? 1 : 0), j = ids.slice(k, k + t); k += t; return { h: heurePlus(h, i * pas), j }; });
   }
+  // La ligue parmi les formats de compétition (Francois, dossier f57aba7e, 24 décembre 2026) : même carte dans la banque des formats,
+  // même choix dans « Créer », et une carte parmi les compétitions du groupe quand elle existe. L'écran de la ligue ne change pas.
+  const LIGUE_INFO = { name: 'Ligue', who: 'Les joueurs du club, avec remplaçants', duree: `Une période : une soirée à la fois (${SOIREES_ESSAI} soirées à l’essai).`,
+    rules: ['Chaque soirée, l’organisateur publie les départs, puis entre les scores sur 9 trous.', 'Un joueur absent est remplacé par un autre joueur ou par un remplaçant.'],
+    score: ['Chaque soirée : 10 points au premier, 9 au deuxième, jusqu’à 1 point.', 'Les égalités se partagent ; un remplaçant ne reçoit pas de points.'] };
+  const formatLigueHtml = () => { const x = LIGUE_INFO; return `<details class="card jeu"><summary><b>${x.name}</b><span>${esc(x.who)}</span><span class="jeu-duree"><b>Durée :</b> ${esc(x.duree)}</span><small class="jeu-bref">${esc(x.rules[0])}</small></summary>
+        <h3>Règles</h3><ul>${x.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul><h3>Le classement</h3><ul>${x.score.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
+        <button class="btn small" type="button" data-ligue-ouvrir>Ouvrir</button></details>`; };
+  const avecLigue = html => html.replace(/(<select id="ofFmt">[\s\S]*?)(<\/select>)/, (m, a, b) => `${a}<option value="ligue">${LIGUE_INFO.name}</option>${b}`);
+  document.addEventListener('change', e => { if (!e.target || e.target.id !== 'ofFmt' || e.target.value !== 'ligue') return; e.stopImmediatePropagation(); S.orgDraft = null; go('ligue', { ligue: undefined, ligueSoir: null }); }, true);
+  // La ligue du groupe ouvert, lue pour la page Compétition (gardée avec son groupe : jamais celle d'un autre)
+  function chargerLigueCarte() { const gid = Store.gid; Store.lireGroupe('ligue', null).then(l => { S.ligueCarte = { gid, l }; if (['history', 'live'].includes(S.view)) render(); }).catch(() => { }); }
+  const ligueDuGroupe = () => S.ligueCarte && S.ligueCarte.gid === Store.gid ? S.ligueCarte.l : null;
+  const ligueJouees = l => (l.soirees || []).filter(s => s.etat === 'valide').length;
+  function etatLigue() { const l = ligueDuGroupe(); if (!l) return ''; return ligueJouees(l) >= SOIREES_ESSAI ? 'fini' : (l.soirees || []).some(s => s.etat !== 'prevu') ? 'encours' : 'avenir'; }
+  function carteLigue(etat) { const l = ligueDuGroupe();
+    return `<div class="mr-carte" role="button" tabindex="0" data-ligue-ouvrir><span class="mr-date mr-tuile-ico">${icone('trophee')}</span><span class="mr-corps"><b>${esc(l.nom)}</b><span class="mr-h">${esc(l.club)} · ${LIGUE_INFO.name}</span>
+      <span class="mr-bas"><span class="mr-note">${ligueJouees(l)} / ${SOIREES_ESSAI} soirées jouées</span><span class="mr-compte ${etat === 'fini' ? 'plus' : ''}">${etat === 'avenir' ? 'À venir' : etat === 'encours' ? '● En cours' : '✓ Terminée'}</span></span></span></div>`; }
   function vLigue() {
     $('#barTitle').textContent = 'La ligue du club';
     if (S.ligue === undefined) { Store.lireGroupe('ligue', null).then(l => { S.ligue = l; if (S.view === 'ligue') render(); }).catch(() => { S.ligue = null; render(); }); return '<p class="note">Chargement…</p>'; }
@@ -10997,6 +11034,7 @@ Règle 8.1` }
   });
   document.addEventListener('click', e => {
     if (!e.target.closest) return;
+    if (e.target.closest('[data-comp-formats]')) { go('comps', { compLive: false }); return; }
     if (e.target.closest('[data-ligue-ouvrir]')) { go('ligue', { ligue: undefined, ligueSoir: null }); return; }
     if (S.view !== 'ligue') return;
     const l = S.ligue, s = l && (l.soirees || []).find(x => x.id === S.ligueSoir);
@@ -11188,6 +11226,79 @@ Règle 8.1` }
       });
     });
   }
+  // ==== src/golf/carte.js ====
+  // =====================================================================
+  // Carte de pointage au menu (Francois, dossier f57aba7e approuvé le 24 décembre 2026) : la carte de ma partie s'ouvre en un geste.
+  //  - ordinateur : l'entrée « Carte de pointage » du menu de gauche ;
+  //  - téléphone et tablette : une bande sous l'en-tête, sur chaque écran, pendant une partie ; sans partie, l'entrée du menu Plus.
+  // Trois gestes distincts : reprendre une carte en cours (ouvrirCarte), choisir entre plusieurs (page « carte »), revoir une carte
+  // terminée (la même page). Seulement mes parties (aMoi, accueil.js) et seulement celles du groupe ouvert.
+  // =====================================================================
+  Object.assign(ICONES, { carte: '<path d="M6 3.5h12v17H6zM6 8.5h12M10 8.5v12M14 8.5v12M6 12.5h12M6 16.5h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>' });
+  const CARTE_RECENTE = 36 * 3600e3;   // une vieille partie jamais terminée ne garde pas la bande allumée : elle reste dans la page
+  const carteT = g => g.updatedAt || g.createdAt || 0;
+  // Mes parties du groupe : la liste déjà lue et la copie de l'appareil (celle du compte), la version la plus récente de chacune
+  function cartesDuGroupe() {
+    // Effacée en ligne, en attente du choix « Remettre » ou « Laisser » : elle reste dans l'avis, jamais parmi les parties à reprendre
+    const attend = id => !!(Store.pending && (Store.pending(id) || {}).effacee);
+    const m = new Map(), mettre = g => { if (!g || !g.id || !g.course || attend(g.id) || (g.groupId && g.groupId !== Store.gid)) return; const a = m.get(g.id); if (!a || carteT(g) >= carteT(a)) m.set(g.id, g); };
+    if (Store.mode === 'cloud') (Store.partiesCopie ? Store.partiesCopie() : []).forEach(mettre);
+    else Object.values(ls.get('pelland.games', {})).filter(g => (g.groupId || 'pelland') === Store.gid).forEach(mettre);
+    (S.historyList || []).forEach(mettre); if (S.game) mettre(S.game);
+    return [...m.values()].filter(aMoi).sort((a, b) => carteT(b) - carteT(a));
+  }
+  const mesCartes = () => cartesDuGroupe().filter(g => g.status !== 'terminée');
+  // La carte à reprendre : la dernière que j'ai ouverte si elle est encore en cours, sinon la seule en cours. Dans le doute : rien, on fait choisir.
+  function carteAReprendre(l = mesCartes()) {
+    const r = l.filter(g => Date.now() - carteT(g) < CARTE_RECENTE), der = ls.get('pelland.lastGame', '');
+    return r.find(g => g.id === der) || (r.length === 1 ? r[0] : null) || (!r.length && l.length === 1 ? l[0] : null);
+  }
+  function ouvrirCarte() {
+    if (S.view === 'game' && S.game) return go('carte');   // déjà dans une carte : le même bouton sert à changer
+    const g = carteAReprendre(); if (g) openGame(g.id); else go('carte');
+  }
+  const carteTerrain = g => String((g.course || {}).name || '').replace(/^Club de golf /i, '');
+  const carteJour = g => new Date(g.createdAt).toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' });
+  function vCarte() {
+    $('#barTitle').textContent = 'Carte de pointage';
+    if (S.historyList == null && !cartesDuGroupe().length) return mrTete('Carte de pointage', 'Chargement…', '');
+    const l = mesCartes(), finie = cartesDuGroupe().find(g => g.status === 'terminée');
+    const ligne = (g, mot) => `<button class="mp-partie" type="button" data-carte-ouvrir="${esc(g.id)}"><span class="mp-quand">${esc(carteJour(g))}${g.status === 'terminée' ? '' : ` · trou ${L.trouCourant(g)}`}</span><b>${esc(carteTerrain(g))}</b><small>${g.players.map(p => esc(String(p.name || '').split(' ')[0])).join(', ')} · ${mot}</small><span class="mp-aller" aria-hidden="true">›</span></button>`;
+    const debut = vueFermee('setup') ? '' : `<button class="btn${l.length ? ' ghost' : ''} mr-creer" type="button" data-carte-debut>Commencer</button>`;
+    return mrTete('Carte de pointage', l.length > 1 ? 'Tu as plusieurs parties en cours : choisis la bonne carte avant d’entrer un score.' : l.length ? 'Ta partie en cours.' : 'Aucune partie en cours pour l’instant.', debut)
+      + (l.length ? `<section class="card acc-carte"><h2>En cours</h2><div class="mp-liste">${l.map(g => ligne(g, 'en cours')).join('')}</div></section>` : '')
+      + (finie ? `<section class="card acc-carte"><h2>Dernière carte terminée</h2><div class="mp-liste">${ligne(finie, 'terminée')}</div></section>` : '');
+  }
+  // La bande du téléphone et de la tablette, collée sous l'en-tête (styles.css la cache sur ordinateur)
+  function bandeCarte(view) {
+    let el = $('#bandeCarte'); const bar = document.querySelector('.espace > .bar');
+    const muet = !bar || Store.needLogin || ['login', 'compTv', 'carte', 'setup'].includes(view);
+    const l = muet ? [] : mesCartes().filter(g => Date.now() - carteT(g) < CARTE_RECENTE), g = l.length ? carteAReprendre(l) : null, dedans = view === 'game';
+    if (!l.length || (dedans && l.length < 2)) { if (el) el.hidden = true; return; }
+    if (!el) { el = document.createElement('div'); el.id = 'bandeCarte'; el.className = 'bande-carte'; bar.after(el); }
+    const h = dedans ? '<button type="button" class="bc-changer" data-carte-changer>Changer de carte</button>'
+      : `<button type="button" class="bc-ouvrir" data-carte-reprendre>${icone('carte')}<span><b>Carte de pointage</b><small>${g ? `${esc(carteTerrain(g))} · trou ${L.trouCourant(g)}` : `${l.length} parties en cours`}</small></span></button>${g && l.length > 1 ? '<button type="button" class="bc-changer" data-carte-changer>Changer</button>' : ''}`;
+    if (el.innerHTML !== h) el.innerHTML = h;
+    el.style.top = bar.offsetHeight + 'px'; el.hidden = false;
+  }
+  document.addEventListener('click', e => {
+    if (!e.target.closest) return;
+    if (e.target.closest('[data-carte-reprendre]')) { ouvrirCarte(); return; }
+    if (e.target.closest('[data-carte-changer]')) { go('carte'); return; }
+    if (e.target.closest('[data-carte-debut]')) { go('setup'); return; }
+    const b = e.target.closest('[data-carte-ouvrir]'); if (b) openGame(b.dataset.carteOuvrir);
+  });
+  // À découvrir, au bas de l'Accueil : L'univers du golf et l'Académie ne sont plus au menu (même dossier). Un aperçu approuvé, et le lien
+  // vers tout le contenu ; une rubrique sans aucune fiche visible ne montre rien,
+  // un écran fermé par le forfait non plus.
+  function decouverteHtml() {
+    if (Store.needLogin) return '';
+    chargerApprobations();
+    const jour = Math.floor(Date.now() / 864e5), un = l => l[jour % l.length], univers = vueFermee('histoire') ? [] : REGLES_CANADA.filter(r => r.vue === 'histoire' && leconVue(r)), acad = vueFermee('academie') ? [] : ACADEMIE.filter(leconVue);
+    const carte = (vue, nom, x, texte) => `<button class="mp-partie" type="button" data-apprendre="${vue}"><span class="mp-quand">${nom}</span><b>${esc(x.titre)}</b><small>${esc(texte || '')}</small><span class="mp-aller" aria-hidden="true">›</span></button>`;
+    const h = (acad.length ? carte('academie', 'Académie', un(acad), un(acad).idee) : '') + (univers.length ? carte('histoire', 'L’univers du golf', un(univers), un(univers).texte) : '');
+    return h ? `<section class="card acc-carte acc-decouvrir"><h2>À découvrir</h2><div class="mp-liste">${h}</div></section>` : '';
+  }
   // ==== src/golf/appareil.js ====
   // =====================================================================
   // Le Fanion selon l'appareil (gabarit commun, src/commun/gabarit.js) : les onglets, la liste des parties (iPad paysage)
@@ -11196,16 +11307,16 @@ Règle 8.1` }
   // Menu commun aux trois appareils (brief UI v2 et décisions de Francois, 6 décembre 2026) :
   // Accueil, Groupe (mes joueurs, organisateur), Ronde, Enjeux, Résultats, Apprendre, Réglages.
   // Plus de rôle « propriétaire » à l'écran : l'organisateur (canOrganize) et les participants.
-  const VUES_RONDE = ['quatuors', 'setup', 'game', 'join', 'offre', 'jeux', 'jeuEdit'];
+  const VUES_RONDE = ['quatuors', 'setup', 'game', 'join', 'offre', 'jeux', 'jeuEdit', 'carte'];
   const VUES_RESULTATS = ['live', 'history', 'saison', 'ligue', 'comps', 'compOrg', 'comp', 'compEdit'];
   // Une compétition en préparation s'ouvre avec la page d'une ronde : le menu Compétition reste allumé (Francois, 8 décembre 2026)
   const compOuverte = () => S.view === 'quatuors' && ((S.orgDraft && S.orgDraft.comp) || (S.rondeSel && (S.offres || []).some(o => o.comp && o.id === String(S.rondeSel).split('|')[0])));
-  const VUES_APPRENDRE = ['apprendre', 'regles', 'etiquette', 'academie', 'histoire'];
+  const VUES_APPRENDRE = ['apprendre', 'regles', 'etiquette'];   // Académie et L'univers du golf sont à l'Accueil (Francois, 24 décembre 2026)
   // Ronde : la partie ouverte s'il y en a une ; sinon l'organisateur organise, le participant voit les parties en cours
   const allerRonde = () => S.game && S.game.id ? openGame(S.game.id) : go('quatuors', { rondeSel: null, rondeTab: null, orgDraft: null });   // l'accueil de Ronde
   const ONGLETS_GOLF = [
     // Quatre onglets et « Plus » (Francois, 11 décembre 2026) : le reste (Pari, Labo, Apprendre, Réglages…) est dans feuillePlus (finis-partie.js)
-    { texte: 'Accueil', vue: 'home', icone: 'accueil', vues: ['home', 'voyages', 'dispos'] },
+    { texte: 'Accueil', vue: 'home', icone: 'accueil', vues: ['home', 'voyages', 'dispos', 'academie', 'histoire'] },
     { texte: 'Ronde', vue: 'quatuors', icone: 'parties', vues: VUES_RONDE, action: allerRonde, racine: v => v === 'quatuors', visible: () => !voirVitrinePlus() },
     { texte: 'Résultat', vue: 'live', icone: 'stats', vues: VUES_RESULTATS, action: () => go('live', { histTab: 'tout' }), racine: v => ['live', 'history'].includes(v), visible: () => !voirVitrinePlus() },
     { texte: 'Joueur', vue: 'players', icone: 'joueurs', vues: ['players', 'gang'], action: () => canOrganize() ? go('players', { pMode: 'banque' }) : go('gang'), racine: v => v === 'players' || v === 'gang' },
@@ -11258,20 +11369,22 @@ Règle 8.1` }
     if (b.dataset.barOffre === 'vitrineOrg') go('vitrineOrg', { vtCle: '' }); else go('vitrinePlus'); });
   function menuGolf() {
     const v = S.view, hist = S.histTab || 'parties', org = canOrganize();
+    const carteMenu = { titre: 'Carte de pointage', icone: 'carte', actif: v === 'carte' || v === 'game', action: ouvrirCarte };
     const pages = [
       // Plus de sous-menus (demande de Francois, 7 décembre 2026) : chaque rubrique est un seul bouton qui ouvre sa page ;
       // les choix (onglets de la ronde, En cours / Terminés / Argent…) sont dans la page elle-même
-      { titre: 'Ronde', icone: 'parties', actif: VUES_RONDE.includes(v) && !['jeux', 'jeuEdit'].includes(v) && !compOuverte(), action: () => go('quatuors', { rondeSel: null, rondeTab: null, orgDraft: null }) },
+      { titre: 'Ronde', icone: 'parties', actif: VUES_RONDE.includes(v) && !['jeux', 'jeuEdit', 'carte', 'game'].includes(v) && !compOuverte(), action: () => go('quatuors', { rondeSel: null, rondeTab: null, orgDraft: null }) },
+      // La carte de ma partie, en un clic (Francois, 24 décembre 2026) ; sans partie en cours, la page propose d'en commencer une (carte.js)
+      carteMenu,
       { titre: 'Compétition', icone: 'trophee', actif: (['live', 'history'].includes(v) && hist === 'comps') || ['comp', 'comps', 'compEdit', 'compOrg'].includes(v) || (v === 'quatuors' && compOuverte()), action: () => go('live', { histTab: 'comps' }) },
       // La banque de jeux dans le menu (Francois, 17 décembre 2026) ; elle n'était qu'un lien dans Ronde
       { titre: 'Jeu', icone: 'jeu', actif: v === 'jeux' || v === 'jeuEdit', action: () => go('jeux') },
       { titre: 'Pari', icone: 'enjeux', actif: v === 'listes' || v === 'argent', action: () => go('listes') },
       { titre: 'Résultat', icone: 'stats', actif: ['live', 'history'].includes(v) && hist === 'tout', action: () => go('live', { histTab: 'tout' }) },
       // Plus d'« Apprendre » ici (Francois, 10 décembre 2026) : ses écrans ont chacun leur entrée. Le téléphone et l'iPad gardent l'onglet Apprendre.
-      { titre: 'L’univers du golf', icone: 'histoire', actif: v === 'histoire', action: () => go('histoire') },
+      // L'univers du golf et l'Académie : à l'Accueil, sous « À découvrir » (Francois, 24 décembre 2026), voir decouverteHtml (carte.js)
       // Règles et Étiquette réunies en une entrée, avec deux onglets (Francois, 16 décembre 2026 : « Le code du golf »)
       { titre: 'Le code du golf', icone: 'regles', actif: v === 'regles' || v === 'etiquette', action: () => go('regles') },
-      { titre: 'Académie', vue: 'academie', icone: 'academie', actif: v === 'academie', action: () => go('academie') },
       { titre: 'Laboratoire', icone: 'labo', vue: 'labo', actif: v === 'labo', action: () => go('labo') },
     ].filter(p => !pageCachee(p.vue || ''));
     // Le menu par forfait (Francois, 8 décembre 2026) : le Joueur (gratuit) n'a que l'Accueil ; Ronde, Compétition, Pari,
@@ -11284,7 +11397,7 @@ Règle 8.1` }
       // « Découvrir Joueur Plus » et « Devenir Capitaine » : dans la barre du haut, à droite (Francois, 9 décembre 2026), voir barreOffres()
       // Groupe : « Gérer mes joueurs » (écran players). L'ancien tableau du Groupe est retiré (demande de Francois, 6 décembre 2026).
       ...(!org ? [] : [{ titre: 'Joueur', icone: 'joueurs', actif: v === 'players', action: () => go('players', { pMode: 'banque' }) }]),
-      ...(plus ? [] : pages),
+      ...(plus ? (mesCartes().length ? [carteMenu] : []) : pages),
       // En bas à gauche, toujours visible
       { titre: 'Réglage', icone: 'reglages', bas: true, actif: v === 'compte' || v === 'profil', action: () => go('compte') },
     ];
@@ -11342,11 +11455,12 @@ Règle 8.1` }
     reglagesPlus: () => [['notification', notifReglage()], ['aide', aideReglage()]],
     // « Sur cet appareil » : le bloc commun Installer, sous un titre, dans Mon Fanion
     reglagesMonte: rg => appareilReglage(rg),
-    vues: { home: () => refusAccueil() + vHome(), gang: vGang, jeux: vJeux, jeuEdit: vJeuEdit, quatuors: vQuatuors, setup: vSetup, game: () => S.game && confEnAttente(S.game) && !isOwner() ? partieTete(S.game) + confirmationHtml(S.game) : (S.game ? confirmationHtml(S.game) : '') + (S.game && S.game.status === 'terminée' ? partieTete(S.game) + resumePartie(S.game) : '') + vGame() + (S.game ? correctionsHtml(S.game) : '') + souvenirsHtml(S.game) + faireConnaitreAuBesoin(S.game), join: vJoin, history: vHistory, live: vHistory, comps: vComps, compOrg: vCompOrg, compEdit: vCompEdit, comp: vComp, compTv: vCompTv, regles: vRegles, etiquette: vEtiquette, academie: vAcademie, labo: vLabo, apprendre: vApprendre, histoire: vHistoire, offre: vOffreGolf, voyages: vVoyages, saison: vSaison, dispos: vDispos, ligue: vLigue, profil: vProfil, argent: vArgent, listes: vListes, vitrineOrg: vVitrineOrg, vitrinePlus: vVitrinePlus, forfaits: vForfaits },
+    vues: { home: () => refusAccueil() + vHome() + decouverteHtml(), carte: vCarte, gang: vGang, jeux: vJeux, jeuEdit: vJeuEdit, quatuors: vQuatuors, setup: vSetup, game: () => S.game && confEnAttente(S.game) && !isOwner() ? partieTete(S.game) + confirmationHtml(S.game) : (S.game ? confirmationHtml(S.game) : '') + (S.game && S.game.status === 'terminée' ? partieTete(S.game) + resumePartie(S.game) : '') + vGame() + (S.game ? correctionsHtml(S.game) : '') + souvenirsHtml(S.game) + faireConnaitreAuBesoin(S.game), join: vJoin, history: vHistory, live: vHistory, comps: vComps, compOrg: vCompOrg, compEdit: vCompEdit, comp: vComp, compTv: vCompTv, regles: vRegles, etiquette: vEtiquette, academie: vAcademie, labo: vLabo, apprendre: vApprendre, histoire: vHistoire, offre: vOffreGolf, voyages: vVoyages, saison: vSaison, dispos: vDispos, ligue: vLigue, profil: vProfil, argent: vArgent, listes: vListes, vitrineOrg: vVitrineOrg, vitrinePlus: vVitrinePlus, forfaits: vForfaits },
     // Première visite sans compte : une phrase devient une partie, des invitations et une carte de pointage (essai.js)
     essai: essaiGolf,
     // L'app selon l'appareil (appareil.js) : onglets, liste des parties (iPad paysage), détails de la partie (ordinateur)
     onglets: ONGLETS_GOLF, liste: listeGolf, detail: detailGolf, menu: menuGolf,
+    apresRendu: view => bandeCarte(view),
     // Avant de changer d'écran : on arrête de suivre en direct ce qu'on quitte
     quitter(view) {
       if (S.unwatch && view !== 'game') { S.unwatch(); S.unwatch = null; S.game = null; }
@@ -11369,6 +11483,8 @@ Règle 8.1` }
       if (view === 'players' || view === 'gang') relireDroits();
       if (view === 'players') Promise.all([Store.listGames().catch(() => S.historyList || []), Store.listOffres().catch(() => S.offres || [])]).then(([l, o]) => { S.historyList = l; S.offres = o; if (S.view === 'players') render(); });
       if (view === 'labo') S.laboList = null;
+      if (view === 'carte') Store.listGames().then(l => { S.historyList = l; if (S.view === 'carte') render(); }).catch(() => { if (S.historyList == null) S.historyList = []; if (S.view === 'carte') render(); });
+      if ((view === 'history' || view === 'live') && opts && opts.histTab === 'comps') chargerLigueCarte();
       if (view === 'listes') { S.profil = null; S.pfConfirme = null; S.listes = null; S.listeDraft = null; S.liConfirme = null; S.liAnnG = null; S.liSel = null; S.liTab = S.liTab || 'encours'; }
       if (view === 'profil' || view === 'compte') { S.profil = null; S.profilForm = null; S.pfConfirme = null; }   // le profil de golfeur est aussi dans Réglages
       if (view === 'compte') { S.rgSec = null; S.rgListe = false; S.pfCarteX = false; }   // Réglage s'ouvre toujours sur Mon Fanion
@@ -11378,13 +11494,13 @@ Règle 8.1` }
     },
     // Bouton retour : vrai si le module s'en occupe (sinon : accueil)
     retour() {
-      // Sur ordinateur, ces écrans sont dans le menu de gauche : le retour va à l'accueil ; ailleurs, à la page Apprendre (l'étiquette : aux Règles)
-      if (['regles', 'etiquette', 'academie', 'labo', 'histoire'].includes(S.view) && !matchMedia('(min-width: 1100px)').matches) go('apprendre');
-      else if (S.view === 'quatuors' && (S.rondeSel || S.rondeTab || (S.orgDraft && !S.orgDraft.comp))) { S.rondeSel = null; S.rondeTab = null; S.orgDraft = null; render(); }   // dossier d'une ronde → accueil de Ronde
+      // Règles, Laboratoire, Académie et L'univers du golf : le retour va à l'Accueil (la page Apprendre n'est plus au menu, 24 décembre 2026)
+      if (S.view === 'quatuors' && (S.rondeSel || S.rondeTab || (S.orgDraft && !S.orgDraft.comp))) { S.rondeSel = null; S.rondeTab = null; S.orgDraft = null; render(); }   // dossier d'une ronde → accueil de Ronde
       else if (S.view === 'listes' && (S.liSel || S.listeDraft)) { if (S.listeDraft) S.listeDraft = null; else S.liSel = null; render(); }   // page d'un pari → la liste des paris
       else if (S.view === 'compTv') go('comp');
       else if (S.view === 'comp' && S.compMatch) { S.compMatch = null; render(); }
       else if (S.view === 'comp') go('comps');
+      else if (S.view === 'comps') go('live', { histTab: 'comps' });
       else if (S.view === 'ligue' && S.ligueSoir) { S.ligueSoir = null; render(); }
       else if (S.view === 'ligue') go('live', { histTab: 'comps' });
       else if (S.view === 'saison') go('live', { histTab: 'tout' });

@@ -15,6 +15,8 @@ window.BETA_FICHE = {
     // est ouverte ; au téléphone, le rappel reste en bas mais laisse la place à Samuel, et la page gagne de l'espace en bas
     // pour qu'on puisse faire défiler tout bouton hors de dessous (Banc d'essai FAN-04 ; en haut, il cachait « Créer une ronde », FAN-07)
     + "html:has(#sheetWrap:not([hidden])) .eb-rappel,html:has(#sheetWrap:not([hidden])) #eb-pastille{display:none!important}"
+    // La bulle de Samuel (« Bonsoir… ») passe sous la pastille au téléphone : la pastille revient dès que la bulle est fermée (24 décembre 2026)
+    + "@media(max-width:700px){html:has(.cd-lanceur:not([hidden]) .cd-dit:not([hidden])) #eb-pastille{display:none!important}}"
     + "@media(max-width:700px){.eb-rappel{left:12px!important;right:88px!important;width:auto!important;transform:none!important}html:has(.eb-rappel) main{padding-bottom:260px!important}html:has(.eb-rappel) #eb-pastille{display:none!important}}"
     + "@media(max-width:1099px){body.eb-en-visite .bar{display:none!important}}@media(min-width:1100px){body.eb-en-visite .bar .aide-btn,body.eb-en-visite .bar .rond{visibility:hidden}body.eb-en-visite .sheet{max-height:90vh}}",
   exemples: ["Marc", "Luc", "Julie", "Simon", "Chantal", "Denis", "Sylvie"],

@@ -68,6 +68,10 @@ Le tronc commun ne doit appeler aucune fonction d'un module directement : seulem
   Apprendre, Réglages (l'écran commun « compte », avec Mon profil ; en bas à gauche sur ordinateur). Plus de bouton « Profil » dans l'en-tête. Un onglet peut
   dire ses écrans de départ par `racine(vue)` (`commun/gabarit.js`) : sur ces écrans, pas de flèche de retour. Maquettes et
   décisions : `docs/etabli/ui-appareils.md` et `docs/ui/prototype/`.
+- **Carte de pointage au menu** (`golf/carte.js`, 24 décembre 2026) : l'entrée du menu (ordinateur) ou de « Plus », et, pendant une partie, une bande sous
+  l'en-tête (téléphone, tablette), ouvrent ma carte en cours ; s'il y en a plusieurs sans contexte sûr, la page `carte` fait choisir. L'univers du golf et l'Académie
+  ne sont plus au menu : « À découvrir », au bas de l'Accueil (fiches approuvées seulement). La Ligue (`golf/ligue.js`) est un format parmi les autres dans Compétition.
+  Essais : `node outils/tests-menu.js`.
 - **La Ronde** (`golf/ronde.js`, vue `quatuors`) : une ronde = une date d'une invitation (`offres`). En haut, la barre
   « Mes rondes » avec « Créer une ronde » (le formulaire d'invitation d'`organiser.js`) ; puis 5 onglets (`S.rondeTab`) :
   Invités, Lieu et date, Jeu et conditions, Quatuors et départs, Pointage (« Démarrer la ronde » ouvre Nouvelle partie

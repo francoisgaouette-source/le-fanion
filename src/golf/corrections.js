@@ -97,7 +97,7 @@
     const b = e.target.closest && e.target.closest('[data-effacee-remettre],[data-effacee-laisser]'); if (!b) return;
     const id = b.dataset.effaceeRemettre || b.dataset.effaceeLaisser, oui = !!b.dataset.effaceeRemettre; b.disabled = true;
     await Store.choisirEffacee(id, oui);
-    if (oui) return render();
+    if (oui) { render(); return Store.listGames().then(l => { S.historyList = l; render(); }).catch(() => {}); }
     if (ls.get('pelland.lastGame', null) === id) { ls.set('pelland.lastGame', null); ls.set('pelland.lastGameInfo', null); }
     if (S.historyList) S.historyList = S.historyList.filter(x => x.id !== id);
     go('home'); if (S.game && S.game.id === id) S.game = null; render();

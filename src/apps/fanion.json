@@ -105,6 +105,7 @@
     "golf/ligue.js",
     "golf/souvenirs.js",
     "golf/faire-connaitre.js",
+    "golf/carte.js",
     "golf/appareil.js",
     "golf/module.js",
     "commun/demarrage.js"
