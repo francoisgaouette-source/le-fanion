@@ -4,7 +4,7 @@
   //  - Jeu préféré : choisi d'avance dans Nouvelle partie, quand le nombre de joueurs le permet.
   // Pas bâtis (voir le rapport du 22 décembre 2026) : « Pointage » (les jeux comptent au net : cacher le brut ou le net
   // à un seul endroit tromperait), Stableford (pas un jeu de Nouvelle partie, seulement une compétition), la saisie
-  // vocale (cachée, Francois doit décider) et la section Samuel (Samuel ne fait rien seul aujourd'hui).
+  // vocale (cachée, Francois doit décider). La section Samuel est dans suggestion.js (23 décembre 2026).
   const PREF_DISTANCE = 'pelland.prefDistance', PREF_JEU = 'pelland.prefJeu';
   // [clé, nom, à qui ça s'applique] ; '' = aucun jeu (on compte les coups, au brut et au net : la partie par coups)
   const JEUX_PREFERES = [['', 'Aucun', 'Partie par coups'], ['vegas', 'Vegas', 'À 4 joueurs'], ['skins', 'Skins', 'À 2, 3 ou 4'], ['match', 'Partie par trous', 'À 2 joueurs']];

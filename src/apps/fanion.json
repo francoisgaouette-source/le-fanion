@@ -37,6 +37,8 @@
     "commun/bienvenue.js",
     "golf/accueil.js",
     "golf/defi-moteur.js",
+    "golf/suggestion-moteur.js",
+    "golf/suggestion.js",
     "golf/defi.js",
     "golf/remet.js",
     "commun/forfait.js",

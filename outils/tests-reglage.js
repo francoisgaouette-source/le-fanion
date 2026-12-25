@@ -25,7 +25,7 @@ function faux(sg, extra = {}) {
   return Object.assign({
     S, Store: { uid: 'u-essai', gid: 'g1', mode: 'cloud', e164: '+15145550101' }, P: { admin: false }, esc, $: () => ({ textContent: '' }), ls: { get: (k, d) => d, set() {} },
     SG: () => sg, NF: k => NOMS[k] || '', MARQUE: { courriel: 'essai@example.com', api: 'https://example.com', duNom: 'du Fanion', id: 'fanion' }, HoldingAI: { compteUrl: 'https://compte.example.com', testeur: 1 },
-    planOf: () => ({ name: 'Gratuit', max: 32 }), meId: () => 'p1', ownerId: () => 'p1', curGroup: () => ({ organizers: [] }), fmtPhone: x => x, groupName: () => 'Les joueurs de Luc',
+    laboOuvert: () => !!sg, planOf: () => ({ name: 'Gratuit', max: 32 }), meId: () => 'p1', ownerId: () => 'p1', curGroup: () => ({ organizers: [] }), fmtPhone: x => x, groupName: () => 'Les joueurs de Luc',
     window: { Aide: {}, APP_CONFIG: {}, PushManager: 1, Notification: 1, HoldingAI: 1 }, navigator: { userAgent: 'essai', serviceWorker: {} }, Notification: { permission: 'default' },
     location: { hostname: 'localhost' }, document: { addEventListener() {} }, matchMedia: () => ({ matches: false }), L: { norm: x => String(x).toLowerCase() },
   }, extra);
@@ -55,20 +55,20 @@ function dom(html) {
 const blocsCommuns = ['profil', 'forfait', 'factures', 'annuler', 'donnees', 'deconnexion', 'installer'].map(k => `<section class="rg-bloc" data-rg="${k}"${k === 'annuler' ? ' hidden' : ''}></section>`).join('');
 
 // ================= Le Fanion =================
-const golf = ['golf/sport.js', 'commun/compte.js', 'commun/textos-push.js', 'golf/profil.js', 'golf/module.js'].map(lire).join('\n');
+const golf = ['golf/sport.js', 'commun/compte.js', 'commun/textos-push.js', 'golf/profil.js', 'golf/suggestion.js', 'golf/module.js'].map(lire).join('\n');
 const F = faux(true);
 const G = charger(golf, ['SPORT', 'MODULE', 'vCompte', 'reglagesPropresHtml', 'sectionsReglages'], F);
 
 // 1. Le menu, dans l'ordre de la maquette ajustée par Francois
-egal('menu du Fanion', G.SPORT.reglagesMenu.map(x => x[1]), ['Mon Fanion', 'Notification', 'Mon profil', 'Mon forfait', 'Facturation', 'Confidentialité', 'Testeur bêta', 'Aide', 'Se déconnecter']);
-egal('pas de « Joueur Plus » ni de section Samuel', G.SPORT.reglagesMenu.some(x => /Plus|assistant|Samuel/i.test(x[1])), false);
+egal('menu du Fanion', G.SPORT.reglagesMenu.map(x => x[1]), ['Mon Fanion', 'Notification', 'Samuel', 'Mon profil', 'Mon forfait', 'Facturation', 'Confidentialité', 'Testeur bêta', 'Aide', 'Se déconnecter']);
+egal('pas de « Joueur Plus » ni d’« assistant »', G.SPORT.reglagesMenu.some(x => /Plus|assistant/i.test(x[1])), false);
 
 // 2. L'écran : le bouton « Tous les réglages » et les boutons du menu (Gratuit à la place de Mon forfait tant que tout est ouvert)
 F.S.fromLogin = false;
 const ecran = G.vCompte(), propres = G.reglagesPropresHtml();
 vrai('bouton « Tous les réglages »', /<button type="button" class="rg-tous" data-rg-tous aria-expanded="false" aria-controls="rgMenu">Tous les réglages<\/button>/.test(ecran));
-egal('boutons du menu, dans l’ordre', [...ecran.matchAll(/data-rg-sec="([a-z]+)">([^<]*)</g)].map(m => m[1]), ['monfanion', 'notification', 'profil', 'forfait', 'factures', 'donnees', 'beta', 'aide', 'deconnexion']);
-vrai('les boutons du menu sont de vrais boutons (clavier : Tab puis Entrée)', [...ecran.matchAll(/<button type="button" data-rg-sec=/g)].length === 9);
+egal('boutons du menu, dans l’ordre', [...ecran.matchAll(/data-rg-sec="([a-z]+)">([^<]*)</g)].map(m => m[1]), ['monfanion', 'notification', 'samuel', 'profil', 'forfait', 'factures', 'donnees', 'beta', 'aide', 'deconnexion']);
+vrai('les boutons du menu sont de vrais boutons (clavier : Tab puis Entrée)', [...ecran.matchAll(/<button type="button" data-rg-sec=/g)].length === 10);
 
 // 3. Ce que contient chaque section
 const morceau = k => [...propres.matchAll(new RegExp(`<div data-sec="${k}">`, 'g'))].length;
@@ -77,6 +77,7 @@ vrai('Mon Fanion : pas de carte de membre (décision du 7 décembre)', !propres.
 vrai('Notification : les textos', /<div data-sec="notification"><h3 class="acct-h">Texto<\/h3>/.test(propres));
 egal('Notification : textos puis notifications de l’app', morceau('notification'), 2);
 vrai('Notification : « Activer » les notifications de l’app', /data-pushon/.test(propres));
+vrai('Samuel : l’interrupteur des suggestions, activé par défaut', /<div data-sec="samuel">[\s\S]*data-sug-active="oui" aria-pressed="true"[\s\S]*data-sug-active="non" aria-pressed="false"/.test(propres));
 vrai('Mon profil : l’identifiant du compte', /data-sec="profil">Identifiant du compte/.test(propres));
 vrai('Aide : Demander et Proposer (aide.js)', /<div data-sec="aide">[\s\S]*data-aide="question"[\s\S]*data-aide="idee"/.test(propres));
 vrai('Mon forfait : Invité, Joueur, Capitaine', morceau('forfait') >= 1);
@@ -100,10 +101,10 @@ tous.onclick(); egal('le bouton ramène la liste', F.S.rgListe, true);
 F.S.rgSec = 'forfait'; F.S.rgListe = true; G.MODULE.aller('compte', {}); egal('rouvrir Réglage : Mon Fanion', [F.S.rgSec, F.S.rgListe], [null, false]);
 v = cadre(propres); G.sectionsReglages(v); egal('… et la section par défaut est Mon Fanion', F.S.rgSec, 'monfanion');
 // Une section sans contenu reste cachée : pas de cellulaire (textos) et pas de notifications possibles sur cet appareil
-const F2 = faux(true, { navigator: { userAgent: 'essai' } }); F2.S.mesTextos = null; F2.window.Aide = undefined;
+const F2 = faux(true, { navigator: { userAgent: 'essai' }, laboOuvert: () => false }); F2.S.mesTextos = null; F2.window.Aide = undefined;
 const G2 = charger(golf, ['vCompte', 'reglagesPropresHtml', 'sectionsReglages'], F2);
 v = dom(G2.vCompte().replace('<div id="rgCommuns"></div>', `<div id="rgCommuns">${blocsCommuns}<section class="rg-propres"><div>${G2.reglagesPropresHtml()}</div></section></div>`)); G2.sectionsReglages(v);
-egal('sections vides cachées au menu', v.querySelectorAll('[data-rg-sec]').filter(b => b.hidden).map(b => b.attrs['data-rg-sec']), ['notification', 'aide']);
+egal('sections vides cachées au menu', v.querySelectorAll('[data-rg-sec]').filter(b => b.hidden).map(b => b.attrs['data-rg-sec']), ['notification', 'samuel', 'aide']);
 
 // 5. Les groupes : Le Fanion n'en montre pas dans Réglage (SPORT.sansGroupe, 3 décembre 2026)
 F.S.fromLogin = true; const arrivee = G.vCompte(); F.S.fromLogin = false;

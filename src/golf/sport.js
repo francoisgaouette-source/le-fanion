@@ -20,7 +20,7 @@
     // Réglages en sections, comme la maquette (6 décembre 2026) : sur ordinateur, un menu à gauche et une section à la fois
     // Le nouveau Réglage, d'après la maquette de ChatGPT (approuvé par Francois, 22 décembre 2026) : « Mon Fanion » en premier,
     // ouvert par défaut. Une section sans contenu reste cachée. « Se déconnecter » au menu (Francois, 7 décembre 2026).
-    reglagesMenu: [['monfanion', 'Mon Fanion'], ['notification', 'Notification'], ['profil', 'Mon profil'], ['forfait', 'Mon forfait'], ['factures', 'Facturation'], ['donnees', 'Confidentialité'], ['beta', 'Testeur bêta'], ['aide', 'Aide'], ['deconnexion', 'Se déconnecter']],
+    reglagesMenu: [['monfanion', 'Mon Fanion'], ['notification', 'Notification'], ['samuel', 'Samuel'], ['profil', 'Mon profil'], ['forfait', 'Mon forfait'], ['factures', 'Facturation'], ['donnees', 'Confidentialité'], ['beta', 'Testeur bêta'], ['aide', 'Aide'], ['deconnexion', 'Se déconnecter']],
     // Où va chaque morceau (compte.js) : le profil de golfeur et l'installation dans « Mon Fanion », les textos dans « Notification »
     reglagesSections: { propres: 'monfanion', textos: 'notification', installer: 'monfanion' },
     vuesGratuites: ['home', 'game', 'carte', 'offre', 'join', 'compte', 'login', 'dispos', 'ligue'],

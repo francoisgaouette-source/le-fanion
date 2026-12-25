@@ -23,7 +23,12 @@
   const defiActif = d => d && ['ouvert', 'suspendu', 'juge'].includes(d.etat);
   const surN = (n, t) => `${n} sur ${t} trous`;
   const dateDefi = t => new Date(t).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' });
+  // Une seule carte de Samuel à la fois : le défi d'abord, sinon une suggestion (suggestion.js), jamais pendant que le défi se charge
   function carteDefi(parties) {
+    const d = carteDefiSeule(parties);
+    return d || S.defi === undefined ? d : carteSuggestion(parties);
+  }
+  function carteDefiSeule(parties) {
     if (Store.needLogin || S.sansCompte || !aParticipant() || !parties) return '';
     if (S.defi === undefined) { if (!S.defiCharge) { S.defiCharge = true; lireDefi().then(d => { S.defi = d || null; S.defiCharge = false; if (S.view === 'home') render(); }).catch(() => { S.defi = null; S.defiCharge = false; }); } return ''; }
     const nom = monNomDans(Store.gid); if (!nom) return '';

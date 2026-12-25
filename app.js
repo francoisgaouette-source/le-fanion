@@ -40,7 +40,7 @@
     // Réglages en sections, comme la maquette (6 décembre 2026) : sur ordinateur, un menu à gauche et une section à la fois
     // Le nouveau Réglage, d'après la maquette de ChatGPT (approuvé par Francois, 22 décembre 2026) : « Mon Fanion » en premier,
     // ouvert par défaut. Une section sans contenu reste cachée. « Se déconnecter » au menu (Francois, 7 décembre 2026).
-    reglagesMenu: [['monfanion', 'Mon Fanion'], ['notification', 'Notification'], ['profil', 'Mon profil'], ['forfait', 'Mon forfait'], ['factures', 'Facturation'], ['donnees', 'Confidentialité'], ['beta', 'Testeur bêta'], ['aide', 'Aide'], ['deconnexion', 'Se déconnecter']],
+    reglagesMenu: [['monfanion', 'Mon Fanion'], ['notification', 'Notification'], ['samuel', 'Samuel'], ['profil', 'Mon profil'], ['forfait', 'Mon forfait'], ['factures', 'Facturation'], ['donnees', 'Confidentialité'], ['beta', 'Testeur bêta'], ['aide', 'Aide'], ['deconnexion', 'Se déconnecter']],
     // Où va chaque morceau (compte.js) : le profil de golfeur et l'installation dans « Mon Fanion », les textos dans « Notification »
     reglagesSections: { propres: 'monfanion', textos: 'notification', installer: 'monfanion' },
     vuesGratuites: ['home', 'game', 'carte', 'offre', 'join', 'compte', 'login', 'dispos', 'ligue'],
@@ -1522,6 +1522,120 @@ ${SPORT.bienvenueVous}</ul></section>
     }
     return { SEUIL, maLigne, ronde, cible, verdict, proposable, figer, juger };
   })();
+  // ==== src/golf/suggestion-moteur.js ====
+  // =====================================================================
+  // Suggestion de Samuel : que des calculs, aucun écran (outils/tests-suggestion.js l'essaie seul).
+  // Décision de Francois, 23 décembre 2026 (dossier 9bf16269) : des suggestions que le joueur accepte d'un geste, qu'il peut couper ;
+  // jamais d'invitation ni de présence confirmée en son nom. Première suggestion : un exercice, sans IA (docs/samuel-suggestion.md).
+  //  - on lit les réponses aux quatre questions d'après-ronde (stats_ronde), ramenées à 18 trous : 9 trous ne passent pas pour une bonne ronde;
+  //  - seulement des rondes terminées, complètes, où mon nom est une seule fois sur la carte ; il en faut 3 depuis 60 jours;
+  //  - une réponse (oui ou non) ferme le sujet : au plus une suggestion par semaine, et seulement après une nouvelle ronde.
+  // =====================================================================
+  const SuggestionMoteur = (() => {
+    const JOUR = 864e5, RONDES = 3, FENETRE = 60 * JOUR, PAUSE = 7 * JOUR, REPOS = { oui: 30 * JOUR, non: 60 * JOUR };
+    // Le seuil des roulés est plus haut que la valeur déjà inscrite dans la question (34) : elle ne doit pas déclencher un exercice.
+    // cout : les coups perdus, à peu près (les mêmes repères que conseilStats) ; il sert seulement à choisir le sujet.
+    const EXERCICES = [
+      { cle: 'perdues', seuil: 2, cout: n => n * 2, quoi: 'balles perdues', titre: 'Le départ en jeu',
+        texte: 'Au champ de pratique, imagine une allée d’environ 25 mètres. Frappe 10 balles avec le bâton que tu gardes le mieux en jeu, puis compte celles qui restent dans l’allée.' },
+      { cle: 'roules', seuil: 36, cout: n => n - 32, quoi: 'roulés', titre: 'Les longs roulés',
+        texte: 'Fais 10 roulés de 6 à 10 mètres. Essaie d’arrêter chaque balle à moins d’un mètre du trou, puis compte tes réussites.' },
+      { cle: 'sable', seuil: 3, cout: n => n, quoi: 'fois dans le sable', titre: 'La sortie de sable',
+        texte: 'Trace une ligne dans le sable. Fais 10 élans sans balle en frappant le sable sur la ligne. Ensuite, place 10 balles à environ 3 cm devant la ligne et refais le même élan.' },
+      { cle: 'chips', seuil: 8, cout: n => (n - 6) / 2, quoi: 'coups d’approche près du vert', titre: 'Les petites approches',
+        texte: 'Place 10 balles à environ 3 mètres du vert et garde le même bâton. Choisis où chaque balle doit toucher le vert, puis laisse-la rouler vers le trou.' },
+    ];
+    const quand = g => g.finishedAt || g.createdAt || 0;
+    // Mes rondes qui comptent, la plus récente d'abord : { quand, x : mes quatre chiffres sur 18 trous }
+    function rondes(L, stats, parties, nom, maintenant) {
+      const parId = new Map((parties || []).map(g => [g.id, g]));
+      return (stats || []).map(s => {
+        const g = parId.get(s.game_id); if (!g || g.status !== 'terminée' || !g.course) return null;
+        const t = quand(g); if (t > maintenant || maintenant - t > FENETRE) return null;
+        if (EXERCICES.some(e => s[e.cle] == null)) return null;   // une ligne qui garde seulement le défi n'a pas ces chiffres
+        const r = DefiMoteur.ronde(L, g, nom); if (!r.complete) return null;
+        return { quand: t, x: Object.fromEntries(EXERCICES.map(e => [e.cle, s[e.cle] * 18 / r.trous])) };
+      }).filter(Boolean).sort((a, b) => b.quand - a.quand);
+    }
+    // etat : { quand : ma dernière réponse, sujets : { cle : { rep : 'oui' | 'non', quand } } }
+    function choisir(L, stats, parties, nom, etat, maintenant) {
+      const e = etat || {}, l = rondes(L, stats, parties, nom, maintenant).slice(0, RONDES);
+      if (l.length < RONDES) return null;
+      if (e.quand && (maintenant - e.quand < PAUSE || l[0].quand <= e.quand)) return null;
+      const libre = c => { const s = (e.sujets || {})[c]; return !s || maintenant - s.quand >= (REPOS[s.rep] || REPOS.non); };
+      const x = EXERCICES.map(ex => ({ ex, moy: l.reduce((t, r) => t + r.x[ex.cle], 0) / l.length }))
+        .filter(({ ex, moy }) => moy >= ex.seuil && libre(ex.cle)).sort((a, b) => b.ex.cout(b.moy) - a.ex.cout(a.moy))[0];
+      return x ? { cle: x.ex.cle, titre: x.ex.titre, texte: x.ex.texte, quoi: x.ex.quoi, moyenne: x.moy, rondes: l.length } : null;
+    }
+    const repondre = (etat, cle, rep, maintenant) => ({ quand: maintenant, sujets: { ...((etat || {}).sujets || {}), [cle]: { rep, quand: maintenant } } });
+    return { EXERCICES, rondes, choisir, repondre };
+  })();
+  // ==== src/golf/suggestion.js ====
+  // =====================================================================
+  // Suggestion de Samuel, sur l'Accueil (Francois, 23 décembre 2026, dossier 9bf16269). Les calculs : suggestion-moteur.js. Aucun appel à l'IA.
+  // Une seule carte de Samuel à la fois : le défi passe avant (defi.js). « Ajouter » écrit l'exercice dans Mes notes (table privée
+  // notes_labo) ; rien n'est écrit avant. « Refuser » ferme le sujet. L'interrupteur est dans Réglage, section Samuel.
+  // L'interrupteur et mes réponses sont gardés sur cet appareil, à part pour chaque compte.
+  // =====================================================================
+  const sugCle = k => `fanion.suggestion.${k}.${Store.uid || 'local'}`;
+  const suggestionsOuvertes = () => ls.get(sugCle('active'), true) !== false;
+  const sugMoyenne = n => n.toFixed(1).replace('.', ',').replace(/,0$/, '');
+  const sugNote = s => `Exercice : ${s.titre}\n${s.texte}`;
+  // Mes chiffres d'après-ronde ; relus quand je viens de répondre aux quatre questions ou que le compte change
+  function sugStats() {
+    const cle = `${Store.uid || 'local'}:${Object.keys(S.statsFaites || {}).length}`;
+    if (S.sugStats && S.sugStats.cle === cle) return S.sugStats.liste;
+    if (S.sugCharge === cle) return null;
+    S.sugCharge = cle;
+    lireStats().catch(() => []).then(liste => { if (S.sugCharge !== cle) return; S.sugCharge = null; S.sugStats = { cle, liste: liste || [] }; if (S.view === 'home') render(); });
+    return null;
+  }
+  function suggestionCourante(parties) {
+    if (!laboOuvert() || !suggestionsOuvertes() || !parties) return null;
+    const nom = monNomDans(Store.gid), stats = nom ? sugStats() : null;
+    return stats ? SuggestionMoteur.choisir(L, stats, parties, nom, ls.get(sugCle('etat'), null), Date.now()) : null;
+  }
+  function carteSuggestion(parties) {
+    const s = suggestionCourante(parties); if (!s) return '';
+    return `<section class="card mp-action acc-defi acc-suggestion"><div class="mp-action-h"><small>Suggestion de ${esc(MARQUE.personnage)}</small></div><h2>${esc(s.titre)}</h2>
+      <div class="essai-sam defi-sam"><img class="essai-av" src="samuel.webp" alt="" width="48" height="48"><p>${esc(s.texte)}</p></div>
+      <p class="note">Tes ${s.rondes} dernières rondes : ${esc(sugMoyenne(s.moyenne))} ${esc(s.quoi)} en moyenne sur 18 trous.</p>
+      <div class="row defi-boutons"><button class="btn small" type="button" data-suggestion="ajouter" data-sujet="${s.cle}">Ajouter à mes notes</button><button class="btn ghost small" type="button" data-suggestion="refuser" data-sujet="${s.cle}">Refuser</button></div>
+      <p class="note">Pour couper ces suggestions : Réglage, section Samuel.</p></section>`;
+  }
+  // Mes notes doivent être lues avant d'en ajouter une : sans compte, enregistrerNote récrit toute la liste de l'appareil
+  async function sugAjouterNote(s) {
+    if (S.notesLabo == null || Store.mode === 'cloud') await chargerNotes();
+    if (S.notesLabo == null || S.notesErreur) { if (S.notesErreur) S.notesLabo = null; toast('L’exercice n’a pas pu être ajouté. Réessaie dans un instant.'); return false; }
+    const texte = sugNote(s);
+    if (S.notesLabo.some(n => n.texte === texte && Date.now() - new Date(n.cree_le || n.modifie_le).getTime() < 30 * 864e5)) return true;   // déjà là (réponse perdue, ou accepté sur un autre appareil)
+    return enregistrerNote(texte, ['exercice']);
+  }
+  async function repondreSuggestion(action, cle) {
+    if (S.sugEnCours) return;
+    const s = SuggestionMoteur.EXERCICES.find(x => x.cle === cle); if (!s) return;
+    const etat = sugCle('etat'), garder = rep => ls.set(etat, SuggestionMoteur.repondre(ls.get(etat, null), cle, rep, Date.now()));
+    if (action === 'refuser') { garder('non'); toast('C’est noté.'); render(); return; }
+    if (action !== 'ajouter') return;
+    S.sugEnCours = true;
+    try { if (await sugAjouterNote(s)) { garder('oui'); toast('Exercice ajouté dans Laboratoire, Mes notes.'); } }
+    finally { S.sugEnCours = false; render(); }
+  }
+  // Réglage, section Samuel : seulement ce qui marche vraiment
+  function suggestionReglage() {
+    if (!laboOuvert()) return '';
+    const on = suggestionsOuvertes(), b = (v, t) => `<button type="button" data-sug-active="${v}" aria-pressed="${(v === 'oui') === on}"><b>${t}</b></button>`;
+    return `<h3 class="acct-h">${esc(MARQUE.personnage)}</h3><div class="acct-box pref-box">
+      <div class="pref-ligne"><div><b>Suggestion d’exercice</b><small>Après 3 rondes où tu as répondu aux quatre questions, ${esc(MARQUE.personnage)} peut te proposer un exercice à l’Accueil, au plus une fois par semaine.</small></div>
+        <div class="seg pref-choix" role="group" aria-label="Suggestion d’exercice">${b('oui', 'Activée')}${b('non', 'Coupée')}</div></div>
+      <p class="note">Tu acceptes ou tu refuses. ${esc(MARQUE.personnage)} n’invite personne et ne confirme jamais ta présence à ta place. Ce choix est gardé sur cet appareil.</p></div>`;
+  }
+  document.addEventListener('click', e => {
+    if (!e.target.closest) return;
+    const a = e.target.closest('[data-sug-active]');
+    if (a) { e.preventDefault(); if (typeof lireProfil === 'function') lireProfil(); ls.set(sugCle('active'), a.dataset.sugActive === 'oui'); toast(a.dataset.sugActive === 'oui' ? 'Suggestions activées.' : 'Suggestions coupées.'); render(); return; }
+    const b = e.target.closest('[data-suggestion]'); if (b) { e.preventDefault(); return repondreSuggestion(b.dataset.suggestion, b.dataset.sujet); }
+  });
   // ==== src/golf/defi.js ====
   // =====================================================================
   // Le défi de Samuel, sur l'Accueil (Francois, 20 décembre 2026) : après une ronde complète où 20 % des trous ou plus ont fini
@@ -1548,7 +1662,12 @@ ${SPORT.bienvenueVous}</ul></section>
   const defiActif = d => d && ['ouvert', 'suspendu', 'juge'].includes(d.etat);
   const surN = (n, t) => `${n} sur ${t} trous`;
   const dateDefi = t => new Date(t).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' });
+  // Une seule carte de Samuel à la fois : le défi d'abord, sinon une suggestion (suggestion.js), jamais pendant que le défi se charge
   function carteDefi(parties) {
+    const d = carteDefiSeule(parties);
+    return d || S.defi === undefined ? d : carteSuggestion(parties);
+  }
+  function carteDefiSeule(parties) {
     if (Store.needLogin || S.sansCompte || !aParticipant() || !parties) return '';
     if (S.defi === undefined) { if (!S.defiCharge) { S.defiCharge = true; lireDefi().then(d => { S.defi = d || null; S.defiCharge = false; if (S.view === 'home') render(); }).catch(() => { S.defi = null; S.defiCharge = false; }); } return ''; }
     const nom = monNomDans(Store.gid); if (!nom) return '';
@@ -9948,7 +10067,7 @@ Règle 8.1` }
   //  - Jeu préféré : choisi d'avance dans Nouvelle partie, quand le nombre de joueurs le permet.
   // Pas bâtis (voir le rapport du 22 décembre 2026) : « Pointage » (les jeux comptent au net : cacher le brut ou le net
   // à un seul endroit tromperait), Stableford (pas un jeu de Nouvelle partie, seulement une compétition), la saisie
-  // vocale (cachée, Francois doit décider) et la section Samuel (Samuel ne fait rien seul aujourd'hui).
+  // vocale (cachée, Francois doit décider). La section Samuel est dans suggestion.js (23 décembre 2026).
   const PREF_DISTANCE = 'pelland.prefDistance', PREF_JEU = 'pelland.prefJeu';
   // [clé, nom, à qui ça s'applique] ; '' = aucun jeu (on compte les coups, au brut et au net : la partie par coups)
   const JEUX_PREFERES = [['', 'Aucun', 'Partie par coups'], ['vegas', 'Vegas', 'À 4 joueurs'], ['skins', 'Skins', 'À 2, 3 ou 4'], ['match', 'Partie par trous', 'À 2 joueurs']];
@@ -11454,7 +11573,7 @@ Règle 8.1` }
     // Mon Fanion (nouveau Réglage, 22 décembre 2026) : le profil de golfeur, puis « Mes préférences de jeu » (preferences.js, sur cet appareil)
     reglagesPropres: () => { const b = $('#barTitle'), t = b && b.textContent, h = vProfil(); if (b) b.textContent = t; return `<div class="pf-reglages">${h}${prefsReglage()}</div>`; },   // pas de carte de membre (retirée par Francois le 7 décembre 2026 ; elle serait lisible par chaque organisateur)
     // Les autres morceaux du Fanion dans Réglage, chacun avec sa section : les notifications de l'app et l'aide (💡 et ?)
-    reglagesPlus: () => [['notification', notifReglage()], ['aide', aideReglage()]],
+    reglagesPlus: () => [['notification', notifReglage()], ['samuel', suggestionReglage()], ['aide', aideReglage()]],
     // « Sur cet appareil » : le bloc commun Installer, sous un titre, dans Mon Fanion
     reglagesMonte: rg => appareilReglage(rg),
     vues: { home: () => refusAccueil() + vHome() + decouverteHtml(), carte: vCarte, gang: vGang, jeux: vJeux, jeuEdit: vJeuEdit, quatuors: vQuatuors, setup: vSetup, game: () => S.game && confEnAttente(S.game) && !isOwner() ? partieTete(S.game) + confirmationHtml(S.game) : (S.game ? confirmationHtml(S.game) : '') + (S.game && S.game.status === 'terminée' ? partieTete(S.game) + resumePartie(S.game) : '') + vGame() + (S.game ? correctionsHtml(S.game) : '') + souvenirsHtml(S.game) + faireConnaitreAuBesoin(S.game), join: vJoin, history: vHistory, live: vHistory, comps: vComps, compOrg: vCompOrg, compEdit: vCompEdit, comp: vComp, compTv: vCompTv, regles: vRegles, etiquette: vEtiquette, academie: vAcademie, labo: vLabo, apprendre: vApprendre, histoire: vHistoire, offre: vOffreGolf, voyages: vVoyages, saison: vSaison, dispos: vDispos, ligue: vLigue, profil: vProfil, argent: vArgent, listes: vListes, vitrineOrg: vVitrineOrg, vitrinePlus: vVitrinePlus, forfaits: vForfaits },

@@ -95,6 +95,9 @@ Le tronc commun ne doit appeler aucune fonction d'un module directement : seulem
   Comme la maquette (6 décembre 2026) : sur ordinateur, deux colonnes (à gauche l'action, les nouvelles en liste, les faits
   saillants ; à droite « Réponses manquantes » de ma prochaine ronde avec « Relancer » (texto préparé), les invitations sans
   réponse, « Autres sorties », mes enjeux). Au téléphone, une colonne (ordre fixé par `order` dans styles.css).
+- **La suggestion de Samuel** (`golf/suggestion.js`, calculs dans `golf/suggestion-moteur.js`, essais `node outils/tests-suggestion.js`,
+  coût et règles dans `docs/samuel-suggestion.md`; Francois, 23 décembre 2026) : un exercice proposé à l'Accueil, sans IA, quand il n'y a
+  pas de défi. Le joueur l'ajoute à ses notes ou le refuse ; il coupe tout dans Réglage, section Samuel.
 - **« On remet ça? »** (`golf/remet.js`; rush du bêta, 20 décembre 2026) : sur l'Accueil du capitaine, après une sortie qu'il a envoyée
   (au moins 2 Oui), « Remettre » ouvre l'invitation déjà remplie (même terrain, mêmes trous, même heure une semaine plus tard, même délai,
   ceux qui ont joué cochés, les autres invités décochés). Visible 30 jours, jusqu'à sa prochaine ronde ou « Fermer » ; jamais de rappel.
