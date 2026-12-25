@@ -6185,9 +6185,16 @@ ${SPORT.bienvenueVous}</ul></section>
     const noms = non.map(n => { const p = [...(S.players || []), ...(S.bank || [])].find(x => dix(x.phone) === dix(n)); return p ? p.name : fmtPhone(dix(n)); });
     return { oui, non, phrase: non.length ? `${noms.join(', ')} ne ${non.length > 1 ? 'veulent' : 'veut'} plus de textos.` : '' };
   }
-  // La liste n'a pas pu être lue (réseau, base) : on la relit une fois. Toujours inconnue : on ne sait pas qui a dit STOP, donc rien ne part.
-  const stopInconnu = () => !!(SPORT.stopTextos && Store.mode === 'cloud' && Store.gid && !listeStop());
-  async function relireStop() { try { await Store.listPlayers(); } catch (e) { } return !stopInconnu(); }
+  // Avant chaque ouverture de Messages, la liste est relue pour le groupe ouvert : un joueur a pu dire STOP depuis, même dans un autre groupe.
+  // Rend true seulement si cette lecture réussit (une liste vide est une réussite). L'ancienne liste ne remplace jamais une lecture ratée.
+  async function relireStop() {
+    const gid = Store.gid; let t;
+    try {
+      const r = await Promise.race([Store.sb.rpc('textos_arretes', { p_group: gid }), new Promise((_, non) => { t = setTimeout(() => non(new Error('trop long')), 8000); })]);
+      if (r.error || !Array.isArray(r.data) || Store.gid !== gid) return false;
+      Store.arrets = { gid, joueurs: new Set(r.data.map(x => x.player_id)), nums: new Set(r.data.map(x => dix(x.phone))) }; return true;
+    } catch (e) { return false; } finally { clearTimeout(t); }
+  }
   // Le serveur vient d'apprendre un STOP que l'app ouverte ne connaissait pas : on le retient tout de suite
   function retenirStop(nums) {
     if (!listeStop()) Store.arrets = { gid: Store.gid, joueurs: new Set(), nums: new Set() };
@@ -6359,7 +6366,10 @@ ${SPORT.bienvenueVous}</ul></section>
     return openSmsApp(nums, text);
   }
   function openSmsApp(nums, text) {
-    if (nums.length && stopInconnu()) return relireStop().then(su => su ? openSmsApp(nums, text) : (toast('Messages ne s’ouvre pas : la liste des STOP ne répond pas. Réessaie dans un instant.'), false));
+    if (!nums.length || !SPORT.stopTextos || Store.mode !== 'cloud') return ouvrirMessages(nums, text);
+    return relireStop().then(lue => lue ? ouvrirMessages(nums, text) : (toast('Messages ne s’ouvre pas : la liste des STOP ne répond pas. Réessaie dans un instant.'), false));
+  }
+  function ouvrirMessages(nums, text) {
     if (nums.length) { const t = trierStop(nums); if (!t.oui.length) { toast(t.phrase + ' Rien n’est parti.'); return false; } nums = t.oui; }
     if (BETA) return simule('texto');
     const body = encodeURIComponent(text), ios = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
