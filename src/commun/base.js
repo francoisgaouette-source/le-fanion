@@ -15,6 +15,7 @@
     nPlayers: r.n_players, archived: !!r.archived, deleted: !!r.deleted });
   const rowJoueur = r => ({ ...(r.data || {}), id: r.id, groupId: r.group_id, ...(r.acct ? { acct: r.acct } : {}), ...(r.auth_email ? { authEmail: r.auth_email } : {}) });
   const ok = ({ data, error }) => { if (error) throw Object.assign(new Error(error.message || 'Erreur de la base'), { code: error.code }); return data; };
+  const NUMERO_PRIS = 'Ce numéro est déjà utilisé dans le groupe. Vérifie le joueur avant de le remettre.';   // un ancien joueur : le numéro seul ne dit pas qui c'est
   const Store = {
     mode: 'local', uid: null, sb: null, error: '',
     async init() {

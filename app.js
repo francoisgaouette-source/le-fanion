@@ -179,6 +179,7 @@
     nPlayers: r.n_players, archived: !!r.archived, deleted: !!r.deleted });
   const rowJoueur = r => ({ ...(r.data || {}), id: r.id, groupId: r.group_id, ...(r.acct ? { acct: r.acct } : {}), ...(r.auth_email ? { authEmail: r.auth_email } : {}) });
   const ok = ({ data, error }) => { if (error) throw Object.assign(new Error(error.message || 'Erreur de la base'), { code: error.code }); return data; };
+  const NUMERO_PRIS = 'Ce numéro est déjà utilisé dans le groupe. Vérifie le joueur avant de le remettre.';   // un ancien joueur : le numéro seul ne dit pas qui c'est
   const Store = {
     mode: 'local', uid: null, sb: null, error: '',
     async init() {
@@ -3954,8 +3955,8 @@ ${SPORT.bienvenueVous}</ul></section>
         : `<span class="row" style="flex-wrap:nowrap;flex:none">${SPORT.cellulairesOrganisateurs && !canOrganize() && p.id !== meId() ? '' : `<button class="btn ghost small" data-phone="${esc(p.id)}" type="button">${p.phone ? '☎ ' + esc(fmtPhone(p.phone)) : p.authEmail ? '☎ ••' + esc(p.phoneHint || '') : '+ Téléphone'}</button>`}${MODULE.joueurInfo ? MODULE.joueurInfo(p) : ''}${SG() && isProprio() ? `<button class="btn ghost small" data-etiqj="${esc(p.id)}" type="button" aria-label="Étiquette de ${esc(p.name)}">Étiquette</button>` : ''}${!canOrganize() ? '' : p.id === ownerId() ? `<span class="btn ghost small moi-place"><i aria-hidden="true">${SG() ? 'Rendre inactif' : 'Retirer'}</i><span>C’est toi</span></span>` : `<button class="btn ghost small" data-askdel="${esc(p.id)}" type="button">${SG() ? 'Désactiver' : 'Retirer'}</button>`}</span>`}</div>`).join(''); })() : `<p class="note">${SG() ? (S.filtreEtiq && S.players.length ? 'Aucun joueur actif avec cette étiquette.' : 'Aucun joueur actif pour l’instant.') : 'Aucun joueur pour l\'instant.'}</p>`}</div>
       ${inviter ? '' : banqueHtml()}
       ${isProprio() && (S.retiredPl || []).length ? `<h3 class="acct-h">Joueur retiré (${S.retiredPl.length})</h3><p class="note"><b>Banque : ${S.players.length + S.retiredPl.length} / ${BANQUE_MAX} joueurs</b> (${SG() ? 'tes joueurs et les retirés' : 'groupe et retirés'} ; au-delà, les plus anciens retirés sont oubliés). Ils ne font plus partie du groupe : plus de notifications ni d’accès. Leur nom et leur cellulaire restent ici pour les remettre en un geste.</p>
-        <div class="list">${S.retiredPl.map((x, i) => `<div class="item pl-row retire-row"><div><b>${esc(x.name)}</b><span>${x.phone ? '☎ ' + esc(fmtPhone(x.phone)) + ' · ' : ''}retiré le ${new Date(x.retireLe).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' })}</span></div>
-          <span class="row" style="flex-wrap:nowrap;flex:none">${x.phone && S.players.concat(S.bank || []).some(p => p.phone === x.phone) ? `<span class="note">Déjà ${SG() ? 'dans tes joueurs' : 'dans le groupe'}</span>` : `<button class="btn small" data-remettre="${i}" type="button">Remettre</button>`}<button class="btn ghost small" data-oublier="${i}" type="button" aria-label="Enlever ${esc(x.name)} de la banque">✕</button></span></div>`).join('')}</div>` : ''}`;
+        <div class="list">${S.retiredPl.map((x, i) => `<div class="item pl-row retire-row"><div><b>${esc(x.name)}</b><span>${x.phone ? '☎ ' + esc(fmtPhone(x.phone)) + ' · ' : ''}retiré le ${new Date(x.retireLe).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' })}</span>${SPORT.cellulairesOrganisateurs && x.phone && S.players.concat(S.bank || []).some(p => p.phone === x.phone) ? `<span class="note" data-numero-pris>${NUMERO_PRIS}</span>` : ''}</div>
+          <span class="row" style="flex-wrap:nowrap;flex:none">${x.phone && S.players.concat(S.bank || []).some(p => p.phone === x.phone) ? (SPORT.cellulairesOrganisateurs ? '' : `<span class="note">Déjà ${SG() ? 'dans tes joueurs' : 'dans le groupe'}</span>`) : `<button class="btn small" data-remettre="${i}" type="button">Remettre</button>`}<button class="btn ghost small" data-oublier="${i}" type="button" aria-label="Enlever ${esc(x.name)} de la banque">✕</button></span></div>`).join('')}</div>` : ''}`;
   }
   // Statut d'invitation d'un joueur : compte créé, invité en attente, ou sans cellulaire
   // Notifications de chaque joueur, pour l'organisateur (lu dans subs du groupe)
@@ -4156,7 +4157,8 @@ ${SPORT.bienvenueVous}</ul></section>
         b.disabled = true;
         try {
           const r = await Store.remettreAncien(x); await relireAnciens();
-          toast(r.deja ? `${x.name} est déjà ${SG() ? 'dans tes joueurs' : 'dans le groupe'}.` : `${x.name} est de retour ${SG() ? 'dans tes joueurs' : 'dans le groupe'}.`); render();
+          // Le même numéro n'est pas une preuve : deux membres d'une famille peuvent le partager (ChatGPT, dossier 7afb153f)
+          toast(r.deja && SPORT.cellulairesOrganisateurs && r.id !== 'ancien-' + x.id ? NUMERO_PRIS : r.deja ? `${x.name} est déjà ${SG() ? 'dans tes joueurs' : 'dans le groupe'}.` : `${x.name} est de retour ${SG() ? 'dans tes joueurs' : 'dans le groupe'}.`); render();
           if (x.phone && !r.deja) inviteText(x.name, x.phone, r.id);
         } catch (e) {
           // La réponse s'est peut-être perdue après l'enregistrement : on relit avant de permettre un autre essai

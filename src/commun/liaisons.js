@@ -82,7 +82,8 @@
         b.disabled = true;
         try {
           const r = await Store.remettreAncien(x); await relireAnciens();
-          toast(r.deja ? `${x.name} est déjà ${SG() ? 'dans tes joueurs' : 'dans le groupe'}.` : `${x.name} est de retour ${SG() ? 'dans tes joueurs' : 'dans le groupe'}.`); render();
+          // Le même numéro n'est pas une preuve : deux membres d'une famille peuvent le partager (ChatGPT, dossier 7afb153f)
+          toast(r.deja && SPORT.cellulairesOrganisateurs && r.id !== 'ancien-' + x.id ? NUMERO_PRIS : r.deja ? `${x.name} est déjà ${SG() ? 'dans tes joueurs' : 'dans le groupe'}.` : `${x.name} est de retour ${SG() ? 'dans tes joueurs' : 'dans le groupe'}.`); render();
           if (x.phone && !r.deja) inviteText(x.name, x.phone, r.id);
         } catch (e) {
           // La réponse s'est peut-être perdue après l'enregistrement : on relit avant de permettre un autre essai

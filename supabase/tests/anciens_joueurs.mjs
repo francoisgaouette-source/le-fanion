@@ -50,6 +50,10 @@ egal('sa fiche ne montre que les deux derniers chiffres', (await db.query(`selec
 egal('deuxième essai (réponse perdue) : le même joueur, rien de créé', [await remettre(annie, b), await nb('joueurs', `group_id = 'g1'`)], [{ id: 'ancien-' + b, deja: true }, 3]);
 await refuse('un membre n’apprend rien par un deuxième essai', remettre(marc, b));
 egal('le cellulaire est déjà dans le groupe : rien de créé, l’ancien reste', [await remettre(annie, d), await nb('joueurs', `group_id = 'g1'`), (await anciens(annie)).length], [{ id: 'marc', deja: true }, 3, 2]);
+// Un membre reçoit le même refus, que l'ancien existe, que son numéro soit déjà pris ou libre, ou que rien n'existe : ni nom ni numéro (ChatGPT, dossier 7afb153f)
+const refus = id => remettre(marc, id).then(() => 'accepté', e => [e.code, e.message, e.detail || '', e.hint || '']);
+const r0 = await refus('rien'); egal('le refus ne dit rien', r0, ['42501', 'Seul l’organisateur remet un joueur.', '', '']);
+egal('même refus : numéro pris, ancien sans numéro, déjà remis', [await refus(d), await refus(c), await refus(b)], [r0, r0, r0]);
 egal('sans cellulaire : un joueur, aucun numéro', [await remettre(annie, c), await nb('telephones', `player_id = 'ancien-${c}'`)], [{ id: 'ancien-' + c, deja: false }, 0]);
 egal('un membre ne reçoit que son numéro', (await marc(`select phone from telephones`)).map(x => x.phone), ['5145550102']);
 egal('la propriétaire les reçoit tous', (await annie(`select phone from telephones order by 1`)).map(x => x.phone), ['5145550101', '5145550102', '5145550112']);
