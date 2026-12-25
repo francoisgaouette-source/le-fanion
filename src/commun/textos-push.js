@@ -21,6 +21,9 @@
     const noms = non.map(n => { const p = [...(S.players || []), ...(S.bank || [])].find(x => dix(x.phone) === dix(n)); return p ? p.name : fmtPhone(dix(n)); });
     return { oui, non, phrase: non.length ? `${noms.join(', ')} ne ${non.length > 1 ? 'veulent' : 'veut'} plus de textos.` : '' };
   }
+  // La liste n'a pas pu être lue (réseau, base) : on la relit une fois. Toujours inconnue : on ne sait pas qui a dit STOP, donc rien ne part.
+  const stopInconnu = () => !!(SPORT.stopTextos && Store.mode === 'cloud' && Store.gid && !listeStop());
+  async function relireStop() { try { await Store.listPlayers(); } catch (e) { } return !stopInconnu(); }
   // Le serveur vient d'apprendre un STOP que l'app ouverte ne connaissait pas : on le retient tout de suite
   function retenirStop(nums) {
     if (!listeStop()) Store.arrets = { gid: Store.gid, joueurs: new Set(), nums: new Set() };
@@ -192,6 +195,7 @@
     return openSmsApp(nums, text);
   }
   function openSmsApp(nums, text) {
+    if (nums.length && stopInconnu()) return relireStop().then(su => su ? openSmsApp(nums, text) : (toast('Messages ne s’ouvre pas : la liste des STOP ne répond pas. Réessaie dans un instant.'), false));
     if (nums.length) { const t = trierStop(nums); if (!t.oui.length) { toast(t.phrase + ' Rien n’est parti.'); return false; } nums = t.oui; }
     if (BETA) return simule('texto');
     const body = encodeURIComponent(text), ios = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
