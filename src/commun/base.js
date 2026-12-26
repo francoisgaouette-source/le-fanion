@@ -15,6 +15,7 @@
     nPlayers: r.n_players, archived: !!r.archived, deleted: !!r.deleted });
   const rowJoueur = r => ({ ...(r.data || {}), id: r.id, groupId: r.group_id, ...(r.acct ? { acct: r.acct } : {}), ...(r.auth_email ? { authEmail: r.auth_email } : {}) });
   const ok = ({ data, error }) => { if (error) throw Object.assign(new Error(error.message || 'Erreur de la base'), { code: error.code }); return data; };
+  const NUMERO_PRIS = 'Ce numéro est déjà utilisé dans le groupe. Vérifie le joueur avant de le remettre.';   // un ancien joueur : le numéro seul ne dit pas qui c'est
   const Store = {
     mode: 'local', uid: null, sb: null, error: '',
     async init() {
@@ -120,7 +121,10 @@
     },
     async savePhone(id, digits, strict, groupId) {
       const r = await this.sb.from('telephones').upsert({ player_id: id, group_id: groupId || this.gid, phone: digits, e164: this.phoneE164(digits) });
-      if (r.error) { console.warn('telephones', r.error.message); this.phonesBlocked = true; if (strict) throw new Error(/duplicate|unique/i.test(r.error.message) ? 'Ce cellulaire est déjà inscrit.' : 'Numéro non conservé : ' + r.error.message); }
+      if (r.error) { console.warn('telephones', r.error.message);
+        // Refus des règles d'accès (pas le droit de changer ce numéro) : une phrase claire, et pas l'avis « la base a refusé » (Banc d'essai, 24 décembre 2026)
+        if (r.error.code === '42501' || /row-level security|permission denied/i.test(r.error.message)) { if (strict) throw new Error(`${SPORT.cellulairesOrganisateurs ? 'Seul l’organisateur' : 'Seul un organisateur du groupe'}, ou la personne elle-même, peut changer ce numéro.`); return; }
+        this.phonesBlocked = true; if (strict) throw new Error(/duplicate|unique/i.test(r.error.message) ? 'Ce cellulaire est déjà inscrit.' : 'Numéro non conservé. Réessaie dans un moment.'); }
       else this.phonesBlocked = false;
     },
     // ---- Nouveaux terrains : proposés par les joueurs, approuvés par l'équipe Fanion (table admins) avant d'entrer dans la banque commune
@@ -267,13 +271,27 @@
       ls.set('pelland.players', ls.get('pelland.players', []).map(x => x.id === id ? { ...x, name: name.trim() } : x));
     },
     // Joueurs retirés du groupe : gardés dans la banque (nom, cellulaire) pour les remettre en un geste
+    // Le Fanion : les anciens joueurs sont dans une table à part, seulement pour le propriétaire (20261225_anciens_joueurs.sql, dossier 5184cccc)
     async retiredPlayers() {
+      if (this.mode === 'cloud' && SPORT.cellulairesOrganisateurs) return (ok(await this.sb.from('anciens_joueurs').select('id, name, phone, retire_le').eq('group_id', this.gid).order('retire_le', { ascending: false })) || []).map(x => ({ id: x.id, name: x.name, phone: x.phone, retireLe: +x.retire_le }));
       if (this.mode === 'cloud') { const g = await this.gdata(); return (g && g.joueursRetires) || []; }
       return ls.get('pelland.joueursRetires', []);
     },
     async setRetiredPlayers(list) {
       if (this.mode === 'cloud') return this.setGdata('joueursRetires', list);
       ls.set('pelland.joueursRetires', list);
+    },
+    // Un seul à la fois : jamais toute la liste renvoyée (une vieille page ramènerait les autres)
+    async oublierAncien(x) {
+      if (this.mode === 'cloud' && SPORT.cellulairesOrganisateurs) { ok(await this.sb.from('anciens_joueurs').delete().eq('id', x.id)); return; }
+      await this.setRetiredPlayers((S.retiredPl || []).filter(y => y !== x));
+    },
+    // Remettre : { id, deja }. Dans Le Fanion, une seule opération dans la base ; refaite, elle rend le même joueur
+    async remettreAncien(x) {
+      if (this.mode === 'cloud' && SPORT.cellulairesOrganisateurs) return ok(await this.sb.rpc('remettre_ancien', { p_id: x.id }));
+      const np = await this.savePlayer(x.name, S.players.length);
+      if (x.phone && x.phone.length >= 10) { try { await this.setPhone(np, x.phone); } catch (e) { } }
+      await this.oublierAncien(x); return { id: np && np.id, deja: false };
     },
     async keepInBank(p) {
       if (!p) return;

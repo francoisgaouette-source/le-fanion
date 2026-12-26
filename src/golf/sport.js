@@ -6,6 +6,8 @@
     sansGroupe: true,
     // La liste des « STOP » aux textos (idée 7, 14 décembre 2026) : la base du Fanion la tient (20261221_textos_arretes.sql)
     stopTextos: true,
+    // Le cellulaire des autres joueurs : seulement pour l'organisateur et le propriétaire ; chacun voit le sien (Francois, dossier 5184cccc, 24 décembre 2026)
+    cellulairesOrganisateurs: true,
     // Tout est ouvert gratuitement jusqu'à l'ouverture des paiements (décision de Francois, 10 décembre 2026).
     // Pour remettre les forfaits : enlever cette ligne (rien d'autre à défaire ; les vrais forfaits payés ne sont pas touchés).
     ouvert: { max: 32, court: 'Gratuit : tout est ouvert.' },
@@ -16,8 +18,12 @@
     // Compte gratuit : répondre aux invitations et jouer ses parties, rien d'autre (forfait.js, vueFermee)
     titreEcran: true,
     // Réglages en sections, comme la maquette (6 décembre 2026) : sur ordinateur, un menu à gauche et une section à la fois
-    reglagesMenu: [['profil', 'Profil'], ['forfait', 'Mon forfait'], ['factures', 'Facturation'], ['beta', 'Testeur bêta'], ['deconnexion', 'Se déconnecter']],   // « Se déconnecter » au menu (Francois, 7 décembre 2026)
-    vuesGratuites: ['home', 'game', 'offre', 'join', 'compte', 'login', 'dispos', 'ligue'],
+    // Le nouveau Réglage, d'après la maquette de ChatGPT (approuvé par Francois, 22 décembre 2026) : « Mon Fanion » en premier,
+    // ouvert par défaut. Une section sans contenu reste cachée. « Se déconnecter » au menu (Francois, 7 décembre 2026).
+    reglagesMenu: [['monfanion', 'Mon Fanion'], ['notification', 'Notification'], ['samuel', 'Samuel'], ['profil', 'Mon profil'], ['forfait', 'Mon forfait'], ['factures', 'Facturation'], ['donnees', 'Confidentialité'], ['beta', 'Testeur bêta'], ['aide', 'Aide'], ['deconnexion', 'Se déconnecter']],
+    // Où va chaque morceau (compte.js) : le profil de golfeur et l'installation dans « Mon Fanion », les textos dans « Notification »
+    reglagesSections: { propres: 'monfanion', textos: 'notification', installer: 'monfanion' },
+    vuesGratuites: ['home', 'game', 'carte', 'offre', 'join', 'compte', 'login', 'dispos', 'ligue'],
     // Le sondage « Recommanderiez-vous… » attend au moins 2 parties terminées (retour.js)
     assezUtilise: () => (S.historyList || []).filter(g => g.status === 'terminée').length >= 2,
     // Les prix du 6 décembre 2026 (décision de Francois) : ce que l'app affiche. Ils remplacent les forfaits à la saison

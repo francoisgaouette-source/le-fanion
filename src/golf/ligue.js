@@ -51,6 +51,24 @@
     const nb = Math.ceil(ids.length / 4), base = Math.floor(ids.length / nb), plus = ids.length % nb; let k = 0;
     return Array.from({ length: nb }, (_, i) => { const t = base + (i < plus ? 1 : 0), j = ids.slice(k, k + t); k += t; return { h: heurePlus(h, i * pas), j }; });
   }
+  // La ligue parmi les formats de compétition (Francois, dossier f57aba7e, 24 décembre 2026) : même carte dans la banque des formats,
+  // même choix dans « Créer », et une carte parmi les compétitions du groupe quand elle existe. L'écran de la ligue ne change pas.
+  const LIGUE_INFO = { name: 'Ligue', who: 'Les joueurs du club, avec remplaçants', duree: `Une période : une soirée à la fois (${SOIREES_ESSAI} soirées à l’essai).`,
+    rules: ['Chaque soirée, l’organisateur publie les départs, puis entre les scores sur 9 trous.', 'Un joueur absent est remplacé par un autre joueur ou par un remplaçant.'],
+    score: ['Chaque soirée : 10 points au premier, 9 au deuxième, jusqu’à 1 point.', 'Les égalités se partagent ; un remplaçant ne reçoit pas de points.'] };
+  const formatLigueHtml = () => { const x = LIGUE_INFO; return `<details class="card jeu"><summary><b>${x.name}</b><span>${esc(x.who)}</span><span class="jeu-duree"><b>Durée :</b> ${esc(x.duree)}</span><small class="jeu-bref">${esc(x.rules[0])}</small></summary>
+        <h3>Règles</h3><ul>${x.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul><h3>Le classement</h3><ul>${x.score.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
+        <button class="btn small" type="button" data-ligue-ouvrir>Ouvrir</button></details>`; };
+  const avecLigue = html => html.replace(/(<select id="ofFmt">[\s\S]*?)(<\/select>)/, (m, a, b) => `${a}<option value="ligue">${LIGUE_INFO.name}</option>${b}`);
+  document.addEventListener('change', e => { if (!e.target || e.target.id !== 'ofFmt' || e.target.value !== 'ligue') return; e.stopImmediatePropagation(); S.orgDraft = null; go('ligue', { ligue: undefined, ligueSoir: null }); }, true);
+  // La ligue du groupe ouvert, lue pour la page Compétition (gardée avec son groupe : jamais celle d'un autre)
+  function chargerLigueCarte() { const gid = Store.gid; Store.lireGroupe('ligue', null).then(l => { S.ligueCarte = { gid, l }; if (['history', 'live'].includes(S.view)) render(); }).catch(() => { }); }
+  const ligueDuGroupe = () => S.ligueCarte && S.ligueCarte.gid === Store.gid ? S.ligueCarte.l : null;
+  const ligueJouees = l => (l.soirees || []).filter(s => s.etat === 'valide').length;
+  function etatLigue() { const l = ligueDuGroupe(); if (!l) return ''; return ligueJouees(l) >= SOIREES_ESSAI ? 'fini' : (l.soirees || []).some(s => s.etat !== 'prevu') ? 'encours' : 'avenir'; }
+  function carteLigue(etat) { const l = ligueDuGroupe();
+    return `<div class="mr-carte" role="button" tabindex="0" data-ligue-ouvrir><span class="mr-date mr-tuile-ico">${icone('trophee')}</span><span class="mr-corps"><b>${esc(l.nom)}</b><span class="mr-h">${esc(l.club)} · ${LIGUE_INFO.name}</span>
+      <span class="mr-bas"><span class="mr-note">${ligueJouees(l)} / ${SOIREES_ESSAI} soirées jouées</span><span class="mr-compte ${etat === 'fini' ? 'plus' : ''}">${etat === 'avenir' ? 'À venir' : etat === 'encours' ? '● En cours' : '✓ Terminée'}</span></span></span></div>`; }
   function vLigue() {
     $('#barTitle').textContent = 'La ligue du club';
     if (S.ligue === undefined) { Store.lireGroupe('ligue', null).then(l => { S.ligue = l; if (S.view === 'ligue') render(); }).catch(() => { S.ligue = null; render(); }); return '<p class="note">Chargement…</p>'; }
@@ -97,6 +115,7 @@
   });
   document.addEventListener('click', e => {
     if (!e.target.closest) return;
+    if (e.target.closest('[data-comp-formats]')) { go('comps', { compLive: false }); return; }
     if (e.target.closest('[data-ligue-ouvrir]')) { go('ligue', { ligue: undefined, ligueSoir: null }); return; }
     if (S.view !== 'ligue') return;
     const l = S.ligue, s = l && (l.soirees || []).find(x => x.id === S.ligueSoir);

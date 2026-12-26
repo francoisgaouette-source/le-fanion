@@ -123,6 +123,9 @@ create table public.demandes (                 -- ancienne requests : lue seulem
 
 create table public.admins (uid text primary key);
 
+-- Anciens comptes (Firebase) à reprendre par le nouveau compte du même joueur (voir reprendre_ancien_compte)
+create table public.anciens_comptes (fb_uid text, player_id text);
+
 create table public.gratuits (                 -- un seul groupe gratuit par compte
   uid text primary key,
   group_id text not null,
@@ -188,10 +191,26 @@ language sql stable security definer set search_path = public as $$
       and (t.e164 = public.mon_numero() or '+1' || t.phone = public.mon_numero()))
 $$;
 
+-- Propriétaire ou organisateur du groupe (la liste organizers) (sécurité, 23 décembre 2026)
+create or replace function public.organise(g text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.proprio(g) or exists (
+    select 1 from groupes gr join liens l on l.group_id = gr.id
+    where gr.id = g and l.uid = public.moi() and l.player_id = any(gr.organizers))
+$$;
+
+-- Cette fiche de joueur est la mienne : reliée à mon compte (liens ou acct) (sécurité, 23 décembre 2026)
+create or replace function public.ma_fiche(p text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.moi() is not null and (
+    exists (select 1 from liens where uid = public.moi() and player_id = p)
+    or exists (select 1 from joueurs where id = p and acct <> '' and acct = public.moi()))
+$$;
+
 revoke execute on function public.dans_groupe(text), public.mon_joueur(), public.proprio(text),
-  public.est_admin(), public.bon_numero(text) from public, anon;
+  public.est_admin(), public.bon_numero(text), public.organise(text), public.ma_fiche(text) from public, anon;
 grant execute on function public.dans_groupe(text), public.mon_joueur(), public.proprio(text),
-  public.est_admin(), public.bon_numero(text) to authenticated;
+  public.est_admin(), public.bon_numero(text), public.organise(text), public.ma_fiche(text) to authenticated;
 
 -- ============ Déclencheurs ============
 -- Le groupe d'une ligne ne change jamais
@@ -233,6 +252,22 @@ begin
   return new;
 end $$;
 create trigger proteger_groupe before update on public.groupes for each row execute function public.proteger_groupe();
+
+-- acct et auth_email d'une fiche : jamais depuis l'app (sécurité, 23 décembre 2026) ; seulement les fonctions de la base et le service
+create or replace function public.proteger_compte_joueur() returns trigger language plpgsql set search_path = public as $$
+begin
+  if current_user not in ('authenticated', 'anon') then return new; end if;
+  if tg_op = 'INSERT' then
+    if coalesce(new.acct, '') <> '' or coalesce(new.auth_email, '') <> '' then
+      raise exception 'Le compte d''un joueur se relie seulement par son invitation.' using errcode = '42501';
+    end if;
+  elsif new.acct is distinct from old.acct or new.auth_email is distinct from old.auth_email then
+    raise exception 'Le compte d''un joueur se relie seulement par son invitation.' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+create trigger proteger_compte_joueur before insert or update on public.joueurs for each row execute function public.proteger_compte_joueur();
+revoke execute on function public.proteger_compte_joueur() from public, anon, authenticated;
 
 -- Compteur de joueurs du groupe (liste de 500 au plus, depuis le 3 décembre 2026)
 create or replace function public.compter_joueurs() returns trigger language plpgsql security definer set search_path = public as $$
@@ -286,6 +321,7 @@ alter table public.abonnements_push enable row level security;
 alter table public.avis enable row level security;
 alter table public.demandes enable row level security;
 alter table public.admins enable row level security;
+alter table public.anciens_comptes enable row level security;  -- aucune règle : la base seulement
 alter table public.gratuits enable row level security;
 alter table public.terrains enable row level security;
 alter table public.terrains_proposes enable row level security;
@@ -308,12 +344,16 @@ create policy lire on public.liens for select to authenticated using (uid = publ
 -- Téléphones : le groupe, ou mes propres inscriptions (mon cellulaire) dans tous les groupes
 create policy lire on public.telephones for select to authenticated
   using (public.dans_groupe(group_id) or (public.mon_numero() <> '' and e164 = public.mon_numero()));
+-- Écrire, changer, effacer : le joueur lui-même, ou le propriétaire ou un organisateur (sécurité, 23 décembre 2026)
 create policy ecrire on public.telephones for insert to authenticated
   with check (public.dans_groupe(group_id) and e164 = '+1' || phone
+              and (public.organise(group_id) or public.ma_fiche(player_id))
               and exists (select 1 from public.joueurs j where j.id = player_id and j.group_id = telephones.group_id));
 create policy modifier on public.telephones for update to authenticated
-  using (public.dans_groupe(group_id)) with check (public.dans_groupe(group_id) and e164 = '+1' || phone);
-create policy effacer on public.telephones for delete to authenticated using (public.dans_groupe(group_id));
+  using (public.dans_groupe(group_id) and (public.organise(group_id) or public.ma_fiche(player_id)))
+  with check (public.dans_groupe(group_id) and e164 = '+1' || phone and (public.organise(group_id) or public.ma_fiche(player_id)));
+create policy effacer on public.telephones for delete to authenticated
+  using (public.dans_groupe(group_id) and (public.organise(group_id) or public.ma_fiche(player_id)));
 
 -- Données privées du groupe
 create policy lire on public.donnees_groupe for select to authenticated using (public.dans_groupe(group_id));
@@ -368,10 +408,10 @@ create policy lire on public.gratuits for select to authenticated using (uid = p
 create policy liberer on public.gratuits for delete to authenticated using (
   uid = public.moi() and not exists (select 1 from public.groupes g where g.id = group_id and not g.deleted and g.plan <> 'groupe'));
 
--- Terrains communs
+-- Terrains communs : tout le monde lit ; seule l'équipe écrit (sécurité, 23 décembre 2026 ; la console passe par la clé de service)
 create policy lire on public.terrains for select to authenticated using (true);
-create policy modifier on public.terrains for update to authenticated using (true) with check (true);
-create policy creer on public.terrains for insert to authenticated with check (public.est_admin() or id like 'qc-%' or id = 'pinegrove');
+create policy modifier on public.terrains for update to authenticated using (public.est_admin()) with check (public.est_admin());
+create policy creer on public.terrains for insert to authenticated with check (public.est_admin());
 
 create policy creer on public.terrains_proposes for insert to authenticated
   with check (public.dans_groupe(groupe) and propose_uid = public.moi() and statut = 'propose');
@@ -402,23 +442,46 @@ begin
   end if;
 end $$;
 
--- Relier mon compte à un joueur : mon cellulaire confirmé est le sien, ou son courriel est celui de mon compte
+-- Relier mon compte à un joueur : mon cellulaire confirmé est le sien, ou son courriel est celui de mon compte.
+-- Une fiche déjà reliée à un autre compte est refusée, sauf l'ancien compte (Firebase) de ce joueur (sécurité, 23 décembre 2026).
 create or replace function public.relier_joueur(p_joueur text) returns text
 language plpgsql security definer set search_path = public as $$
-declare u text := public.moi(); g text; courriel text := coalesce(auth.jwt()->>'email', '');
+declare u text := public.moi(); g text; deja text; courriel text := coalesce(auth.jwt()->>'email', '');
 begin
   if u is null then raise exception 'Connexion requise.'; end if;
-  select group_id into g from joueurs where id = p_joueur;
+  select group_id, coalesce(acct, '') into g, deja from joueurs where id = p_joueur;
   if g is null then raise exception 'Joueur introuvable.'; end if;
   if not (public.bon_numero(p_joueur)
           or (courriel <> '' and exists (select 1 from joueurs where id = p_joueur and lower(auth_email) = lower(courriel)))) then
     raise exception 'Ce joueur n''est pas relié à votre cellulaire.';
   end if;
+  if deja <> '' and deja <> u
+     and not exists (select 1 from anciens_comptes a where a.player_id = p_joueur and a.fb_uid = deja) then
+    raise exception 'Ce joueur est déjà relié à un autre compte.' using errcode = '42501';
+  end if;
   insert into liens (uid, player_id, group_id) values (u, p_joueur, g)
     on conflict (uid) do update set player_id = excluded.player_id, group_id = excluded.group_id, at = now();
-  update joueurs set acct = u where id = p_joueur and acct = '';
+  update joueurs set acct = u where id = p_joueur and acct is distinct from u;
   return g;
 end $$;
+
+-- Un compte relié à un joueur reprend ce qui appartenait à ses anciens comptes (Firebase).
+-- Jamais le droit admins : il se donne dans la console (sécurité, 23 décembre 2026).
+create or replace function public.reprendre_ancien_compte() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare anciens text[];
+begin
+  select array_agg(fb_uid) into anciens from anciens_comptes where player_id = new.player_id;
+  if anciens is null then return new; end if;
+  update parties set owner_uid = new.uid where owner_uid = any(anciens);
+  update avis set uid = new.uid where uid = any(anciens) and not exists (select 1 from avis a where a.uid = new.uid);
+  update terrains_proposes set propose_uid = new.uid where propose_uid = any(anciens);
+  delete from anciens_comptes where fb_uid = any(anciens);
+  return new;
+end $$;
+create trigger liens_reprendre_ancien_compte after insert or update of player_id on public.liens
+  for each row execute function public.reprendre_ancien_compte();
+revoke execute on function public.reprendre_ancien_compte() from public, anon, authenticated;
 
 -- Mes inscriptions dans tous les groupes (écran « choisir mon groupe »)
 create or replace function public.mes_joueurs()

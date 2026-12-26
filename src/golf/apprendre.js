@@ -76,7 +76,7 @@
       .then(r => r.ok ? r.json() : null).then(d => {
         if (!d || typeof d !== 'object') return;
         const avant = JSON.stringify(APPROB.statuts); APPROB.statuts = d; ls.set('fanion.animations', d);
-        if (avant !== JSON.stringify(d) && ['academie', 'regles', 'histoire', 'jeux', 'comps'].includes(S.view)) render();
+        if (avant !== JSON.stringify(d) && ['home', 'academie', 'regles', 'histoire', 'jeux', 'comps'].includes(S.view)) render();
       }).catch(() => { });
   }
   const leconVue = x => !x.aApprouver || APPROB.statuts[x.cle] === 'approuvee';

@@ -75,28 +75,43 @@
       });
       v.querySelectorAll('[data-reinv]').forEach(b => b.onclick = () => { const p = (S.bank || []).find(x => x.id === b.dataset.reinv); if (p) inviteText(p.name, p.phone, p.id); });
       if (canOrganize() && !S.retiredPlAt) { S.retiredPlAt = 1; Store.retiredPlayers().then(l => { S.retiredPl = l; if (l.length && S.view === 'players') render(); }).catch(() => { }); }
+      const relireAnciens = async () => { const [j, q, a] = await Promise.all([Store.listPlayers(), Store.listBank(), Store.retiredPlayers()].map(p => p.catch(() => null))); if (j) S.players = j; if (q) S.bank = q; if (a) S.retiredPl = a; };
       v.querySelectorAll('[data-remettre]').forEach(b => b.onclick = async () => {
         const x = S.retiredPl[+b.dataset.remettre]; if (!x) return;
         if (roomLeft() <= 0) return toast(`${SG() ? 'Ta liste est complète' : 'Le groupe est complet'} (${S.players.length} / ${planOf().max}).`);
         b.disabled = true;
         try {
-          const np = await Store.savePlayer(x.name, S.players.length);
-          if (x.phone && x.phone.length >= 10) { try { await Store.setPhone(np, x.phone); } catch (e) { } }
-          S.retiredPl = S.retiredPl.filter(y => y !== x); await Store.setRetiredPlayers(S.retiredPl);
-          S.players = await Store.listPlayers(); S.bank = await Store.listBank().catch(() => S.bank); toast(`${x.name} est de retour ${SG() ? 'dans tes joueurs' : 'dans le groupe'}.`); render();
-          if (x.phone) inviteText(x.name, x.phone, np && np.id);
-        } catch (e) { b.disabled = false; toast('Impossible : ' + e.message); }
+          const r = await Store.remettreAncien(x); await relireAnciens();
+          // Le même numéro n'est pas une preuve : deux membres d'une famille peuvent le partager (ChatGPT, dossier 7afb153f)
+          toast(r.deja && SPORT.cellulairesOrganisateurs && r.id !== 'ancien-' + x.id ? NUMERO_PRIS : r.deja ? `${x.name} est déjà ${SG() ? 'dans tes joueurs' : 'dans le groupe'}.` : `${x.name} est de retour ${SG() ? 'dans tes joueurs' : 'dans le groupe'}.`); render();
+          if (x.phone && !r.deja) inviteText(x.name, x.phone, r.id);
+        } catch (e) {
+          // La réponse s'est peut-être perdue après l'enregistrement : on relit avant de permettre un autre essai
+          await relireAnciens(); render(); toast(/fetch|network|Failed/i.test(e.message || '') ? `Pas de réponse. Vérifie si ${x.name} est déjà ${SG() ? 'dans tes joueurs' : 'dans le groupe'} avant de réessayer.` : 'Impossible : ' + e.message);
+        }
       });
-      v.querySelectorAll('[data-oublier]').forEach(b => b.onclick = async () => {
+      v.querySelectorAll('[data-oublier]').forEach(b => b.onclick = () => {
         const x = S.retiredPl[+b.dataset.oublier]; if (!x) return;
-        S.retiredPl = S.retiredPl.filter(y => y !== x); try { await Store.setRetiredPlayers(S.retiredPl); } catch (e) { } toast(`${x.name} est enlevé de la banque.`); render();
+        const enlever = async () => {
+        b.disabled = true;
+        try { await Store.oublierAncien(x); S.retiredPl = S.retiredPl.filter(y => y.id !== x.id); toast(`${x.name} est enlevé de la banque.`); }
+        catch (e) { toast('Impossible : ' + e.message); }
+        render();
+        };
+        if (!SPORT.cellulairesOrganisateurs) return enlever();
+        // Le geste ne se défait pas : on nomme la personne avant (ChatGPT, dossier af873560)
+        openSheet(`<h3>Enlever ${esc(x.name)} de la liste des joueurs retirés ?</h3><p class="note">Son nom${x.phone ? ' et son cellulaire seront effacés' : ' sera effacé'} de cette liste. Ce geste ne se défait pas.</p>
+          <div class="row"><button class="btn small" id="ancienGo" type="button" style="background:var(--red)">Enlever</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
+          sh.querySelector('[data-close]').onclick = closeSheet;
+          sh.querySelector('#ancienGo').onclick = () => { closeSheet(); return enlever(); };
+        });
       });
       v.querySelectorAll('[data-phone]').forEach(b => b.onclick = () => {
         const pl = S.players.find(x => x.id === b.dataset.phone);
         openSheet(`<h3>Téléphone de ${esc(pl.name)}</h3>
           <p class="note">${pl.phone ? `Numéro actuel : <b style="font-size:20px">${esc(fmtPhone(pl.phone))}</b>` : pl.authEmail ? `Numéro actuel : se termine par <b>${esc(pl.phoneHint || '')}</b>. Entre le numéro complet une fois ci-dessous et touche Enregistrer : il s’affichera ensuite.` : 'Aucun numéro pour l’instant.'}</p>
           <label>${pl.authEmail ? 'Nouveau numéro' : 'Numéro'}<input id="phIn" type="tel" inputmode="tel" placeholder="450 555-1234" value="${esc(pl.phone ? fmtPhone(pl.phone) : '')}"></label>
-          <p class="note">Ce numéro sert à se connecter. Il est visible seulement par ${SG() ? 'les joueurs de l’organisateur' : 'les joueurs du groupe'}.</p>
+          <p class="note">Ce numéro sert à se connecter. Il est visible seulement par ${SPORT.cellulairesOrganisateurs ? 'l’organisateur et la personne elle-même' : SG() ? 'les joueurs de l’organisateur' : 'les joueurs du groupe'}.</p>
           ${Store.phonesBlocked ? '<div class="warn">La base a refusé d’enregistrer ce numéro. Réessaie, ou écris à ' + MARQUE.courriel + '.</div>' : ''}
           <div class="row"><button class="btn small" id="phSave" type="button">Enregistrer</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
           sh.querySelector('[data-close]').onclick = closeSheet;

@@ -209,7 +209,7 @@
         render();
       });
       const pt = $('#partner'); if (pt) pt.onchange = () => { const j = +pt.value; d.teams = [[0, j], [1, 2, 3].filter(i => i !== j)]; refresh(); };
-      v.querySelectorAll('[data-game]').forEach(b => b.onclick = () => { const was = d.format; d.format = b.dataset.game; if (hcpRegle(d.format) !== 'choix') d.mode = 'bas'; const jj = jeuOf(d.format); if (jj && jj.pp) d.perPoint = String(jj.pp);
+      v.querySelectorAll('[data-game]').forEach(b => b.onclick = () => { S.jeuPrefPour = null; const was = d.format; d.format = b.dataset.game; if (hcpRegle(d.format) !== 'choix') d.mode = 'bas'; const jj = jeuOf(d.format); if (jj && jj.pp) d.perPoint = String(jj.pp);
         // Vegas : les points montent vite, on propose 0,25 $ le point (sauf si un montant a déjà été choisi)
         if (d.format === 'vegas' && was !== 'vegas' && (d.perPoint === '1' || !d.perPoint)) d.perPoint = '0.25'; else if (was === 'vegas' && d.format !== 'vegas' && d.perPoint === '0.25') d.perPoint = '1';
         if (d.format === 'match' && was !== 'match' && (d.perPoint === '1' || !d.perPoint)) d.perPoint = '10'; else if (was === 'match' && d.format !== 'match' && d.perPoint === '10') d.perPoint = '1';
@@ -223,7 +223,7 @@
         inp.oninput = () => { const p = pl()[i]; if (p) { p.index = inp.value; inp.classList.toggle('vide', !inp.value.trim()); refresh(); } }; });
       v.querySelectorAll('[data-np-ptee]').forEach(s => s.onchange = () => { const [k, i] = s.dataset.npPtee.split('|').map(Number), pl = k < 0 || k === (d.gi || 0) ? d.players : d.groupes[k].players; if (pl[i]) { pl[i].tee = s.value; (d.teesManuels = d.teesManuels || {})[L.norm(pl[i].name)] = s.value; } render(); });
       v.querySelectorAll('[data-np-teesans]').forEach(b => b.onclick = () => { d.teeSans = b.dataset.npTeesans; render(); });
-      v.querySelectorAll('[data-sansjeu]').forEach(b => b.onclick = () => { d.sansJeu = b.dataset.sansjeu === '1'; d.mode = d.sansJeu ? 'full' : 'bas'; /* Pas de jeu : le net avec le handicap complet de chacun */ render(); });
+      v.querySelectorAll('[data-sansjeu]').forEach(b => b.onclick = () => { S.jeuPrefPour = null; d.sansJeu = b.dataset.sansjeu === '1'; d.mode = d.sansJeu ? 'full' : 'bas'; /* Pas de jeu : le net avec le handicap complet de chacun */ render(); });
       v.querySelectorAll('[data-holes]').forEach(b => b.onclick = () => { d.holes = b.dataset.holes; render(); });
       v.querySelectorAll('[data-count]').forEach(b => b.onclick = () => {
         const n = +b.dataset.count; if (n === (d.count || 4)) return;

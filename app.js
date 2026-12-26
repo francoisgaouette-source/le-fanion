@@ -7,6 +7,10 @@
   const L = window.PellandLogic;
   const $ = (s, el = document) => el.querySelector(s);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // Adresse d'image qu'on peut afficher (sécurité, 23 décembre 2026) : https: sans guillemets, < > ni espaces, ou une image data:
+  // (les photos prises dans l'app). Sinon '' : pas d'image. Le résultat passe quand même par esc() dans le HTML.
+  const imageSure = u => { const s = String(u == null ? '' : u).trim();
+    return (s.length < 2000 && /^https:\/\/[^\s"'<>`\\]+$/i.test(s)) || /^data:image\/(png|jpe?g|webp|gif);base64,[a-z0-9+/=]+$/i.test(s) ? s : ''; };
   const ls = {
     get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* stockage indisponible */ } }
@@ -22,6 +26,8 @@
     sansGroupe: true,
     // La liste des « STOP » aux textos (idée 7, 14 décembre 2026) : la base du Fanion la tient (20261221_textos_arretes.sql)
     stopTextos: true,
+    // Le cellulaire des autres joueurs : seulement pour l'organisateur et le propriétaire ; chacun voit le sien (Francois, dossier 5184cccc, 24 décembre 2026)
+    cellulairesOrganisateurs: true,
     // Tout est ouvert gratuitement jusqu'à l'ouverture des paiements (décision de Francois, 10 décembre 2026).
     // Pour remettre les forfaits : enlever cette ligne (rien d'autre à défaire ; les vrais forfaits payés ne sont pas touchés).
     ouvert: { max: 32, court: 'Gratuit : tout est ouvert.' },
@@ -32,8 +38,12 @@
     // Compte gratuit : répondre aux invitations et jouer ses parties, rien d'autre (forfait.js, vueFermee)
     titreEcran: true,
     // Réglages en sections, comme la maquette (6 décembre 2026) : sur ordinateur, un menu à gauche et une section à la fois
-    reglagesMenu: [['profil', 'Profil'], ['forfait', 'Mon forfait'], ['factures', 'Facturation'], ['beta', 'Testeur bêta'], ['deconnexion', 'Se déconnecter']],   // « Se déconnecter » au menu (Francois, 7 décembre 2026)
-    vuesGratuites: ['home', 'game', 'offre', 'join', 'compte', 'login', 'dispos', 'ligue'],
+    // Le nouveau Réglage, d'après la maquette de ChatGPT (approuvé par Francois, 22 décembre 2026) : « Mon Fanion » en premier,
+    // ouvert par défaut. Une section sans contenu reste cachée. « Se déconnecter » au menu (Francois, 7 décembre 2026).
+    reglagesMenu: [['monfanion', 'Mon Fanion'], ['notification', 'Notification'], ['samuel', 'Samuel'], ['profil', 'Mon profil'], ['forfait', 'Mon forfait'], ['factures', 'Facturation'], ['donnees', 'Confidentialité'], ['beta', 'Testeur bêta'], ['aide', 'Aide'], ['deconnexion', 'Se déconnecter']],
+    // Où va chaque morceau (compte.js) : le profil de golfeur et l'installation dans « Mon Fanion », les textos dans « Notification »
+    reglagesSections: { propres: 'monfanion', textos: 'notification', installer: 'monfanion' },
+    vuesGratuites: ['home', 'game', 'carte', 'offre', 'join', 'compte', 'login', 'dispos', 'ligue'],
     // Le sondage « Recommanderiez-vous… » attend au moins 2 parties terminées (retour.js)
     assezUtilise: () => (S.historyList || []).filter(g => g.status === 'terminée').length >= 2,
     // Les prix du 6 décembre 2026 (décision de Francois) : ce que l'app affiche. Ils remplacent les forfaits à la saison
@@ -169,6 +179,7 @@
     nPlayers: r.n_players, archived: !!r.archived, deleted: !!r.deleted });
   const rowJoueur = r => ({ ...(r.data || {}), id: r.id, groupId: r.group_id, ...(r.acct ? { acct: r.acct } : {}), ...(r.auth_email ? { authEmail: r.auth_email } : {}) });
   const ok = ({ data, error }) => { if (error) throw Object.assign(new Error(error.message || 'Erreur de la base'), { code: error.code }); return data; };
+  const NUMERO_PRIS = 'Ce numéro est déjà utilisé dans le groupe. Vérifie le joueur avant de le remettre.';   // un ancien joueur : le numéro seul ne dit pas qui c'est
   const Store = {
     mode: 'local', uid: null, sb: null, error: '',
     async init() {
@@ -274,7 +285,10 @@
     },
     async savePhone(id, digits, strict, groupId) {
       const r = await this.sb.from('telephones').upsert({ player_id: id, group_id: groupId || this.gid, phone: digits, e164: this.phoneE164(digits) });
-      if (r.error) { console.warn('telephones', r.error.message); this.phonesBlocked = true; if (strict) throw new Error(/duplicate|unique/i.test(r.error.message) ? 'Ce cellulaire est déjà inscrit.' : 'Numéro non conservé : ' + r.error.message); }
+      if (r.error) { console.warn('telephones', r.error.message);
+        // Refus des règles d'accès (pas le droit de changer ce numéro) : une phrase claire, et pas l'avis « la base a refusé » (Banc d'essai, 24 décembre 2026)
+        if (r.error.code === '42501' || /row-level security|permission denied/i.test(r.error.message)) { if (strict) throw new Error(`${SPORT.cellulairesOrganisateurs ? 'Seul l’organisateur' : 'Seul un organisateur du groupe'}, ou la personne elle-même, peut changer ce numéro.`); return; }
+        this.phonesBlocked = true; if (strict) throw new Error(/duplicate|unique/i.test(r.error.message) ? 'Ce cellulaire est déjà inscrit.' : 'Numéro non conservé. Réessaie dans un moment.'); }
       else this.phonesBlocked = false;
     },
     // ---- Nouveaux terrains : proposés par les joueurs, approuvés par l'équipe Fanion (table admins) avant d'entrer dans la banque commune
@@ -421,13 +435,27 @@
       ls.set('pelland.players', ls.get('pelland.players', []).map(x => x.id === id ? { ...x, name: name.trim() } : x));
     },
     // Joueurs retirés du groupe : gardés dans la banque (nom, cellulaire) pour les remettre en un geste
+    // Le Fanion : les anciens joueurs sont dans une table à part, seulement pour le propriétaire (20261225_anciens_joueurs.sql, dossier 5184cccc)
     async retiredPlayers() {
+      if (this.mode === 'cloud' && SPORT.cellulairesOrganisateurs) return (ok(await this.sb.from('anciens_joueurs').select('id, name, phone, retire_le').eq('group_id', this.gid).order('retire_le', { ascending: false })) || []).map(x => ({ id: x.id, name: x.name, phone: x.phone, retireLe: +x.retire_le }));
       if (this.mode === 'cloud') { const g = await this.gdata(); return (g && g.joueursRetires) || []; }
       return ls.get('pelland.joueursRetires', []);
     },
     async setRetiredPlayers(list) {
       if (this.mode === 'cloud') return this.setGdata('joueursRetires', list);
       ls.set('pelland.joueursRetires', list);
+    },
+    // Un seul à la fois : jamais toute la liste renvoyée (une vieille page ramènerait les autres)
+    async oublierAncien(x) {
+      if (this.mode === 'cloud' && SPORT.cellulairesOrganisateurs) { ok(await this.sb.from('anciens_joueurs').delete().eq('id', x.id)); return; }
+      await this.setRetiredPlayers((S.retiredPl || []).filter(y => y !== x));
+    },
+    // Remettre : { id, deja }. Dans Le Fanion, une seule opération dans la base ; refaite, elle rend le même joueur
+    async remettreAncien(x) {
+      if (this.mode === 'cloud' && SPORT.cellulairesOrganisateurs) return ok(await this.sb.rpc('remettre_ancien', { p_id: x.id }));
+      const np = await this.savePlayer(x.name, S.players.length);
+      if (x.phone && x.phone.length >= 10) { try { await this.setPhone(np, x.phone); } catch (e) { } }
+      await this.oublierAncien(x); return { id: np && np.id, deja: false };
     },
     async keepInBank(p) {
       if (!p) return;
@@ -591,10 +619,18 @@
     },
     // Les copies de lecture (cartes, accueil, derniers joueurs, dernière partie) partent ; les scores en attente restent, pour leur compte
     viderCopies() {
-      try { Object.keys(localStorage).filter(k => ['fanion.parties', 'pelland.lastPlayers', 'pelland.lastGame', 'pelland.lastGameInfo'].includes(k) || k.startsWith('fanion.snap.')).forEach(k => localStorage.removeItem(k)); } catch (e) { }
+      try { Object.keys(localStorage).filter(k => ['pelland.lastPlayers', 'pelland.lastGame', 'pelland.lastGameInfo'].includes(k) || k === 'fanion.parties' || k.startsWith('fanion.parties.') || k.startsWith('fanion.snap.') || k.startsWith('fanion.mesfiches.')).forEach(k => localStorage.removeItem(k)); } catch (e) { }
     },
-    cacheGame(g) { if (!this.copiesAMoi()) return; const all = ls.get('fanion.parties', {}); all[g.id] = g; const ids = Object.keys(all); if (ids.length > 40) ids.sort((a, b) => (all[a].updatedAt || 0) - (all[b].updatedAt || 0)).slice(0, ids.length - 40).forEach(k => delete all[k]); ls.set('fanion.parties', all); },
-    cachedGame(id) { return ls.get('fanion.parties', {})[id] || null; },
+    cacheGame(g) { this.cacheGames([g]); },
+    // Les parties reçues en ligne restent aussi sur l'appareil (les 40 plus récentes) : hors réseau, « Les comptes du 19e » reste juste (Banc d'essai, cas 7, 24 décembre 2026)
+    // La copie des parties est rangée par compte (comme la file) : un autre compte sur l'appareil ne la lit jamais (Banc d'essai, cas 7b, 24 décembre 2026)
+    cleParties() { return this.cleFile('parties'); },
+    cacheGames(l) { if (!this.copiesAMoi() || !(l || []).length) return; const cle = this.cleParties(), all = ls.get(cle, {}); l.forEach(g => { if (g && g.id) all[g.id] = g; }); const ids = Object.keys(all); if (ids.length > 40) ids.sort((a, b) => (all[a].updatedAt || 0) - (all[b].updatedAt || 0)).slice(0, ids.length - 40).forEach(k => delete all[k]); ls.set(cle, all); },
+    // Les parties de ce groupe gardées sur l'appareil pour ce compte, avec les cartes en attente (sans attendre la base)
+    partiesCopie() { let list = Object.values(ls.get(this.cleParties(), {})).filter(g => g.groupId === this.gid); const q = ls.get(this.cleFile('file'), {}); Object.values(q).filter(g => g.groupId === this.gid).forEach(g => { list = list.filter(x => x.id !== g.id).concat(g.effacee ? [] : [g]); }); return list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); },
+    // Une partie effacée (par moi, ou par quelqu'un d'autre) : sa copie part de l'appareil. Une carte en attente d'envoi reste toujours.
+    oublierCopies(ids) { if (!this.copiesAMoi()) return; const c = ls.get(this.cleParties(), {}), l = ids.filter(id => c[id] && !this.pending(id)); if (l.length) { l.forEach(id => { delete c[id]; }); ls.set(this.cleParties(), c); } },
+    cachedGame(id) { return ls.get(this.cleParties(), {})[id] || null; },
     async getGame(id) {
       if (this.mode === 'cloud') {
         try { const r = ok(await this.sb.from('parties').select('data').eq('id', id).maybeSingle()); if (r) { const g = fromDb(r.data); this.vueServeur(g); return this.pending(id) || g; } return this.pending(id) || null; }
@@ -608,7 +644,7 @@
     vueServeur(g) { if (g && g.id) this._serveur[g.id] = JSON.stringify(g); },
     async saveGame(g) {
       try { noterCorrections(this.mode === 'cloud' ? this.cachedGame(g.id) || this.pending(g.id) : ls.get('pelland.games', {})[g.id], g); } catch (e) { }
-      g.appareil = APPAREIL_ID();
+      g.appareil = APPAREIL_ID(); delete g.effacee;   // un nouveau score : flush revérifie si la partie existe encore
       g.updatedAt = Date.now(); if (!g.groupId) g.groupId = this.gid;
       if (this.mode === 'cloud') {
         if (!g.ownerUid) g.ownerUid = this.uid;
@@ -633,7 +669,9 @@
           if (this.sorti) break;
           // Un autre onglet a changé de compte ou l'a fermé : la carte attend son compte, elle ne part pas sous un autre nom
           if (!await this.compteOuvert()) { if (!this.sorti) toast('Score gardé sur cet appareil. Recharge la page pour l’envoyer.'); break; }
-          const r = await this.envoyerPartie(g);
+          // Effacée en ligne : la personne choisit (corrections.js). D'ici là, on revérifie seulement qu'elle est encore du groupe ; sinon l'avis perd tout détail
+          const r = g.effacee ? await this.carteEffacee(g) : await this.envoyerPartie(g);
+          if (g.effacee && r.error && r.error.code !== '42501') continue;
           if (r.error && (this.sorti || /JWT|permission denied for function/i.test(r.error.message || ''))) break;   // refus causé par la session (fermée ou expirée) : le score reste en attente
           if (r.fusion) continue;
           // Seul un vrai refus de droits retire la carte de la file, d'après le code de la base et jamais d'après le texte seul :
@@ -644,25 +682,72 @@
           if (!r.error || droits) {
             if (now[id] && now[id].updatedAt === g.updatedAt) { delete now[id]; ls.set(this.cleFile('file'), now); }
             if (!r.error) { this.vueServeur(g); const b = ls.get(this.cleFile('depart'), {}); if (now[id]) b[id] = JSON.parse(JSON.stringify(g)); else delete b[id]; ls.set(this.cleFile('depart'), b); if (now[id]) suite = true; }
-            if (r.error) toast('Non enregistré : ' + r.error.message);
+            if (r.error) { toast('Non enregistré : ' + r.error.message); if (!now[id]) await this.noterRefus(g); }
           } else if (!/fetch|network|Failed/i.test(r.error.message || '')) toast('Score gardé sur cet appareil. Il repartira plus tard.');   // refus passager ou inconnu : rien n'est effacé, on réessaie au prochain score, au retour du réseau ou à l'ouverture
           else break;
         }
       } catch (e) { /* réseau : on réessaiera */ } finally { this._flushing = false; }
       if (suite) return this.flush();   // un score tapé pendant l'envoi : il part maintenant
     },
-    // Envoie une carte. Si quelqu'un d'autre l'a changée depuis notre point de départ, rien n'est écrasé : on fusionne
-    // et la carte fusionnée repart (au prochain passage, ci-dessous). Sinon, l'enregistrement habituel.
+    // Envoie une carte sans jamais écraser celle de quelqu'un d'autre (Francois, dossier 68b8d28e, 24 décembre 2026) :
+    // - chaque écriture porte la version qu'on a lue : si la carte a changé entre la lecture et l'écriture, rien n'est écrit et on relit ;
+    // - une carte absente est créée, jamais posée par-dessus une carte apparue entre-temps ;
+    // - quelqu'un d'autre l'a changée : on fusionne, et la carte fusionnée repart (au prochain passage, ci-dessous) ;
+    // - une carte déjà vue en ligne et qui n'y est plus a été effacée par quelqu'un : elle ne revient jamais toute seule ;
+    // - lecture impossible, ou carte qui change sans arrêt : le score attend dans la file.
     async envoyerPartie(g) {
-      const base = ls.get(this.cleFile('depart'), {})[g.id], simple = () => this.sb.rpc('partie_enregistrer', { p_id: g.id, p_group: g.groupId, p_owner: g.ownerUid || '', p_data: toDb(g) });
-      if (!base || !base.updatedAt) return simple();
-      const u = await this.sb.from('parties').update({ data: toDb(g), ...(g.ownerUid ? { owner_uid: g.ownerUid } : {}) }).eq('id', g.id).eq('data->>updatedAt', String(base.updatedAt)).select('id');
-      if (u.error || (u.data || []).length) return u;
-      const s = await this.sb.from('parties').select('data').eq('id', g.id).maybeSingle();
-      if (s.error) return s;
-      const eux = s.data && fromDb(s.data.data);
-      if (!eux || eux.appareil === g.appareil || !eux.updatedAt) return simple();   // carte effacée, ou notre propre envoi dont la réponse s'est perdue
+      const base = ls.get(this.cleFile('depart'), {})[g.id], connue = base && base.updatedAt;
+      const ecrire = (version, resp) => {
+        let q = this.sb.from('parties').update({ data: toDb(g), ...(g.ownerUid ? { owner_uid: g.ownerUid } : {}) }).eq('id', g.id);
+        q = version ? q.eq('data->>updatedAt', String(version)) : q.is('data->>updatedAt', null);
+        return (resp === undefined ? q : q.eq('owner_uid', resp)).select('id');
+      };
+      if (connue) { const u = await ecrire(base.updatedAt); if (u.error || (u.data || []).length) return u; }
+      for (let n = 0; n < 3; n++) {
+        const s = await this.sb.from('parties').select('data, owner_uid').eq('id', g.id).maybeSingle();
+        if (s.error) return s;
+        if (!s.data) {
+          if (connue || (ls.get(this.cleFile('laissees'), {}) || {})[g.id]) return this.carteEffacee(g);   // laissée ici : la carte restée ouverte dans un autre onglet ne la recrée pas
+          const r = await this.sb.from('parties').insert({ id: g.id, group_id: g.groupId, owner_uid: g.ownerUid || this.uid, data: toDb(g) });
+          if (r.error && r.error.code === '23505') continue;   // créée entre-temps : on la lit
+          return r;
+        }
+        const eux = fromDb(s.data.data), resp = s.data.owner_uid;
+        // Notre propre envoi, dont la réponse s'est perdue. Plus récente que la nôtre, elle vient d'un autre compte de cet appareil : on fusionne
+        if (eux.appareil === g.appareil && (eux.updatedAt || 0) <= (g.updatedAt || 0)) {
+          if (eux.updatedAt === g.updatedAt) return { data: [{ id: g.id }] };
+          const u = await ecrire(eux.updatedAt, resp); if (u.error || (u.data || []).length) return u;
+          continue;
+        }
+        return this.reunirPartie(g, connue ? base : baseInconnue(eux, g), eux);
+      }
+      return { error: { code: '40001', message: 'La carte change en ce moment.' } };
+    },
+    async carteEffacee(g) {
+      const m = await this.sb.from('groupes').select('id').eq('id', g.groupId).maybeSingle();
+      if (m.error) return m;
+      if (!m.data) return { error: { code: '42501', message: 'accès retiré.' } };   // plus membre du groupe : l'avis sans donnée (noterRefus)
+      const q = ls.get(this.cleFile('file'), {});
+      if (q[g.id] && q[g.id].updatedAt === g.updatedAt && !q[g.id].effacee) { q[g.id].effacee = true; ls.set(this.cleFile('file'), q); if (S.historyList) S.historyList = S.historyList.filter(x => x.id !== g.id); render(); }   // l'avis la garde ; les listes et la bande « Carte » ne la proposent plus
+      return { fusion: true };
+    },
+    // Le choix de la personne : remettre la partie avec ses scores, ou la laisser effacée
+    // vu : la version que l'avis montrait. Un score entré depuis (autre onglet) : rien n'est fait, l'avis se remet à jour et la personne choisit de nouveau
+    async choisirEffacee(id, remettre, vu) {
+      const q = ls.get(this.cleFile('file'), {}), b = ls.get(this.cleFile('depart'), {}); if (!q[id] || !q[id].effacee || (vu != null && String(q[id].updatedAt) !== String(vu))) return false;
+      if (remettre) delete q[id].effacee; else delete q[id];
+      // Retenir la partie laissée (90 jours) : c'est la seule trace, sur cet appareil, qu'elle a été effacée en ligne
+      const lt = ls.get(this.cleFile('laissees'), {}) || {}; Object.keys(lt).forEach(k => { if (Date.now() - lt[k] > 90 * 864e5) delete lt[k]; });
+      if (remettre) delete lt[id]; else lt[id] = Date.now(); ls.set(this.cleFile('laissees'), lt);
+      delete b[id]; ls.set(this.cleFile('depart'), b); ls.set(this.cleFile('file'), q);
+      if (remettre) { await this.flush(); return true; }
+      const cle = this.cleFile('parties'), t = ls.get(cle, {}); if (t[id]) { delete t[id]; ls.set(cle, t); }
+      delete this._serveur[id]; return true;
+    },
+    reunirPartie(g, base, eux) {
       const { g: fus, conflits, joueurs } = fusionnerCartes(base, eux, g);
+      // Le responsable a changé en ligne : un renvoi automatique ne le remet jamais à l'ancien (sinon, notre geste « devenir responsable » compte)
+      if ((eux.ownerUid || '') !== (base.ownerUid || '')) { fus.ownerUid = eux.ownerUid; fus.responsable = eux.responsable; }
       fus.id = g.id; fus.groupId = g.groupId; fus.updatedAt = Date.now(); fus.appareil = g.appareil;
       const q = ls.get(this.cleFile('file'), {}), b = ls.get(this.cleFile('depart'), {});
       if (q[g.id] && q[g.id].updatedAt !== g.updatedAt) return { fusion: true };   // un nouveau score vient d'arriver : on refera la fusion avec lui
@@ -673,11 +758,36 @@
       setTimeout(() => this.flush(), 50);
       return { fusion: true };
     },
+    // La base a refusé la carte pour de bon : un avis reste, pour ce compte, jusqu'à ce que la personne le ferme (corrections.js).
+    // La carte encore visible : les scores refusés. L'accès est retiré : un avis sans aucune donnée de la ronde.
+    async noterRefus(g) {
+      const s = await this.sb.from('parties').select('data').eq('id', g.id).maybeSingle().then(r => r, e => ({ error: e }));
+      const eux = !s.error && s.data ? fromDb(s.data.data) : null, retire = !s.error && !s.data;
+      const t = ls.get(this.cleFile('refus'), {}) || {}, cf = ls.get(this.cleFile('conflits'), {}) || {}, cle = retire ? 'acces' : g.id;
+      if (retire) {   // plus d'accès : ni l'avis, ni la copie de l'appareil, ni l'écran ne gardent la partie
+        delete t[g.id]; t[cle] = { at: Date.now() };
+        const kp = this.cleFile('parties'), c = ls.get(kp, {}); if (c[g.id]) { delete c[g.id]; ls.set(kp, c); }
+        if (S.historyList) S.historyList = S.historyList.filter(x => x.id !== g.id);
+        if (ls.get('pelland.lastGame', null) === g.id) { ls.set('pelland.lastGame', null); ls.set('pelland.lastGameInfo', null); }   // terrain et noms de la dernière partie ouverte
+        if (S.game && S.game.id === g.id) { S.game = null; if (S.view === 'game') go('home'); }
+      }
+      else {
+        const vus = new Map(((t[cle] || {}).scores || []).map(x => [x.h + ':' + x.i, x])), base = ls.get(this.cleFile('depart'), {})[g.id];
+        scoresRefuses(base, eux, g).concat((cf[g.id] || []).map(x => ({ h: x.h, i: x.i, moi: x.moi }))).forEach(x => vus.set(x.h + ':' + x.i, x));
+        t[cle] = { at: Date.now(), scores: [...vus.values()].sort((a, b) => a.h - b.h || a.i - b.i) };
+      }
+      ls.set(this.cleFile('refus'), t);
+      if (cf[g.id]) { delete cf[g.id]; ls.set(this.cleFile('conflits'), cf); }   // la question n'a plus de sens : la réponse serait refusée aussi
+      const b = ls.get(this.cleFile('depart'), {}); if (b[g.id] && !this.pending(g.id)) { delete b[g.id]; ls.set(this.cleFile('depart'), b); }
+      if (eux && !this.pending(g.id)) { this.vueServeur(eux); this.cacheGame(eux); this._emit(eux); }   // l'écran montre la carte telle qu'elle est en ligne
+      if (S.view === 'home') render();
+    },
     watchGame(id, cb) {
       (this._subs[id] = this._subs[id] || []).push(cb);
       if (this.mode === 'cloud') {
         const c = this.cachedGame(id); if (c) cb(c);
-        this.getGame(id).then(g => g && cb(g)).catch(e => toast('Lecture impossible : ' + e.message));
+        // La base répond « rien » pour ce compte : la partie est effacée (ou n'est plus à nous). L'ancien lien ne rouvre pas la copie de l'appareil.
+        this.getGame(id).then(async g => { if (g) return cb(g); if (await this.compteOuvert()) { this.oublierCopies([id]); cb(null); } }).catch(e => toast('Lecture impossible : ' + e.message));
         const off = this.watch('parties', 'id', id, r => { if (!this.pending(id)) { const g = fromDb(r.data); this.vueServeur(g); this.cacheGame(g); cb(g); } });
         return () => { off(); this._subs[id] = (this._subs[id] || []).filter(x => x !== cb); };
       }
@@ -716,7 +826,9 @@
       ls.set('pelland.jeux.' + this.gid, list);
     },
     async deleteGame(id) {
-      if (this.mode === 'cloud') { const q = ls.get(this.cleFile('file'), {}); delete q[id]; ls.set(this.cleFile('file'), q); ok(await this.sb.from('parties').delete().eq('id', id)); return; }
+      if (this.mode === 'cloud') { const q = ls.get(this.cleFile('file'), {}); delete q[id]; ls.set(this.cleFile('file'), q); ok(await this.sb.from('parties').delete().eq('id', id));
+        this.oublierCopies([id]);   // effacée pour vrai : la copie de l'appareil aussi, la bande « Carte » ne la propose plus
+        return; }
       const all = ls.get('pelland.games', {}); delete all[id]; ls.set('pelland.games', all);
     },
     async listComps() {
@@ -751,10 +863,14 @@
     },
     async listGames() {
       if (this.mode === 'cloud') {
-        let list = [];
-        try { list = (ok(await this.sb.from('parties').select('data').eq('group_id', this.gid).order('updated_at', { ascending: false }).limit(200)) || []).map(r => fromDb(r.data)); list.forEach(g => { if (!this.pending(g.id)) this.vueServeur(g); }); }
-        catch (e) { list = Object.values(ls.get('fanion.parties', {})).filter(g => g.groupId === this.gid); }
-        const q = ls.get(this.cleFile('file'), {}); Object.values(q).filter(g => g.groupId === this.gid).forEach(g => { list = list.filter(x => x.id !== g.id).concat([g]); });
+        let list = [], copie = false; const debut = Date.now(), gid = this.gid;
+        try { if (navigator.onLine === false) throw new Error('hors ligne');   // hors réseau : la copie de l'appareil, sans attendre la base (Banc d'essai, 24 décembre 2026)
+          list = (ok(await this.sb.from('parties').select('data').eq('group_id', gid).order('updated_at', { ascending: false }).limit(200)) || []).map(r => fromDb(r.data)); list.forEach(g => { if (!this.pending(g.id)) this.vueServeur(g); }); this.cacheGames(list.filter(g => !this.pending(g.id)));
+          // La liste complète du groupe : une copie qui n'y est plus a été effacée par quelqu'un d'autre. Pas une partie créée pendant la lecture.
+          if (list.length < 200 && await this.compteOuvert()) { const la = new Set(list.map(g => g.id)); this.oublierCopies(Object.values(ls.get(this.cleParties(), {})).filter(g => g.groupId === gid && !la.has(g.id) && Math.max(g.updatedAt || 0, g.createdAt || 0) < debut - 60e3).map(g => g.id)); } }
+        catch (e) { list = this.partiesCopie(); copie = true; }
+        const q = ls.get(this.cleFile('file'), {}); Object.values(q).filter(g => g.groupId === this.gid).forEach(g => { list = list.filter(x => x.id !== g.id).concat(g.effacee ? [] : [g]); });
+        this.lectureCopie = copie;   // la dernière lecture vient de la copie de l'appareil (base injoignable) : la page le dit (Banc d'essai L1, 24 décembre 2026)
         return list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 200);
       }
       return Object.values(ls.get('pelland.games', {})).filter(g => (g.groupId || 'pelland') === this.gid).sort((a, b) => b.createdAt - a.createdAt);
@@ -907,6 +1023,7 @@
     document.body.classList.toggle('view-home', S.view === 'home');
     if (fermee) commonNav(v); else bind[S.view] && bind[S.view](v);
     gabarit();   // menus et colonnes selon l'appareil (gabarit.js)
+    if (MODULE.apresRendu) MODULE.apresRendu(S.view);   // Le Fanion : la bande « Carte de pointage » (golf/carte.js)
     leoApres();
   }
 
@@ -1409,6 +1526,120 @@ ${SPORT.bienvenueVous}</ul></section>
     }
     return { SEUIL, maLigne, ronde, cible, verdict, proposable, figer, juger };
   })();
+  // ==== src/golf/suggestion-moteur.js ====
+  // =====================================================================
+  // Suggestion de Samuel : que des calculs, aucun écran (outils/tests-suggestion.js l'essaie seul).
+  // Décision de Francois, 23 décembre 2026 (dossier 9bf16269) : des suggestions que le joueur accepte d'un geste, qu'il peut couper ;
+  // jamais d'invitation ni de présence confirmée en son nom. Première suggestion : un exercice, sans IA (docs/samuel-suggestion.md).
+  //  - on lit les réponses aux quatre questions d'après-ronde (stats_ronde), ramenées à 18 trous : 9 trous ne passent pas pour une bonne ronde;
+  //  - seulement des rondes terminées, complètes, où mon nom est une seule fois sur la carte ; il en faut 3 depuis 60 jours;
+  //  - une réponse (oui ou non) ferme le sujet : au plus une suggestion par semaine, et seulement après une nouvelle ronde.
+  // =====================================================================
+  const SuggestionMoteur = (() => {
+    const JOUR = 864e5, RONDES = 3, FENETRE = 60 * JOUR, PAUSE = 7 * JOUR, REPOS = { oui: 30 * JOUR, non: 60 * JOUR };
+    // Le seuil des roulés est plus haut que la valeur déjà inscrite dans la question (34) : elle ne doit pas déclencher un exercice.
+    // cout : les coups perdus, à peu près (les mêmes repères que conseilStats) ; il sert seulement à choisir le sujet.
+    const EXERCICES = [
+      { cle: 'perdues', seuil: 2, cout: n => n * 2, quoi: 'balles perdues', titre: 'Le départ en jeu',
+        texte: 'Au champ de pratique, imagine une allée d’environ 25 mètres. Frappe 10 balles avec le bâton que tu gardes le mieux en jeu, puis compte celles qui restent dans l’allée.' },
+      { cle: 'roules', seuil: 36, cout: n => n - 32, quoi: 'roulés', titre: 'Les longs roulés',
+        texte: 'Fais 10 roulés de 6 à 10 mètres. Essaie d’arrêter chaque balle à moins d’un mètre du trou, puis compte tes réussites.' },
+      { cle: 'sable', seuil: 3, cout: n => n, quoi: 'fois dans le sable', titre: 'La sortie de sable',
+        texte: 'Trace une ligne dans le sable. Fais 10 élans sans balle en frappant le sable sur la ligne. Ensuite, place 10 balles à environ 3 cm devant la ligne et refais le même élan.' },
+      { cle: 'chips', seuil: 8, cout: n => (n - 6) / 2, quoi: 'coups d’approche près du vert', titre: 'Les petites approches',
+        texte: 'Place 10 balles à environ 3 mètres du vert et garde le même bâton. Choisis où chaque balle doit toucher le vert, puis laisse-la rouler vers le trou.' },
+    ];
+    const quand = g => g.finishedAt || g.createdAt || 0;
+    // Mes rondes qui comptent, la plus récente d'abord : { quand, x : mes quatre chiffres sur 18 trous }
+    function rondes(L, stats, parties, nom, maintenant) {
+      const parId = new Map((parties || []).map(g => [g.id, g]));
+      return (stats || []).map(s => {
+        const g = parId.get(s.game_id); if (!g || g.status !== 'terminée' || !g.course) return null;
+        const t = quand(g); if (t > maintenant || maintenant - t > FENETRE) return null;
+        if (EXERCICES.some(e => s[e.cle] == null)) return null;   // une ligne qui garde seulement le défi n'a pas ces chiffres
+        const r = DefiMoteur.ronde(L, g, nom); if (!r.complete) return null;
+        return { quand: t, x: Object.fromEntries(EXERCICES.map(e => [e.cle, s[e.cle] * 18 / r.trous])) };
+      }).filter(Boolean).sort((a, b) => b.quand - a.quand);
+    }
+    // etat : { quand : ma dernière réponse, sujets : { cle : { rep : 'oui' | 'non', quand } } }
+    function choisir(L, stats, parties, nom, etat, maintenant) {
+      const e = etat || {}, l = rondes(L, stats, parties, nom, maintenant).slice(0, RONDES);
+      if (l.length < RONDES) return null;
+      if (e.quand && (maintenant - e.quand < PAUSE || l[0].quand <= e.quand)) return null;
+      const libre = c => { const s = (e.sujets || {})[c]; return !s || maintenant - s.quand >= (REPOS[s.rep] || REPOS.non); };
+      const x = EXERCICES.map(ex => ({ ex, moy: l.reduce((t, r) => t + r.x[ex.cle], 0) / l.length }))
+        .filter(({ ex, moy }) => moy >= ex.seuil && libre(ex.cle)).sort((a, b) => b.ex.cout(b.moy) - a.ex.cout(a.moy))[0];
+      return x ? { cle: x.ex.cle, titre: x.ex.titre, texte: x.ex.texte, quoi: x.ex.quoi, moyenne: x.moy, rondes: l.length } : null;
+    }
+    const repondre = (etat, cle, rep, maintenant) => ({ quand: maintenant, sujets: { ...((etat || {}).sujets || {}), [cle]: { rep, quand: maintenant } } });
+    return { EXERCICES, rondes, choisir, repondre };
+  })();
+  // ==== src/golf/suggestion.js ====
+  // =====================================================================
+  // Suggestion de Samuel, sur l'Accueil (Francois, 23 décembre 2026, dossier 9bf16269). Les calculs : suggestion-moteur.js. Aucun appel à l'IA.
+  // Une seule carte de Samuel à la fois : le défi passe avant (defi.js). « Ajouter » écrit l'exercice dans Mes notes (table privée
+  // notes_labo) ; rien n'est écrit avant. « Refuser » ferme le sujet. L'interrupteur est dans Réglage, section Samuel.
+  // L'interrupteur et mes réponses sont gardés sur cet appareil, à part pour chaque compte.
+  // =====================================================================
+  const sugCle = k => `fanion.suggestion.${k}.${Store.uid || 'local'}`;
+  const suggestionsOuvertes = () => ls.get(sugCle('active'), true) !== false;
+  const sugMoyenne = n => n.toFixed(1).replace('.', ',').replace(/,0$/, '');
+  const sugNote = s => `Exercice : ${s.titre}\n${s.texte}`;
+  // Mes chiffres d'après-ronde ; relus quand je viens de répondre aux quatre questions ou que le compte change
+  function sugStats() {
+    const cle = `${Store.uid || 'local'}:${Object.keys(S.statsFaites || {}).length}`;
+    if (S.sugStats && S.sugStats.cle === cle) return S.sugStats.liste;
+    if (S.sugCharge === cle) return null;
+    S.sugCharge = cle;
+    lireStats().catch(() => []).then(liste => { if (S.sugCharge !== cle) return; S.sugCharge = null; S.sugStats = { cle, liste: liste || [] }; if (S.view === 'home') render(); });
+    return null;
+  }
+  function suggestionCourante(parties) {
+    if (!laboOuvert() || !suggestionsOuvertes() || !parties) return null;
+    const nom = monNomDans(Store.gid), stats = nom ? sugStats() : null;
+    return stats ? SuggestionMoteur.choisir(L, stats, parties, nom, ls.get(sugCle('etat'), null), Date.now()) : null;
+  }
+  function carteSuggestion(parties) {
+    const s = suggestionCourante(parties); if (!s) return '';
+    return `<section class="card mp-action acc-defi acc-suggestion"><div class="mp-action-h"><small>Suggestion de ${esc(MARQUE.personnage)}</small></div><h2>${esc(s.titre)}</h2>
+      <div class="essai-sam defi-sam"><img class="essai-av" src="samuel.webp" alt="" width="48" height="48"><p>${esc(s.texte)}</p></div>
+      <p class="note">Tes ${s.rondes} dernières rondes : ${esc(sugMoyenne(s.moyenne))} ${esc(s.quoi)} en moyenne sur 18 trous.</p>
+      <div class="row defi-boutons"><button class="btn small" type="button" data-suggestion="ajouter" data-sujet="${s.cle}">Ajouter à mes notes</button><button class="btn ghost small" type="button" data-suggestion="refuser" data-sujet="${s.cle}">Refuser</button></div>
+      <p class="note">Pour couper ces suggestions : Réglage, section Samuel.</p></section>`;
+  }
+  // Mes notes doivent être lues avant d'en ajouter une : sans compte, enregistrerNote récrit toute la liste de l'appareil
+  async function sugAjouterNote(s) {
+    if (S.notesLabo == null || Store.mode === 'cloud') await chargerNotes();
+    if (S.notesLabo == null || S.notesErreur) { if (S.notesErreur) S.notesLabo = null; toast('L’exercice n’a pas pu être ajouté. Réessaie dans un instant.'); return false; }
+    const texte = sugNote(s);
+    if (S.notesLabo.some(n => n.texte === texte && Date.now() - new Date(n.cree_le || n.modifie_le).getTime() < 30 * 864e5)) return true;   // déjà là (réponse perdue, ou accepté sur un autre appareil)
+    return enregistrerNote(texte, ['exercice']);
+  }
+  async function repondreSuggestion(action, cle) {
+    if (S.sugEnCours) return;
+    const s = SuggestionMoteur.EXERCICES.find(x => x.cle === cle); if (!s) return;
+    const etat = sugCle('etat'), garder = rep => ls.set(etat, SuggestionMoteur.repondre(ls.get(etat, null), cle, rep, Date.now()));
+    if (action === 'refuser') { garder('non'); toast('C’est noté.'); render(); return; }
+    if (action !== 'ajouter') return;
+    S.sugEnCours = true;
+    try { if (await sugAjouterNote(s)) { garder('oui'); toast('Exercice ajouté dans Laboratoire, Mes notes.'); } }
+    finally { S.sugEnCours = false; render(); }
+  }
+  // Réglage, section Samuel : seulement ce qui marche vraiment
+  function suggestionReglage() {
+    if (!laboOuvert()) return '';
+    const on = suggestionsOuvertes(), b = (v, t) => `<button type="button" data-sug-active="${v}" aria-pressed="${(v === 'oui') === on}"><b>${t}</b></button>`;
+    return `<h3 class="acct-h">${esc(MARQUE.personnage)}</h3><div class="acct-box pref-box">
+      <div class="pref-ligne"><div><b>Suggestion d’exercice</b><small>Après 3 rondes où tu as répondu aux quatre questions, ${esc(MARQUE.personnage)} peut te proposer un exercice à l’Accueil, au plus une fois par semaine.</small></div>
+        <div class="seg pref-choix" role="group" aria-label="Suggestion d’exercice">${b('oui', 'Activée')}${b('non', 'Coupée')}</div></div>
+      <p class="note">Tu acceptes ou tu refuses. ${esc(MARQUE.personnage)} n’invite personne et ne confirme jamais ta présence à ta place. Ce choix est gardé sur cet appareil.</p></div>`;
+  }
+  document.addEventListener('click', e => {
+    if (!e.target.closest) return;
+    const a = e.target.closest('[data-sug-active]');
+    if (a) { e.preventDefault(); if (typeof lireProfil === 'function') lireProfil(); ls.set(sugCle('active'), a.dataset.sugActive === 'oui'); toast(a.dataset.sugActive === 'oui' ? 'Suggestions activées.' : 'Suggestions coupées.'); render(); return; }
+    const b = e.target.closest('[data-suggestion]'); if (b) { e.preventDefault(); return repondreSuggestion(b.dataset.suggestion, b.dataset.sujet); }
+  });
   // ==== src/golf/defi.js ====
   // =====================================================================
   // Le défi de Samuel, sur l'Accueil (Francois, 20 décembre 2026) : après une ronde complète où 20 % des trous ou plus ont fini
@@ -1435,7 +1666,12 @@ ${SPORT.bienvenueVous}</ul></section>
   const defiActif = d => d && ['ouvert', 'suspendu', 'juge'].includes(d.etat);
   const surN = (n, t) => `${n} sur ${t} trous`;
   const dateDefi = t => new Date(t).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' });
+  // Une seule carte de Samuel à la fois : le défi d'abord, sinon une suggestion (suggestion.js), jamais pendant que le défi se charge
   function carteDefi(parties) {
+    const d = carteDefiSeule(parties);
+    return d || S.defi === undefined ? d : carteSuggestion(parties);
+  }
+  function carteDefiSeule(parties) {
     if (Store.needLogin || S.sansCompte || !aParticipant() || !parties) return '';
     if (S.defi === undefined) { if (!S.defiCharge) { S.defiCharge = true; lireDefi().then(d => { S.defi = d || null; S.defiCharge = false; if (S.view === 'home') render(); }).catch(() => { S.defi = null; S.defiCharge = false; }); } return ''; }
     const nom = monNomDans(Store.gid); if (!nom) return '';
@@ -1902,7 +2138,7 @@ ${SPORT.bienvenueVous}</ul></section>
     // Le sport peut ranger les Réglages en sections (Le Fanion, comme la maquette : sur ordinateur, un menu à gauche et une section à la fois)
     // Le module peut mettre un en-tête au-dessus (Le Fanion : titre et bande sombre, comme les autres menus ; Francois, 8 décembre 2026)
     if (!S.fromLogin) return (MODULE.reglagesTete ? MODULE.reglagesTete() : '') + (SPORT.reglagesMenu
-      ? `<div class="rg-cadre"><nav class="rg-menu" aria-label="Menu du réglage">${SPORT.reglagesMenu.map(([k, t]) => `<button type="button" data-rg-sec="${k}">${esc(k === 'forfait' && SPORT.ouvert ? 'Gratuit' : t)}</button>`).join('')}</nav><div id="rgCommuns"></div></div>`
+      ? `<div class="rg-cadre"><button type="button" class="rg-tous" data-rg-tous aria-expanded="false" aria-controls="rgMenu">Tous les réglages</button><nav class="rg-menu" id="rgMenu" aria-label="Menu du réglage">${SPORT.reglagesMenu.map(([k, t]) => `<button type="button" data-rg-sec="${k}">${esc(k === 'forfait' && SPORT.ouvert ? 'Gratuit' : t)}</button>`).join('')}</nav><div id="rgCommuns"></div></div>`
       : '<div id="rgCommuns"></div>');
     if (S.acctGroups == null) { Store.myGroupList().then(l => { S.acctGroups = l; S.myPlayers = l; if (S.view === 'compte') render(); }).catch(() => { S.acctGroups = []; render(); }); return '<p class="note">Chargement…</p>'; }
     const u = { uid: Store.uid }, cell = (Store.e164 || '').replace(/^\+1/, '');
@@ -1927,15 +2163,16 @@ ${SPORT.bienvenueVous}</ul></section>
     const l = S.acctGroups || [], u = Store.uid;
     // Le module peut ajouter ses propres réglages en tête (ex. Le Fanion : le profil de golfeur)
     // Avec des sections (SPORT.reglagesMenu), chaque morceau dit la sienne (data-sec)
-    const sec = (k, h) => !SPORT.reglagesMenu || !h ? h : `<div data-sec="${k}">${h}</div>`;
-    return `${sec('profil', MODULE.reglagesPropres ? MODULE.reglagesPropres() : '')}${sec('profil', mesTextosHtml())}${sec('forfait', forfaitHtml())}
+    // Le sport peut changer la section d'un morceau (SPORT.reglagesSections ; Le Fanion : « Mon Fanion », « Notification »)
+    const sec = (k, h) => !SPORT.reglagesMenu || !h ? h : `<div data-sec="${(SPORT.reglagesSections || {})[k] || k}">${h}</div>`;
+    return `${sec('propres', MODULE.reglagesPropres ? MODULE.reglagesPropres() : '')}${sec('textos', mesTextosHtml())}${sec('forfait', forfaitHtml())}
       ${SG() ? sec('forfait', SPORT.offre ? '' : organiserMoiHtml()) : `<h3 class="acct-h acct-h-act"><span>Groupe (${l.filter(x => !x.archived).length})</span><button class="btn ghost small" data-viral type="button">+ Créer</button></h3>
       ${groupRows(l.filter(x => !x.archived), Store.gid, l)}
       ${l.some(x => x.archived) ? `<h3 class="acct-h">Groupe archivé (${l.filter(x => x.archived).length})</h3>
         ${groupRows(l.filter(x => x.archived), Store.gid, l)}<p class="note">Un groupe archivé garde ses joueurs, ses parties et ses résultats. Son propriétaire peut le rétablir.</p>` : ''}
       <p class="note">Ce sont les groupes où ton cellulaire est inscrit. Pour en rejoindre un autre, demande à son organisateur de t’ajouter dans Joueurs.</p>`}
       ${sec('beta', typeof carteTesteur === 'function' ? carteTesteur() : '')}
-      ${typeof forfaitsAppHtml === 'function' ? forfaitsAppHtml() : ''}
+      ${typeof forfaitsAppHtml === 'function' ? forfaitsAppHtml() : ''}${MODULE.reglagesPlus ? MODULE.reglagesPlus().map(([k, h]) => sec(k, h)).join('') : ''}
       ${u ? `<p class="note uid-ligne" data-sec="profil">Identifiant du compte, pour l’aide : <code>${esc(u)}</code> <button class="linkbtn" data-copyuid="${esc(u)}" type="button">Copier</button>${P.admin ? ' · <b>approbateur des terrains ✓</b>' : ''}</p>` : ''}`;
   }
   // Forfait du groupe actif (le propriétaire peut passer au forfait Groupe ou le renouveler)
@@ -2035,15 +2272,24 @@ ${SPORT.bienvenueVous}</ul></section>
   // section choisie se voit (classe rg-hors, styles.css) ; au téléphone, tout reste l'un sous l'autre, comme avant.
   // « Se déconnecter » a sa propre section si le module la met dans son menu (Le Fanion), sinon il reste sous Profil
   const SECTION_BLOC = { profil: 'profil', get deconnexion() { return (SPORT.reglagesMenu || []).some(x => x[0] === 'deconnexion') ? 'deconnexion' : 'profil'; }, forfait: 'forfait', annuler: 'forfait', factures: 'factures', donnees: 'donnees' };
+  // Au téléphone et à l'iPad (Le Fanion, 22 décembre 2026) : une section à la fois aussi ; « Tous les réglages » ouvre la liste
+  // des sections (S.rgListe), toucher une section l'affiche. La première section du menu s'ouvre par défaut.
   function sectionsReglages(v) {
-    v.querySelectorAll('[data-rg]').forEach(b => { b.dataset.sec = SECTION_BLOC[b.dataset.rg] || 'profil'; });
+    const carte = SPORT.reglagesSections || {};
+    v.querySelectorAll('[data-rg]').forEach(b => { b.dataset.sec = carte[b.dataset.rg] || SECTION_BLOC[b.dataset.rg] || 'profil'; });
     const presentes = SPORT.reglagesMenu.map(x => x[0]).filter(k => v.querySelector(`#rgCommuns [data-sec="${k}"]`));
     if (!presentes.includes(S.rgSec)) S.rgSec = presentes[0];
+    const cadre = v.querySelector('.rg-cadre'), tous = v.querySelector('[data-rg-tous]');
     const montrer = () => {
       v.querySelectorAll('#rgCommuns [data-sec]').forEach(b => b.classList.toggle('rg-hors', b.dataset.sec !== S.rgSec));
       v.querySelectorAll('[data-rg-sec]').forEach(b => { b.hidden = !presentes.includes(b.dataset.rgSec); b.setAttribute('aria-pressed', b.dataset.rgSec === S.rgSec); });
+      if (cadre) cadre.classList.toggle('rg-liste', !!S.rgListe);
+      if (tous) tous.setAttribute('aria-expanded', !!S.rgListe);
     };
-    v.querySelectorAll('[data-rg-sec]').forEach(b => b.onclick = () => { S.rgSec = b.dataset.rgSec; montrer(); });
+    v.querySelectorAll('[data-rg-sec]').forEach(b => b.onclick = () => { S.rgSec = b.dataset.rgSec; const etaitListe = S.rgListe; S.rgListe = false; montrer();
+      if (etaitListe && tous) { tous.focus(); cadre.scrollIntoView({ block: 'start' }); } });
+    if (tous) tous.onclick = () => { S.rgListe = !S.rgListe; montrer();
+      if (S.rgListe) { const b = v.querySelector(`[data-rg-sec="${S.rgSec}"]`); if (b) b.focus(); } };
     montrer();
   }
   function bindCompte(v) {
@@ -2055,6 +2301,7 @@ ${SPORT.bienvenueVous}</ul></section>
           base: { url: window.APP_CONFIG.supabaseUrl, cle: window.APP_CONFIG.supabaseKey },
           surDeconnexion: () => Store.logout(), notifications: true,   // notifications push : sur iPhone, l'écran d'accueil (bloc commun des Réglages)
           propres: el => { el.innerHTML = S.acctGroups == null ? '<p class="note">Chargement…</p>' : reglagesPropresHtml(); } });
+        if (MODULE.reglagesMonte) MODULE.reglagesMonte(rg);   // le module range ses blocs (Le Fanion : « Sur cet appareil »)
         if (SPORT.reglagesMenu) sectionsReglages(v);
         if (SPORT.offre) rg.classList.add('rg-offre');   // le bloc commun « Mon forfait » et « Quitter » cèdent la place à ceux de l'app
         const ftl = v.querySelector('[data-fo-telecharger]'); if (ftl) ftl.onclick = () => { const b = rg.querySelector('[data-rg-action="telecharger"]'); if (b) {
@@ -2596,7 +2843,21 @@ ${SPORT.bienvenueVous}</ul></section>
   }
   // Répartir des joueurs sur k départs (4 au plus par départ, groupes équilibrés) ; ceux en trop sont en attente.
   // pc = null : au hasard ; sinon on cherche les groupes qui réunissent le moins de paires déjà vues (carrés : on évite les répétitions)
-  function groupesDeparts(names, k, pc) {
+  // paires (facultatif) : les joueurs à garder ensemble ; sans ce paramètre, celles de la sortie dont on forme les départs.
+  // Sans paire, le tirage est exactement celui d'avant (groupesDepartsSimple).
+  function groupesDeparts(names, k, pc, paires) {
+    const duContexte = paires === undefined, pv = pairesValides(duContexte ? pairesContexte() : paires, names);
+    if (!pv.length) return groupesDepartsSimple(names, k, pc);
+    k = Math.max(1, Math.min(k, Math.floor(names.length / 2) || 1));
+    const placed = Math.min(names.length, 4 * k), base = Math.floor(placed / k), plus = placed % k;
+    const sizes = Array.from({ length: k }, (_, i) => base + (i < plus ? 1 : 0)).filter(z => z > 0);
+    const pris = names.slice(0, placed), attente = names.slice(placed), blocs = blocsEnsemble(pris, pv);
+    const cout = pc ? gs => gs.reduce((t, g) => { for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) { const x = pc(g[i], g[j]); t += x * x + x; } return t; }, 0) : null;
+    const r = formerAvecBlocs(blocs, sizes, cout, 80), avis = avisPaires(pv, r.groups, attente);
+    if (duContexte && avis.length && typeof toast === 'function') toast(avis.join(' '));
+    return pc ? { groups: r.groups, waiting: attente, deja: r.cout, avis } : { groups: r.groups, waiting: attente, avis };
+  }
+  function groupesDepartsSimple(names, k, pc) {
     k = Math.max(1, Math.min(k, Math.floor(names.length / 2) || 1));   // jamais un joueur seul
     const placed = Math.min(names.length, 4 * k), base = Math.floor(placed / k), plus = placed % k;
     const sizes = Array.from({ length: k }, (_, i) => base + (i < plus ? 1 : 0)).filter(z => z > 0);
@@ -2617,8 +2878,16 @@ ${SPORT.bienvenueVous}</ul></section>
     }
     return { groups: best, waiting: attente, deja: bestC };
   }
-  function autoGroups(names, pc, hasard) {
+  // paires (facultatif) : les joueurs à garder ensemble ; sans paire, exactement comme avant
+  function autoGroups(names, pc, hasard, paires) {
     if (hasard) pc = () => 0;
+    const pv = pairesValides(paires || [], names);
+    if (pv.length) {
+      const sizes = groupSizes(names.length), placed = sizes.reduce((a, b) => a + b, 0), pris = names.slice(0, placed), attente = names.slice(placed);
+      const cout = gs => gs.reduce((t, g) => { let c = 0; for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) c += pc(g[i], g[j]); return t + c; }, 0);
+      const r = sizes.length ? formerAvecBlocs(blocsEnsemble(pris, pv), sizes, cout, 60) : { groups: [] };
+      return { groups: r.groups, waiting: attente, avis: avisPaires(pv, r.groups, attente) };
+    }
     const sizes = groupSizes(names.length), placed = sizes.reduce((a, b) => a + b, 0);
     const cost = gs => gs.reduce((t, g) => { let c = 0; for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) c += pc(g[i], g[j]); return t + c; }, 0);
     let best = null, bestC = Infinity;
@@ -2645,17 +2914,19 @@ ${SPORT.bienvenueVous}</ul></section>
     const names = reps.map(r => r.name);
     let games = []; try { games = await Store.listGames(); } catch (e) { }
     const pc = pairHistory(games, S.quatuors);
-    let mode = 'varier', res = autoGroups(names, pc, false);
+    const paires = pairesDe(o, dt);
+    let mode = 'varier', res = autoGroups(names, pc, false, paires);
     const label = `${o.course.replace(/^Club de golf /i, '')} – ${fmtDate(dt, o)}`;
     const draw = () => openSheet(`<h3>Répartition</h3><p class="note">${esc(label)} · ${names.length} disponibles : <b>${esc(groupsText(names.length))}</b>.</p>
       <div class="seg"><button type="button" data-gmode="varier" aria-pressed="${mode === 'varier'}"><b>Varier</b><small>Selon les parties passées de tous</small></button><button type="button" data-gmode="hasard" aria-pressed="${mode === 'hasard'}"><b>Au hasard</b><small>Tirage aléatoire</small></button></div>
       <p class="note">${mode === 'varier' ? 'Les groupes évitent de remettre ensemble ceux qui ont souvent joué ensemble, pour que chacun joue avec tout le monde.' : 'Les joueurs sont répartis au hasard.'}</p>
       <div class="auto-groups">${res.groups.map((g, i) => `<div class="auto-g"><b>Groupe ${i + 1}${g.length === 3 ? ' (3 joueurs)' : ''}</b><span>${g.map(esc).join(', ')}</span>${onPlay ? `<button class="btn small" data-gplay="${i}" type="button" style="margin-top:8px">Jouer</button>` : ''}</div>`).join('')}
       ${res.waiting.length ? `<div class="auto-g wait"><b>En attente</b><span>${res.waiting.map(esc).join(', ')}</span></div>` : ''}</div>
+      ${(res.avis || []).length ? `<p class="note">${res.avis.map(esc).join(' ')}</p>` : ''}
       <div class="row"><button class="btn${onPlay ? ' ghost small' : ''}" data-autosave type="button">Enregistrer</button><button class="btn ghost small" data-autoredo type="button">Refaire</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
         sh.querySelector('[data-close]').onclick = closeSheet;
-        sh.querySelectorAll('[data-gmode]').forEach(b => b.onclick = () => { mode = b.dataset.gmode; res = autoGroups(names, pc, mode === 'hasard'); draw(); });
-        sh.querySelector('[data-autoredo]').onclick = () => { res = autoGroups(names, pc, mode === 'hasard'); draw(); };
+        sh.querySelectorAll('[data-gmode]').forEach(b => b.onclick = () => { mode = b.dataset.gmode; res = autoGroups(names, pc, mode === 'hasard', paires); draw(); });
+        sh.querySelector('[data-autoredo]').onclick = () => { res = autoGroups(names, pc, mode === 'hasard', paires); draw(); };
         sh.querySelectorAll('[data-gplay]').forEach(b => b.onclick = () => { closeSheet(); onPlay(res.groups[+b.dataset.gplay]); });
         sh.querySelector('[data-autosave]').onclick = async () => {
           const add = res.groups.map((g, i) => ({ id: 'q' + Date.now().toString(36) + i, name: `${label}${res.groups.length > 1 ? ' – groupe ' + (i + 1) : ''}`, players: g.slice(), date: dt }));
@@ -2672,6 +2943,114 @@ ${SPORT.bienvenueVous}</ul></section>
     x.players.forEach((n, i) => { if (d.players[i]) { d.players[i].name = n; d.players[i].custom = false; } });
     const r = x.players.findIndex(n => L.norm(n) === me); if (r >= 0) d.responsable = r;
     return d;
+  }
+
+  // ---------------- Garder deux joueurs ensemble (idée n° 11, retenue par Francois le 14 décembre 2026) ----------------
+  // L'organisateur lie deux joueurs d'une sortie (« Garder ensemble », page Ronde, carte « Quatuor et départ »).
+  // Gardé dans les données JSON de l'invitation : o.ensemble = { [date]: [[nomA, nomB], …] }. Une paire ne vaut que pour cette date.
+  // Les tirages (au hasard, varier, intelligent) mettent toujours les deux dans le même départ ; le placement à la main l'emporte.
+  const pairesDe = (o, dt) => (((o && o.ensemble) || {})[dt] || []).filter(p => Array.isArray(p) && p.length === 2);
+  // Les paires qui comptent pour ces joueurs : les deux sont là et différents, sans doublon (un joueur désisté : paire ignorée)
+  function pairesValides(paires, noms) {
+    const ici = new Map((noms || []).map(n => [L.norm(n || ''), n])), vues = new Set(), r = [];
+    (paires || []).forEach(p => {
+      if (!Array.isArray(p) || p.length !== 2) return;
+      const a = L.norm(p[0] || ''), b = L.norm(p[1] || '');
+      if (!a || !b || a === b || !ici.has(a) || !ici.has(b)) return;
+      const cle = [a, b].sort().join('|'); if (vues.has(cle)) return; vues.add(cle); r.push([ici.get(a), ici.get(b)]);
+    });
+    return r;
+  }
+  // Les blocs : les joueurs reliés par des paires (A avec B et B avec C : A, B et C ensemble). Un joueur sans paire est un bloc de 1.
+  function blocsEnsemble(noms, paires) {
+    const chef = new Map(noms.map(n => [n, n])), racine = n => { while (chef.get(n) !== n) n = chef.get(n); return n; };
+    paires.forEach(([a, b]) => { if (chef.has(a) && chef.has(b)) { const x = racine(a), y = racine(b); if (x !== y) chef.set(y, x); } });
+    const m = new Map(); noms.forEach(n => { const r = racine(n); if (!m.has(r)) m.set(r, []); m.get(r).push(n); });
+    return [...m.values()];
+  }
+  const melangerListe = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+  // Placer des blocs dans des départs de tailles fixes sans couper un bloc ; null si c'est impossible
+  function placerBlocs(blocs, sizes) {
+    const multi = melangerListe(blocs.filter(b => b.length > 1)).sort((a, b) => b.length - a.length);
+    const seuls = melangerListe(blocs.filter(b => b.length === 1).map(b => b[0]));
+    const ordre = melangerListe(sizes.map((_, i) => i)), reste = sizes.slice(), gs = sizes.map(() => []);
+    let pas = 0;
+    const essayer = i => {
+      if (i === multi.length) return true;
+      if (++pas > 20000) return false;   // trop long : on coupera un bloc
+      const b = multi[i], vus = new Set();
+      for (const g of ordre) {
+        if (reste[g] < b.length || vus.has(reste[g])) continue;   // deux départs avec la même place libre : un seul essai
+        vus.add(reste[g]); reste[g] -= b.length; gs[g].push(...b);
+        if (essayer(i + 1)) return true;
+        reste[g] += b.length; gs[g].splice(gs[g].length - b.length, b.length);
+      }
+      return false;
+    };
+    if (!essayer(0)) return null;
+    let s = 0; gs.forEach((g, i) => { while (g.length < sizes[i]) g.push(seuls[s++]); });
+    return gs.map(melangerListe);
+  }
+  // Placer les blocs ; un bloc trop gros pour un départ, ou qui ne tient pas avec les autres, est coupé (personne n'est perdu)
+  function couperEtPlacer(blocs, sizes) {
+    const max = Math.max(...sizes); let bs = [];
+    blocs.forEach(b => { for (let i = 0; i < b.length; i += max) bs.push(b.slice(i, i + max)); });
+    for (;;) {
+      const gs = placerBlocs(bs, sizes); if (gs) return { groups: gs, fixes: new Set(bs.filter(b => b.length > 1).flat()) };
+      const petit = bs.filter(b => b.length > 1).sort((a, b) => a.length - b.length)[0];   // le plus petit bloc perd un joueur
+      bs = bs.filter(b => b !== petit).concat([petit.slice(0, -1), petit.slice(-1)]);
+    }
+  }
+  // Former les départs avec les blocs : au hasard (cout = null), ou en cherchant le plus petit coût,
+  // en échangeant seulement les joueurs sans paire (comme avant)
+  function formerAvecBlocs(blocs, sizes, cout, essais) {
+    if (!cout) return { groups: couperEtPlacer(blocs, sizes).groups };
+    let best = null, bestC = Infinity;
+    for (let r = 0; r < essais; r++) {
+      const { groups: gs, fixes } = couperEtPlacer(blocs, sizes); let c = cout(gs), mieux = true;
+      while (mieux) { mieux = false;
+        for (let a = 0; a < gs.length; a++) for (let b = a + 1; b < gs.length; b++) for (let i = 0; i < gs[a].length; i++) for (let j = 0; j < gs[b].length; j++) {
+          if (fixes.has(gs[a][i]) || fixes.has(gs[b][j])) continue;
+          [gs[a][i], gs[b][j]] = [gs[b][j], gs[a][i]]; const c2 = cout(gs);
+          if (c2 < c - 1e-9) { c = c2; mieux = true; } else [gs[a][i], gs[b][j]] = [gs[b][j], gs[a][i]];
+        } }
+      if (c < bestC) { bestC = c; best = gs.map(g => g.slice()); }
+    }
+    return { groups: best, cout: bestC };
+  }
+  // Les paires qui ne partent pas ensemble, dites simplement
+  // formes : les départs déjà enregistrés (l'organisateur a pu les changer à la main : on le dit sans rien refaire)
+  function avisPaires(paires, groupes, attente, formes) {
+    const ou = n => { const i = (groupes || []).findIndex(g => (g.joueurs || g).some(x => L.norm(x) === L.norm(n))); return i >= 0 ? i : (attente || []).some(x => L.norm(x) === L.norm(n)) ? 'attente' : null; };
+    return paires.map(([a, b]) => {
+      const x = ou(a), y = ou(b); if (x === y && x !== 'attente') return '';
+      if (x === null || y === null) return '';   // un des deux n'est plus là : paire ignorée
+      if (x === 'attente' && y === 'attente') return `${a} et ${b} sont en attente tous les deux.`;
+      if (x === 'attente' || y === 'attente') return `${a} et ${b} ne partent pas ensemble : ${x === 'attente' ? a : b} est en attente, les départs sont pleins.`;
+      return formes ? `${a} et ${b} ne sont pas dans le même départ.` : `${a} et ${b} ne partent pas ensemble : ils ne tiennent pas dans le même départ.`;
+    }).filter(Boolean);
+  }
+  // Une nouvelle paire : deux joueurs choisis, différents, pas déjà liés. Rend le message d'erreur, ou '' si la paire est bonne.
+  function verifierPaire(paires, a, b) {
+    const x = L.norm(a || ''), y = L.norm(b || '');
+    if (!x || !y) return 'Choisis deux joueurs.';
+    if (x === y) return 'Choisis deux joueurs différents.';
+    if ((paires || []).some(p => [L.norm(p[0] || ''), L.norm(p[1] || '')].sort().join('|') === [x, y].sort().join('|'))) return `${a} et ${b} sont déjà ensemble.`;
+    return '';
+  }
+  // La sortie dont on forme les départs (boutons « Répartir » et « Modifier » de la page Ronde) : ses paires servent au tirage.
+  // Oubliée dès qu'on touche ailleurs que dans la fenêtre ouverte (Nouvelle partie n'a pas de paire).
+  let ensembleCtx = null;
+  if (typeof document !== 'undefined') document.addEventListener('click', e => {
+    if (!e.target || !e.target.closest) return;
+    const f = e.target.closest('[data-org-former]');
+    if (f) { const [id, dt] = String(f.dataset.orgFormer || '').split('|'); ensembleCtx = { id, dt: +dt }; }
+    else if (!e.target.closest('#sheetWrap')) ensembleCtx = null;
+  }, true);
+  function pairesContexte() {
+    if (!ensembleCtx) return [];
+    const o = ((typeof S !== 'undefined' && S.offres) || []).find(x => x.id === ensembleCtx.id);
+    return o ? pairesDe(o, ensembleCtx.dt) : [];
   }
   // ==== src/commun/offres.js ====
   // ---------------- Offres de parties ----------------
@@ -2921,9 +3300,10 @@ ${SPORT.bienvenueVous}</ul></section>
   }
   function vSetup() {
     $('#barTitle').textContent = 'Nouvelle partie';
-    const d = S.draft || (S.draft = newDraft());
+    if (!S.draft) S.jeuPrefPour = S.draft = newDraft();   // brouillon neuf : le jeu préféré (Réglage) peut s'y appliquer
+    const d = S.draft;
     while (d.players.length < 4) d.players.push({ name: '', index: '', tee: (d.players[0] || {}).tee || 'II' });
-    syncCount(d);
+    syncCount(d); appliquerJeuPrefere(d);
     const games = gamesFor(d.count); if (!games.includes(d.format)) d.format = games[0];
     const teamsUsed = teamGame(d.format, d.count);
     // Le bas handicap selon le jeu : obligatoire (pas de choix), recommandé ou au choix
@@ -2995,7 +3375,7 @@ ${SPORT.bienvenueVous}</ul></section>
       </section>` : ''}
       <section class="card">
         <div class="step">Jeu</div>
-        <div class="seg np-jeu-choix"><button type="button" data-sansjeu="0" aria-pressed="${!d.sansJeu}"><b>Jeu</b><small>On joue pour des points</small></button><button type="button" data-sansjeu="1" aria-pressed="${!!d.sansJeu}"><b>Pas de jeu</b><small>Seulement les coups</small></button></div>
+        <div class="seg np-jeu-choix"><button type="button" data-sansjeu="0" aria-pressed="${!d.sansJeu}"><b>Jeu</b><small>On joue pour des points</small></button><button type="button" data-sansjeu="1" aria-pressed="${!!d.sansJeu}"><b>Pas de jeu</b><small>Seulement les coups</small></button></div>${noteJeuPrefere(d)}
         ${d.sansJeu ? `<p class="note">Pas de jeu : on compte seulement les coups de chacun, au brut et au net.</p>` : `
         <div class="games">${games.map(x => `<button type="button" data-game="${x}" aria-pressed="${d.format === x}">${esc(fmtLabel(x))}<span class="info" role="button" data-info="jeu-${esc(x)}" aria-label="Explication et animation : ${esc(fmtLabel(x))}">i</span></button>`).join('')}</div>
         ${d.format === 'wolf' ? `<p class="note">Le loup tourne dans l’ordre des joueurs : joueur 1 au trou 1, joueur 2 au trou 2, etc.</p>` : ''}
@@ -3170,13 +3550,13 @@ ${SPORT.bienvenueVous}</ul></section>
   // ==== src/golf/partie.js ====
   // ---------------- Partie ----------------
   // Verges du trou pour les tertres joués dans la partie (cartes préparées dans la console depuis le 9 décembre 2026).
-  // Rien si la carte du terrain n'a pas de verges.
+  // Rien si la carte du terrain n'a pas de verges. En mètres si le joueur l'a choisi (Mes préférences de jeu, preferences.js).
   function vergesTrou(g, h) {
     const tees = ((g.course || {}).tees || []).filter(t => Array.isArray(t.yards) && t.yards[h - 1] > 0);
     if (!tees.length) return '';
     const joues = [...new Set((g.players || []).map(p => p.tee).filter(Boolean))];
     const l = (joues.length ? tees.filter(t => joues.includes(t.name)) : tees.slice(0, 1)).slice(0, 3);
-    return l.map(t => `${t.yards[h - 1]} v${l.length > 1 || joues.length ? ' (' + esc(t.name) + ')' : ''}`).join(' · ');
+    return l.map(t => `${distanceTexte(t.yards[h - 1])}${l.length > 1 || joues.length ? ' (' + esc(t.name) + ')' : ''}`).join(' · ');
   }
   // L'en-tête d'une partie, comme la page d'une ronde : le lieu et la date bien visibles (Francois, 8 décembre 2026)
   function partieTete(g) {
@@ -3400,18 +3780,19 @@ ${SPORT.bienvenueVous}</ul></section>
   // chacune avec son statut « En cours » ou « Terminée ». Les choix Parties / Compétitions du menu restent pour filtrer.
   function competitionsPage() {
     $('#barTitle').textContent = 'Compétition';
-    if (S.orgDraft && S.orgDraft.comp && canOrganize()) return mrTete('Compétition', 'Une nouvelle compétition : le format, le terrain, la date et qui inviter.', '') + formulaireHtml(S.orgDraft);   // le même formulaire que la ronde, sans quitter Compétition
+    if (S.orgDraft && S.orgDraft.comp && canOrganize()) return mrTete('Compétition', 'Une nouvelle compétition : le format, le terrain, la date et qui inviter.', '') + avecLigue(formulaireHtml(S.orgDraft));   // le même formulaire que la ronde, sans quitter Compétition
     if (S.compList == null) return mrTete('Compétition', 'Chargement…', '');
     const l = S.compList.slice(), par = k => l.filter(c => etatComp(c) === k);
     const avenir = par('avenir').sort((a, b) => (a.date || '').localeCompare(b.date || '')), encours = par('encours'), finies = par('fini').sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    const lig = k => etatLigue() === k ? { n: 1, h: carteLigue(k) } : { n: 0, h: '' };   // la ligue du groupe, comme une compétition (ligue.js)
     const proch = avenir[0] || encours[0], prep = mesComps().filter(r => !(r.o.cartes || {})[r.dt]);   // les compétitions en préparation (invitations), comme les rondes
-    return mrTete('Compétition', !proch && prep[0] ? `En préparation : ${esc(titreOffre(prep[0].o))}, ${esc(fmtDate(prep[0].dt, prep[0].o))}.` : proch ? `Prochaine : ${esc(proch.name)}, ${esc(new Date(proch.date + 'T12:00').toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' }))}.` : 'Aucune compétition à venir pour l’instant.', '<button class="btn ghost mr-creer" type="button" data-ligue-ouvrir>Ligue</button>' + (canOrganize() ? '<button class="btn mr-creer" type="button" data-go-comporg>＋ Créer</button>' : ''))
+    return mrTete('Compétition', !proch && prep[0] ? `En préparation : ${esc(titreOffre(prep[0].o))}, ${esc(fmtDate(prep[0].dt, prep[0].o))}.` : proch ? `Prochaine : ${esc(proch.name)}, ${esc(new Date(proch.date + 'T12:00').toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' }))}.` : 'Aucune compétition à venir pour l’instant.', '<button class="btn ghost mr-creer" type="button" data-comp-formats>Format</button>' + (canOrganize() ? '<button class="btn mr-creer" type="button" data-go-comporg>＋ Créer</button>' : ''))
       // La bande sombre, comme Ronde, Pari et Résultats (Francois, 8 décembre 2026)
       + sectionMoi(mesInvitations().filter(x => x.o.comp), { sous: 'Mes invitations aux compétitions', vide: 'Aucune invitation à une compétition. Quand un organisateur vous invite, elle apparaît ici.' })   // les réponses aux compétitions restent ici (Francois, 8 décembre 2026)
       + mrCols([
-        { k: 'avenir', titre: 'À venir', couleur: 'var(--orange)', n: prep.length + avenir.length, html: prep.map(r => carteRonde(r, 'orange')).join('') + avenir.map(c => carteComp(c, 'avenir')).join(''), vide: 'Aucune compétition à venir.' },
-        { k: 'encours', titre: 'En cours', couleur: 'var(--marque)', n: encours.length, html: encours.map(c => carteComp(c, 'encours')).join(''), vide: 'Aucune compétition en cours.' },
-        { k: 'finies', titre: 'Terminée', couleur: '#9aa69e', n: finies.length, html: finies.map(c => carteComp(c, 'fini')).join(''), vide: 'Aucune compétition terminée.' },
+        { k: 'avenir', titre: 'À venir', couleur: 'var(--orange)', n: prep.length + avenir.length + lig('avenir').n, html: lig('avenir').h + prep.map(r => carteRonde(r, 'orange')).join('') + avenir.map(c => carteComp(c, 'avenir')).join(''), vide: 'Aucune compétition à venir.' },
+        { k: 'encours', titre: 'En cours', couleur: 'var(--marque)', n: encours.length + lig('encours').n, html: lig('encours').h + encours.map(c => carteComp(c, 'encours')).join(''), vide: 'Aucune compétition en cours.' },
+        { k: 'finies', titre: 'Terminée', couleur: '#9aa69e', n: finies.length + lig('fini').n, html: lig('fini').h + finies.map(c => carteComp(c, 'fini')).join(''), vide: 'Aucune compétition terminée.' },
       ]);
   }
   // L'étiquette En cours / Terminée, collée au nom de la carte
@@ -3773,11 +4154,11 @@ ${SPORT.bienvenueVous}</ul></section>
       ${S.selMode ? (() => { const sel = S.sel || [], removable = S.players.filter(p => canRemove(p)); return `<div class="sel-bar"><button class="linkbtn" data-selall type="button">${sel.length === removable.length && removable.length ? 'Désélectionner' : 'Sélectionner'}</button><span class="note">${sel.length} sélectionné${sel.length > 1 ? 's' : ''}</span>${sel.length ? (S.confirmBulk ? `<button class="btn small" data-bulkdel type="button" style="background:var(--red)">Confirmer</button><button class="btn ghost small" data-bulkcancel type="button">Annuler</button>` : `<button class="btn small" data-bulkask type="button" style="background:var(--red)">Retirer (${sel.length})</button>`) : ''}</div>`; })() : ''}
       <div class="list">${filtreEtiq(S.players).length ? (() => { const dups = duplicateMap(S.players); return filtreEtiq(S.players).map((p, n) => S.selMode ? `<label class="item pl-row sel-row ${dups[p.id] ? 'dup' : ''}">${canRemove(p) ? `<input type="checkbox" data-selp="${esc(p.id)}" ${(S.sel || []).includes(p.id) ? 'checked' : ''}>` : '<span class="sel-lock" title="Ne peut pas être retiré">—</span>'}<b><span class="pl-n">${n + 1}.</span> <span class="${SG() && !hasAccepted(p) ? 'sans-compte' : ''}">${esc(p.name)}</span>${p.id === ownerId() ? (SG() ? '' : ' <span class="owner-tag">Propriétaire</span>') : ''}${p.id === meId() ? ' <span class="note">(toi)</span>' : ''}</b></label>` : `<div class="item pl-row ${dups[p.id] ? 'dup' : ''}"><b><span class="pl-n">${n + 1}.</span> ${canOrganize() || p.id === meId() ? `<button class="name-btn${SG() && !hasAccepted(p) ? ' sans-compte' : ''}" data-rename="${esc(p.id)}" type="button">${esc(p.name)}</button>` : `<span class="${SG() && !hasAccepted(p) ? 'sans-compte' : ''}">${esc(p.name)}</span>`}${p.id === ownerId() ? (SG() ? '' : ' <span class="owner-tag">Propriétaire</span>') : !ownerId() || SG() ? '' : meId() === ownerId() ? ` <button class="role-chip ${isOrganizer(p.id) ? 'on' : ''}" data-org="${esc(p.id)}" type="button" ${!isOrganizer(p.id) && !hasAccepted(p) ? 'disabled title="Invitation pas encore acceptée"' : ''}>${isOrganizer(p.id) ? (SG() ? 'Aide ✓' : 'Organisateur ✓') : (SG() ? '+ Aide' : '+ Organisateur')}</button>` : isOrganizer(p.id) ? (SG() ? ' <span class="org-tag">Aide</span>' : ' <span class="org-tag">Organisateur</span>') : ''}${dups[p.id] ? ` <span class="dup-flag" title="Ressemble à ${esc(dups[p.id].join(', '))}">Doublon ?</span>` : ''}${plStatus(p)}${etiqChips(p)}${MODULE.joueurDates ? MODULE.joueurDates(p) : ''}</b>${S.confirmDel === p.id
         ? `<span class="row"><button class="btn small" data-delp="${esc(p.id)}" type="button" style="background:var(--red)">Confirmer</button><button class="btn ghost small" data-canceldel type="button">Annuler</button></span>`
-        : `<span class="row" style="flex-wrap:nowrap;flex:none"><button class="btn ghost small" data-phone="${esc(p.id)}" type="button">${p.phone ? '☎ ' + esc(fmtPhone(p.phone)) : p.authEmail ? '☎ ••' + esc(p.phoneHint || '') : '+ Téléphone'}</button>${MODULE.joueurInfo ? MODULE.joueurInfo(p) : ''}${SG() && isProprio() ? `<button class="btn ghost small" data-etiqj="${esc(p.id)}" type="button" aria-label="Étiquette de ${esc(p.name)}">Étiquette</button>` : ''}${!canOrganize() ? '' : p.id === ownerId() ? `<span class="btn ghost small moi-place"><i aria-hidden="true">${SG() ? 'Rendre inactif' : 'Retirer'}</i><span>C’est toi</span></span>` : `<button class="btn ghost small" data-askdel="${esc(p.id)}" type="button">${SG() ? 'Désactiver' : 'Retirer'}</button>`}</span>`}</div>`).join(''); })() : `<p class="note">${SG() ? (S.filtreEtiq && S.players.length ? 'Aucun joueur actif avec cette étiquette.' : 'Aucun joueur actif pour l’instant.') : 'Aucun joueur pour l\'instant.'}</p>`}</div>
+        : `<span class="row" style="flex-wrap:nowrap;flex:none">${SPORT.cellulairesOrganisateurs && !canOrganize() && p.id !== meId() ? '' : `<button class="btn ghost small" data-phone="${esc(p.id)}" type="button">${p.phone ? '☎ ' + esc(fmtPhone(p.phone)) : p.authEmail ? '☎ ••' + esc(p.phoneHint || '') : '+ Téléphone'}</button>`}${MODULE.joueurInfo ? MODULE.joueurInfo(p) : ''}${SG() && isProprio() ? `<button class="btn ghost small" data-etiqj="${esc(p.id)}" type="button" aria-label="Étiquette de ${esc(p.name)}">Étiquette</button>` : ''}${!canOrganize() ? '' : p.id === ownerId() ? `<span class="btn ghost small moi-place"><i aria-hidden="true">${SG() ? 'Rendre inactif' : 'Retirer'}</i><span>C’est toi</span></span>` : `<button class="btn ghost small" data-askdel="${esc(p.id)}" type="button">${SG() ? 'Désactiver' : 'Retirer'}</button>`}</span>`}</div>`).join(''); })() : `<p class="note">${SG() ? (S.filtreEtiq && S.players.length ? 'Aucun joueur actif avec cette étiquette.' : 'Aucun joueur actif pour l’instant.') : 'Aucun joueur pour l\'instant.'}</p>`}</div>
       ${inviter ? '' : banqueHtml()}
       ${isProprio() && (S.retiredPl || []).length ? `<h3 class="acct-h">Joueur retiré (${S.retiredPl.length})</h3><p class="note"><b>Banque : ${S.players.length + S.retiredPl.length} / ${BANQUE_MAX} joueurs</b> (${SG() ? 'tes joueurs et les retirés' : 'groupe et retirés'} ; au-delà, les plus anciens retirés sont oubliés). Ils ne font plus partie du groupe : plus de notifications ni d’accès. Leur nom et leur cellulaire restent ici pour les remettre en un geste.</p>
-        <div class="list">${S.retiredPl.map((x, i) => `<div class="item pl-row retire-row"><div><b>${esc(x.name)}</b><span>${x.phone ? '☎ ' + esc(fmtPhone(x.phone)) + ' · ' : ''}retiré le ${new Date(x.retireLe).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' })}</span></div>
-          <span class="row" style="flex-wrap:nowrap;flex:none"><button class="btn small" data-remettre="${i}" type="button">Remettre</button><button class="btn ghost small" data-oublier="${i}" type="button" aria-label="Enlever ${esc(x.name)} de la banque">✕</button></span></div>`).join('')}</div>` : ''}`;
+        <div class="list">${S.retiredPl.map((x, i) => `<div class="item pl-row retire-row"><div><b>${esc(x.name)}</b><span>${x.phone ? '☎ ' + esc(fmtPhone(x.phone)) + ' · ' : ''}retiré le ${new Date(x.retireLe).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' })}</span>${SPORT.cellulairesOrganisateurs && x.phone && S.players.concat(S.bank || []).some(p => p.phone === x.phone) ? `<span class="note" data-numero-pris>${NUMERO_PRIS}</span>` : ''}</div>
+          <span class="row" style="flex-wrap:nowrap;flex:none">${x.phone && S.players.concat(S.bank || []).some(p => p.phone === x.phone) ? (SPORT.cellulairesOrganisateurs ? '' : `<span class="note">Déjà ${SG() ? 'dans tes joueurs' : 'dans le groupe'}</span>`) : `<button class="btn small" data-remettre="${i}" type="button">Remettre</button>`}<button class="btn ghost small" data-oublier="${i}" type="button" aria-label="Enlever ${esc(x.name)} de la banque">✕</button></span></div>`).join('')}</div>` : ''}`;
   }
   // Statut d'invitation d'un joueur : compte créé, invité en attente, ou sans cellulaire
   // Notifications de chaque joueur, pour l'organisateur (lu dans subs du groupe)
@@ -3869,11 +4250,12 @@ ${SPORT.bienvenueVous}</ul></section>
   function ficheTerrainSheet(c) {
     const n = (c.holes || []).length, par = (c.holes || []).reduce((s, h) => s + (Number(h.par) || 0), 0), tees = (c.tees || []).filter(x => x && x.name);
     const lien = c.site ? (/^https?:/i.test(c.site) ? c.site : 'https://' + c.site) : '';
-    openSheet(`${c.photo ? `<img class="terr-photo" src="${c.photo}" alt="${esc(c.name)}">` : ''}
+    const photo = imageSure(c.photo);   // sécurité (23 décembre 2026) : https: ou data:image seulement, et esc()
+    openSheet(`${photo ? `<img class="terr-photo" src="${esc(photo)}" alt="${esc(c.name)}">` : ''}
       <h3>${esc(c.name)}</h3><p class="note">${esc([c.city, c.region].filter(Boolean).join(' · ') || 'Québec')}</p>
       ${c.descriptif ? `<p class="terr-desc">${esc(c.descriptif)}</p>` : ''}
       <div class="terr-chiffres"><span><b>${n || '–'}</b> trous</span><span><b>${par || '–'}</b> normale</span><span><b>${tees.length || '–'}</b> tertre${tees.length > 1 ? 's' : ''}</span></div>
-      ${tees.length ? `<div class="terr-tertres">${tees.map(x => `<span class="chip alt">${esc(x.name)}${x.rating ? ` · ${esc(String(x.rating).replace('.', ','))}/${esc(x.slope || '')}` : ''}${Array.isArray(x.yards) && x.yards.every(y => y > 0) ? ` · ${x.yards.reduce((s, y) => s + y, 0).toLocaleString('fr-CA')} v` : ''}</span>`).join('')}</div>` : ''}
+      ${tees.length ? `<div class="terr-tertres">${tees.map(x => `<span class="chip alt">${esc(x.name)}${x.rating ? ` · ${esc(String(x.rating).replace('.', ','))}/${esc(x.slope || '')}` : ''}${Array.isArray(x.yards) && x.yards.every(y => y > 0) ? ` · ${distanceTexte(x.yards.reduce((s, y) => s + y, 0))}` : ''}</span>`).join('')}</div>` : ''}
       <div class="row">${lien ? `<a class="btn small" href="${esc(lien)}" target="_blank" rel="noopener">Visiter</a>` : ''}<button class="btn ghost small" data-close type="button">Fermer</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; });
   }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-fiche-terrain]'); if (!b) return; const c = S.courses.find(x => x.id === b.dataset.ficheTerrain); if (c) ficheTerrainSheet(c); });
@@ -3970,28 +4352,43 @@ ${SPORT.bienvenueVous}</ul></section>
       });
       v.querySelectorAll('[data-reinv]').forEach(b => b.onclick = () => { const p = (S.bank || []).find(x => x.id === b.dataset.reinv); if (p) inviteText(p.name, p.phone, p.id); });
       if (canOrganize() && !S.retiredPlAt) { S.retiredPlAt = 1; Store.retiredPlayers().then(l => { S.retiredPl = l; if (l.length && S.view === 'players') render(); }).catch(() => { }); }
+      const relireAnciens = async () => { const [j, q, a] = await Promise.all([Store.listPlayers(), Store.listBank(), Store.retiredPlayers()].map(p => p.catch(() => null))); if (j) S.players = j; if (q) S.bank = q; if (a) S.retiredPl = a; };
       v.querySelectorAll('[data-remettre]').forEach(b => b.onclick = async () => {
         const x = S.retiredPl[+b.dataset.remettre]; if (!x) return;
         if (roomLeft() <= 0) return toast(`${SG() ? 'Ta liste est complète' : 'Le groupe est complet'} (${S.players.length} / ${planOf().max}).`);
         b.disabled = true;
         try {
-          const np = await Store.savePlayer(x.name, S.players.length);
-          if (x.phone && x.phone.length >= 10) { try { await Store.setPhone(np, x.phone); } catch (e) { } }
-          S.retiredPl = S.retiredPl.filter(y => y !== x); await Store.setRetiredPlayers(S.retiredPl);
-          S.players = await Store.listPlayers(); S.bank = await Store.listBank().catch(() => S.bank); toast(`${x.name} est de retour ${SG() ? 'dans tes joueurs' : 'dans le groupe'}.`); render();
-          if (x.phone) inviteText(x.name, x.phone, np && np.id);
-        } catch (e) { b.disabled = false; toast('Impossible : ' + e.message); }
+          const r = await Store.remettreAncien(x); await relireAnciens();
+          // Le même numéro n'est pas une preuve : deux membres d'une famille peuvent le partager (ChatGPT, dossier 7afb153f)
+          toast(r.deja && SPORT.cellulairesOrganisateurs && r.id !== 'ancien-' + x.id ? NUMERO_PRIS : r.deja ? `${x.name} est déjà ${SG() ? 'dans tes joueurs' : 'dans le groupe'}.` : `${x.name} est de retour ${SG() ? 'dans tes joueurs' : 'dans le groupe'}.`); render();
+          if (x.phone && !r.deja) inviteText(x.name, x.phone, r.id);
+        } catch (e) {
+          // La réponse s'est peut-être perdue après l'enregistrement : on relit avant de permettre un autre essai
+          await relireAnciens(); render(); toast(/fetch|network|Failed/i.test(e.message || '') ? `Pas de réponse. Vérifie si ${x.name} est déjà ${SG() ? 'dans tes joueurs' : 'dans le groupe'} avant de réessayer.` : 'Impossible : ' + e.message);
+        }
       });
-      v.querySelectorAll('[data-oublier]').forEach(b => b.onclick = async () => {
+      v.querySelectorAll('[data-oublier]').forEach(b => b.onclick = () => {
         const x = S.retiredPl[+b.dataset.oublier]; if (!x) return;
-        S.retiredPl = S.retiredPl.filter(y => y !== x); try { await Store.setRetiredPlayers(S.retiredPl); } catch (e) { } toast(`${x.name} est enlevé de la banque.`); render();
+        const enlever = async () => {
+        b.disabled = true;
+        try { await Store.oublierAncien(x); S.retiredPl = S.retiredPl.filter(y => y.id !== x.id); toast(`${x.name} est enlevé de la banque.`); }
+        catch (e) { toast('Impossible : ' + e.message); }
+        render();
+        };
+        if (!SPORT.cellulairesOrganisateurs) return enlever();
+        // Le geste ne se défait pas : on nomme la personne avant (ChatGPT, dossier af873560)
+        openSheet(`<h3>Enlever ${esc(x.name)} de la liste des joueurs retirés ?</h3><p class="note">Son nom${x.phone ? ' et son cellulaire seront effacés' : ' sera effacé'} de cette liste. Ce geste ne se défait pas.</p>
+          <div class="row"><button class="btn small" id="ancienGo" type="button" style="background:var(--red)">Enlever</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
+          sh.querySelector('[data-close]').onclick = closeSheet;
+          sh.querySelector('#ancienGo').onclick = () => { closeSheet(); return enlever(); };
+        });
       });
       v.querySelectorAll('[data-phone]').forEach(b => b.onclick = () => {
         const pl = S.players.find(x => x.id === b.dataset.phone);
         openSheet(`<h3>Téléphone de ${esc(pl.name)}</h3>
           <p class="note">${pl.phone ? `Numéro actuel : <b style="font-size:20px">${esc(fmtPhone(pl.phone))}</b>` : pl.authEmail ? `Numéro actuel : se termine par <b>${esc(pl.phoneHint || '')}</b>. Entre le numéro complet une fois ci-dessous et touche Enregistrer : il s’affichera ensuite.` : 'Aucun numéro pour l’instant.'}</p>
           <label>${pl.authEmail ? 'Nouveau numéro' : 'Numéro'}<input id="phIn" type="tel" inputmode="tel" placeholder="450 555-1234" value="${esc(pl.phone ? fmtPhone(pl.phone) : '')}"></label>
-          <p class="note">Ce numéro sert à se connecter. Il est visible seulement par ${SG() ? 'les joueurs de l’organisateur' : 'les joueurs du groupe'}.</p>
+          <p class="note">Ce numéro sert à se connecter. Il est visible seulement par ${SPORT.cellulairesOrganisateurs ? 'l’organisateur et la personne elle-même' : SG() ? 'les joueurs de l’organisateur' : 'les joueurs du groupe'}.</p>
           ${Store.phonesBlocked ? '<div class="warn">La base a refusé d’enregistrer ce numéro. Réessaie, ou écris à ' + MARQUE.courriel + '.</div>' : ''}
           <div class="row"><button class="btn small" id="phSave" type="button">Enregistrer</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
           sh.querySelector('[data-close]').onclick = closeSheet;
@@ -4261,7 +4658,7 @@ ${SPORT.bienvenueVous}</ul></section>
         render();
       });
       const pt = $('#partner'); if (pt) pt.onchange = () => { const j = +pt.value; d.teams = [[0, j], [1, 2, 3].filter(i => i !== j)]; refresh(); };
-      v.querySelectorAll('[data-game]').forEach(b => b.onclick = () => { const was = d.format; d.format = b.dataset.game; if (hcpRegle(d.format) !== 'choix') d.mode = 'bas'; const jj = jeuOf(d.format); if (jj && jj.pp) d.perPoint = String(jj.pp);
+      v.querySelectorAll('[data-game]').forEach(b => b.onclick = () => { S.jeuPrefPour = null; const was = d.format; d.format = b.dataset.game; if (hcpRegle(d.format) !== 'choix') d.mode = 'bas'; const jj = jeuOf(d.format); if (jj && jj.pp) d.perPoint = String(jj.pp);
         // Vegas : les points montent vite, on propose 0,25 $ le point (sauf si un montant a déjà été choisi)
         if (d.format === 'vegas' && was !== 'vegas' && (d.perPoint === '1' || !d.perPoint)) d.perPoint = '0.25'; else if (was === 'vegas' && d.format !== 'vegas' && d.perPoint === '0.25') d.perPoint = '1';
         if (d.format === 'match' && was !== 'match' && (d.perPoint === '1' || !d.perPoint)) d.perPoint = '10'; else if (was === 'match' && d.format !== 'match' && d.perPoint === '10') d.perPoint = '1';
@@ -4275,7 +4672,7 @@ ${SPORT.bienvenueVous}</ul></section>
         inp.oninput = () => { const p = pl()[i]; if (p) { p.index = inp.value; inp.classList.toggle('vide', !inp.value.trim()); refresh(); } }; });
       v.querySelectorAll('[data-np-ptee]').forEach(s => s.onchange = () => { const [k, i] = s.dataset.npPtee.split('|').map(Number), pl = k < 0 || k === (d.gi || 0) ? d.players : d.groupes[k].players; if (pl[i]) { pl[i].tee = s.value; (d.teesManuels = d.teesManuels || {})[L.norm(pl[i].name)] = s.value; } render(); });
       v.querySelectorAll('[data-np-teesans]').forEach(b => b.onclick = () => { d.teeSans = b.dataset.npTeesans; render(); });
-      v.querySelectorAll('[data-sansjeu]').forEach(b => b.onclick = () => { d.sansJeu = b.dataset.sansjeu === '1'; d.mode = d.sansJeu ? 'full' : 'bas'; /* Pas de jeu : le net avec le handicap complet de chacun */ render(); });
+      v.querySelectorAll('[data-sansjeu]').forEach(b => b.onclick = () => { S.jeuPrefPour = null; d.sansJeu = b.dataset.sansjeu === '1'; d.mode = d.sansJeu ? 'full' : 'bas'; /* Pas de jeu : le net avec le handicap complet de chacun */ render(); });
       v.querySelectorAll('[data-holes]').forEach(b => b.onclick = () => { d.holes = b.dataset.holes; render(); });
       v.querySelectorAll('[data-count]').forEach(b => b.onclick = () => {
         const n = +b.dataset.count; if (n === (d.count || 4)) return;
@@ -4466,6 +4863,12 @@ ${SPORT.bienvenueVous}</ul></section>
     // une partie créée par un autre membre (ou avant la connexion par téléphone) : on en devient responsable, puis on l'efface
     if (g && g.ownerUid !== Store.uid) { const ng = JSON.parse(JSON.stringify(g)); ng.ownerUid = Store.uid; await Store.saveGame(ng); }
     await Store.deleteGame(id);
+    // Effacée pour vrai : ni l'Accueil, ni la bande « Carte de pointage », ni Ronde ne la proposent encore (Banc d'essai M6c, 24 décembre 2026)
+    oublierPartie(id);
+  }
+  function oublierPartie(id) {
+    if (S.historyList) S.historyList = S.historyList.filter(x => x.id !== id);
+    if (S.game && S.game.id === id) S.game = null;
     if (ls.get('pelland.lastGame', null) === id) { ls.set('pelland.lastGame', null); ls.set('pelland.lastGameInfo', null); }
   }
   function openGame(id) {
@@ -4475,13 +4878,15 @@ ${SPORT.bienvenueVous}</ul></section>
     if (S.unwatchPres) S.unwatchPres();
     S.unwatchPres = Store.watchPresence(id, p => { S.presenceBlocked = p === null; S.presence = p || {}; if (S.view === 'game' && S.game) render(); });
     let first = true;
+    const introuvable = () => { $('#barTitle').textContent = 'Carte de pointage'; $('#view').innerHTML = `<section class="card"><h2>Partie ${esc(id)} introuvable</h2><p class="note">Elle a peut-être été effacée. Sinon, vérifie le code avec le responsable.</p></section>`; };
     S.unwatch = Store.watchGame(id, g => {
       if (!Store.copiesAMoi()) return;   // déconnexion, ou autre compte : une lecture tardive ne doit pas réécrire la dernière partie pour le compte suivant
+      if (!g) { oublierPartie(id); if (S.view === 'game') { S.game = null; render(); introuvable(); } return; }   // effacée, peut-être par quelqu'un d'autre
       const keepHole = S.game && !isOwner() ? S.game.currentHole : null;
       S.game = g; if (keepHole && !first) { /* les joueurs suivent le trou du responsable */ }
       first = false; ls.set('pelland.lastGame', id); ls.set('pelland.lastGameInfo', { id, createdAt: g.createdAt, course: g.course.name, players: g.players.map(p => p.name), hole: L.trouCourant(g) }); render();
     });
-    setTimeout(() => { if (S.view === 'game' && !S.game) { $('#view').innerHTML = `<section class="card"><h2>Partie ${esc(id)} introuvable</h2><p class="note">Vérifiez le code avec le responsable.</p></section>`; } }, 6000);
+    setTimeout(() => { if (S.view === 'game' && !S.game) introuvable(); }, 6000);
   }
 
   // Applique des actions (responsable seulement) et enregistre.
@@ -5301,12 +5706,12 @@ ${SPORT.bienvenueVous}</ul></section>
     chargerApprobations();
     if (S.compList == null) { Store.listComps().then(l => { S.compList = l; if (S.view === 'comps') render(); }); return '<p class="note">Chargement…</p>'; }
     if (S.compLive) return compsEnCours();
-    return `<section class="card banque-tete"><div><h2>Format de compétition</h2><p class="note">${COMP_INFO.length} formats. Les formats de compétition, leurs règles et leur système de points. Tout se compte au brut ou au net, selon le handicap de chacun.</p></div>
+    return `<section class="card banque-tete"><div><h2>Format de compétition</h2><p class="note">${COMP_INFO.length + 1} formats. Les formats de compétition, leurs règles et leur système de points. Tout se compte au brut ou au net, selon le handicap de chacun.</p></div>
         ${canOrganize() ? '<button class="btn" data-fmtnew type="button" aria-label="Ajouter un format">Ajouter</button>' : ''}</section>
       <div class="jeux jeux-grille">${COMP_INFO.map(x => `<details class="card jeu"><summary><b>${esc(x.name)}${x.ready ? '' : ' <span class="soon-tag">Bientôt</span>'}</b><span>${esc(x.who)}</span>${x.duree ? `<span class="jeu-duree"><b>Durée :</b> ${esc(x.duree)}</span>` : ''}<small class="jeu-bref">${esc(x.rules[0])}</small>${animCompDe(x.f) ? `<button class="btn small jeu-anim" type="button" data-comp-anim="${x.f}"><span aria-hidden="true">▶</span> Regarder</button>` : ''}</summary>
         <h3>Règles</h3><ul>${x.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
         <h3>Le classement</h3><ul>${x.score.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
-        ${x.ready && isProprio() ? `<button class="btn small" data-compnew="${x.f}" type="button">Créer</button>` : ''}</details>`).join('')}</div>
+        ${x.ready && isProprio() ? `<button class="btn small" data-compnew="${x.f}" type="button">Créer</button>` : ''}</details>`).join('')}${formatLigueHtml()}</div>
       ${S.compList.length ? `<h2 class="jeux-h">Compétition créée</h2>
       <div class="list">${S.compList.map(compItem).join('')}</div>` : ''}`;
   }
@@ -5781,6 +6186,28 @@ ${SPORT.bienvenueVous}</ul></section>
     const noms = non.map(n => { const p = [...(S.players || []), ...(S.bank || [])].find(x => dix(x.phone) === dix(n)); return p ? p.name : fmtPhone(dix(n)); });
     return { oui, non, phrase: non.length ? `${noms.join(', ')} ne ${non.length > 1 ? 'veulent' : 'veut'} plus de textos.` : '' };
   }
+  // Avant chaque ouverture de Messages, la liste est relue pour le groupe ouvert : un joueur a pu dire STOP depuis, même dans un autre groupe.
+  // Rend true seulement si cette lecture réussit (une liste vide est une réussite). L'ancienne liste ne remplace jamais une lecture ratée.
+  async function relireStop() {
+    const gid = Store.gid, uid = Store.uid; let t;
+    try {
+      const r = await Promise.race([Store.sb.rpc('textos_arretes', { p_group: gid }), new Promise((_, non) => { t = setTimeout(() => non(new Error('trop long')), 8000); })]);
+      if (r.error || !Array.isArray(r.data) || Store.gid !== gid || Store.uid !== uid) return false;
+      Store.arrets = { gid, joueurs: new Set(r.data.map(x => x.player_id)), nums: new Set(r.data.map(x => dix(x.phone))) }; return true;
+    } catch (e) { return false; } finally { clearTimeout(t); }
+  }
+  // Où en est la personne quand elle touche « Envoyer ». La lecture peut durer 8 secondes : si le compte, le groupe, la page ou la sélection
+  // a changé entre-temps, Messages ne s'ouvre pas après coup. La page est notée après le geste en cours, car l'app change parfois
+  // elle-même de page juste après l'envoi (« J'ai le goût de jouer »).
+  function momentEnvoi() {
+    const page = () => JSON.stringify([S.view, S.offreId, S.rondeSel, S.game && S.game.id]), feuille = () => !$('#sheetWrap').hidden;
+    const gid = Store.gid, uid = Store.uid; let p, f, parti = false;
+    const change = () => (parti = parti || Store.gid !== gid || Store.uid !== uid || page() !== p || (!f && feuille()));
+    // Partir puis revenir compte aussi : on regarde pendant toute l'attente (une minute au plus), et une demande annulée le reste
+    const pret = Promise.resolve().then(() => { p = page(); f = feuille(); const t = setInterval(() => { if (change() || Date.now() - debut > 60000) clearInterval(t); }, 100), debut = Date.now(); });
+    return { pret, change };
+  }
+  let dernierMessage = null;   // le dernier message demandé : lui seul s'ouvre
   // Le serveur vient d'apprendre un STOP que l'app ouverte ne connaissait pas : on le retient tout de suite
   function retenirStop(nums) {
     if (!listeStop()) Store.arrets = { gid: Store.gid, joueurs: new Set(), nums: new Set() };
@@ -5915,19 +6342,20 @@ ${SPORT.bienvenueVous}</ul></section>
     return S.smsReady;
   }
   // Rend false quand rien n'est parti et que Messages ne s'est pas ouvert (la relance n'est alors pas comptée)
-  async function openSms(nums, text, version) {
+  async function openSms(nums, text, version, moment) {
+    if (!moment && SPORT.stopTextos && Store.mode === 'cloud') moment = momentEnvoi();
     nums = (nums || []).filter(Boolean);
     if (!version && nums.length) {
       const t = trierStop(nums);
       if (!t.oui.length) { toast(t.phrase + ' Rien n’est parti.'); return false; }
-      if (t.non.length) { const parti = await openSms(t.oui, text); setTimeout(() => toast(t.phrase), 3200); return parti; }
+      if (t.non.length) { const parti = await openSms(t.oui, text, undefined, moment); setTimeout(() => toast(t.phrase), 3200); return parti; }
     }
     // Comptes gratuits : leur texto porte la ligne du forfait Participant (envoi automatique seulement : Messages n'ouvre qu'un texto)
     const ligne = !version && lignePayant(), gr = ligne ? new Set(joueursGratuits().map(p => dix(p.phone)).filter(Boolean)) : new Set();
     const aGr = nums.filter(n => gr.has(dix(n)));
     if (aGr.length && (BETA || (Store.mode === 'cloud' && await smsService()))) {
       const autres = nums.filter(n => !gr.has(dix(n)));
-      const a = autres.length ? await openSms(autres, text, 'normal') : false, b = await openSms(aGr, text + '\n\n' + ligne, 'gratuit');
+      const a = autres.length ? await openSms(autres, text, 'normal', moment) : false, b = await openSms(aGr, text + '\n\n' + ligne, 'gratuit', moment);
       return a === false && b === false ? false : undefined;
     }
     if (BETA && version === 'gratuit') return simule(`texto avec le forfait ${NF('participant')} à ${nums.length} compte${nums.length > 1 ? 's' : ''} gratuit${nums.length > 1 ? 's' : ''}`);
@@ -5949,10 +6377,30 @@ ${SPORT.bienvenueVous}</ul></section>
         toast('Envoi automatique impossible' + (d.error ? ' : ' + d.error : '') + '. Messages s’ouvre à la place.');
       } catch (e) { }
     }
-    return openSmsApp(nums, text);
+    return openSmsApp(nums, text, moment);
   }
-  function openSmsApp(nums, text) {
-    if (nums.length) { const t = trierStop(nums); if (!t.oui.length) { toast(t.phrase + ' Rien n’est parti.'); return false; } nums = t.oui; }
+  function openSmsApp(nums, text, moment) {
+    if (!nums.length || !SPORT.stopTextos || Store.mode !== 'cloud') return ouvrirMessages(nums, text);
+    return ouvrirApresLecture(nums, text, moment || momentEnvoi());
+  }
+  async function ouvrirApresLecture(nums, text, moment) {
+    const moi = dernierMessage = { cle: nums.join() + '|' + text }, non = phrase => { if (phrase) toast(phrase); return false; };
+    await moment.pret; const lue = await relireStop();
+    if (dernierMessage !== moi) return non(dernierMessage.cle === moi.cle ? '' : 'Un seul message à la fois : seul le dernier s’ouvre.');
+    if (moment.change()) return non('Messages ne s’ouvre pas : tu as changé de page ou de choix. Recommence pour envoyer.');
+    if (!lue) return non('Messages ne s’ouvre pas : la liste des STOP ne répond pas. Réessaie dans un instant.');
+    return ouvrirMessages(nums, text);
+  }
+  // Messages passe par-dessus l'app et cache l'avis : on le redit une fois, au retour
+  function direAuRetour(phrase) {
+    const debut = Date.now(), f = () => {
+      if (document.hidden && Date.now() - debut < 5000) return;
+      document.removeEventListener('visibilitychange', f); if (!document.hidden) toast(phrase);
+    };
+    toast(phrase); document.addEventListener('visibilitychange', f);
+  }
+  function ouvrirMessages(nums, text) {
+    if (nums.length) { const t = trierStop(nums); if (!t.oui.length) { toast(t.phrase + ' Rien n’est parti.'); return false; } nums = t.oui; if (t.non.length && !BETA) direAuRetour(t.phrase); }
     if (BETA) return simule('texto');
     const body = encodeURIComponent(text), ios = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
     const url = ios ? `sms:/open?addresses=${nums.join(',')}&body=${body}` : `sms:${nums.join(',')}?body=${body}`;
@@ -6440,7 +6888,9 @@ ${SPORT.bienvenueVous}</ul></section>
   // « Plus » : les écrans moins utilisés, hors de la barre du bas (Francois, 11 décembre 2026)
   function feuillePlus() {
     const plus = !voirVitrinePlus(), l = [
-      plus && ['enjeux', 'Pari', () => go('listes')], plus && !pageCachee('labo') && ['labo', 'Laboratoire', () => go('labo')], plus && ['academie', 'Apprendre', () => go('apprendre')],
+      ['carte', 'Carte de pointage', ouvrirCarte],
+      plus && ['trophee', 'Compétition', () => go('live', { histTab: 'comps' })],   // sinon, aucun chemin au téléphone et sur la tablette (Banc d'essai M8)
+      plus && ['enjeux', 'Pari', () => go('listes')], plus && !pageCachee('labo') && ['labo', 'Laboratoire', () => go('labo')], plus && ['regles', 'Le code du golf', () => go('regles')],
       voirVitrineOrg() && ['joueurs', `Devenir ${NF('organisateur')}`, () => go('vitrineOrg')],
       window.EnveloppeBeta && EnveloppeBeta.visite && ['accueil', 'Revoir la visite', () => EnveloppeBeta.visite.ouvrir()], ['parties', 'Revoir l’exemple', () => finisPartie({ bouton: 'Continuer' })], ['reglages', 'Réglage', () => go('compte')],
     ].filter(Boolean);
@@ -6732,7 +7182,7 @@ Règle 8.1` }
       rchat.msgs.push({ role: 'assistant', content: d.text || '' });
       // Samuel garde sa réponse à une première question : la même question ne lui fait plus chercher la règle
       if (rchat.msgs.length === 2 && d.text && !/\?\s*$/.test(d.text)) retenirRegle(q, d.text, uid);
-    } catch (e) { if (Store.uid !== uid || rchat.uid !== uid) return; rchat.msgs.pop(); rchat.brouillon = q; rchat.erreur = e.message || 'Pas de réseau pour l’instant. Réessaie dans un moment.'; }
+    } catch (e) { if (Store.uid !== uid || rchat.uid !== uid) return; rchat.msgs.pop(); rchat.brouillon = q; rchat.erreur = (e instanceof TypeError || !e.message) ? 'Pas de réseau pour l’instant. Réessaie dans un moment.' : e.message; }   // sans réseau, fetch lance un TypeError (« Failed to fetch », « Load failed ») : le texte brut du navigateur n'est pas montré (Banc d'essai, 24 décembre 2026)
     rchat.occupe = false; if (S.view === 'regles') { render(); rchatBas(); }
   }
   const rchatBas = () => setTimeout(() => { const f = $('#rchatFil'); if (f) f.scrollTop = f.scrollHeight; }, 30);
@@ -7115,7 +7565,7 @@ Règle 8.1` }
       .then(r => r.ok ? r.json() : null).then(d => {
         if (!d || typeof d !== 'object') return;
         const avant = JSON.stringify(APPROB.statuts); APPROB.statuts = d; ls.set('fanion.animations', d);
-        if (avant !== JSON.stringify(d) && ['academie', 'regles', 'histoire', 'jeux', 'comps'].includes(S.view)) render();
+        if (avant !== JSON.stringify(d) && ['home', 'academie', 'regles', 'histoire', 'jeux', 'comps'].includes(S.view)) render();
       }).catch(() => { });
   }
   const leconVue = x => !x.aApprouver || APPROB.statuts[x.cle] === 'approuvee';
@@ -7942,7 +8392,7 @@ Règle 8.1` }
       ${ea.vues ? `<section class="card ea-resultats"><h2>Ton élan, image par image</h2>
         <p class="note ea-legende"><span style="color:#d4a800">━</span> ta colonne · <span>┅</span> ta colonne à l’adresse · <span style="color:#2bb5cf">━</span> épaules · <span style="color:#f08a3c">━</span> hanches · <span style="color:#ff5b5b">◯</span> ta tête à l’adresse</p>
         ${ea.vues.map(r => `<h3>${r.vue === 'face' ? 'De face' : 'De derrière'}</h3>
-          <div class="ea-images">${r.images.map((src, k) => `<figure><img src="${src}" alt="${esc(EA_PHASES[k])}"><figcaption>${esc(EA_PHASES[k])}</figcaption></figure>`).join('')}</div>
+          <div class="ea-images">${r.images.map((src, k) => `<figure>${imageSure(src) ? `<img src="${esc(imageSure(src))}" alt="${esc(EA_PHASES[k])}">` : ''}<figcaption>${esc(EA_PHASES[k])}</figcaption></figure>`).join('')}</div>
           ${r.mesures.length ? `<ul class="ea-mesures">${r.mesures.map(([n, x, aide]) => `<li><b>${esc(n)} : ${esc(x)}</b><small>${esc(aide)}</small></li>`).join('')}</ul>` : ''}`).join('')}
         </section>` : ''}
       ${ea.reponse ? `<section class="card elan-reponse"><h2>Ce que ${esc(MARQUE.personnage)} voit</h2><div class="elan-texte">${esc(ea.reponse).replace(/\n/g, '<br>')}</div>
@@ -9028,10 +9478,46 @@ Règle 8.1` }
       ${l ? `${departsHtml(l, 'Départ')}<p class="note">★ Responsable : il tient la carte de son foursome.</p>`
         : `<p class="note">${noms.length >= 2 ? 'Les foursomes ne sont pas encore formés.' : 'Il faut au moins deux inscrits pour former un foursome.'}</p>`}
       ${attente.length ? `<p class="note">En attente : ${esc(attente.join(', '))}</p>` : ''}
+      ${orga && noms.length >= 2 && !ca ? ensembleHtml(o, dt, noms, l) : ''}
       ${!o.comp && (o.jeux || {})[dt] ? `<p class="note">${esc(jeuTexte((o.jeux || {})[dt]))}</p>` : ''}
       ${orga && noms.length >= 2 && !ca ? `<div class="row"><button class="btn small" type="button" data-org-former="${esc(o.id)}|${dt}">${fs ? 'Modifier' : 'Répartir'}</button></div>` : ''}</section>
       ${o.comp ? ongletJeu(o, dt, orga) : l || ca ? ongletPointage(o, dt, orga) : ''}`;   // l'onglet Pointage n'est plus affiché : démarrer la ronde et ouvrir les cartes se font ici
   }
+  // Garder deux joueurs ensemble (idée n° 11 ; calculs dans quatuors.js) : les paires de cette sortie, « Séparer », puis deux joueurs à lier
+  function ensembleHtml(o, dt, noms, l) {
+    const paires = pairesDe(o, dt), ici = new Set(noms.map(n => L.norm(n)));
+    const pv = pairesValides(paires, noms);
+    const avis = l ? avisPaires(pv, l.map(g => g.joueurs), noms.filter(n => !l.some(g => g.joueurs.includes(n))), true) : [];
+    const gros = blocsEnsemble(noms, pv).filter(b => b.length > 4);
+    const opts = t => `<option value="">— ${t} —</option>` + noms.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+    return `<div class="ens" data-ens="${esc(o.id)}|${dt}"><div class="lbl">Garder ensemble</div>
+      <p class="note">Deux joueurs qui partent ensemble : Samuel les met dans le même départ quand il forme les départs (au hasard ou intelligemment). Pour cette sortie seulement.</p>
+      ${paires.length ? `<div class="list">${paires.map((p, i) => { const parti = p.filter(n => !ici.has(L.norm(n)));
+        return `<div class="item"><div><b>${esc(p[0])} et ${esc(p[1])}</b>${parti.length ? `<span>${esc(parti.join(' et '))} n’${parti.length > 1 ? 'sont' : 'est'} plus inscrit${parti.length > 1 ? 's' : ''} : la paire ne compte pas.</span>` : ''}</div>
+          <button class="btn ghost small" type="button" data-ens-separer="${i}">Séparer</button></div>`; }).join('')}</div>` : ''}
+      ${gros.map(b => `<p class="note">${esc(b.join(', '))} : ${b.length} joueurs liés, ça ne tient pas dans un départ. Samuel en séparera.</p>`).join('')}
+      ${avis.length ? `<p class="note">${avis.map(esc).join(' ')}</p>` : ''}
+      <div class="org-2"><label>Joueur<select data-ens-a>${opts('Joueur')}</select></label><label>Avec<select data-ens-b>${opts('Avec')}</select></label></div>
+      <div class="row"><button class="btn ghost small" type="button" data-ens-lier>Garder ensemble</button></div></div>`;
+  }
+  // Lier ou séparer une paire : gardée dans l'invitation (o.ensemble), sans refaire les départs déjà formés
+  document.addEventListener('click', async e => {
+    if (!e.target.closest) return;
+    const li = e.target.closest('[data-ens-lier]'), se = e.target.closest('[data-ens-separer]'), bloc = e.target.closest('[data-ens]');
+    if ((!li && !se) || !bloc) return;
+    const [id, j] = bloc.dataset.ens.split('|'), dt = +j, o = (S.offres || []).find(x => x.id === id); if (!o) return;
+    const avant = pairesDe(o, dt);
+    let liste, a = '', b = '';
+    if (li) { a = bloc.querySelector('[data-ens-a]').value; b = bloc.querySelector('[data-ens-b]').value;
+      const err = verifierPaire(avant, a, b); if (err) return toast(err);
+      liste = avant.concat([[a, b]]); }
+    else liste = avant.filter((_, i) => i !== +se.dataset.ensSeparer);
+    const ensemble = { ...(o.ensemble || {}), [dt]: liste };
+    (li || se).disabled = true;
+    try { await Store.saveOffre({ id: o.id, groupId: o.groupId, ensemble }, true); o.ensemble = ensemble; render();
+      toast(li ? `${a} et ${b} partiront ensemble.` : 'La paire est séparée.'); }
+    catch (er) { (li || se).disabled = false; toast('Enregistrement impossible : ' + er.message); }
+  });
   function ongletPointage(o, dt, orga) {
     const ca = (o.cartes || {})[dt], ids = ca ? [].concat(ca.ids || []) : [], br = (o.brouillons || {})[dt];
     const me = L.norm(monNomDans(o.groupId)), monF = ((o.foursomes || {})[dt] || []).find(g => g.joueurs.some(n => L.norm(n) === me));
@@ -9335,38 +9821,166 @@ Règle 8.1` }
     } catch (e) { }
     return t;
   }
-  // Qui doit à qui dans une partie : chaque perdant paie les gagnants, au prorata de leurs gains
+  // Qui doit à qui dans une partie : chaque perdant paie les gagnants, au prorata de leurs gains.
+  // En cents entiers, arrondis une seule fois, ici, paire par paire (défaut des cents, 22 décembre 2026) : les deux joueurs
+  // d'une paire lisent le même montant, et ce que chacun paie ou reçoit en tout reste juste (centsPaires).
+  // i : la place de celui qui paie dans g.players ; j : celle de celui qui reçoit ; c : en cents ; m : en dollars.
   function dettesPartie(g) {
-    const t = gainsPartie(g), pos = t.reduce((a, v) => a + Math.max(0, v), 0), out = [];
-    if (!pos) return out;
-    t.forEach((v, i) => { if (v < 0) t.forEach((w, j) => { if (w > 0) out.push({ de: g.players[i].name, a: g.players[j].name, m: -v * w / pos }); }); });
-    return out;
+    const t = gainsPartie(g), ps = g.players || [], pos = t.reduce((a, v) => a + Math.max(0, v), 0), cases = [];
+    if (!pos) return [];
+    t.forEach((v, i) => { if (v < 0) t.forEach((w, j) => { if (w > 0) cases.push({ i, j, x: -v * w / pos * 100 }); }); });
+    return centsPaires(cases, ps.map(p => (p && p.name) || '')).map(x => ({ de: ps[x.i].name, a: ps[x.j].name, i: x.i, j: x.j, c: x.c, m: x.c / 100 }));
+  }
+  // Arrondi au cent de dettes exactes { i (paie), j (reçoit), x (en cents, avec des fractions) } :
+  // 1. le total payé par chacun, puis le total reçu par chacun, sont arrondis au plus fort reste (le grand total est gardé) ;
+  // 2. chaque paire prend son montant arrondi en bas ou en haut, de façon à tomber juste sur ces totaux.
+  // Les égalités se départagent par le nom, puis par la place du joueur, jamais par l'ordre de lecture ni par la langue
+  // de l'appareil : le même résultat partout.
+  function centsPaires(cases, noms) {
+    const net = v => Math.round(v * 1e6) / 1e6, cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0), nom = k => String(noms[k] || '');
+    const cs = cases.map(c => ({ i: c.i, j: c.j, x: net(c.x) })).filter(c => c.x > 0);
+    cs.forEach(c => { c.f = Math.floor(c.x); c.r = net(c.x - c.f); });
+    // Les totaux de chacun, au plus fort reste, pour un grand total donné
+    const totaux = (cote, total) => {
+      const s = {}; cs.forEach(c => { s[c[cote]] = net((s[c[cote]] || 0) + c.x); });
+      const ks = Object.keys(s).map(Number), out = {}; ks.forEach(k => { out[k] = Math.floor(s[k]); });
+      let reste = total - ks.reduce((a, k) => a + out[k], 0);
+      ks.sort((a, b) => net(s[b] - Math.floor(s[b])) - net(s[a] - Math.floor(s[a])) || cmp(nom(a), nom(b)) || a - b)
+        .forEach(k => { if (reste > 0) { out[k]++; reste--; } });
+      return out;
+    };
+    const total = Math.round(net(cs.reduce((a, c) => a + c.x, 0))), R = totaux('i', total), C = totaux('j', total);
+    const rR = {}, rC = {}; Object.keys(R).forEach(k => { rR[k] = R[k]; }); Object.keys(C).forEach(k => { rC[k] = C[k]; });
+    cs.forEach(c => { rR[c.i] -= c.f; rC[c.j] -= c.f; });
+    // Qui prend le cent de plus : d'abord les plus grosses fractions (greedy), puis des échanges si un total n'est pas atteint
+    const pref = (a, b) => (b.r > 0) - (a.r > 0) || b.r - a.r || cmp(nom(a.i), nom(b.i)) || cmp(nom(a.j), nom(b.j)) || a.i - b.i || a.j - b.j;
+    const ordre = cs.slice().sort(pref), pris = new Set();
+    ordre.forEach(c => { if (c.r > 0 && rR[c.i] > 0 && rC[c.j] > 0) { pris.add(c); rR[c.i]--; rC[c.j]--; } });
+    const essaie = (i, vu) => {
+      for (const c of ordre) {
+        if (c.i !== i || pris.has(c) || vu.has(c.j)) continue; vu.add(c.j);
+        if (rC[c.j] > 0) { pris.add(c); rC[c.j]--; return true; }
+        for (const d of ordre) { if (d.j !== c.j || !pris.has(d)) continue;
+          pris.delete(d); pris.add(c); if (essaie(d.i, vu)) return true; pris.delete(c); pris.add(d); }
+      }
+      return false;
+    };
+    Object.keys(rR).map(Number).sort((a, b) => cmp(nom(a), nom(b)) || a - b).forEach(i => { while (rR[i] > 0 && essaie(i, new Set())) rR[i]--; });
+    return cs.map(c => ({ i: c.i, j: c.j, c: c.f + (pris.has(c) ? 1 : 0) })).filter(c => c.c > 0);
+  }
+  // Qui est qui dans « Qui doit quoi » (défaut des homonymes, 22 décembre 2026). Les joueurs d'une partie n'ont que leur nom
+  // (name, index, tee : pas d'identifiant). Une personne = son identifiant de fiche s'il y en a un (joueurId), sinon son nom
+  // tel qu'écrit, accents compris (seuls la casse et les espaces en trop ne comptent pas) : « Eric » et « Éric » sont deux
+  // personnes. Deux joueurs du même nom dans une même partie (deux « Luc ») sont deux personnes qu'on ne peut relier à
+  // aucune autre partie : chacun a sa propre ligne, rattachée à cette partie seulement.
+  // Le groupe compte aussi (Francois : « deux joueurs du même nom jamais mélangés ») : sans joueurId, une personne = son nom
+  // exact + le groupe de la partie (g.groupId). Le « Luc » du groupe A et celui du groupe B sont deux lignes, et « Réglé »
+  // avec l'un ne touche jamais l'autre (une même personne dans deux groupes a donc deux lignes : la prudence d'abord).
+  // Partie ou enjeu sans groupe (vieille donnée) : la personne n'est reliée à rien d'autre, sa ligne est propre à cette
+  // partie (ou cet enjeu).
+  const nomExact = n => String(n || '').normalize('NFC').replace(/\s+/g, ' ').trim().toLowerCase();
+  const cleNom = n => 'nom:' + nomExact(n);
+  const clePersonne = (n, gr) => 'nom:' + (gr.groupe ? 'g:' + gr.groupe : 'seul:' + gr.id) + '|' + nomExact(n);
+  // Les parties terminées et les enjeux gagnés, ramenés à la même forme : les noms, les dettes en cents (i paie j), la date.
+  // Une partie (ou un enjeu) reçue deux fois, après une resynchronisation, ne compte qu'une fois : sa version la plus récente.
+  function groupesComptes(games, listes) {
+    const uniques = l => { const m = new Map(); (l || []).forEach((x, n) => { const k = x && x.id != null ? 'i' + x.id : 'n' + n, y = m.get(k);
+      if (!y || (x.updatedAt || 0) >= (y.updatedAt || 0)) m.set(k, x); }); return [...m.values()]; };
+    const jour = t => t ? new Date(t).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' }) : '';
+    const parties = uniques(games).filter(g => g && g.status === 'terminée' && !confEnAttente(g)).map(g => {   // la carte attend ses confirmations : rien ne compte encore
+      const ps = g.players || [], quand = g.finishedAt || g.updatedAt || g.createdAt || 0;
+      return { id: 'p' + (g.id || ''), groupe: g.groupId || null, noms: ps.map(p => (p && p.name) || ''), ids: ps.map(p => (p && p.joueurId) || null), dettes: dettesPartie(g), quand, quoi: `la partie du ${jour(quand)}` };
+    });
+    return parties.concat(dettesListes(uniques(listes)).map(x => ({ ...x, quoi: `l’enjeu « ${x.nom} »` })));
   }
   // Mes soldes avec chaque joueur (+ : il me doit ; − : je lui dois), depuis le dernier « Réglé » avec lui
-  // (et la cagnotte du trou d'un coup : chacun des autres joueurs de la liste doit le montant au gagnant, listes.js)
-  function soldesProfil(games, noms, regles, listes) {
-    const moi = noms.filter(Boolean).map(L.norm), b = {};
-    const ajoute = (x, quand) => {
-      const d = moi.includes(L.norm(x.de)), a = moi.includes(L.norm(x.a)); if (d === a) return;
-      const autre = d ? x.a : x.de, k = L.norm(autre); if ((regles[k] || 0) >= quand) return;
-      b[k] = b[k] || { k, nom: autre, m: 0 }; b[k].m += a ? x.m : -x.m;
-    };
-    (games || []).filter(g => g.status === 'terminée' && !confEnAttente(g)).forEach(g => {   // la carte attend ses confirmations : rien ne compte encore
-      const quand = g.finishedAt || g.updatedAt || g.createdAt || 0;
-      dettesPartie(g).forEach(x => ajoute(x, quand));
+  // (et la cagnotte du trou d'un coup : chacun des autres joueurs de la liste doit le montant au gagnant, listes.js).
+  // Moi, dans une partie d'un groupe où j'ai une fiche (fiches : { groupe, noms, id }, une par groupe) : seulement le nom
+  // (ou les anciens noms) de MA fiche de ce groupe, ou son identifiant. Je peux m'appeler Alex dans A et Jean dans B, où un
+  // autre joueur s'appelle Alex : dans B, cet Alex n'est pas moi. Partie sans groupe, ou d'un groupe où je n'ai pas de fiche :
+  // tous mes noms comptent.
+  // Anciens noms (fiches : { groupe, nom, anciens, id }) : dans mon groupe, d'abord mon identifiant ou mon nom ACTUEL ; un
+  // ancien nom ne sert que si le nom actuel n'est pas dans la partie. Et si un autre joueur actuel du groupe porte aujourd'hui
+  // cet ancien nom (joueursGroupes : { groupe: [{ id, name }] }, la liste déjà chargée sur l'appareil), on ne peut pas savoir
+  // qui c'est : la partie n'est pas comptée, et c'est dit à l'écran. Liste du groupe pas encore chargée : on ne sait pas ; les montants de cette partie
+  // restent visibles, à part (so.aVerifier, « À vérifier au retour de la connexion »), hors des soldes et sans « Réglé ».
+  // Liste chargée et personne d'autre ne porte ce nom : l'ancien nom compte.
+  // Moi : ma fiche (mesIds), sinon un de mes noms écrit pareil, sinon un seul joueur dont le nom sans accents est le mien.
+  // Deux joueurs possibles : la partie n'est pas comptée, et c'est dit à l'écran (so.incertains).
+  // « Réglé » : rangé sous la clé de la personne (cleNom). Les anciens « Réglé », rangés sous le nom sans accents (L.norm),
+  // restent valides tels quels : ce qu'ils avaient soldé reste soldé. Si l'un d'eux couvre maintenant deux personnes
+  // (« Eric » et « Éric »), il est gardé tel quel, sans rien solder de plus ni recréer de dette, et c'est dit à l'écran (so.ambigus).
+  function soldesProfil(games, noms, regles, listes, mesIds, fiches, joueursGroupes) {
+    regles = regles || {}; noms = (noms || []).filter(Boolean);
+    const mesCles = new Set(noms.map(cleNom)), mesNorm = new Set(noms.map(L.norm)), ids = new Set((mesIds || []).filter(Boolean)), liens = [], incertains = [];
+    const parGroupe = {}; (fiches || []).filter(f => f && f.groupe).forEach(f => { const x = parGroupe[f.groupe] = parGroupe[f.groupe] || { actuels: [], anciens: [], ids: new Set() };
+      const ac = f.nom != null ? [f.nom] : (f.noms || []).slice(0, 1), an = f.nom != null ? (f.anciens || []) : (f.noms || []).slice(1);   // noms : l'actuel d'abord
+      x.actuels.push(...ac.filter(Boolean)); x.anciens.push(...an.filter(Boolean)); if (f.id) x.ids.add(f.id); });
+    const memeNom = (a, b) => cleNom(a) === cleNom(b) || L.norm(a) === L.norm(b);
+    groupesComptes(games, listes).forEach(gr => {
+      const id = k => gr.ids && gr.ids[k], cles = gr.noms.map((n, k) => id(k) ? 'id:' + id(k) : clePersonne(n, gr)), places = gr.noms.map((n, k) => k);
+      // Les joueurs (sans identifiant) dont le nom est l'un de ceux-là : écrit pareil, sinon sans accents
+      const parNom = l => { const c = new Set(l.map(cleNom)), n = new Set(l.map(L.norm)); const m = places.filter(k => !id(k) && c.has(cleNom(gr.noms[k])));
+        return m.length ? m : places.filter(k => !id(k) && n.has(L.norm(gr.noms[k]))); };
+      const f = gr.groupe && parGroupe[gr.groupe]; let moi, ancien = null;
+      if (f) {
+        moi = places.filter(k => id(k) && f.ids.has(id(k))); if (!moi.length) moi = parNom(f.actuels);
+        if (!moi.length) { moi = parNom(f.anciens); if (moi.length === 1) ancien = gr.noms[moi[0]]; }
+      } else {
+        moi = places.filter(k => id(k) ? ids.has(id(k)) : mesCles.has(cleNom(gr.noms[k])));
+        if (!moi.length) moi = places.filter(k => !id(k) && mesNorm.has(L.norm(gr.noms[k])));
+      }
+      if (!moi.length) return;
+      const pris = ancien != null && ((joueursGroupes || {})[gr.groupe] || []).some(p => p && !f.ids.has(p.id) && memeNom(p.name, ancien));   // mon ancien nom, porté aujourd'hui par un autre
+      if (moi.length > 1 || gr.ambigu || pris) { if (gr.ambigu || gr.dettes.length) incertains.push({ quoi: gr.quoi, quand: gr.quand, ambigu: !!gr.ambigu, ...(pris ? { ancien } : {}) }); return; }
+      const personne = k => cles.filter(c => c === cles[k]).length > 1 ? { k: cles[k] + '#' + gr.id + '#' + k, nom: gr.noms[k], seul: gr.quoi } : { k: cles[k], nom: gr.noms[k] };
+      const verifier = ancien != null && !(joueursGroupes || {})[gr.groupe];   // la liste du groupe n'est pas sur l'appareil
+      const ou = { groupe: gr.groupe, quoi: gr.quoi, ...(verifier ? { verifier: true } : {}) };
+      gr.dettes.forEach(x => {
+        if (x.i === moi[0]) liens.push({ ...personne(x.j), ...ou, c: -x.c, quand: gr.quand });
+        else if (x.j === moi[0]) liens.push({ ...personne(x.i), ...ou, c: x.c, quand: gr.quand });
+      });
     });
-    dettesListes(listes).forEach(x => ajoute(x, x.quand));
-    return Object.values(b).map(x => ({ ...x, m: Math.round(x.m * 100) / 100 })).filter(x => Math.abs(x.m) >= 0.01).sort((x, y) => y.m - x.m);
+    const coupe = l => Math.max(regles[l.k] || 0, regles[L.norm(l.nom)] || 0), b = {};
+    liens.forEach(l => {
+      if (coupe(l) >= l.quand) return;
+      const kb = (l.verifier ? 'verifier:' : '') + l.k, x = b[kb] = b[kb] || { k: kb, nom: l.nom, c: 0, q: -1, verifier: !!l.verifier };
+      if (l.quand > x.q || (l.quand === x.q && l.nom < x.nom)) { x.nom = l.nom; x.q = l.quand; x.quoi = l.quoi; }   // le nom tel qu'écrit la dernière fois
+      x.c += l.c; x.groupe = l.groupe; if (l.seul) x.seul = l.seul;
+    });
+    const ligneSo = x => ({ k: x.k, nom: x.nom, m: x.c / 100, groupe: x.groupe || null, quoi: x.quoi, ...(x.seul ? { seul: x.seul } : {}) });
+    const so = Object.values(b).filter(x => x.c && !x.verifier).map(ligneSo).sort((x, y) => y.m - x.m);
+    so.aVerifier = Object.values(b).filter(x => x.c && x.verifier).map(ligneSo).sort((x, y) => y.m - x.m);   // à part : jamais additionnés aux soldes sûrs
+    so.incertains = incertains;
+    // Les anciens « Réglé » qui couvrent maintenant deux personnes ou plus
+    so.ambigus = Object.entries(regles).filter(([k]) => !/^(nom|id):/.test(k)).map(([n, t]) => {
+      const qui = new Map(); liens.filter(l => l.quand <= t && L.norm(l.nom) === n).forEach(l => { if (!qui.has(l.k)) qui.set(l.k, l.nom); });
+      return qui.size > 1 ? { quand: t, noms: [...qui.values()] } : null;
+    }).filter(Boolean);
+    return so;
   }
 
+  // Au retour du réseau, des comptes faits hors ligne sont rechargés depuis la base
+  if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-ar-recharger]')) { S.profil = null; render(); } });
+  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('online', () => { if (S.profil && S.profil.horsLigne) { S.profil = null; if (['profil', 'argent', 'compte', 'listes'].includes(S.view)) render(); } });
   async function chargerProfil() {
     const P = { recs: [], jeux: [] };
-    try {
-      if (Store.mode === 'cloud') P.recs = await Store.myPlayers();
-      else { const me = L.norm(ls.get('pelland.me', '') || ''); P.recs = me ? (await Store.listPlayers(true, true)).filter(p => L.norm(p.name) === me) : []; }
-    } catch (e) { }
-    try { P.jeux = await Store.listGames(); } catch (e) { }
-    try { P.listes = await chargerListes(P.jeux); } catch (e) { P.listes = []; }
+    // Une demande qui ne revient pas (hors réseau) ne laisse plus « Chargement… » pour toujours : on attend au plus 1,5 s hors ligne,
+    // 10 s sinon, puis on montre ce que l'appareil sait déjà (Banc d'essai, cas 7, 24 décembre 2026)
+    const auPlus = (p, repli) => Promise.race([Promise.resolve(p).catch(() => repli), new Promise(r => setTimeout(() => r(repli), navigator.onLine === false ? 1500 : 10000))]);
+    // La dernière copie de mes fiches (avec les « Régler ») reste sur l'appareil, pour ce compte seulement : hors réseau, les comptes restent justes
+    const cleRecs = 'fanion.mesfiches.' + (Store.uid || ''), RIEN = {};
+    if (Store.mode === 'cloud') { const r = await auPlus(Store.myPlayers(), RIEN); if (r === RIEN) P.recs = Store.uid ? ls.get(cleRecs, []) || [] : []; else { P.recs = r || []; if (Store.uid) ls.set(cleRecs, P.recs); } }
+    else { const me = L.norm(ls.get('pelland.me', '') || ''); P.recs = me ? ((await auPlus(Store.listPlayers(true, true), [])) || []).filter(p => L.norm(p.name) === me) : []; }
+    // Réseau lent (pas de réponse à temps) ou absent : la copie de l'appareil, et la page le dit. Jamais un faux « rien à payer »
+    // (ChatGPT, dossier 7afb153f, 24 décembre 2026)
+    const PAS = {}, j = await auPlus(Store.listGames(), PAS);
+    P.copie = j === PAS || navigator.onLine === false || !!Store.lectureCopie;
+    P.jeux = j === PAS ? (Store.partiesCopie ? Store.partiesCopie() : []) : (j || []);
+    const li = await auPlus(chargerListes(P.jeux), PAS);
+    if (li === PAS) P.copie = true;
+    P.listes = li === PAS ? [] : (li || []);
+    P.horsLigne = P.copie;
     S.profil = P; S.profilForm = null; if (['profil', 'argent', 'compte', 'listes'].includes(S.view)) render();   // « listes » : Qui doit quoi au bas de Pari (sinon « Chargement… » restait)
   }
   const premier = (recs, k) => (recs.map(x => x[k]).find(v => v != null && String(v).trim() !== '') || '');
@@ -9430,12 +10044,37 @@ Règle 8.1` }
   function carteMembreHtml(c) {
     const choisir = t => `<label class="btn${c ? ' ghost' : ''} pf-carte-btn">${t}<input type="file" id="pfCarte" accept="image/*" hidden></label>`;
     return `<section class="card pf-carte"><h2>Carte de membre</h2>
-      ${c ? `<img class="pf-carte-img" src="${esc(c)}" alt="Ma carte de membre">
+      ${c ? `${imageSure(c) ? `<img class="pf-carte-img" src="${esc(imageSure(c))}" alt="Ma carte de membre">` : ''}
         <div class="pf-carte-actions">${choisir('Remplacer')}<button class="btn ghost" type="button" data-pf-cartex>${S.pfCarteX ? 'Confirmer ?' : 'Enlever'}</button></div>`
       : `<p class="note">Ajoute une photo de ta carte de membre : prends-la avec le téléphone ou choisis une image.</p>${choisir('Téléverser ma carte')}`}
     </section>`;
   }
 
+  // ---------- Le nouveau Réglage (22 décembre 2026) : les morceaux propres au Fanion, rangés par SPORT.reglagesMenu ----------
+  // Mon Fanion : la carte de membre en photo, facultative, sous le profil de golfeur (seulement si le profil existe)
+  function carteReglage() {
+    const P = S.profil; if (!P || !P.recs.length) return '';
+    return carteMembreHtml(premier(P.recs, 'carteMembre'));
+  }
+  // Notification : les notifications de l'app sur cet appareil (Push, textos-push.js) ; « Activer » si elles ne le sont pas
+  function notifReglage() {
+    if (typeof Push === 'undefined' || Store.mode !== 'cloud' || Store.needLogin) return '';
+    if (Push.on()) return `<h3 class="acct-h">Notification de l’app</h3><div class="acct-box acct-g"><div><b>Activées sur cet appareil</b><small>Les nouvelles dates, les rappels, le début des parties et les résultats. Pour les couper : les réglages du téléphone.</small></div></div>`;
+    return pushCard();
+  }
+  // Aide : la petite fenêtre commune (aide.js), la même que 💡 et ? en haut de l'écran
+  function aideReglage() {
+    if (!window.Aide) return '';
+    return `<h3 class="acct-h">Aide</h3><div class="acct-box acct-g"><div><b>Une question ou une idée ?</b><small>Écris à l’équipe du Fanion. Tu retrouves ton message et notre réponse dans ton compte.</small></div>
+      <div class="row rg-aide"><button class="btn ghost small" data-aide="question" type="button">Demander</button><button class="btn ghost small" data-aide="idee" type="button">Proposer</button></div></div>`;
+  }
+  // Mon Fanion : le bloc commun Installer (reglages.js) sous le titre « Sur cet appareil » ; caché avec lui quand l'app est installée
+  function appareilReglage(rg) {
+    const inst = rg && rg.querySelector('[data-rg="installer"]'); if (!inst || inst.parentNode.classList.contains('rg-appareil')) return;
+    const z = document.createElement('div'); z.className = 'rg-appareil'; z.dataset.sec = (SPORT.reglagesSections || {}).installer || 'profil';
+    z.innerHTML = '<h3 class="acct-h">Sur cet appareil</h3>';
+    inst.before(z); z.appendChild(inst);
+  }
   function lireProfil() {
     const f = S.profilForm; if (!f) return;
     const v = s => { const e = $(s); return e ? e.value : null; };
@@ -9504,31 +10143,61 @@ Règle 8.1` }
   function argentSections() {
     if (!S.profil) { if (!S.profilCharge) { S.profilCharge = true; chargerProfil().finally(() => { S.profilCharge = false; }); } return '<p class="note">Chargement…</p>'; }
     const P = S.profil, gj = gainsJoueurs(P.jeux);
+    const horsLigne = P.horsLigne ? `<p class="note">${navigator.onLine === false ? 'Hors réseau' : 'Le réseau ne répond pas'} : ces comptes viennent de la copie gardée sur ton appareil (tes parties les plus récentes) et peuvent être incomplets. Ils se mettent à jour au retour du réseau. <button class="linkbtn" type="button" data-ar-recharger>Réessayer</button></p>` : '';
     const signe = m => (m > 0 ? '+' : m < 0 ? '−' : '') + fmt$(Math.abs(m));
     const classement = `<section class="card ar-gains"><h2>Gain</h2>
       ${gj.length ? `<ol class="ar-liste">${gj.map((x, i) => `<li><span class="ar-rang">${i + 1}</span><span class="ar-nom">${esc(x.nom)}<small>${x.n} partie${x.n > 1 ? 's' : ''}</small></span><b class="${x.m > 0 ? 'plus' : x.m < 0 ? 'moins' : ''}">${signe(x.m)}</b></li>`).join('')}</ol>
         <p class="note">Le total de chaque joueur, pour toutes les parties terminées où il y avait de l’argent en jeu (le jeu et les extras).</p>`
-      : '<p class="note">Aucune partie terminée avec de l’argent en jeu pour l’instant.</p>'}</section>`;
+      : P.horsLigne ? '<p class="note">Aucune partie gardée sur ton appareil : le classement s’affichera au retour du réseau.</p>' : '<p class="note">Aucune partie terminée avec de l’argent en jeu pour l’instant.</p>'}</section>`;
     let comptes = '';
     if (P.recs.length) {
       const noms = [P.recs[0].name, ...P.recs.map(x => x.name), ...P.recs.flatMap(x => x.anciensNoms || [])];
-      const so = soldesProfil(P.jeux, noms, reglesProfil(P.recs), P.listes), doivent = so.filter(x => x.m > 0), dois = so.filter(x => x.m < 0);
-      const ligne = x => `<li class="pf-solde"><span>${esc(x.nom)}</span><b class="${x.m > 0 ? 'plus' : 'moins'}">${fmt$(Math.abs(x.m))}</b><button class="btn ghost small" type="button" data-pf-regle="${esc(x.k)}">${S.pfConfirme === x.k ? 'Confirmer ?' : 'Réglé'}</button></li>`;
+      const so = soldesProfil(P.jeux, noms, reglesProfil(P.recs), P.listes, P.recs.map(r => r.id), P.recs.map(r => ({ groupe: r.groupId, nom: r.name, anciens: r.anciensNoms || [], id: r.id })), joueursParGroupe()), doivent = so.filter(x => x.m > 0), dois = so.filter(x => x.m < 0);
+      const ligne = x => `<li class="pf-solde"><span>${esc(x.nom)}${precisionLigne(x, so, nomsGroupes())}</span><b class="${x.m > 0 ? 'plus' : 'moins'}">${fmt$(Math.abs(x.m))}</b><button class="btn ghost small" type="button" data-pf-regle="${esc(x.k)}">${S.pfConfirme === x.k ? 'Confirmer ?' : 'Régler'}</button></li>`;
       comptes = `<section class="card pf-argent"><h2>Qui doit quoi</h2>
         ${so.length ? `${doivent.length ? `<div class="lbl">Ils te doivent</div><ul class="pf-soldes">${doivent.map(ligne).join('')}</ul>` : ''}
           ${dois.length ? `<div class="lbl">Tu leur dois</div><ul class="pf-soldes">${dois.map(ligne).join('')}</ul>` : ''}
           ${(P.listes || []).filter(x => x.gagnant && joueursPari(x).some(n => noms.some(m => L.norm(m) === L.norm(n)))).map(x => `<p class="note">⛳ Comprend la cagnotte « ${esc(x.nom)} » : ${esc(x.gagnant.nom)} a réussi un trou d’un coup ; chacun des autres lui doit ${fmt$(+x.montant || 0)}.</p>`).join('')}
-          <p class="note">Qui te doit et à qui tu dois, selon les parties terminées : chaque perdant paie les gagnants, au prorata. « Réglé » remet le compte à zéro avec ce joueur.</p>`
-        : '<p class="note">Personne ne te doit rien et tu ne dois rien à personne.</p>'}</section>`;
+          <p class="note">Qui te doit et à qui tu dois, selon les parties terminées : chaque perdant paie les gagnants, au prorata. « Régler » remet le compte à zéro avec ce joueur.</p>`
+        : so.aVerifier.length ? '' : P.horsLigne ? '<p class="note">Rien à afficher pour l’instant d’après la copie de ton appareil. Tes vrais comptes s’afficheront au retour du réseau.</p>' : '<p class="note">Personne ne te doit rien et tu ne dois rien à personne.</p>'}${aVerifierHtml(so)}${notesComptes(so)}</section>`;
     }
-    return classement + comptes;
+    return horsLigne + classement + comptes;
+  }
+  // Les cas où l'app ne peut pas savoir qui est qui (homonymes, 22 décembre 2026) : une petite note, rien de compté en silence
+  const jourLong = t => new Date(t).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long', year: 'numeric' });
+  // Deux lignes au même nom : on dit laquelle est laquelle (le nom du groupe s'il est connu sur l'appareil, sinon la partie)
+  const nomsGroupes = () => { const m = {}; (Store._mesGroupes || []).forEach(r => { if (r && r.group_id && r.groupe && r.groupe.name) m[r.group_id] = r.groupe.name; });
+    (S.groups || []).forEach(g => { if (g && g.id && g.name && !m[g.id]) m[g.id] = g.name; }); return m; };
+  // Les joueurs de chaque groupe déjà chargés sur l'appareil (S.players, par groupId) : sans appel réseau. Un groupe absent = inconnu.
+  const joueursParGroupe = () => { const m = {}; (S.players || []).forEach(p => { if (p && p.groupId) (m[p.groupId] = m[p.groupId] || []).push({ id: p.id, name: p.name }); }); return m; };
+  function precisionLigne(x, so, groupes) {
+    if (x.seul) return `<small> · l’un des deux « ${esc(x.nom)} » de ${esc(x.seul)}</small>`;
+    if (!so.some(y => y !== x && cleNom(y.nom) === cleNom(x.nom))) return '';
+    return `<small> · ${esc(x.groupe && (groupes || {})[x.groupe] ? 'groupe ' + groupes[x.groupe] : x.quoi || '')}</small>`;
+  }
+  function notesComptes(so) {
+    const n = [];
+    (so.incertains || []).forEach(x => n.push(x.ancien != null ? `${x.quoi} : « ${x.ancien} » était ton ancien nom, mais un autre joueur du groupe le porte aujourd’hui. Rien n’y est compté ici.` : x.ambigu ? `${x.quoi} : deux joueurs portent le nom du gagnant. Rien n’y est compté ici.`
+      : `${x.quoi} : deux joueurs portent ton nom. Rien n’y est compté ici.`));
+    (so.ambigus || []).forEach(x => { const u = [...new Set(x.noms)]; n.push(`Un ancien « Réglé » du ${jourLong(x.quand)} visait ${u.length > 1 ? 'à la fois ' + u.join(' et ') : 'plusieurs joueurs nommés ' + u[0]}. Ce qui précède cette date reste réglé pour chacun ; vérifie avec eux au besoin.`); });
+    return n.map(t => `<p class="note pf-incertain">⚠️ ${esc(t[0].toUpperCase() + t.slice(1))}</p>`).join('');
+  }
+  // Les montants d'une vieille partie où seul mon ancien nom paraît, quand la liste des joueurs du groupe n'est pas encore
+  // sur l'appareil : visibles, mais à part, et « Régler » inactif (rien n'est écrit tant qu'on ne sait pas qui c'est)
+  function aVerifierHtml(so) {
+    if (!(so.aVerifier || []).length) return '';
+    return `<div class="lbl">À vérifier au retour de la connexion</div><ul class="pf-soldes pf-verifier">${so.aVerifier.map(x => `<li class="pf-solde"><span>${esc(x.nom)}<small> · ${x.m > 0 ? 'te doit' : 'tu lui dois'}, ${esc(x.quoi || '')}</small></span><b class="${x.m > 0 ? 'plus' : 'moins'}">${fmt$(Math.abs(x.m))}</b><button class="btn ghost small" type="button" disabled aria-disabled="true">Régler</button></li>`).join('')}</ul>
+      <p class="note">Dans ces parties, tu jouais sous ton ancien nom. Dès que la liste des joueurs du groupe sera chargée, on vérifiera que personne d’autre ne porte ce nom. Ces montants ne sont pas comptés dans tes soldes.</p>`;
   }
   async function reglerProfil(k) {
     const P = S.profil; if (!P) return;
+    if (/^verifier:/.test(String(k))) return;   // à vérifier : jamais de « Réglé »
     if (S.pfConfirme !== k) { S.pfConfirme = k; render(); return; }
-    S.pfConfirme = null; const regles = { ...reglesProfil(P.recs), [k]: Date.now() };
-    try { for (const r of P.recs) { await Store.majJoueur(r.id, { regles }); r.regles = regles; } toast('C’est réglé.'); render(); }
-    catch (e) { toast('Impossible d’enregistrer : ' + (e.message || e)); }
+    // Chaque fiche (une par groupe) garde ses propres « Réglé » : on n'y ajoute que la clé de cette paire, sans recopier
+    // celles des autres groupes. Une écriture qui échoue laisse les autres fiches telles quelles (la lecture prend le plus récent).
+    S.pfConfirme = null; const quand = Date.now();
+    try { for (const r of P.recs) { const regles = { ...(r.regles || {}), [k]: quand }; await Store.majJoueur(r.id, { regles }); r.regles = regles; } toast('C’est réglé.'); render(); }
+    catch (e) { toast('Impossible d’enregistrer : ' + (e.message || e)); render(); }
   }
   document.addEventListener('click', e => {
     if (['argent', 'listes'].includes(S.view) && e.target.closest) {
@@ -9558,6 +10227,61 @@ Règle 8.1` }
     const fi = e.target.files && e.target.files[0]; if (!fi) return;
     lireProfil(); const ph = await photoProfil(fi); if (!ph) return toast('Cette image ne s’ouvre pas.');
     S.profilForm.photo = ph; render();
+  });
+  // ==== src/golf/preferences.js ====
+  // ---------- Mes préférences de jeu (nouveau Réglage, d'après la maquette de ChatGPT, 22 décembre 2026) ----------
+  // Gardées sur cet appareil seulement (ls), aucune donnée en base. Seuls les réglages qui ont un vrai effet sont là :
+  //  - Distances : les verges des trous (carte de pointage) et des tertres (fiche du terrain), en verges ou en mètres ;
+  //  - Jeu préféré : choisi d'avance dans Nouvelle partie, quand le nombre de joueurs le permet.
+  // Pas bâtis (voir le rapport du 22 décembre 2026) : « Pointage » (les jeux comptent au net : cacher le brut ou le net
+  // à un seul endroit tromperait), Stableford (pas un jeu de Nouvelle partie, seulement une compétition), la saisie
+  // vocale (cachée, Francois doit décider). La section Samuel est dans suggestion.js (23 décembre 2026).
+  const PREF_DISTANCE = 'pelland.prefDistance', PREF_JEU = 'pelland.prefJeu';
+  // [clé, nom, à qui ça s'applique] ; '' = aucun jeu (on compte les coups, au brut et au net : la partie par coups)
+  const JEUX_PREFERES = [['', 'Aucun', 'Partie par coups'], ['vegas', 'Vegas', 'À 4 joueurs'], ['skins', 'Skins', 'À 2, 3 ou 4'], ['match', 'Partie par trous', 'À 2 joueurs']];
+  const enMetres = () => ls.get(PREF_DISTANCE, 'verges') === 'metres';
+  // Une distance en verges, écrite dans l'unité choisie (1 verge = 0,9144 m) ; sans préférence : en verges, comme avant
+  function distanceTexte(verges) {
+    const v = Number(verges) || 0;
+    return enMetres() ? `${Math.round(v * 0.9144).toLocaleString('fr-CA')} m` : `${v.toLocaleString('fr-CA')} v`;
+  }
+  function jeuPrefere() { const k = ls.get(PREF_JEU, ''); return JEUX_PREFERES.some(x => x[0] === k) ? k : ''; }
+  // Nouvelle partie : tant que l'organisateur n'a pas touché au choix du jeu (S.jeuPrefPour = ce brouillon), le jeu préféré
+  // est choisi s'il se joue avec ce nombre de joueurs ; sinon, « Pas de jeu » (le choix par défaut). Rien dans le brouillon lui-même.
+  function appliquerJeuPrefere(d) {
+    const f = jeuPrefere(); if (!f || S.jeuPrefPour !== d) return;
+    const pp = { vegas: '0.25', match: '10' }, defaut = ['', '1', '0.25', '10'].includes(d.perPoint);
+    if (gamesFor(d.count).includes(f)) { d.sansJeu = false; d.format = f; d.mode = 'bas'; if (defaut) d.perPoint = pp[f] || '1'; }
+    else { d.sansJeu = true; d.mode = 'full'; if (defaut) d.perPoint = '1'; }
+  }
+  // La note sous le choix du jeu, pour que l'organisateur sache d'où vient ce choix
+  function noteJeuPrefere(d) {
+    const f = jeuPrefere(); if (!f || S.jeuPrefPour !== d) return '';
+    const nom = (JEUX_PREFERES.find(x => x[0] === f) || [])[1];
+    return `<p class="note pref-note">Ton jeu préféré (Réglage) : ${esc(nom)}${gamesFor(d.count).includes(f) ? '' : `, ${esc((JEUX_PREFERES.find(x => x[0] === f) || [])[2].toLowerCase())}`}.</p>`;
+  }
+  // La boîte « Mes préférences de jeu », dans Mon Fanion
+  function prefsReglage() {
+    const m = enMetres(), j = jeuPrefere();
+    const choix = (cle, val, on, b, s) => `<button type="button" data-pref="${cle}" data-val="${val}" aria-pressed="${on}"><b>${b}</b>${s ? `<small>${s}</small>` : ''}</button>`;
+    return `<h3 class="acct-h">Mes préférences de jeu</h3><div class="acct-box pref-box">
+      <div class="pref-ligne"><div><b>Distances</b><small>Sur la carte de pointage et la fiche du terrain.</small></div>
+        <div class="seg pref-choix" role="group" aria-label="Distances">${choix('distance', 'verges', !m, 'Verges', '')}${choix('distance', 'metres', m, 'Mètres', '')}</div></div>
+      <div class="pref-ligne"><div><b>Jeu préféré</b><small>Choisi d’avance quand tu crées une partie.</small></div>
+        <div class="seg pref-choix" role="group" aria-label="Jeu préféré">${JEUX_PREFERES.map(([k, n, s]) => choix('jeu', k, j === k, esc(n), esc(s))).join('')}</div></div>
+      <p class="note">Gardées sur cet appareil.</p></div>`;
+  }
+  function choisirPref(cle, val) {
+    if (cle === 'distance') { ls.set(PREF_DISTANCE, val === 'metres' ? 'metres' : 'verges'); toast(val === 'metres' ? 'Distances en mètres.' : 'Distances en verges.'); }
+    else if (cle === 'jeu') { const x = JEUX_PREFERES.find(y => y[0] === val) || JEUX_PREFERES[0]; ls.set(PREF_JEU, x[0]);
+      toast(x[0] ? `Jeu préféré : ${x[1]}. Il sera choisi d’avance dans Nouvelle partie.` : 'Aucun jeu préféré.'); }
+    else return;
+    render();
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-pref]'); if (!b) return;
+    e.preventDefault(); if (typeof lireProfil === 'function') lireProfil();   // garde ce qui est tapé dans le profil de golfeur
+    choisirPref(b.dataset.pref, b.dataset.val);
   });
   // ==== src/golf/listes.js ====
   // =====================================================================
@@ -9635,12 +10359,21 @@ Règle 8.1` }
     }
     return l.sort((a, b) => (b.annee - a.annee) || ((b.createdAt || 0) - (a.createdAt || 0)));
   }
-  // Les dettes des cagnottes gagnées : chacun des autres joueurs de la liste doit le montant au gagnant
+  // Les dettes des cagnottes gagnées : chacun des autres joueurs de la liste doit le montant au gagnant.
+  // Une entrée par enjeu, de la même forme qu'une partie pour « Qui doit quoi » (groupesComptes, profil.js) : les noms,
+  // les dettes en cents (i paie j), la date. Le gagnant est reconnu à son nom exact (cleNom), sinon au nom sans accents
+  // s'il n'y a qu'un joueur possible ; deux joueurs possibles (deux « Luc ») : ambigu, rien ne compte (homonymes, 22 décembre 2026).
   function dettesListes(listes) {
-    const out = [];
-    (listes || []).filter(x => x.gagnant).forEach(x => joueursPari(x).filter(n => L.norm(n) !== L.norm(x.gagnant.nom))
-      .forEach(n => out.push({ de: n, a: x.gagnant.nom, m: +x.montant || 0, quand: x.gagnant.quand || 0 })));
-    return out;
+    return (listes || []).filter(x => x.gagnant).map(x => {
+      const noms = joueursPari(x).slice(), g = x.gagnant.nom || '', c = Math.round((+x.montant || 0) * 100), places = noms.map((n, k) => k);
+      let w = places.filter(k => cleNom(noms[k]) === cleNom(g));
+      if (!w.length) w = places.filter(k => L.norm(noms[k]) === L.norm(g));
+      const e = { id: 'l' + x.id, groupe: x.groupId || null, nom: x.nom || '', noms, quand: x.gagnant.quand || 0, dettes: [] };
+      if (w.length > 1) return { ...e, ambigu: true };
+      if (!w.length) { noms.push(g); w = [noms.length - 1]; }
+      if (c > 0) noms.forEach((n, k) => { if (k !== w[0]) e.dettes.push({ de: n, a: g, i: k, j: w[0], c, m: c / 100 }); });
+      return e;
+    });
   }
 
   // ---------- L'écran Enjeux (organisateur : créer, déclarer ; participant : ceux dont il fait partie) ----------
@@ -10032,6 +10765,17 @@ Règle 8.1` }
     if (!g.corrections.length) delete g.corrections;
     return { g, conflits };
   }
+  // Notre premier envoi n'a jamais été confirmé : on ne sait pas d'où l'autre est parti. Ce qui est en ligne reste ; nos scores s'ajoutent
+  // aux cases vides, et chaque score différent devient une question (dossier 68b8d28e)
+  function baseInconnue(eux, moi) {
+    const ev = {}; Object.keys(moi.events || {}).forEach(h => { const e = (eux.events || {})[h] || {}; ev[h] = {}; Object.keys(moi.events[h] || {}).forEach(k => { if (k in e) ev[h][k] = moi.events[h][k]; }); });
+    return { ...moi, ownerUid: moi.ownerUid, scores: {}, events: ev };
+  }
+  // Les scores que la base a refusés : ceux qu'on a changés, et que la carte en ligne ne montre pas
+  function scoresRefuses(base, eux, moi) {
+    if (eux && !memesJoueurs(eux, moi)) return [];
+    return cellulesDe(base, moi).filter(([h, i]) => { const m = caseDe(moi, h, i); return m != null && (!base || m !== caseDe(base, h, i)) && (!eux || m !== caseDe(eux, h, i)); }).map(([h, i]) => ({ h, i, moi: caseDe(moi, h, i) }));
+  }
   // Le prénom à afficher. Un conflit gardé par une version d'avant (sans « sur ») peut nommer la mauvaise personne : on le recalcule avec
   // l'historique de la carte, sans toucher aux scores. Aucune preuve, ou deux joueurs du même nom : personne n'est nommé.
   function autreDuConflit(g, c) {
@@ -10040,10 +10784,62 @@ Règle 8.1` }
   }
   // Quand les deux ont touché au même score : une question, et les deux réponses
   function conflitsHtml(g) {
-    const l = (ls.get(Store.cleFile('conflits'), {}) || {})[g.id] || []; if (!l.length) return '';
-    return `<section class="card conflit"><h2>Conflit de score</h2><p class="note">Quelqu’un d’autre a corrigé la carte en même temps que toi. Lequel est le bon?</p>
+    const l = (ls.get(Store.cleFile('conflits'), {}) || {})[g.id] || [], refus = refusHtml(g); if (!l.length) return refus;
+    return refus + `<section class="card conflit"><h2>Conflit de score</h2><p class="note">Quelqu’un d’autre a corrigé la carte en même temps que toi. Lequel est le bon?</p>
       ${l.map((c, k) => `<div class="conflit-l"><span><b>Trou ${c.h}</b> · ${esc((g.players[c.i] || {}).name || '')}</span><span class="row"><button class="btn small" type="button" data-conflit="${k}|moi">${c.moi == null ? 'Rien' : c.moi} (le tien)</button><button class="btn ghost small" type="button" data-conflit="${k}|eux">${c.eux == null ? 'Rien' : c.eux} (${esc(prenomDe(autreDuConflit(g, c)) || 'en ligne')})</button></span></div>`).join('')}</section>`;
   }
+  // « Non enregistré » reste sur la carte et à l'Accueil jusqu'à ce que la personne le ferme (dossier 68b8d28e). Rangé par compte.
+  const refusDe = () => ls.get(Store.cleFile('refus'), {}) || {};
+  // Effacée en ligne par quelqu'un d'autre pendant que nos scores attendaient : elle ne revient que si la personne le demande
+  const effaceesDe = () => Object.keys(ls.get(Store.cleFile('file'), {}) || {}).filter(id => ls.get(Store.cleFile('file'), {})[id].effacee);
+  // Les scores en attente, nommés avant le choix : « Laisser » les perd pour de bon (ChatGPT, dossier af873560)
+  function scoresEnAttente(g, base) {
+    const l = [];
+    for (const h of Object.keys(g.scores || {})) (g.players || []).forEach((p, i) => { const v = caseDe(g, h, i); if (v !== (base ? caseDe(base, h, i) : null)) l.push({ h: +h, nom: p.name || '', v }); });
+    return l.sort((a, b) => a.h - b.h);
+  }
+  function effaceeHtml(id) {
+    const g = ls.get(Store.cleFile('file'), {})[id], l = scoresEnAttente(g, (ls.get(Store.cleFile('depart'), {}) || {})[id]);
+    const ou = [g.course && g.course.name, g.createdAt && new Date(g.createdAt).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' })].filter(Boolean).join(', ');
+    return `<section class="card conflit" role="status"><h2>Partie effacée</h2>${ou ? `<p><b>${esc(ou)}</b></p>` : ''}<p class="note">Quelqu’un a effacé cette partie. ${l.length ? (l.length > 1 ? 'Ces scores ne sont' : 'Ce score n’est') + ' plus que sur cet appareil :' : 'Tes derniers changements ne sont plus que sur cet appareil.'}</p>
+      ${l.map(x => `<div class="conflit-l"><span><b>Trou ${x.h}</b> · ${esc(x.nom)}</span><span>${x.v == null ? 'score enlevé' : x.v}</span></div>`).join('')}
+      <p class="note">« Remettre » ramène la partie pour tout le monde. « Laisser » efface ${l.length > 1 ? 'ces scores' : l.length ? 'ce score' : 'ces changements'} pour de bon.</p>
+      <div class="row"><button class="btn small" type="button" data-effacee-remettre="${esc(id)}" data-vu="${esc(String(g.updatedAt))}">Remettre</button><button class="btn ghost small" type="button" data-effacee-laisser="${esc(id)}" data-vu="${esc(String(g.updatedAt))}">Laisser</button></div></section>`;
+  }
+  function refusHtml(g) {
+    if (effaceesDe().includes(g.id)) return effaceeHtml(g.id);
+    const r = refusDe()[g.id]; if (!r) return '';
+    const l = (r.scores || []).filter(x => g.players[x.i]);
+    return `<section class="card conflit" role="status"><h2>Score non enregistré</h2>${l.map(x => { const v = caseDe(g, x.h, x.i); return `<div class="conflit-l"><span><b>Trou ${x.h}</b> · ${esc(g.players[x.i].name || '')}</span><span>Ton ${x.moi} n’a pas été enregistré. ${v == null ? 'La carte n’a pas de score.' : v === x.moi ? `La carte montre maintenant ${v}.` : `La carte montre ${v}.`}</span></div>`; }).join('')}
+      <p class="note">${l.length ? '' : 'Tes derniers changements n’ont pas été enregistrés. '}${isOwner() ? '' : 'Quelqu’un d’autre est responsable de cette carte. Pour corriger, touche « Diriger » ou parle-lui.'}</p>
+      <div class="row"><button class="btn ghost small" type="button" data-refus-fermer="${esc(g.id)}">Fermer</button></div></section>`;
+  }
+  function refusAccueil() {
+    if (Store.needLogin) return '';
+    return effaceesDe().map(effaceeHtml).join('') + Object.keys(refusDe()).map(id => `<section class="card conflit" role="status"><h2>Score non enregistré</h2><p class="note">Un score n’a pas pu être enregistré.</p>
+      <div class="row">${id === 'acces' ? '' : `<button class="btn small" type="button" data-refus-voir="${esc(id)}">Voir</button>`}<button class="btn ghost small" type="button" data-refus-fermer="${esc(id)}">Fermer</button></div></section>`).join('');
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-refus-fermer],[data-refus-voir]'); if (!b) return;
+    if (b.dataset.refusVoir) return openGame(b.dataset.refusVoir);
+    const t = refusDe(); delete t[b.dataset.refusFermer]; ls.set(Store.cleFile('refus'), t); render();
+  });
+  document.addEventListener('click', async e => {
+    const b = e.target.closest && e.target.closest('[data-effacee-remettre],[data-effacee-laisser]'); if (!b) return;
+    const id = b.dataset.effaceeRemettre || b.dataset.effaceeLaisser, oui = !!b.dataset.effaceeRemettre; b.disabled = true;
+    if (!await Store.choisirEffacee(id, oui, b.dataset.vu)) {
+      if (effaceesDe().includes(id)) toast('Cette partie a changé. Regarde l’avis avant de choisir.');
+      else {   // l'autre onglet a déjà répondu : rien n'est refait ; laissée, sa carte se ferme ici aussi
+        toast('Ton choix est déjà fait.');
+        if ((ls.get(Store.cleFile('laissees'), {}) || {})[id] && !Store.pending(id)) { if (S.historyList) S.historyList = S.historyList.filter(x => x.id !== id); if (S.game && S.game.id === id) { go('home'); S.game = null; } }
+      }
+      return render();
+    }
+    if (oui) { render(); return Store.listGames().then(l => { S.historyList = l; render(); }).catch(() => {}); }
+    if (ls.get('pelland.lastGame', null) === id) { ls.set('pelland.lastGame', null); ls.set('pelland.lastGameInfo', null); }
+    if (S.historyList) S.historyList = S.historyList.filter(x => x.id !== id);
+    go('home'); if (S.game && S.game.id === id) S.game = null; render();
+  });
   function correctionsHtml(g) {
     const l = (g.corrections || []).slice().reverse(); if (!l.length) return '';
     return `<details class="card corrections"><summary>Historique des corrections (${l.length})</summary><ul>${l.map(c => `<li><b>Trou ${c.h}, ${esc(c.nom)}</b> : ${c.de} → ${c.a == null ? 'effacé' : c.a}<small>${esc(prenomDe(c.qui) || 'Quelqu’un')}, ${esc(new Date(c.at).toLocaleString('fr-CA', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}</small></li>`).join('')}</ul></details>`;
@@ -10235,7 +11031,7 @@ Règle 8.1` }
         ev.target.disabled = true;
         try { await Store.saveOffre(o); S.offres = [o].concat(S.offres || []); closeSheet(); await majMaFiche({ envie: null });
           Push.notify({ title: `${prenomDe(me)} a le goût de jouer`, body: `${court(course)}, ${fmtDate(dt, o)}. Les premiers à dire Oui jouent.`, url: './?offre=' + o.id, tag: 'offre-' + o.id, playerIds: ch.map(p => p.id) });
-          const nums = ch.map(p => p.phone).filter(Boolean); if (nums.length) openSms(nums, `J’ai le goût de jouer : ${court(course)}, ${fmtDate(dt, o)}. Quatre places, les premiers à dire Oui jouent : ${lienOffre(o)}`);
+          const nums = ch.map(p => p.phone).filter(Boolean); if (!nums.length) toast('C’est envoyé : les joueurs choisis sont avertis dans l’app.'); else openSms(nums, `J’ai le goût de jouer : ${court(course)}, ${fmtDate(dt, o)}. Quatre places, les premiers à dire Oui jouent : ${lienOffre(o)}`);
           go('offre', { offreId: o.id });
         } catch (x) { ev.target.disabled = false; toast('Impossible : ' + x.message); }
       };
@@ -10470,6 +11266,24 @@ Règle 8.1` }
     const nb = Math.ceil(ids.length / 4), base = Math.floor(ids.length / nb), plus = ids.length % nb; let k = 0;
     return Array.from({ length: nb }, (_, i) => { const t = base + (i < plus ? 1 : 0), j = ids.slice(k, k + t); k += t; return { h: heurePlus(h, i * pas), j }; });
   }
+  // La ligue parmi les formats de compétition (Francois, dossier f57aba7e, 24 décembre 2026) : même carte dans la banque des formats,
+  // même choix dans « Créer », et une carte parmi les compétitions du groupe quand elle existe. L'écran de la ligue ne change pas.
+  const LIGUE_INFO = { name: 'Ligue', who: 'Les joueurs du club, avec remplaçants', duree: `Une période : une soirée à la fois (${SOIREES_ESSAI} soirées à l’essai).`,
+    rules: ['Chaque soirée, l’organisateur publie les départs, puis entre les scores sur 9 trous.', 'Un joueur absent est remplacé par un autre joueur ou par un remplaçant.'],
+    score: ['Chaque soirée : 10 points au premier, 9 au deuxième, jusqu’à 1 point.', 'Les égalités se partagent ; un remplaçant ne reçoit pas de points.'] };
+  const formatLigueHtml = () => { const x = LIGUE_INFO; return `<details class="card jeu"><summary><b>${x.name}</b><span>${esc(x.who)}</span><span class="jeu-duree"><b>Durée :</b> ${esc(x.duree)}</span><small class="jeu-bref">${esc(x.rules[0])}</small></summary>
+        <h3>Règles</h3><ul>${x.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul><h3>Le classement</h3><ul>${x.score.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
+        <button class="btn small" type="button" data-ligue-ouvrir>Ouvrir</button></details>`; };
+  const avecLigue = html => html.replace(/(<select id="ofFmt">[\s\S]*?)(<\/select>)/, (m, a, b) => `${a}<option value="ligue">${LIGUE_INFO.name}</option>${b}`);
+  document.addEventListener('change', e => { if (!e.target || e.target.id !== 'ofFmt' || e.target.value !== 'ligue') return; e.stopImmediatePropagation(); S.orgDraft = null; go('ligue', { ligue: undefined, ligueSoir: null }); }, true);
+  // La ligue du groupe ouvert, lue pour la page Compétition (gardée avec son groupe : jamais celle d'un autre)
+  function chargerLigueCarte() { const gid = Store.gid; Store.lireGroupe('ligue', null).then(l => { S.ligueCarte = { gid, l }; if (['history', 'live'].includes(S.view)) render(); }).catch(() => { }); }
+  const ligueDuGroupe = () => S.ligueCarte && S.ligueCarte.gid === Store.gid ? S.ligueCarte.l : null;
+  const ligueJouees = l => (l.soirees || []).filter(s => s.etat === 'valide').length;
+  function etatLigue() { const l = ligueDuGroupe(); if (!l) return ''; return ligueJouees(l) >= SOIREES_ESSAI ? 'fini' : (l.soirees || []).some(s => s.etat !== 'prevu') ? 'encours' : 'avenir'; }
+  function carteLigue(etat) { const l = ligueDuGroupe();
+    return `<div class="mr-carte" role="button" tabindex="0" data-ligue-ouvrir><span class="mr-date mr-tuile-ico">${icone('trophee')}</span><span class="mr-corps"><b>${esc(l.nom)}</b><span class="mr-h">${esc(l.club)} · ${LIGUE_INFO.name}</span>
+      <span class="mr-bas"><span class="mr-note">${ligueJouees(l)} / ${SOIREES_ESSAI} soirées jouées</span><span class="mr-compte ${etat === 'fini' ? 'plus' : ''}">${etat === 'avenir' ? 'À venir' : etat === 'encours' ? '● En cours' : '✓ Terminée'}</span></span></span></div>`; }
   function vLigue() {
     $('#barTitle').textContent = 'La ligue du club';
     if (S.ligue === undefined) { Store.lireGroupe('ligue', null).then(l => { S.ligue = l; if (S.view === 'ligue') render(); }).catch(() => { S.ligue = null; render(); }); return '<p class="note">Chargement…</p>'; }
@@ -10516,6 +11330,7 @@ Règle 8.1` }
   });
   document.addEventListener('click', e => {
     if (!e.target.closest) return;
+    if (e.target.closest('[data-comp-formats]')) { go('comps', { compLive: false }); return; }
     if (e.target.closest('[data-ligue-ouvrir]')) { go('ligue', { ligue: undefined, ligueSoir: null }); return; }
     if (S.view !== 'ligue') return;
     const l = S.ligue, s = l && (l.soirees || []).find(x => x.id === S.ligueSoir);
@@ -10602,7 +11417,7 @@ Règle 8.1` }
     const heure = t => new Date(t).toLocaleString('fr-CA', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).replace(/(\d+):(\d+)/, '$1 h $2');
     const peutEffacer = x => x.auteurUid === Store.uid || canOrganize();
     const item = x => `<div class="sv-item">
-        ${x.type === 'photo' && x.image ? `<button class="sv-photo" type="button" data-sv-voir="${esc(x.id)}"><img src="${esc(x.image)}" alt="${esc(x.texte || 'Photo de la partie')}" loading="lazy"></button>` : ''}
+        ${x.type === 'photo' && imageSure(x.image) ? `<button class="sv-photo" type="button" data-sv-voir="${esc(x.id)}"><img src="${esc(imageSure(x.image))}"alt="${esc(x.texte || 'Photo de la partie')}" loading="lazy"></button>` : ''}
         ${x.texte ? `<p class="sv-texte">${esc(x.texte)}</p>` : ''}
         <p class="sv-qui">${esc(x.auteur || '')}${x.trou ? ` · trou ${esc(String(x.trou))}` : ''} · ${esc(heure(x.at || Date.now()))}
           ${peutEffacer(x) ? ` · <button class="linkbtn" type="button" data-sv-effacer="${esc(x.id)}">${S.svConfirme === x.id ? 'Confirmer ?' : 'Effacer'}</button>` : ''}</p></div>`;
@@ -10616,7 +11431,7 @@ Règle 8.1` }
   function feuilleSouvenir(g, image) {
     const n = (g.course && g.course.holes || []).length || 18, h = g.currentHole || '';
     openSheet(`<h3>${image ? 'Ajouter la photo' : 'Ajouter une note'}</h3>
-      ${image ? `<img class="sv-apercu" src="${esc(image)}" alt="">` : ''}
+      ${imageSure(image) ? `<img class="sv-apercu" src="${esc(imageSure(image))}" alt="">` : ''}
       <label>${image ? 'Légende' : 'Note'}<textarea id="svTexte" rows="${image ? 2 : 4}" placeholder="${image ? 'ex. Trou d’un coup de Daniel !' : 'ex. Vent fort de face au 12.'}"></textarea></label>
       <label>Trou<select id="svTrou"><option value="">—</option>${Array.from({ length: n }, (_, i) => i + 1).map(k => `<option value="${k}" ${k === h ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
       <div class="row"><button class="btn small" type="button" id="svGo">Ajouter</button><button class="btn ghost small" type="button" data-close>Annuler</button></div>`, sh => {
@@ -10637,7 +11452,7 @@ Règle 8.1` }
     if (S.view !== 'game' || !e.target.closest || !S.game) return;
     const g = S.game;
     if (e.target.closest('[data-sv-note]')) { feuilleSouvenir(g, ''); return; }
-    const v = e.target.closest('[data-sv-voir]'); if (v) { const x = ((S.souv || {}).list || []).find(y => y.id === v.dataset.svVoir); if (x) openSheet(`<img class="sv-grande" src="${esc(x.image)}" alt="">${x.texte ? `<p>${esc(x.texte)}</p>` : ''}<div class="row"><button class="btn ghost small" type="button" data-close>Fermer</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; }); return; }
+    const v = e.target.closest('[data-sv-voir]'); if (v) { const x = ((S.souv || {}).list || []).find(y => y.id === v.dataset.svVoir); if (x) openSheet(`${imageSure(x.image) ? `<img class="sv-grande" src="${esc(imageSure(x.image))}" alt="">` : ''}${x.texte ? `<p>${esc(x.texte)}</p>` : ''}<div class="row"><button class="btn ghost small" type="button" data-close>Fermer</button></div>`, sh => { sh.querySelector('[data-close]').onclick = closeSheet; }); return; }
     const ef = e.target.closest('[data-sv-effacer]'); if (ef) { const id = ef.dataset.svEffacer;
       if (S.svConfirme !== id) { S.svConfirme = id; render(); return; }
       S.svConfirme = null; Souvenirs.effacer(g.id, id).then(() => { toast('Effacé.'); chargerSouvenirs(g, true); }).catch(er => toast('Impossible d’effacer : ' + (er.message || er))); }
@@ -10707,6 +11522,79 @@ Règle 8.1` }
       });
     });
   }
+  // ==== src/golf/carte.js ====
+  // =====================================================================
+  // Carte de pointage au menu (Francois, dossier f57aba7e approuvé le 24 décembre 2026) : la carte de ma partie s'ouvre en un geste.
+  //  - ordinateur : l'entrée « Carte de pointage » du menu de gauche ;
+  //  - téléphone et tablette : une bande sous l'en-tête, sur chaque écran, pendant une partie ; sans partie, l'entrée du menu Plus.
+  // Trois gestes distincts : reprendre une carte en cours (ouvrirCarte), choisir entre plusieurs (page « carte »), revoir une carte
+  // terminée (la même page). Seulement mes parties (aMoi, accueil.js) et seulement celles du groupe ouvert.
+  // =====================================================================
+  Object.assign(ICONES, { carte: '<path d="M6 3.5h12v17H6zM6 8.5h12M10 8.5v12M14 8.5v12M6 12.5h12M6 16.5h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>' });
+  const CARTE_RECENTE = 36 * 3600e3;   // une vieille partie jamais terminée ne garde pas la bande allumée : elle reste dans la page
+  const carteT = g => g.updatedAt || g.createdAt || 0;
+  // Mes parties du groupe : la liste déjà lue et la copie de l'appareil (celle du compte), la version la plus récente de chacune
+  function cartesDuGroupe() {
+    // Effacée en ligne, en attente du choix « Remettre » ou « Laisser » : elle reste dans l'avis, jamais parmi les parties à reprendre
+    const attend = id => !!(Store.pending && (Store.pending(id) || {}).effacee);
+    const m = new Map(), mettre = g => { if (!g || !g.id || !g.course || attend(g.id) || (g.groupId && g.groupId !== Store.gid)) return; const a = m.get(g.id); if (!a || carteT(g) >= carteT(a)) m.set(g.id, g); };
+    if (Store.mode === 'cloud') (Store.partiesCopie ? Store.partiesCopie() : []).forEach(mettre);
+    else Object.values(ls.get('pelland.games', {})).filter(g => (g.groupId || 'pelland') === Store.gid).forEach(mettre);
+    (S.historyList || []).forEach(mettre); if (S.game) mettre(S.game);
+    return [...m.values()].filter(aMoi).sort((a, b) => carteT(b) - carteT(a));
+  }
+  const mesCartes = () => cartesDuGroupe().filter(g => g.status !== 'terminée');
+  // La carte à reprendre : la dernière que j'ai ouverte si elle est encore en cours, sinon la seule en cours. Dans le doute : rien, on fait choisir.
+  function carteAReprendre(l = mesCartes()) {
+    const r = l.filter(g => Date.now() - carteT(g) < CARTE_RECENTE), der = ls.get('pelland.lastGame', '');
+    return r.find(g => g.id === der) || (r.length === 1 ? r[0] : null) || (!r.length && l.length === 1 ? l[0] : null);
+  }
+  function ouvrirCarte() {
+    if (S.view === 'game' && S.game) return go('carte');   // déjà dans une carte : le même bouton sert à changer
+    const g = carteAReprendre(); if (g) openGame(g.id); else go('carte');
+  }
+  const carteTerrain = g => String((g.course || {}).name || '').replace(/^Club de golf /i, '');
+  const carteJour = g => new Date(g.createdAt).toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' });
+  function vCarte() {
+    $('#barTitle').textContent = 'Carte de pointage';
+    if (S.historyList == null && !cartesDuGroupe().length) return mrTete('Carte de pointage', 'Chargement…', '');
+    const l = mesCartes(), finie = cartesDuGroupe().find(g => g.status === 'terminée');
+    const ligne = (g, mot) => `<button class="mp-partie" type="button" data-carte-ouvrir="${esc(g.id)}"><span class="mp-quand">${esc(carteJour(g))}${g.status === 'terminée' ? '' : ` · trou ${L.trouCourant(g)}`}</span><b>${esc(carteTerrain(g))}</b><small>${g.players.map(p => esc(String(p.name || '').split(' ')[0])).join(', ')} · ${mot}</small><span class="mp-aller" aria-hidden="true">›</span></button>`;
+    const debut = vueFermee('setup') ? '' : `<button class="btn${l.length ? ' ghost' : ''} mr-creer" type="button" data-carte-debut>Commencer</button>`;
+    return mrTete('Carte de pointage', l.length > 1 ? 'Tu as plusieurs parties en cours : choisis la bonne carte avant d’entrer un score.' : l.length ? 'Ta partie en cours.' : 'Aucune partie en cours pour l’instant.', debut)
+      + (l.length ? `<section class="card acc-carte"><h2>En cours</h2><div class="mp-liste">${l.map(g => ligne(g, 'en cours')).join('')}</div></section>` : '')
+      + (finie ? `<section class="card acc-carte"><h2>Dernière carte terminée</h2><div class="mp-liste">${ligne(finie, 'terminée')}</div></section>` : '');
+  }
+  // La bande du téléphone et de la tablette, collée sous l'en-tête (styles.css la cache sur ordinateur)
+  function bandeCarte(view) {
+    let el = $('#bandeCarte'); const bar = document.querySelector('.espace > .bar');
+    const muet = !bar || Store.needLogin || ['login', 'compTv', 'carte', 'setup'].includes(view);
+    const l = muet ? [] : mesCartes().filter(g => Date.now() - carteT(g) < CARTE_RECENTE), g = l.length ? carteAReprendre(l) : null, dedans = view === 'game';
+    if (!l.length || (dedans && l.length < 2)) { if (el) el.hidden = true; return; }
+    if (!el) { el = document.createElement('div'); el.id = 'bandeCarte'; el.className = 'bande-carte'; bar.after(el); }
+    const h = dedans ? '<button type="button" class="bc-changer" data-carte-changer>Changer de carte</button>'
+      : `<button type="button" class="bc-ouvrir" data-carte-reprendre>${icone('carte')}<span><b>Carte de pointage</b><small>${g ? `${esc(carteTerrain(g))} · trou ${L.trouCourant(g)}` : `${l.length} parties en cours`}</small></span></button>${g && l.length > 1 ? '<button type="button" class="bc-changer" data-carte-changer>Changer</button>' : ''}`;
+    if (el.innerHTML !== h) el.innerHTML = h;
+    el.style.top = bar.offsetHeight + 'px'; el.hidden = false;
+  }
+  document.addEventListener('click', e => {
+    if (!e.target.closest) return;
+    if (e.target.closest('[data-carte-reprendre]')) { ouvrirCarte(); return; }
+    if (e.target.closest('[data-carte-changer]')) { go('carte'); return; }
+    if (e.target.closest('[data-carte-debut]')) { go('setup'); return; }
+    const b = e.target.closest('[data-carte-ouvrir]'); if (b) openGame(b.dataset.carteOuvrir);
+  });
+  // À découvrir, au bas de l'Accueil : L'univers du golf et l'Académie ne sont plus au menu (même dossier). Un aperçu approuvé, et le lien
+  // vers tout le contenu ; une rubrique sans aucune fiche visible ne montre rien,
+  // un écran fermé par le forfait non plus.
+  function decouverteHtml() {
+    if (Store.needLogin) return '';
+    chargerApprobations();
+    const jour = Math.floor(Date.now() / 864e5), un = l => l[jour % l.length], univers = vueFermee('histoire') ? [] : REGLES_CANADA.filter(r => r.vue === 'histoire' && leconVue(r)), acad = vueFermee('academie') ? [] : ACADEMIE.filter(leconVue);
+    const carte = (vue, nom, x, texte) => `<button class="mp-partie" type="button" data-apprendre="${vue}"><span class="mp-quand">${nom}</span><b>${esc(x.titre)}</b><small>${esc(texte || '')}</small><span class="mp-aller" aria-hidden="true">›</span></button>`;
+    const h = (acad.length ? carte('academie', 'Académie', un(acad), un(acad).idee) : '') + (univers.length ? carte('histoire', 'L’univers du golf', un(univers), un(univers).texte) : '');
+    return h ? `<section class="card acc-carte acc-decouvrir"><h2>À découvrir</h2><div class="mp-liste">${h}</div></section>` : '';
+  }
   // ==== src/golf/appareil.js ====
   // =====================================================================
   // Le Fanion selon l'appareil (gabarit commun, src/commun/gabarit.js) : les onglets, la liste des parties (iPad paysage)
@@ -10715,16 +11603,16 @@ Règle 8.1` }
   // Menu commun aux trois appareils (brief UI v2 et décisions de Francois, 6 décembre 2026) :
   // Accueil, Groupe (mes joueurs, organisateur), Ronde, Enjeux, Résultats, Apprendre, Réglages.
   // Plus de rôle « propriétaire » à l'écran : l'organisateur (canOrganize) et les participants.
-  const VUES_RONDE = ['quatuors', 'setup', 'game', 'join', 'offre', 'jeux', 'jeuEdit'];
+  const VUES_RONDE = ['quatuors', 'setup', 'game', 'join', 'offre', 'jeux', 'jeuEdit', 'carte'];
   const VUES_RESULTATS = ['live', 'history', 'saison', 'ligue', 'comps', 'compOrg', 'comp', 'compEdit'];
   // Une compétition en préparation s'ouvre avec la page d'une ronde : le menu Compétition reste allumé (Francois, 8 décembre 2026)
   const compOuverte = () => S.view === 'quatuors' && ((S.orgDraft && S.orgDraft.comp) || (S.rondeSel && (S.offres || []).some(o => o.comp && o.id === String(S.rondeSel).split('|')[0])));
-  const VUES_APPRENDRE = ['apprendre', 'regles', 'etiquette', 'academie', 'histoire'];
+  const VUES_APPRENDRE = ['apprendre', 'regles', 'etiquette'];   // Académie et L'univers du golf sont à l'Accueil (Francois, 24 décembre 2026)
   // Ronde : la partie ouverte s'il y en a une ; sinon l'organisateur organise, le participant voit les parties en cours
   const allerRonde = () => S.game && S.game.id ? openGame(S.game.id) : go('quatuors', { rondeSel: null, rondeTab: null, orgDraft: null });   // l'accueil de Ronde
   const ONGLETS_GOLF = [
     // Quatre onglets et « Plus » (Francois, 11 décembre 2026) : le reste (Pari, Labo, Apprendre, Réglages…) est dans feuillePlus (finis-partie.js)
-    { texte: 'Accueil', vue: 'home', icone: 'accueil', vues: ['home', 'voyages', 'dispos'] },
+    { texte: 'Accueil', vue: 'home', icone: 'accueil', vues: ['home', 'voyages', 'dispos', 'academie', 'histoire'] },
     { texte: 'Ronde', vue: 'quatuors', icone: 'parties', vues: VUES_RONDE, action: allerRonde, racine: v => v === 'quatuors', visible: () => !voirVitrinePlus() },
     { texte: 'Résultat', vue: 'live', icone: 'stats', vues: VUES_RESULTATS, action: () => go('live', { histTab: 'tout' }), racine: v => ['live', 'history'].includes(v), visible: () => !voirVitrinePlus() },
     { texte: 'Joueur', vue: 'players', icone: 'joueurs', vues: ['players', 'gang'], action: () => canOrganize() ? go('players', { pMode: 'banque' }) : go('gang'), racine: v => v === 'players' || v === 'gang' },
@@ -10777,20 +11665,22 @@ Règle 8.1` }
     if (b.dataset.barOffre === 'vitrineOrg') go('vitrineOrg', { vtCle: '' }); else go('vitrinePlus'); });
   function menuGolf() {
     const v = S.view, hist = S.histTab || 'parties', org = canOrganize();
+    const carteMenu = { titre: 'Carte de pointage', icone: 'carte', actif: v === 'carte' || v === 'game', action: ouvrirCarte };
     const pages = [
       // Plus de sous-menus (demande de Francois, 7 décembre 2026) : chaque rubrique est un seul bouton qui ouvre sa page ;
       // les choix (onglets de la ronde, En cours / Terminés / Argent…) sont dans la page elle-même
-      { titre: 'Ronde', icone: 'parties', actif: VUES_RONDE.includes(v) && !['jeux', 'jeuEdit'].includes(v) && !compOuverte(), action: () => go('quatuors', { rondeSel: null, rondeTab: null, orgDraft: null }) },
+      { titre: 'Ronde', icone: 'parties', actif: VUES_RONDE.includes(v) && !['jeux', 'jeuEdit', 'carte', 'game'].includes(v) && !compOuverte(), action: () => go('quatuors', { rondeSel: null, rondeTab: null, orgDraft: null }) },
+      // La carte de ma partie, en un clic (Francois, 24 décembre 2026) ; sans partie en cours, la page propose d'en commencer une (carte.js)
+      carteMenu,
       { titre: 'Compétition', icone: 'trophee', actif: (['live', 'history'].includes(v) && hist === 'comps') || ['comp', 'comps', 'compEdit', 'compOrg'].includes(v) || (v === 'quatuors' && compOuverte()), action: () => go('live', { histTab: 'comps' }) },
       // La banque de jeux dans le menu (Francois, 17 décembre 2026) ; elle n'était qu'un lien dans Ronde
       { titre: 'Jeu', icone: 'jeu', actif: v === 'jeux' || v === 'jeuEdit', action: () => go('jeux') },
       { titre: 'Pari', icone: 'enjeux', actif: v === 'listes' || v === 'argent', action: () => go('listes') },
       { titre: 'Résultat', icone: 'stats', actif: ['live', 'history'].includes(v) && hist === 'tout', action: () => go('live', { histTab: 'tout' }) },
       // Plus d'« Apprendre » ici (Francois, 10 décembre 2026) : ses écrans ont chacun leur entrée. Le téléphone et l'iPad gardent l'onglet Apprendre.
-      { titre: 'L’univers du golf', icone: 'histoire', actif: v === 'histoire', action: () => go('histoire') },
+      // L'univers du golf et l'Académie : à l'Accueil, sous « À découvrir » (Francois, 24 décembre 2026), voir decouverteHtml (carte.js)
       // Règles et Étiquette réunies en une entrée, avec deux onglets (Francois, 16 décembre 2026 : « Le code du golf »)
       { titre: 'Le code du golf', icone: 'regles', actif: v === 'regles' || v === 'etiquette', action: () => go('regles') },
-      { titre: 'Académie', vue: 'academie', icone: 'academie', actif: v === 'academie', action: () => go('academie') },
       { titre: 'Laboratoire', icone: 'labo', vue: 'labo', actif: v === 'labo', action: () => go('labo') },
     ].filter(p => !pageCachee(p.vue || ''));
     // Le menu par forfait (Francois, 8 décembre 2026) : le Joueur (gratuit) n'a que l'Accueil ; Ronde, Compétition, Pari,
@@ -10803,7 +11693,7 @@ Règle 8.1` }
       // « Découvrir Joueur Plus » et « Devenir Capitaine » : dans la barre du haut, à droite (Francois, 9 décembre 2026), voir barreOffres()
       // Groupe : « Gérer mes joueurs » (écran players). L'ancien tableau du Groupe est retiré (demande de Francois, 6 décembre 2026).
       ...(!org ? [] : [{ titre: 'Joueur', icone: 'joueurs', actif: v === 'players', action: () => go('players', { pMode: 'banque' }) }]),
-      ...(plus ? [] : pages),
+      ...(plus ? (mesCartes().length ? [carteMenu] : []) : pages),
       // En bas à gauche, toujours visible
       { titre: 'Réglage', icone: 'reglages', bas: true, actif: v === 'compte' || v === 'profil', action: () => go('compte') },
     ];
@@ -10814,6 +11704,27 @@ Règle 8.1` }
   // =====================================================================
   // Le module golf, vu du tronc commun : écrans, navigation, données au démarrage, liens d'ouverture
   // =====================================================================
+  // Le propriétaire du groupe a changé pendant que l'app était ouverte (Francois, 5184cccc, 24 décembre 2026) : l'ancien perd tout de suite
+  // les cellulaires déjà chargés, sans attendre un redémarrage. La base refuse déjà la lecture ; ceci vide ce qui est resté à l'écran.
+  // Relu en ouvrant Joueur, au retour du réseau et quand on revient à l'app. Sans réseau ou si la lecture échoue : rien ne change.
+  async function relireDroits() {
+    if (!SPORT.cellulairesOrganisateurs || Store.mode !== 'cloud' || Store.needLogin || navigator.onLine === false) return;
+    const gid = Store.gid, avant = ownerId(), l = await Store.listGroups().catch(() => []);
+    if (gid !== Store.gid || !l.some(g => g.id === gid)) return;
+    S.groups = l; if (ownerId() === avant) return;
+    if (!isOrganizer(meId())) {
+      [S.players, S.bank, S.retiredPl].forEach(t => (t || []).forEach(p => { if (p.id !== meId()) { delete p.phone; delete p.phoneHint; } }));
+      try { localStorage.removeItem('fanion.snap.' + gid + '.' + (Store.uid || '')); } catch (e) { }   // la copie d'ouverture (demarrage.js) : sinon les numéros reviendraient en rouvrant l'app hors réseau
+      Store.arrets = null; closeSheet(); render();
+      // Comme à la déconnexion : plus aucune copie écrite, puis la page repart à neuf. Une ancienne réponse encore en route ne remet rien.
+      Store.sorti = true; location.href = location.pathname; return;
+    }
+    render();
+    const [j, b] = await Promise.all([Store.listPlayers().catch(() => null), S.bank ? Store.listBank().catch(() => null) : null]);
+    if (gid !== Store.gid) return; if (j) S.players = j; if (b) S.bank = b; render();
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') relireDroits(); });
+  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('online', () => relireDroits());   // au retour du réseau, sans changer d'écran
   // Mes joueurs : « Dernière partie : … · Prochaine : … » sous le nom (parties de l'historique et invitations où il a dit Oui)
   function joueurDates(p) {
     if (S.historyList == null && S.offres == null) return '';
@@ -10834,12 +11745,18 @@ Règle 8.1` }
     // Réglages du Fanion : le profil de golfeur (index, tertre, terrain principal, photo, carte de membre), qui
     // s'ouvrait par le bouton « Profil » de l'en-tête avant le menu commun (brief UI v2, 6 décembre 2026)
     // Profil = mon profil de golfeur, directement dans Réglages (Francois, 7 décembre 2026) ; la carte commune « Mon profil » est cachée (styles.css)
-    reglagesPropres: () => { const b = $('#barTitle'), t = b && b.textContent, h = vProfil(); if (b) b.textContent = t; return `<div class="pf-reglages">${h}</div>`; },
-    vues: { home: vHome, gang: vGang, jeux: vJeux, jeuEdit: vJeuEdit, quatuors: vQuatuors, setup: vSetup, game: () => S.game && confEnAttente(S.game) && !isOwner() ? partieTete(S.game) + confirmationHtml(S.game) : (S.game ? confirmationHtml(S.game) : '') + (S.game && S.game.status === 'terminée' ? partieTete(S.game) + resumePartie(S.game) : '') + vGame() + (S.game ? correctionsHtml(S.game) : '') + souvenirsHtml(S.game) + faireConnaitreAuBesoin(S.game), join: vJoin, history: vHistory, live: vHistory, comps: vComps, compOrg: vCompOrg, compEdit: vCompEdit, comp: vComp, compTv: vCompTv, regles: vRegles, etiquette: vEtiquette, academie: vAcademie, labo: vLabo, apprendre: vApprendre, histoire: vHistoire, offre: vOffreGolf, voyages: vVoyages, saison: vSaison, dispos: vDispos, ligue: vLigue, profil: vProfil, argent: vArgent, listes: vListes, vitrineOrg: vVitrineOrg, vitrinePlus: vVitrinePlus, forfaits: vForfaits },
+    // Mon Fanion (nouveau Réglage, 22 décembre 2026) : le profil de golfeur, puis « Mes préférences de jeu » (preferences.js, sur cet appareil)
+    reglagesPropres: () => { const b = $('#barTitle'), t = b && b.textContent, h = vProfil(); if (b) b.textContent = t; return `<div class="pf-reglages">${h}${prefsReglage()}</div>`; },   // pas de carte de membre (retirée par Francois le 7 décembre 2026 ; elle serait lisible par chaque organisateur)
+    // Les autres morceaux du Fanion dans Réglage, chacun avec sa section : les notifications de l'app et l'aide (💡 et ?)
+    reglagesPlus: () => [['notification', notifReglage()], ['samuel', suggestionReglage()], ['aide', aideReglage()]],
+    // « Sur cet appareil » : le bloc commun Installer, sous un titre, dans Mon Fanion
+    reglagesMonte: rg => appareilReglage(rg),
+    vues: { home: () => refusAccueil() + vHome() + decouverteHtml(), carte: vCarte, gang: vGang, jeux: vJeux, jeuEdit: vJeuEdit, quatuors: vQuatuors, setup: vSetup, game: () => S.game && confEnAttente(S.game) && !isOwner() ? partieTete(S.game) + confirmationHtml(S.game) : (S.game ? confirmationHtml(S.game) : '') + (S.game && S.game.status === 'terminée' ? partieTete(S.game) + resumePartie(S.game) : '') + vGame() + (S.game ? correctionsHtml(S.game) : '') + souvenirsHtml(S.game) + faireConnaitreAuBesoin(S.game), join: vJoin, history: vHistory, live: vHistory, comps: vComps, compOrg: vCompOrg, compEdit: vCompEdit, comp: vComp, compTv: vCompTv, regles: vRegles, etiquette: vEtiquette, academie: vAcademie, labo: vLabo, apprendre: vApprendre, histoire: vHistoire, offre: vOffreGolf, voyages: vVoyages, saison: vSaison, dispos: vDispos, ligue: vLigue, profil: vProfil, argent: vArgent, listes: vListes, vitrineOrg: vVitrineOrg, vitrinePlus: vVitrinePlus, forfaits: vForfaits },
     // Première visite sans compte : une phrase devient une partie, des invitations et une carte de pointage (essai.js)
     essai: essaiGolf,
     // L'app selon l'appareil (appareil.js) : onglets, liste des parties (iPad paysage), détails de la partie (ordinateur)
     onglets: ONGLETS_GOLF, liste: listeGolf, detail: detailGolf, menu: menuGolf,
+    apresRendu: view => bandeCarte(view),
     // Avant de changer d'écran : on arrête de suivre en direct ce qu'on quitte
     quitter(view) {
       if (S.unwatch && view !== 'game') { S.unwatch(); S.unwatch = null; S.game = null; }
@@ -10859,23 +11776,27 @@ Règle 8.1` }
       if (view === 'quatuors') { if (S.orgDraft && S.orgDraft.comp) S.orgDraft = null; Store.listOffres().then(l => { S.offres = l; if (S.view === 'quatuors') render(); }); Store.listQuatuors().then(l => { S.quatuors = l; }); }
       if (view === 'history' || view === 'live') { S.historyList = null; S.confirmDelGame = null; if (S.orgDraft && S.orgDraft.comp) S.orgDraft = null; }
       if ((view === 'history' || view === 'live') && opts && opts.histTab === 'comps') Store.listOffres().then(l => { S.offres = l; if (['history', 'live'].includes(S.view)) render(); }).catch(() => {});   // Compétition : les invitations en préparation
+      if (view === 'players' || view === 'gang') relireDroits();
       if (view === 'players') Promise.all([Store.listGames().catch(() => S.historyList || []), Store.listOffres().catch(() => S.offres || [])]).then(([l, o]) => { S.historyList = l; S.offres = o; if (S.view === 'players') render(); });
       if (view === 'labo') S.laboList = null;
+      if (view === 'carte') Store.listGames().then(l => { S.historyList = l; if (S.view === 'carte') render(); }).catch(() => { if (S.historyList == null) S.historyList = []; if (S.view === 'carte') render(); });
+      if ((view === 'history' || view === 'live') && opts && opts.histTab === 'comps') chargerLigueCarte();
       if (view === 'listes') { S.profil = null; S.pfConfirme = null; S.listes = null; S.listeDraft = null; S.liConfirme = null; S.liAnnG = null; S.liSel = null; S.liTab = S.liTab || 'encours'; }
       if (view === 'profil' || view === 'compte') { S.profil = null; S.profilForm = null; S.pfConfirme = null; }   // le profil de golfeur est aussi dans Réglages
+      if (view === 'compte') { S.rgSec = null; S.rgListe = false; S.pfCarteX = false; }   // Réglage s'ouvre toujours sur Mon Fanion
       if (view === 'voyages') { S.voyages = null; S.historyList = null; S.voyageEdit = null; }
       if (view === 'setup') { setHeard('Touchez le micro et dites les joueurs et leurs index.'); setReply(''); }
       if (view === 'game') { setHeard('Appuyez sur le micro et parlez.'); setReply(''); }
     },
     // Bouton retour : vrai si le module s'en occupe (sinon : accueil)
     retour() {
-      // Sur ordinateur, ces écrans sont dans le menu de gauche : le retour va à l'accueil ; ailleurs, à la page Apprendre (l'étiquette : aux Règles)
-      if (['regles', 'etiquette', 'academie', 'labo', 'histoire'].includes(S.view) && !matchMedia('(min-width: 1100px)').matches) go('apprendre');
-      else if (S.view === 'quatuors' && (S.rondeSel || S.rondeTab || (S.orgDraft && !S.orgDraft.comp))) { S.rondeSel = null; S.rondeTab = null; S.orgDraft = null; render(); }   // dossier d'une ronde → accueil de Ronde
+      // Règles, Laboratoire, Académie et L'univers du golf : le retour va à l'Accueil (la page Apprendre n'est plus au menu, 24 décembre 2026)
+      if (S.view === 'quatuors' && (S.rondeSel || S.rondeTab || (S.orgDraft && !S.orgDraft.comp))) { S.rondeSel = null; S.rondeTab = null; S.orgDraft = null; render(); }   // dossier d'une ronde → accueil de Ronde
       else if (S.view === 'listes' && (S.liSel || S.listeDraft)) { if (S.listeDraft) S.listeDraft = null; else S.liSel = null; render(); }   // page d'un pari → la liste des paris
       else if (S.view === 'compTv') go('comp');
       else if (S.view === 'comp' && S.compMatch) { S.compMatch = null; render(); }
       else if (S.view === 'comp') go('comps');
+      else if (S.view === 'comps') go('live', { histTab: 'comps' });
       else if (S.view === 'ligue' && S.ligueSoir) { S.ligueSoir = null; render(); }
       else if (S.view === 'ligue') go('live', { histTab: 'comps' });
       else if (S.view === 'saison') go('live', { histTab: 'tout' });
@@ -10896,7 +11817,7 @@ Règle 8.1` }
     // Mes joueurs, au design « Mes rondes » (Francois, 7 décembre 2026) : en-tête, puis la bande du groupe avec ses chiffres
     // Réglages : le même haut de page que les autres menus (titre, puis la bande sombre)
     reglagesTete: () => { const f = modeBeta() || (organisateurPaye() && canOrganize() ? 'organisateur' : aParticipant() ? 'participant' : 'gratuit');
-      return mrTete('Réglage', 'Ton profil de golfeur, ton forfait, tes factures et tes données.', '')
+      return mrTete('Réglage', 'Ton Fanion, tes notifications, ton compte, ton forfait et tes données.', '')
         + mrMoi('Mon compte Le Fanion', [SPORT.ouvert ? ['Gratuit', '', false] : [NF(f) || NF('gratuit'), 'forfait', f !== 'gratuit'], [(S.players || []).length, 'joueur']], ''); },
     joueursTete: banque => { const n = S.players.length, sans = S.players.filter(p => !hasAccepted(p)).length;
       return mrTete('Joueur', 'Seuls les actifs reçoivent tes invitations. <span class="sans-compte">En rouge</span> : le joueur n’a pas encore créé son compte.', '<button class="btn mr-creer" data-ajoutj type="button" aria-label="Ajouter un joueur">＋ Ajouter</button>')

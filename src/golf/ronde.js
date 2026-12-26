@@ -75,10 +75,46 @@
       ${l ? `${departsHtml(l, 'Départ')}<p class="note">★ Responsable : il tient la carte de son foursome.</p>`
         : `<p class="note">${noms.length >= 2 ? 'Les foursomes ne sont pas encore formés.' : 'Il faut au moins deux inscrits pour former un foursome.'}</p>`}
       ${attente.length ? `<p class="note">En attente : ${esc(attente.join(', '))}</p>` : ''}
+      ${orga && noms.length >= 2 && !ca ? ensembleHtml(o, dt, noms, l) : ''}
       ${!o.comp && (o.jeux || {})[dt] ? `<p class="note">${esc(jeuTexte((o.jeux || {})[dt]))}</p>` : ''}
       ${orga && noms.length >= 2 && !ca ? `<div class="row"><button class="btn small" type="button" data-org-former="${esc(o.id)}|${dt}">${fs ? 'Modifier' : 'Répartir'}</button></div>` : ''}</section>
       ${o.comp ? ongletJeu(o, dt, orga) : l || ca ? ongletPointage(o, dt, orga) : ''}`;   // l'onglet Pointage n'est plus affiché : démarrer la ronde et ouvrir les cartes se font ici
   }
+  // Garder deux joueurs ensemble (idée n° 11 ; calculs dans quatuors.js) : les paires de cette sortie, « Séparer », puis deux joueurs à lier
+  function ensembleHtml(o, dt, noms, l) {
+    const paires = pairesDe(o, dt), ici = new Set(noms.map(n => L.norm(n)));
+    const pv = pairesValides(paires, noms);
+    const avis = l ? avisPaires(pv, l.map(g => g.joueurs), noms.filter(n => !l.some(g => g.joueurs.includes(n))), true) : [];
+    const gros = blocsEnsemble(noms, pv).filter(b => b.length > 4);
+    const opts = t => `<option value="">— ${t} —</option>` + noms.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+    return `<div class="ens" data-ens="${esc(o.id)}|${dt}"><div class="lbl">Garder ensemble</div>
+      <p class="note">Deux joueurs qui partent ensemble : Samuel les met dans le même départ quand il forme les départs (au hasard ou intelligemment). Pour cette sortie seulement.</p>
+      ${paires.length ? `<div class="list">${paires.map((p, i) => { const parti = p.filter(n => !ici.has(L.norm(n)));
+        return `<div class="item"><div><b>${esc(p[0])} et ${esc(p[1])}</b>${parti.length ? `<span>${esc(parti.join(' et '))} n’${parti.length > 1 ? 'sont' : 'est'} plus inscrit${parti.length > 1 ? 's' : ''} : la paire ne compte pas.</span>` : ''}</div>
+          <button class="btn ghost small" type="button" data-ens-separer="${i}">Séparer</button></div>`; }).join('')}</div>` : ''}
+      ${gros.map(b => `<p class="note">${esc(b.join(', '))} : ${b.length} joueurs liés, ça ne tient pas dans un départ. Samuel en séparera.</p>`).join('')}
+      ${avis.length ? `<p class="note">${avis.map(esc).join(' ')}</p>` : ''}
+      <div class="org-2"><label>Joueur<select data-ens-a>${opts('Joueur')}</select></label><label>Avec<select data-ens-b>${opts('Avec')}</select></label></div>
+      <div class="row"><button class="btn ghost small" type="button" data-ens-lier>Garder ensemble</button></div></div>`;
+  }
+  // Lier ou séparer une paire : gardée dans l'invitation (o.ensemble), sans refaire les départs déjà formés
+  document.addEventListener('click', async e => {
+    if (!e.target.closest) return;
+    const li = e.target.closest('[data-ens-lier]'), se = e.target.closest('[data-ens-separer]'), bloc = e.target.closest('[data-ens]');
+    if ((!li && !se) || !bloc) return;
+    const [id, j] = bloc.dataset.ens.split('|'), dt = +j, o = (S.offres || []).find(x => x.id === id); if (!o) return;
+    const avant = pairesDe(o, dt);
+    let liste, a = '', b = '';
+    if (li) { a = bloc.querySelector('[data-ens-a]').value; b = bloc.querySelector('[data-ens-b]').value;
+      const err = verifierPaire(avant, a, b); if (err) return toast(err);
+      liste = avant.concat([[a, b]]); }
+    else liste = avant.filter((_, i) => i !== +se.dataset.ensSeparer);
+    const ensemble = { ...(o.ensemble || {}), [dt]: liste };
+    (li || se).disabled = true;
+    try { await Store.saveOffre({ id: o.id, groupId: o.groupId, ensemble }, true); o.ensemble = ensemble; render();
+      toast(li ? `${a} et ${b} partiront ensemble.` : 'La paire est séparée.'); }
+    catch (er) { (li || se).disabled = false; toast('Enregistrement impossible : ' + er.message); }
+  });
   function ongletPointage(o, dt, orga) {
     const ca = (o.cartes || {})[dt], ids = ca ? [].concat(ca.ids || []) : [], br = (o.brouillons || {})[dt];
     const me = L.norm(monNomDans(o.groupId)), monF = ((o.foursomes || {})[dt] || []).find(g => g.joueurs.some(n => L.norm(n) === me));
