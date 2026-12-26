@@ -11,7 +11,7 @@ const code = src.slice(src.indexOf('  const PERSONNE ='), src.indexOf('  const i
 const joueur = (n, plus) => ({ id: n, name: n, phone: '514555010' + n.length, etiquettes: [], ...plus }), TOUS = ['Org', 'Alice', 'Benoît', 'Carole'].map(n => joueur(n));
 async function relancer(o, { players = TOUS, panne } = {}) {
   const m = { notif: 'aucune', texto: 'aucun', avis: [], garde: 0, choix: 0 };
-  const env = { S: { players }, monNomDans: () => 'Org', monCoin: () => true, choisirInvites: () => { m.choix++; }, Store: { gid: 'g', saveOffre: async () => { if (panne) throw new Error('réseau'); m.garde++; } }, render() { }, toast: t => m.avis.push(t), incomplet: () => false, fmtDate: x => x, placesLibres: () => 1, court: x => x, fmtHeure: x => x, lienOffre: () => 'lien',
+  const env = { S: { players }, monNomDans: () => 'Org', monCoin: () => true, choisirInvites: () => { m.choix++; }, Store: { gid: 'g', saveOffre: async () => { if (panne) throw new Error('réseau'); m.garde++; } }, render() { }, toast: t => m.avis.push(t), incomplet: () => false, fmtDate: x => x, placesLibres: () => 1, court: x => x, fmtHeure: x => x, lienCommun: (o, l) => { m.lienPour = l.map(p => p.name); return 'lien'; },
     Push: { notify: d => { m.notif = d.playerIds || 'tous'; } }, L: { norm: x => String(x).toLowerCase().trim() }, ls: { get: () => 'Org' }, openSms: d => { m.texto = d.map(p => p.name || p); } };
   const ronde = { id: 'o', dates: [], course: 'T', ...o };
   await new Function(...Object.keys(env), code + '\nreturn relancer;')(...Object.values(env))(ronde); m.marque = !!ronde.relance; return m;
@@ -19,7 +19,7 @@ async function relancer(o, { players = TOUS, panne } = {}) {
 (async () => {
   // invites = les noms écrits sur la ronde ; invitesIds = les fiches (ici, l'id est le nom d'origine du joueur)
   const e = { etiquette: { id: 'e', nom: 'Samedi' } }, rien = m => [m.notif, m.texto, m.garde, m.marque, m.avis.length, m.choix], av = (...l) => ({ invites: l, invitesIds: l });
-  let m = await relancer({ ...e, ...av('Org', 'Alice', 'Benoît') }); egal('étiquette : seulement les invités', [m.notif, m.texto], [['Org', 'Alice', 'Benoît'], ['Alice', 'Benoît']]);
+  let m = await relancer({ ...e, ...av('Org', 'Alice', 'Benoît') }); egal('étiquette : seulement les invités', [m.notif, m.texto, m.lienPour], [['Org', 'Alice', 'Benoît'], ['Alice', 'Benoît'], ['Alice', 'Benoît']]);
   m = await relancer({ ...e, ...av('Org', 'Alice', 'Benoît', 'Carole') }); egal('étiquette, tous invités', [m.notif, m.texto], [['Org', 'Alice', 'Benoît', 'Carole'], ['Alice', 'Benoît', 'Carole']]);
   m = await relancer({ suiteDe: 'x', ...av('Org', 'Alice') }); egal('« On remet ça ? » : seulement les joueurs cochés', [m.notif, m.texto], [['Org', 'Alice'], ['Alice']]);
   m = await relancer(av('Org', 'Alice')); egal('ronde ouverte à tous : tout le groupe, même un joueur ajouté depuis', [m.notif, m.texto], ['tous', ['Alice', 'Benoît', 'Carole']]);

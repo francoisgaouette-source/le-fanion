@@ -51,7 +51,7 @@
         try { await Store.saveOffre(patch, true); Object.assign(o, patch); } catch (e) { return toast('Impossible : ' + e.message); }
         ls.set('fanion.remplacants.' + Store.gid, ch.map(p => p.id)); closeSheet(); render();
         Push.notify({ title: 'Une place se libère – ' + court(o.course), body: `${fmtDate(dt, o)}. Le premier qui dit Oui l’a.`, url: './?offre=' + o.id, tag: 'place-' + o.id, playerIds: ch.map(p => p.id) });
-        openSms(ch.filter(p => p.phone), `Une place se libère : ${court(o.course)}, ${fmtDate(dt, o)}. Le premier qui dit Oui l’a : ${lienOffre(o)}`);
+        openSms(ch.filter(p => p.phone), `Une place se libère : ${court(o.course)}, ${fmtDate(dt, o)}. Le premier qui dit Oui l’a : ${lienCommun(o, ch)}`);
       };
     });
   }

@@ -254,7 +254,7 @@
     const at = Date.now(), relance = { at, fin: at + (+o.relanceH || 24) * 3600e3, par: 'organisateur' };
     try { await Store.saveOffre({ id: o.id, groupId: o.groupId, relance }, true); o.relance = relance; render(); } catch (e) { return toast('Relance impossible : ' + e.message); }
     const manque = o.dates.filter(dt => incomplet(o, dt)).map(dt => `${fmtDate(dt, o)} : ${placesLibres(o, dt)} place${placesLibres(o, dt) > 1 ? 's' : ''}`).join(' ; ');
-    const txt = `Il reste de la place à ${court(o.course)} (${manque}). Tu as jusqu’au ${fmtHeure(relance.fin)} pour t’ajouter : ${lienOffre(o)}`;
+    const txt = `Il reste de la place à ${court(o.course)} (${manque}). Tu as jusqu’au ${fmtHeure(relance.fin)} pour t’ajouter : ${lienCommun(o, autres)}`;
     Push.notify({ title: 'Il reste de la place – ' + court(o.course), body: `Tu as jusqu’au ${fmtHeure(relance.fin)} pour t’ajouter.`, url: './?offre=' + o.id, tag: 'relance-' + o.id, playerIds: idsInvites(o) });
     const avecCell = autres.filter(p => p.phone);
     if (avecCell.length) openSms(avecCell, txt); else toast('Relance dans l’app seulement : aucun cellulaire pour un texto.');
@@ -645,6 +645,12 @@
       if (change && !force && $('#sheetWrap').hidden && !S.orgDraft) render();
     } catch (e) { S.invEtat = { gid: o.groupId, at: Date.now(), panne: true, par: x.gid === o.groupId ? x.par : {} }; }   // hors ligne : on réessaie plus tard
     finally { S.invCharge = false; }
+  }
+  // Le lien commun, dans un texto à plusieurs joueurs. Celui qui a déjà son lien personnel ne peut pas répondre par le lien commun : le texto le
+  // lui dit. Aussi quand on ne sait pas qui en a un (état pas chargé, ou en panne). Aucun lien personnel n'est refait ni retiré ici.
+  function lienCommun(o, joueurs) {
+    const x = S.invEtat || {}, inconnu = x.gid !== o.groupId || x.panne, perso = liensPermis(o) && (inconnu || joueurs.some(p => (envoiDe(o, p) || {}).envoye));
+    return lienOffre(o) + (perso ? ' (si tu as reçu ton propre lien, réponds avec celui-là)' : '');
   }
   // Dans la liste des invités : « Lien ouvert » ou « Lien envoyé » au lieu de « Pas encore répondu »
   function motEnvoi(o, nom) {

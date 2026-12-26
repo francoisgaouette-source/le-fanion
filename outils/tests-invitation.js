@@ -15,7 +15,7 @@ function monter({ hash = '', garde = {}, reponses = {}, smsPret = false, beta = 
     BETA: beta, smsService: async () => smsPret, refuseTexto: p => stop.includes(p.id), retenirStop: () => 0, openSms: async (n, t) => { if (rate) return false; textos.push([n, t]); }, toast: t => toasts.push(t), esc: x => String(x), offreReps: () => [], render: () => 0, openSheet: () => 0, closeSheet: () => 0, commencer: () => 0,
     $: () => ({ hidden: true }), document: { addEventListener: () => 0 }, location: { search: '?offre=off1', pathname: '/', hash }, history: { state: null, replaceState: (a, b, u) => adresses.push(u) },
     sessionStorage: { getItem: k => ses[k] || null, setItem: (k, v) => { ses[k] = v; } }, navigator: { clipboard: { writeText: async t => { env.copie = t; } } } };
-  const f = new Function(...Object.keys(env), code + '\n;return { lireJeton, chargerInvitation, repondreInvitation, envoyerLien, copierLien, invitesPerso, liensPermis, chargerEnvois, motEnvoi, lienMortHtml, lienPiedHtml, idsInvites, ficheDe, nomsInvites, garderInvites, invitesAChoisir, liensBoutonHtml };')(...Object.values(env));
+  const f = new Function(...Object.keys(env), code + '\n;return { lireJeton, chargerInvitation, repondreInvitation, envoyerLien, copierLien, invitesPerso, liensPermis, chargerEnvois, motEnvoi, lienMortHtml, lienPiedHtml, idsInvites, ficheDe, nomsInvites, garderInvites, invitesAChoisir, liensBoutonHtml, lienCommun };')(...Object.values(env));
   return { ...f, S, gardes, appels, textos, adresses, toasts, ses, env };
 }
 (async () => {
@@ -55,6 +55,11 @@ function monter({ hash = '', garde = {}, reponses = {}, smsPret = false, beta = 
   m.S.players.push({ id: 'p9', name: 'Luc', phone: '5145550109' }); egal('deux Luc : la fiche invitée', [m.ficheDe({ ...et, invitesIds: ['p9'] }, 'Luc').id, m.nomsInvites({ ...et, invitesIds: ['p9'] })], ['p9', ['Luc']]);
   const vieille = { ...et }; await m.garderInvites(vieille, new Set(['p9'])); egal('le choix est gardé, avec l’organisateur', [m.gardes[0].invitesIds, m.gardes[0].invites, m.idsInvites(vieille), m.invitesAChoisir(vieille), m.textos.length], [['p0', 'p9'], ['Alice Roy', 'Luc'], ['p0', 'p9'], false, 0]);
   egal('partie passée : rien à choisir', m.invitesAChoisir({ ...et, dates: [1] }), false);
+  // Le lien commun d'une relance : dit d'utiliser son propre lien à qui en a un, ou quand on ne le sait pas
+  const mention = 'https://beta.lefanion.ai/?offre=off1 (si tu as reçu ton propre lien, réponds avec celui-là)', nu = 'https://beta.lefanion.ai/?offre=off1', J1 = [{ id: 'p1' }], J2 = [{ id: 'p2' }];
+  m = monter({ reponses: { inv_etat: [{ membre: 'off1:p1', envoyee_le: 'x' }] } }); egal('état pas chargé', m.lienCommun(o, J2), mention);
+  await m.chargerEnvois(o); egal('avec et sans lien personnel', [m.lienCommun(o, J1), m.lienCommun(o, J2), m.lienCommun(o, [...J2, ...J1])], [mention, nu, mention]); egal('aucun lien refait', m.appels.map(a => a[0]), ['inv_etat']);
+  m = monter({ reponses: { inv_etat: new Error('réseau') } }); await m.chargerEnvois(o); egal('état en panne', m.lienCommun(o, J2), mention);
   // L'app ne promet aucun envoi automatique tant que le service n'est pas branché
   egal('rappels automatiques débranchés', /const RAPPELS_AUTO = false;/.test(lf), true);
   for (const [t, attendu] of [['ouvert', /tu pourras toucher « Relancer »/], ['fini', /Pour relancer les joueurs, touche « Relancer »/]]) {
