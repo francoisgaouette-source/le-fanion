@@ -218,7 +218,7 @@
       ${o.dates.map(dt => dateHtml(o, dt, orga)).join('')}
       ${orga && (prochains.length || +o.relanceH || aRelancer) ? `<div class="org-suivi">
         ${prochains.length ? `<p class="note">Prochain rappel : ${esc(fmtHeure(prochains[0].quand(o)))}.</p>` : ''}
-        ${+o.relanceH ? `<p class="note">${o.relance ? `Relance envoyée le ${esc(fmtHeure(o.relance.at))}.` : RAPPELS_AUTO ? `Si des foursomes sont incomplets à la date butoir, tes joueurs auront ${o.relanceH} h pour s’ajouter.` : aRelancer ? 'Pour relancer les joueurs, touche « Relancer ».' : e.ouvert ? `S’il manque des joueurs à la date butoir, tu pourras toucher « Relancer » ici : ils auront ${o.relanceH} h pour s’ajouter.` : ''}</p>` : ''}
+        ${+o.relanceH ? `<p class="note">${o.relance ? `Relance envoyée le ${esc(fmtHeure(o.relance.at))}.` : RAPPELS_AUTO ? `Si des foursomes sont incomplets à la date butoir, tes joueurs auront ${o.relanceH} h pour s’ajouter.` : aRelancer ? 'Pour relancer les joueurs, touche « Relancer ».' : e.phase === 'ouvert' ? `S’il manque des joueurs à la date butoir, tu pourras toucher « Relancer » ici : ils auront ${o.relanceH} h pour s’ajouter.` : ''}</p>` : ''}
         ${aRelancer ? `<button class="btn small" type="button" data-org-relancer="${esc(o.id)}">Relancer</button>` : ''}</div>` : ''}</section>`;
   }
   const offresActives = comp => (S.offres || []).filter(o => !!o.comp === comp && o.dates.some(dt => dt > Date.now() - 864e5));

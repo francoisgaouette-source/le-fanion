@@ -30,13 +30,18 @@
       ${canOrganize() ? `<button class="btn small rb-creer" type="button" data-of="nouvelle">＋ Créer</button>` : boutonOrg('＋ Créer', 'small rb-creer')}</div>`;
   }
 
+  // Ce que l'app dit de la relance : jamais un envoi automatique qui n'existe pas (RAPPELS_AUTO, organiser.js), jamais un bouton absent
+  function phraseRelance(o, aRelancer) {
+    if (RAPPELS_AUTO) return +o.relanceH ? `Si des foursomes sont incomplets à la date butoir, tes joueurs sont relancés (notification et texto) et ont ${o.relanceH} h pour s’ajouter. ` : 'Pas de relance prévue pour cette ronde. ';
+    return aRelancer ? 'Pour relancer les joueurs, touche « Relancer ». ' : Date.now() < o.deadline && +o.relanceH ? `S’il manque des joueurs à la date butoir, tu pourras toucher « Relancer » ici : ils auront ${o.relanceH} h pour s’ajouter. ` : '';
+  }
   function ongletInvites(o, dt, orga) {
     const e = etatOffre(o), aRelancer = orga && !e.ouvert && !o.relance && +o.relanceH > 0 && incomplet(o, dt);
     return `<section class="card"><h2>Invité</h2>
       <p class="note">${esc(etatTexte(o))}</p>
       ${invitesHtml(o, dt) || '<p class="note">Personne n’est invité pour l’instant.</p>'}
       ${aRelancer ? `<div class="row"><button class="btn small" type="button" data-ronde-relancer="${esc(o.id)}">Relancer</button></div>` : ''}
-      ${orga ? `<p class="note">${+o.relanceH ? `Si des foursomes sont incomplets à la date butoir, vos joueurs sont relancés (notification et texto) et ont ${o.relanceH} h pour s’ajouter.` : 'Pas de relance prévue pour cette ronde.'} Pour ajouter quelqu’un à vos joueurs : Groupe.</p>` : ''}</section>`;
+      ${orga ? `<p class="note">${phraseRelance(o, aRelancer)}Pour ajouter quelqu’un à tes joueurs : Groupe.</p>` : ''}</section>`;
   }
   function ongletLieu(o, dt) {
     const c = S.courses.find(x => x.name === o.course), p = placesDe(o);

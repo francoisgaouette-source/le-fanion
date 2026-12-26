@@ -62,6 +62,8 @@ function monter({ hash = '', garde = {}, reponses = {}, smsPret = false, beta = 
     const h = new Function(...Object.keys(e), entre('  function invitationHtml(o) {', '  const offresActives =') + '\nreturn invitationHtml;')(...Object.values(e))({ id: 'x', course: 'T', dates: [DT], rappels: ['veille'], relanceH: 24 });
     egal('phrase, ' + t, [attendu.test(h), /Prochain rappel|tes joueurs auront/.test(h)], [true, false]);
   }
+  const rd = fs.readFileSync(path.join(__dirname, '../src/golf/ronde.js'), 'utf8').replace(/\r/g, ''), phrase = new Function('RAPPELS_AUTO', rd.slice(rd.indexOf('  function phraseRelance('), rd.indexOf('  function ongletInvites(')) + '\nreturn phraseRelance;')(false), futur = Date.now() + 1e7;
+  egal('page de la ronde', [phrase({ relanceH: 24, deadline: 1 }, true), phrase({ relanceH: 24, deadline: futur }, false).includes('ils auront 24 h'), phrase({ relanceH: 0, deadline: futur }, false), phrase({ relanceH: 24, deadline: 1 }, false)], ['Pour relancer les joueurs, touche « Relancer ». ', true, '', '']);
   // « On remet ça? » : coché d'avance seulement si c'est sûrement la même fiche
   const rs = fs.readFileSync(path.join(__dirname, '../src/golf/remet.js'), 'utf8').replace(/\r/g, ''), brouillon = (players, sortie) => { const e = { S: { players }, L: m.env.L, idsConnus: x => Array.isArray(x.invitesIds), finCell: () => 'fin', remetDate: d => d + 7 * 864e5, localIso: d => new Date(d).toISOString().slice(0, 16) };
     return new Function(...Object.keys(e), rs.slice(rs.indexOf('  function remetBrouillon('), rs.indexOf('  function carteRemet(')) + '\nreturn remetBrouillon;')(...Object.values(e))({ o: { id: 'v', course: 'T', deadline: DT - 1e6, ...sortie }, dt: DT, oui: ['Luc', 'Parti'], autres: ['Marc'] }).remet; };
