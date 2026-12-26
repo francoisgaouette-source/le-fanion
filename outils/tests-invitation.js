@@ -55,6 +55,13 @@ function monter({ hash = '', garde = {}, reponses = {}, smsPret = false, beta = 
   m.S.players.push({ id: 'p9', name: 'Luc', phone: '5145550109' }); egal('deux Luc : la fiche invitée', [m.ficheDe({ ...et, invitesIds: ['p9'] }, 'Luc').id, m.nomsInvites({ ...et, invitesIds: ['p9'] })], ['p9', ['Luc']]);
   const vieille = { ...et }; await m.garderInvites(vieille, new Set(['p9'])); egal('le choix est gardé, avec l’organisateur', [m.gardes[0].invitesIds, m.gardes[0].invites, m.idsInvites(vieille), m.invitesAChoisir(vieille), m.textos.length], [['p0', 'p9'], ['Alice Roy', 'Luc'], ['p0', 'p9'], false, 0]);
   egal('partie passée : rien à choisir', m.invitesAChoisir({ ...et, dates: [1] }), false);
+  // L'app ne promet aucun envoi automatique tant que le service n'est pas branché
+  egal('rappels automatiques débranchés', /const RAPPELS_AUTO = false;/.test(lf), true);
+  for (const [t, attendu] of [['ouvert', /tu pourras toucher « Relancer »/], ['fini', /Pour relancer les joueurs, touche « Relancer »/]]) {
+    const e = { RAPPELS: [{ k: 'veille', quand: () => 9e15 }], RAPPELS_AUTO: false, etatOffre: () => ({ phase: t, ouvert: t === 'ouvert' }), canOrganize: () => true, monCoin: () => true, incomplet: () => true, esc: String, titreDates: () => '', fmtName: () => '', court: String, tertreTexte: () => '', etatTexte: () => '', dateHtml: () => '', fmtHeure: String };
+    const h = new Function(...Object.keys(e), entre('  function invitationHtml(o) {', '  const offresActives =') + '\nreturn invitationHtml;')(...Object.values(e))({ id: 'x', course: 'T', dates: [DT], rappels: ['veille'], relanceH: 24 });
+    egal('phrase, ' + t, [attendu.test(h), /Prochain rappel|tes joueurs auront/.test(h)], [true, false]);
+  }
   // « On remet ça? » : coché d'avance seulement si c'est sûrement la même fiche
   const rs = fs.readFileSync(path.join(__dirname, '../src/golf/remet.js'), 'utf8').replace(/\r/g, ''), brouillon = (players, sortie) => { const e = { S: { players }, L: m.env.L, idsConnus: x => Array.isArray(x.invitesIds), finCell: () => 'fin', remetDate: d => d + 7 * 864e5, localIso: d => new Date(d).toISOString().slice(0, 16) };
     return new Function(...Object.keys(e), rs.slice(rs.indexOf('  function remetBrouillon('), rs.indexOf('  function carteRemet(')) + '\nreturn remetBrouillon;')(...Object.values(e))({ o: { id: 'v', course: 'T', deadline: DT - 1e6, ...sortie }, dt: DT, oui: ['Luc', 'Parti'], autres: ['Marc'] }).remet; };

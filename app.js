@@ -8772,9 +8772,11 @@ Règle 8.1` }
   //  4. L'organisateur forme les foursomes, nomme un responsable par foursome, choisit le jeu, les montants et, s'il le
   //     veut, un jeu de plus (Snake, Junk, Bingo Bango Bongo). Les joueurs sont prévenus.
   //  5. Le jour venu, le responsable touche « Commencer la partie » : la carte de pointage est déjà remplie.
-  // Les rappels et la relance automatiques partent du serveur (minuterie de worker.js) ; ici, l'organisateur peut aussi
+  // Aucun rappel ni relance ne part tout seul pour l'instant (RAPPELS_AUTO) : le service qui les enverrait n'est pas branché ; ici, l'organisateur peut aussi
   // les envoyer lui-même. Les données restent dans la table « offres » (champ data), avec les anciens champs.
   // =====================================================================
+  // Tant que c'est false, l'app ne promet aucun envoi automatique et ne propose pas de rappels (26 décembre 2026). Mettre true en branchant le service.
+  const RAPPELS_AUTO = false;
   const RAPPELS = [
     { k: 'j3', nom: '3 jours avant la date butoir', quand: o => o.deadline - 3 * 864e5 },
     { k: 'veille', nom: 'La veille de la date butoir', quand: o => o.deadline - 864e5 },
@@ -8870,9 +8872,8 @@ Règle 8.1` }
       <label>Foursomes réservés${f.comp ? '' : ' par date'}<input id="ofDeparts" type="number" inputmode="numeric" min="1" max="20" value="${esc(f.departs)}"></label>
       <p class="note">${f.departs > 0 ? `${f.departs * 4} places${f.comp ? '' : ' par date'}.` : ''}</p>
       <div class="org-2"><label>Date butoir<input type="date" id="ofDeadline" value="${esc(f.deadline)}"></label><label>Heure<input type="time" id="ofHeure" value="${esc(f.heure)}"></label></div>
-      <div class="lbl">Rappels à ceux qui n’ont pas répondu</div>
-      ${RAPPELS.map(r => `<label class="org-coche"><input type="checkbox" data-ofr="${r.k}" ${f.rappels.includes(r.k) ? 'checked' : ''}> ${r.nom}</label>`).join('')}
-      <label>S’il manque des joueurs à la date butoir, tes joueurs sont relancés et ont :<select id="ofRelance">${RELANCES.map(([h, t]) => `<option value="${h}" ${+f.relanceH === h ? 'selected' : ''}>${t}${h ? ' pour répondre' : ''}</option>`).join('')}</select></label>
+      ${!RAPPELS_AUTO ? '' : '<div class="lbl">Rappels à ceux qui n’ont pas répondu</div>' + RAPPELS.map(r => `<label class="org-coche"><input type="checkbox" data-ofr="${r.k}" ${f.rappels.includes(r.k) ? 'checked' : ''}> ${r.nom}</label>`).join('')}
+      <label>${RAPPELS_AUTO ? 'S’il manque des joueurs à la date butoir, tes joueurs sont relancés et ont :' : 'S’il manque des joueurs à la date butoir, tu pourras toucher « Relancer ». Ils auront :'}<select id="ofRelance">${RELANCES.map(([h, t]) => `<option value="${h}" ${+f.relanceH === h ? 'selected' : ''}>${t}${h ? ' pour répondre' : ''}</option>`).join('')}</select></label>
       <div class="row"><button class="btn sms-btn" type="button" data-of="envoyer">Envoyer</button><button class="btn ghost small" type="button" data-of="annuler">Annuler</button></div></section>`;
   }
   function lireFormulaire() {
@@ -8905,7 +8906,7 @@ Règle 8.1` }
     const et = f.remet ? null : etiquettes().find(x => x.id === f.etiquette), liste = f.remet ? (S.players || []).filter(p => (f.remet.coches || []).includes(p.id)) : invitesDe(et ? et.id : '');
     if (f.remet && !liste.length) return toast('Coche au moins un joueur.');
     if (et && !liste.length) return toast(`Aucun joueur actif n’a l’étiquette « ${et.nom} ».`);
-    const o = { id: Date.now().toString(36), course: f.course, place: '', dates, deadline, departs: f.departs, rappels: RAPPELS.filter(r => f.rappels.includes(r.k)).map(r => r.k), relanceH: f.relanceH, trous: f.trous || '18', ...(!f.comp && Object.keys(plages).length ? { plages } : {}), tertreChoix: 'joueur', tertres: teesDu(f.course),   // chaque joueur donne son tertre en répondant Oui ; l'organisateur décide dans Préparer
+    const o = { id: Date.now().toString(36), course: f.course, place: '', dates, deadline, departs: f.departs, rappels: RAPPELS_AUTO ? RAPPELS.filter(r => f.rappels.includes(r.k)).map(r => r.k) : [], relanceH: f.relanceH, trous: f.trous || '18', ...(!f.comp && Object.keys(plages).length ? { plages } : {}), tertreChoix: 'joueur', tertres: teesDu(f.course),   // chaque joueur donne son tertre en répondant Oui ; l'organisateur décide dans Préparer
       by: ls.get('pelland.me', '') || '', groupId: Store.gid, createdAt: Date.now(), invites: liste.map(p => p.name), ...(et ? { etiquette: { id: et.id, nom: et.nom } } : {}), ...(f.remet ? { suiteDe: f.remet.de } : {}), ...(!f.comp && f.prix ? { prix: f.prix } : {}), ...(!f.comp && f.annule ? { annule: new Date(f.annule).getTime() } : {}), ...(f.comp ? { comp: { format: f.comp }, periode: { du: f.du, au: f.au } } : {}) };
     // Celui qui organise est inscrit d'office : Oui à chaque date, qu'il peut changer comme tout le monde (Francois, 19 décembre 2026)
     const moi = !f.comp && (monNomDans(Store.gid) || o.by);
@@ -8972,14 +8973,14 @@ Règle 8.1` }
   }
   function invitationHtml(o) {
     const e = etatOffre(o), orga = canOrganize() && monCoin(o);
-    const prochains = (o.rappels || []).map(k => RAPPELS.find(r => r.k === k)).filter(r => r && r.quand(o) > Date.now() && !(o.rappelsEnvoyes || {})[r.k]);
+    const prochains = (RAPPELS_AUTO && o.rappels || []).map(k => RAPPELS.find(r => r.k === k)).filter(r => r && r.quand(o) > Date.now() && !(o.rappelsEnvoyes || {})[r.k]);
     const aRelancer = !e.ouvert && !o.relance && +o.relanceH > 0 && o.dates.some(dt => incomplet(o, dt));
     return `<section class="card org-inv"><div class="org-inv-h"><div><h2>${esc(titreDates(o))}</h2><p class="org-terrain">${o.comp ? esc('Compétition · ' + fmtName(o.comp.format)) + ' · ' : ''}${esc(court(o.course))}${o.trous === 'front' ? ' · 9 trous aller' : o.trous === 'back' ? ' · 9 trous retour' : ' · 18 trous'}${tertreTexte(o) ? ' · ' + esc(tertreTexte(o)) : ''}</p><p class="org-etat org-${e.phase}">${esc(etatTexte(o))}</p></div>
         <div class="row org-inv-act"><button class="btn ghost small" type="button" data-accueil-offre="${esc(o.id)}">Répondre</button></div></div>
       ${o.dates.map(dt => dateHtml(o, dt, orga)).join('')}
       ${orga && (prochains.length || +o.relanceH || aRelancer) ? `<div class="org-suivi">
         ${prochains.length ? `<p class="note">Prochain rappel : ${esc(fmtHeure(prochains[0].quand(o)))}.</p>` : ''}
-        ${+o.relanceH ? `<p class="note">${o.relance ? `Relance envoyée le ${esc(fmtHeure(o.relance.at))}.` : `Si des foursomes sont incomplets à la date butoir, tes joueurs auront ${o.relanceH} h pour s’ajouter.`}</p>` : ''}
+        ${+o.relanceH ? `<p class="note">${o.relance ? `Relance envoyée le ${esc(fmtHeure(o.relance.at))}.` : RAPPELS_AUTO ? `Si des foursomes sont incomplets à la date butoir, tes joueurs auront ${o.relanceH} h pour s’ajouter.` : aRelancer ? 'Pour relancer les joueurs, touche « Relancer ».' : e.ouvert ? `S’il manque des joueurs à la date butoir, tu pourras toucher « Relancer » ici : ils auront ${o.relanceH} h pour s’ajouter.` : ''}</p>` : ''}
         ${aRelancer ? `<button class="btn small" type="button" data-org-relancer="${esc(o.id)}">Relancer</button>` : ''}</div>` : ''}</section>`;
   }
   const offresActives = comp => (S.offres || []).filter(o => !!o.comp === comp && o.dates.some(dt => dt > Date.now() - 864e5));
