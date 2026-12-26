@@ -3904,7 +3904,13 @@ ${SPORT.bienvenueVous}</ul></section>
     if (window.XLSX) return Promise.resolve(window.XLSX);
     return new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; sc.onload = () => ok(window.XLSX); sc.onerror = () => ko(new Error('Lecture Excel indisponible (réseau).')); document.head.appendChild(sc); });
   }
-  const phoneDigits = v => { let d = String(v == null ? '' : v).replace(/\D/g, ''); if (d.length === 11 && d[0] === '1') d = d.slice(1); return d; };
+  // « 5.1455501E+09 » : le CSV d'une colonne en notation scientifique a perdu les derniers chiffres du numéro. On le garde seulement s'ils y sont
+  // tous ; sinon il reste incomplet, car lire ces chiffres tels quels donnerait le numéro de quelqu'un d'autre.
+  const enScientifique = v => /^\s*(\d)(?:[.,](\d+))?e\+?(\d{1,2})\s*$/i.exec(String(v == null ? '' : v));
+  const phoneDigits = v => {
+    const s = enScientifique(v); if (s) { const dec = s[2] || ''; v = dec.length === +s[3] ? s[1] + dec : (s[1] + dec).slice(0, 9); }
+    let d = String(v == null ? '' : v).replace(/\D/g, ''); if (d.length === 11 && d[0] === '1') d = d.slice(1); return d;
+  };
   // Lignes du tableau → [{ name, phone }] ; trouve les colonnes par leur titre (Nom, Prénom, Cellulaire…) ou prend les deux premières
   function rowsToPlayers(rows) {
     rows = rows.filter(r => r && r.some(c => String(c ?? '').trim() !== ''));
@@ -3922,7 +3928,7 @@ ${SPORT.bienvenueVous}</ul></section>
     const data = hi >= 0 ? rows.slice(hi + 1) : rows;
     if (hi < 0 || (cName < 0 && cFirst < 0)) { // pas de titres : la colonne avec des chiffres = téléphone, l'autre = nom
       const r0 = data[0] || [];
-      cPhone = cPhone >= 0 ? cPhone : r0.findIndex(c => phoneDigits(c).length >= 7);
+      cPhone = cPhone >= 0 ? cPhone : r0.findIndex(c => phoneDigits(c).length >= 7 || enScientifique(c));
       cName = r0.findIndex((c, j) => j !== cPhone && String(c ?? '').trim() && phoneDigits(c).length < 7);
     }
     return data.map(r => {
@@ -3930,11 +3936,17 @@ ${SPORT.bienvenueVous}</ul></section>
       return { name, phone: cPhone >= 0 ? phoneDigits(r[cPhone]) : '' };
     }).filter(x => x.name);
   }
+  // Le premier onglet visible du classeur : un onglet caché ou un graphique n'est pas la liste
+  function premierOnglet(wb) {
+    const etats = (wb.Workbook && wb.Workbook.Sheets) || [], bons = wb.SheetNames.filter((n, i) => !(etats[i] && etats[i].Hidden) && (wb.Sheets[n] || {})['!type'] !== 'chart');
+    return wb.Sheets[bons[0] || wb.SheetNames[0]];
+  }
   async function importPlayersFile(file, actif) {
     let rows;
     try {
       if (/\.csv$/i.test(file.name)) { const t = await file.text(); const sep = (t.split('\n')[0].match(/;/g) || []).length > (t.split('\n')[0].match(/,/g) || []).length ? ';' : ','; rows = t.split(/\r?\n/).map(l => l.split(sep).map(c => c.replace(/^"|"$/g, ''))); }
-      else { const X = await loadXLSX(); const wb = X.read(await file.arrayBuffer(), { type: 'array' }); rows = X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: '' }); }
+      // raw : la valeur de la case, pas son affichage (« 5.15E+09 » à l'écran peut être un numéro complet)
+      else { const X = await loadXLSX(); const wb = X.read(await file.arrayBuffer(), { type: 'array' }); rows = X.utils.sheet_to_json(premierOnglet(wb), { header: 1, raw: true, defval: '' }); }
     } catch (e) { return toast('Fichier illisible : ' + e.message); }
     const list = rowsToPlayers(rows);
     if (!list.length) return toast('Aucun nom trouvé dans le fichier.');
