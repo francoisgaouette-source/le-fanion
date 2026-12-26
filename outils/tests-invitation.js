@@ -46,5 +46,9 @@ function monter({ hash = '', garde = {}, reponses = {}, smsPret = false, beta = 
   m = monter({ reponses: inv }); await m.copierLien(o, m.S.players[3]); egal('copie, sans cellulaire', [m.env.copie, m.appels[0][1].p_tel, m.textos.length], ['https://beta.lefanion.ai/?offre=off1#i=' + J, null, 0]);
   m = monter({ reponses: { inv_etat: [{ membre: 'off1:p1', envoyee_le: 'x', vu_le: 'y' }, { membre: 'off1:p2', envoyee_le: 'x' }] } }); await m.chargerEnvois(o); egal('l’état', [m.motEnvoi(o, 'Marc Côté'), m.motEnvoi(o, 'Luc'), m.motEnvoi(o, 'Sans Tel')], ['Lien ouvert', 'Lien envoyé', '']);
   egal('partie passée', m.liensPermis({ ...o, dates: [1] }), false); egal('partie d’un autre', m.liensPermis({ ...o, groupId: 'g2' }), false);
+  // Qui reçoit les notifications d'une invitation
+  const bout = src.slice(src.indexOf('  const PERSONNE ='), src.indexOf('  const inscrits =')), ids = x => new Function('S', 'L', bout + '\n;return idsInvites;')({ players: m.S.players }, m.env.L)(x);
+  egal('tout le groupe', ids({ invites: ['Luc'] }), undefined); egal('étiquette', ids({ etiquette: { id: 'e' }, invites: ['Luc'] }), ['p2']); egal('« On remet ça? »', ids({ suiteDe: 'x', invites: ['Marc Cote', 'Luc'] }), ['p1', 'p2']);
+  egal('liste introuvable : personne', [ids({ suiteDe: 'x' }), ids({ etiquette: { id: 'e' } })], [['personne'], ['personne']]);
   console.log(`${ok} tests réussis${ko ? `, ${ko} échecs` : '.'}`); process.exit(ko ? 1 : 0);
 })();

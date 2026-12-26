@@ -8742,8 +8742,10 @@ Règle 8.1` }
   }
   // Les joueurs invités (actifs) : tous, ou ceux d'une étiquette
   const invitesDe = etId => (S.players || []).filter(p => !etId || (p.etiquettes || []).includes(etId));
-  // Les notifications d'une invitation qui vise une étiquette ne vont qu'aux invités
-  const idsInvites = o => o.etiquette && o.invites ? (S.players || []).filter(p => o.invites.some(n => L.norm(n) === L.norm(p.name))).map(p => p.id) : undefined;
+  // Une invitation limitée (une étiquette, ou les joueurs cochés dans « On remet ça? ») : ses notifications ne vont qu'aux invités.
+  // undefined = tout le groupe ; liste d'invités introuvable = personne ([PERSONNE] : pour le serveur, une liste vide veut dire tout le groupe).
+  const PERSONNE = 'personne', ouPersonne = l => l.length ? l : [PERSONNE], limitee = o => !!(o.etiquette || o.suiteDe);
+  const idsInvites = o => limitee(o) ? ouPersonne((S.players || []).filter(p => (o.invites || []).some(n => L.norm(n) === L.norm(p.name))).map(p => p.id)) : undefined;
   const inscrits = (o, dt) => offreReps(o).filter(r => (r.dates || []).includes(dt)).sort((a, b) => (a.at || 0) - (b.at || 0)).map(r => r.name);
   const placesDe = o => (+o.departs || 0) * 4;   // 0 : pas de limite (anciennes offres)
   function etatOffre(o, now = Date.now()) {
