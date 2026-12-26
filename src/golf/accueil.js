@@ -106,18 +106,18 @@
   function reponsesManquantes() {
     if (!canOrganize()) return '';
     const r = mesRondes().find(x => monCoin(x.o) && !(x.o.cartes || {})[x.dt] && x.dt > Date.now()); if (!r) return '';
-    const { o, dt } = r, reps = offreReps(o), base = o.invites || (S.players || []).map(p => p.name);
+    const { o, dt } = r, reps = offreReps(o), base = nomsInvites(o) || (S.players || []).map(p => p.name);
     const sansRep = base.filter(n => { const x = reps.find(y => L.norm(y.name || '') === L.norm(n)); return !x || (!(x.dates || []).includes(dt) && x.non && !(x.non || []).includes(dt)); });
-    const joueur = n => (S.players || []).find(p => L.norm(p.name || '') === L.norm(n)), tel = n => (joueur(n) || {}).phone;
+    const joueur = n => ficheDe(o, n), tel = n => (joueur(n) || {}).phone;
     return `<section class="card acc-carte acc-manquantes"><h2>Réponse manquante</h2><p class="note">${esc(fmtDate(dt, o))} · ${esc(String(o.course || '').replace(/^Club de golf /i, ''))}</p>
-      ${sansRep.length ? `<ul class="acc-noms">${sansRep.map(n => `<li><span class="acc-av" aria-hidden="true">${esc(initiales(n))}</span><b>${esc(n)}</b>${refuseTexto(joueur(n)) ? '<small>Pas de texto</small>' : tel(n) ? `<button class="linkbtn" type="button" data-accueil-relancer="${esc(o.id + '|' + n)}">Relancer</button>` : '<small>Pas de cellulaire</small>'}</li>`).join('')}</ul>`
+      ${sansRep.length ? `<ul class="acc-noms">${sansRep.map(n => `<li><span class="acc-av" aria-hidden="true">${esc(initiales(n))}</span><b>${esc(n)}</b>${refuseTexto(joueur(n)) ? '<small>Pas de texto</small>' : tel(n) ? `<button class="linkbtn" type="button" data-accueil-relancer="${esc(o.id + '|' + n)}">Relancer</button>` : invitesAChoisir(o) ? '' : '<small>Pas de cellulaire</small>'}</li>`).join('')}</ul>${choisirInvitesHtml(o)}`
         : '<p class="note">Tout le monde a répondu.</p>'}</section>`;
   }
   const initiales = n => String(n || '').split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-accueil-relancer]'); if (!b) return;
     const i = b.dataset.accueilRelancer.indexOf('|'), o = (S.offres || []).find(x => x.id === b.dataset.accueilRelancer.slice(0, i)), n = b.dataset.accueilRelancer.slice(i + 1);
-    const p = (S.players || []).find(x => L.norm(x.name || '') === L.norm(n)); if (!o || !p || !p.phone) return;
+    const p = o && ficheDe(o, n); if (!p || !p.phone) return;
     if (liensPermis(o)) { envoyerLien(o, p).then(x => { if (!x) toast(`Rien n’est parti pour ${prenomDe(n)}.`); else chargerEnvois(o, true); }).catch(() => toast('Ça n’a pas marché. Réessaie dans un instant.')); return; }
     openSmsApp([String(p.phone).replace(/\D/g, '')], `Salut ${n.split(' ')[0]}! Peux-tu me dire si tu joues avec nous (${String(o.course || '').replace(/^Club de golf /i, '')}) ? Réponds ici : ${lienOffre(o)}`);
   });

@@ -1354,18 +1354,18 @@ ${SPORT.bienvenueVous}</ul></section>
   function reponsesManquantes() {
     if (!canOrganize()) return '';
     const r = mesRondes().find(x => monCoin(x.o) && !(x.o.cartes || {})[x.dt] && x.dt > Date.now()); if (!r) return '';
-    const { o, dt } = r, reps = offreReps(o), base = o.invites || (S.players || []).map(p => p.name);
+    const { o, dt } = r, reps = offreReps(o), base = nomsInvites(o) || (S.players || []).map(p => p.name);
     const sansRep = base.filter(n => { const x = reps.find(y => L.norm(y.name || '') === L.norm(n)); return !x || (!(x.dates || []).includes(dt) && x.non && !(x.non || []).includes(dt)); });
-    const joueur = n => (S.players || []).find(p => L.norm(p.name || '') === L.norm(n)), tel = n => (joueur(n) || {}).phone;
+    const joueur = n => ficheDe(o, n), tel = n => (joueur(n) || {}).phone;
     return `<section class="card acc-carte acc-manquantes"><h2>Réponse manquante</h2><p class="note">${esc(fmtDate(dt, o))} · ${esc(String(o.course || '').replace(/^Club de golf /i, ''))}</p>
-      ${sansRep.length ? `<ul class="acc-noms">${sansRep.map(n => `<li><span class="acc-av" aria-hidden="true">${esc(initiales(n))}</span><b>${esc(n)}</b>${refuseTexto(joueur(n)) ? '<small>Pas de texto</small>' : tel(n) ? `<button class="linkbtn" type="button" data-accueil-relancer="${esc(o.id + '|' + n)}">Relancer</button>` : '<small>Pas de cellulaire</small>'}</li>`).join('')}</ul>`
+      ${sansRep.length ? `<ul class="acc-noms">${sansRep.map(n => `<li><span class="acc-av" aria-hidden="true">${esc(initiales(n))}</span><b>${esc(n)}</b>${refuseTexto(joueur(n)) ? '<small>Pas de texto</small>' : tel(n) ? `<button class="linkbtn" type="button" data-accueil-relancer="${esc(o.id + '|' + n)}">Relancer</button>` : invitesAChoisir(o) ? '' : '<small>Pas de cellulaire</small>'}</li>`).join('')}</ul>${choisirInvitesHtml(o)}`
         : '<p class="note">Tout le monde a répondu.</p>'}</section>`;
   }
   const initiales = n => String(n || '').split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-accueil-relancer]'); if (!b) return;
     const i = b.dataset.accueilRelancer.indexOf('|'), o = (S.offres || []).find(x => x.id === b.dataset.accueilRelancer.slice(0, i)), n = b.dataset.accueilRelancer.slice(i + 1);
-    const p = (S.players || []).find(x => L.norm(x.name || '') === L.norm(n)); if (!o || !p || !p.phone) return;
+    const p = o && ficheDe(o, n); if (!p || !p.phone) return;
     if (liensPermis(o)) { envoyerLien(o, p).then(x => { if (!x) toast(`Rien n’est parti pour ${prenomDe(n)}.`); else chargerEnvois(o, true); }).catch(() => toast('Ça n’a pas marché. Réessaie dans un instant.')); return; }
     openSmsApp([String(p.phone).replace(/\D/g, '')], `Salut ${n.split(' ')[0]}! Peux-tu me dire si tu joues avec nous (${String(o.course || '').replace(/^Club de golf /i, '')}) ? Réponds ici : ${lienOffre(o)}`);
   });
@@ -1760,9 +1760,13 @@ ${SPORT.bienvenueVous}</ul></section>
     const o = c.o, nd = remetDate(c.dt);
     let dl = nd - Math.max(3600e3, c.dt - (o.deadline || c.dt - 864e5)); if (dl < Date.now() + 3600e3) dl = Math.max(Date.now() + 3600e3, nd - 12 * 3600e3);
     const di = localIso(dl);
+    // Chaque ligne = une fiche. Cochée d'avance seulement si c'est sûrement elle : seule à porter ce nom, et déjà invitée la dernière fois
+    // (une ronde plus ancienne n'a que les noms : l'organisateur vérifie avant d'envoyer)
+    const lignes = [...c.oui.map(n => [n, 1]), ...c.autres.map(n => [n, 0])].flatMap(([n, oui]) => { const l = (S.players || []).filter(p => L.norm(p.name) === L.norm(n));
+      return l.length ? l.map(p => { const connue = !idsConnus(o) || o.invitesIds.includes(p.id); return { n, id: p.id, coche: !!oui && l.length === 1 && connue, detail: l.length > 1 || !connue ? finCell(p) : '' }; }) : [{ n, id: '' }]; });
     return { etiquette: '', course: o.course, place: o.place || '', dates: [localIso(nd)], du: '', au: '', departs: o.departs || 1, deadline: di.slice(0, 10), heure: di.slice(11, 16),
       rappels: o.rappels && o.rappels.length ? o.rappels.slice() : ['veille', 'matin'], relanceH: o.relanceH == null ? 24 : o.relanceH, trous: o.trous || '18', tchoix: 'org', tee: '',
-      remet: { de: o.id, noms: [...c.oui, ...c.autres], coches: c.oui.slice() } };
+      remet: { de: o.id, lignes, coches: lignes.filter(x => x.coche).map(x => x.id) } };
   }
   function carteRemet() {
     const c = remetCandidat(); if (!c) return '';
@@ -1774,10 +1778,9 @@ ${SPORT.bienvenueVous}</ul></section>
   }
   // Dans le formulaire : qui inviter, cochés d'avance (ceux qui ont joué), les autres invités décochés
   function remetChoixHtml(f) {
-    const r = f.remet || {}, joueurs = S.players || [];
-    return `<div class="lbl">Qui inviter</div><div class="choix-noms">${(r.noms || []).map(n => {
-      const connu = joueurs.some(p => L.norm(p.name) === L.norm(n));
-      return `<label class="org-coche"><input type="checkbox" data-ofremet value="${esc(n)}" ${(r.coches || []).some(x => L.norm(x) === L.norm(n)) ? 'checked' : ''} ${connu ? '' : 'disabled'}> ${esc(n)}${connu ? '' : ' <small>(plus dans tes joueurs)</small>'}</label>`; }).join('')}</div>
+    const r = f.remet || {};
+    return `<div class="lbl">Qui inviter</div><div class="choix-noms">${(r.lignes || []).map(({ n, id, detail }) => {
+      return `<label class="org-coche"><input type="checkbox" data-ofremet value="${esc(id)}" ${id && (r.coches || []).includes(id) ? 'checked' : ''} ${id ? '' : 'disabled'}> ${esc(n)}${id ? `<small>${esc(detail || '')}</small>` : ' <small>(plus dans tes joueurs)</small>'}</label>`; }).join('')}</div>
       <p class="note">Cochés : ceux qui ont joué la dernière fois.</p>`;
   }
   document.addEventListener('click', e => {
@@ -3101,14 +3104,14 @@ ${SPORT.bienvenueVous}</ul></section>
       sh.querySelector('[data-close]').onclick = closeSheet;
       const go = sh.querySelector('#rmGo'); if (go) go.onclick = () => { if (!c) return; const txt = sh.querySelector('#rmMsg').value; closeSheet();
         Push.notify({ title: 'Rappel – ' + groupName(), body: txt.replace(/^Rappel – [^:]*: /, '').slice(0, 200), url: './?offre=' + o.id, tag: 'rappel-' + o.id, playerIds: c.ps.map(p => p.id) });
-        openSms(c.ps.filter(p => p.phone).map(p => p.phone), txt); };
+        openSms(c.ps.filter(p => p.phone), txt); };
     };
     openSheet('', sh => draw(sh, choices.length === 1 ? 0 : null));
   }
   function offreSms(o, liste, quoi) {
     const me = L.norm(ls.get('pelland.me', '') || '');
     const qui = liste || (o && o.etiquette && o.invites ? (S.players || []).filter(p => o.invites.some(n => L.norm(n) === L.norm(p.name))) : S.players || []);
-    const nums = qui.filter(p => p.phone && L.norm(p.name) !== me).map(p => p.phone);
+    const nums = qui.filter(p => p.phone && L.norm(p.name) !== me);
     const missing = qui.filter(p => !p.phone && L.norm(p.name) !== me).map(p => p.name);
     const body = [`${groupName()} (${APP}) – ${quoi || 'parties offertes'} à ${o.course.replace(/^Club de golf /i, '')}${o.place ? ' – ' + o.place : ''} :`, ...o.dates.map(d => '• ' + fmtDate(d, o)),
       `Indique tes disponibilités avant le ${fmtDay(o.deadline)} : ${location.origin + location.pathname}?offre=${o.id}`].join('\n');
@@ -3905,7 +3908,13 @@ ${SPORT.bienvenueVous}</ul></section>
     if (window.XLSX) return Promise.resolve(window.XLSX);
     return new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; sc.onload = () => ok(window.XLSX); sc.onerror = () => ko(new Error('Lecture Excel indisponible (réseau).')); document.head.appendChild(sc); });
   }
-  const phoneDigits = v => { let d = String(v == null ? '' : v).replace(/\D/g, ''); if (d.length === 11 && d[0] === '1') d = d.slice(1); return d; };
+  // « 5.1455501E+09 » : le CSV d'une colonne en notation scientifique a perdu les derniers chiffres du numéro. On le garde seulement s'ils y sont
+  // tous ; sinon il reste incomplet, car lire ces chiffres tels quels donnerait le numéro de quelqu'un d'autre.
+  const enScientifique = v => /^\s*(\d)(?:[.,](\d+))?e\+?(\d{1,2})\s*$/i.exec(String(v == null ? '' : v));
+  const phoneDigits = v => {
+    const s = enScientifique(v); if (s) { const dec = s[2] || ''; v = dec.length === +s[3] ? s[1] + dec : (s[1] + dec).slice(0, 9); }
+    let d = String(v == null ? '' : v).replace(/\D/g, ''); if (d.length === 11 && d[0] === '1') d = d.slice(1); return d;
+  };
   // Lignes du tableau → [{ name, phone }] ; trouve les colonnes par leur titre (Nom, Prénom, Cellulaire…) ou prend les deux premières
   function rowsToPlayers(rows) {
     rows = rows.filter(r => r && r.some(c => String(c ?? '').trim() !== ''));
@@ -3923,7 +3932,7 @@ ${SPORT.bienvenueVous}</ul></section>
     const data = hi >= 0 ? rows.slice(hi + 1) : rows;
     if (hi < 0 || (cName < 0 && cFirst < 0)) { // pas de titres : la colonne avec des chiffres = téléphone, l'autre = nom
       const r0 = data[0] || [];
-      cPhone = cPhone >= 0 ? cPhone : r0.findIndex(c => phoneDigits(c).length >= 7);
+      cPhone = cPhone >= 0 ? cPhone : r0.findIndex(c => phoneDigits(c).length >= 7 || enScientifique(c));
       cName = r0.findIndex((c, j) => j !== cPhone && String(c ?? '').trim() && phoneDigits(c).length < 7);
     }
     return data.map(r => {
@@ -3931,11 +3940,17 @@ ${SPORT.bienvenueVous}</ul></section>
       return { name, phone: cPhone >= 0 ? phoneDigits(r[cPhone]) : '' };
     }).filter(x => x.name);
   }
+  // Le premier onglet visible du classeur : un onglet caché ou un graphique n'est pas la liste
+  function premierOnglet(wb) {
+    const etats = (wb.Workbook && wb.Workbook.Sheets) || [], bons = wb.SheetNames.filter((n, i) => !(etats[i] && etats[i].Hidden) && (wb.Sheets[n] || {})['!type'] !== 'chart');
+    return wb.Sheets[bons[0] || wb.SheetNames[0]];
+  }
   async function importPlayersFile(file, actif) {
     let rows;
     try {
       if (/\.csv$/i.test(file.name)) { const t = await file.text(); const sep = (t.split('\n')[0].match(/;/g) || []).length > (t.split('\n')[0].match(/,/g) || []).length ? ';' : ','; rows = t.split(/\r?\n/).map(l => l.split(sep).map(c => c.replace(/^"|"$/g, ''))); }
-      else { const X = await loadXLSX(); const wb = X.read(await file.arrayBuffer(), { type: 'array' }); rows = X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: '' }); }
+      // raw : la valeur de la case, pas son affichage (« 5.15E+09 » à l'écran peut être un numéro complet)
+      else { const X = await loadXLSX(); const wb = X.read(await file.arrayBuffer(), { type: 'array' }); rows = X.utils.sheet_to_json(premierOnglet(wb), { header: 1, raw: true, defval: '' }); }
     } catch (e) { return toast('Fichier illisible : ' + e.message); }
     const list = rowsToPlayers(rows);
     if (!list.length) return toast('Aucun nom trouvé dans le fichier.');
@@ -4539,7 +4554,7 @@ ${SPORT.bienvenueVous}</ul></section>
           ${ps.some(p => !p.phone) ? `<p class="warn" style="margin:6px 0">Pas de numéro pour ${esc(ps.filter(p => !p.phone).map(p => p.name).join(', '))}.</p>` : ''}
           <div class="row"><button class="btn small" id="qrGo" type="button" ${ps.some(p => p.phone) ? '' : 'disabled'}>Envoyer (${ps.filter(p => p.phone).length})</button><button class="btn ghost small" data-close type="button">Annuler</button></div>`, sh => {
           sh.querySelector('[data-close]').onclick = closeSheet;
-          sh.querySelector('#qrGo').onclick = () => { const t = sh.querySelector('#qrMsg').value; closeSheet(); openSms(ps.filter(p => p.phone).map(p => p.phone), t); };
+          sh.querySelector('#qrGo').onclick = () => { const t = sh.querySelector('#qrMsg').value; closeSheet(); openSms(ps.filter(p => p.phone), t); };
         });
       });
       v.querySelectorAll('[data-qplay]').forEach(b => b.onclick = () => { const x = S.quatuors.find(q => q.id === b.dataset.qplay); go('setup', { draft: draftFromQuatuor(x) }); });
@@ -5074,7 +5089,7 @@ ${SPORT.bienvenueVous}</ul></section>
   function inviteSms(name, d, id) {
     const url = location.origin + location.pathname + (id ? '?joueur=' + encodeURIComponent(id) : '');
     const body = `Salut ${name.split(' ')[0]} ! ${SG() ? `${(S.players.find(p => p.id === ownerId()) || {}).name || 'Ton organisateur'} t’invite à ses parties de golf` : `Tu as été invité à te joindre au groupe « ${groupName()} »`} sur ${APP}, ${MARQUE.description}. Ouvre l’app : ${url} — ton nom est déjà choisi. La première fois, crée ton compte avec ton cellulaire (${fmtPhone(d)}) : tu reçois un code par texto, puis tu choisis un mot de passe. Sur iPhone : bouton Partager, puis « Sur l’écran d’accueil ».`;
-    return openSms([d], body);
+    return openSms([(S.players || []).find(p => p.id === id && dix(p.phone) === dix(d)) || d], body);
   }
   // ==== src/golf/neuf-points.js ====
   // ---------------- Le 9 points (3 joueurs) ----------------
@@ -5261,7 +5276,7 @@ ${SPORT.bienvenueVous}</ul></section>
     const me = L.norm(ls.get('pelland.me', '') || ''), nums = [], missing = [];
     g.players.forEach(p => { if (L.norm(p.name) === me) return;
       const lib = (S.players || []).find(x => L.norm(x.name) === L.norm(p.name));
-      if (lib && lib.phone) nums.push(lib.phone); else missing.push(p.name); });
+      if (lib && lib.phone) nums.push(lib); else missing.push(p.name); });
     return { nums, missing };
   }
   // Textos : par le service Fanion (Twilio, via fanion.ai) quand il est en place ; sinon, Messages s'ouvre sur le téléphone
@@ -6180,11 +6195,29 @@ ${SPORT.bienvenueVous}</ul></section>
   // La liste des « STOP » (Francois, 14 décembre 2026) : un numéro qui a dit STOP ne reçoit plus de texto, ni par le serveur, ni par Messages
   const listeStop = () => (Store.arrets && Store.arrets.gid === Store.gid ? Store.arrets : null);
   const refuseTexto = p => { const l = listeStop(); return !!(l && p && (l.joueurs.has(p.id) || l.nums.has(dix(p.phone)))); };
-  const stopPastille = p => refuseTexto(p) ? ' <span class="pl-st none" title="Il a demandé de ne plus recevoir de textos">Pas de texto</span>' : '';
-  function trierStop(nums) {
-    const l = listeStop(), oui = [], non = []; nums.forEach(n => (l && l.nums.has(dix(n)) ? non : oui).push(n));
-    const noms = non.map(n => { const p = [...(S.players || []), ...(S.bank || [])].find(x => dix(x.phone) === dix(n)); return p ? p.name : fmtPhone(dix(n)); });
-    return { oui, non, phrase: non.length ? `${noms.join(', ')} ne ${non.length > 1 ? 'veulent' : 'veut'} plus de textos.` : '' };
+  const stopPastille = p => refuseTexto(p) ? ' <span class="pl-st none" title="Ce numéro ne reçoit plus de textos">Pas de texto</span>' : '';
+  // Un destinataire est un joueur, ou seulement un numéro (écran qui ne connaît pas le joueur)
+  const numDe = d => d && typeof d === 'object' ? d.phone : d;
+  function trierStop(dest) {
+    const l = listeStop(), oui = [], non = []; dest.forEach(d => (l && l.nums.has(dix(numDe(d))) ? non : oui).push(d));
+    return { oui, non };
+  }
+  // Un STOP vient d'un numéro, pas d'une personne : on ne dit jamais qui l'a envoyé. Seul le propriétaire du groupe voit des noms, et
+  // seulement ceux des joueurs visés par ce texto. Dans le doute, l'avis reste anonyme : ni nom, ni numéro.
+  const peutNommer = () => !!ownerId() && meId() === ownerId();
+  function phraseStop(non, rienParti) {
+    const tous = new Map([...(S.bank || []), ...(S.players || [])].filter(p => p && p.name).map(p => [p.id, p]));
+    const seuls = [], partages = []; let anonymes = 0;
+    new Set(non.map(d => dix(numDe(d)))).forEach(n => {
+      const vises = non.filter(d => typeof d === 'object' && dix(d.phone) === n), fiches = [...tous.values()].filter(p => dix(p.phone) === n);
+      const ids = vises.length ? new Set(vises.map(d => d.id)) : fiches.length === 1 ? new Set([fiches[0].id]) : new Set();
+      const noms = peutNommer() ? [...ids].map(id => tous.get(id)).filter(Boolean).map(p => p.name) : [];
+      if (noms.length > 1) partages.push(noms); else if (noms.length) seuls.push(noms[0]); else anonymes++;
+    });
+    const et = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1] : l[0], de = n => (/^[aeiouyhàâéèêëîïôùû]/i.test(n) ? 'd’' : 'de ') + n, s = seuls.length > 1;
+    const quoi = rienParti ? (s ? 'ne reçoivent plus de textos' : 'ne reçoit plus de textos') : (s ? 'ont été exclus de ce texto' : 'a été exclu de ce texto');
+    return [seuls.length ? `${s ? 'Les numéros' : 'Le numéro'} ${et(seuls.map(de))} ${quoi}.` : '', ...partages.map(l => `${et(l)} partagent un numéro qui ne reçoit plus de textos.`),
+      anonymes ? `${anonymes > 1 ? anonymes + ' numéros ont été exclus' : 'Un numéro a été exclu'} du texto.` : '', rienParti ? 'Rien n’est parti.' : ''].filter(Boolean).join(' ');
   }
   // Avant chaque ouverture de Messages, la liste est relue pour le groupe ouvert : un joueur a pu dire STOP depuis, même dans un autre groupe.
   // Rend true seulement si cette lecture réussit (une liste vide est une réussite). L'ancienne liste ne remplace jamais une lecture ratée.
@@ -6201,11 +6234,17 @@ ${SPORT.bienvenueVous}</ul></section>
   // elle-même de page juste après l'envoi (« J'ai le goût de jouer »).
   function momentEnvoi() {
     const page = () => JSON.stringify([S.view, S.offreId, S.rondeSel, S.game && S.game.id]), feuille = () => !$('#sheetWrap').hidden;
-    const gid = Store.gid, uid = Store.uid; let p, f, parti = false;
-    const change = () => (parti = parti || Store.gid !== gid || Store.uid !== uid || page() !== p || (!f && feuille()));
+    const gid = Store.gid, uid = Store.uid; let p, f, parti = false, ailleurs = false, autreCompte = false;
+    // quitte : un autre compte ou un autre groupe est ouvert depuis l'envoi ; change : la même chose, ou une autre page
+    const quitte = () => { autreCompte = autreCompte || Store.uid !== uid; return (ailleurs = ailleurs || autreCompte || Store.gid !== gid); };
+    const change = () => (parti = quitte() || parti || page() !== p || (!f && feuille()));
     // Partir puis revenir compte aussi : on regarde pendant toute l'attente (une minute au plus), et une demande annulée le reste
-    const pret = Promise.resolve().then(() => { p = page(); f = feuille(); const t = setInterval(() => { if (change() || Date.now() - debut > 60000) clearInterval(t); }, 100), debut = Date.now(); });
-    return { pret, change };
+    const pret = Promise.resolve().then(() => { p = page(); f = feuille(); const t = setInterval(() => { change(); if (ailleurs || Date.now() - debut > 60000) clearInterval(t); }, 100), debut = Date.now(); });
+    // Le texto est parti, mais un autre groupe est ouvert : on le confirme sans détail, si le compte est le même et possède toujours le groupe d'origine
+    async function confirmer() {
+      try { const g = !autreCompte && (await Store.myGroupList()).find(x => x.gid === gid); quitte(); if (g && g.owner && !autreCompte) toast('Envoi précédent confirmé.'); } catch (e) { }
+    }
+    return { pret, change, quitte, confirmer };
   }
   let dernierMessage = null;   // le dernier message demandé : lui seul s'ouvre
   // Le serveur vient d'apprendre un STOP que l'app ouverte ne connaissait pas : on le retient tout de suite
@@ -6303,8 +6342,9 @@ ${SPORT.bienvenueVous}</ul></section>
       } catch (e) { this.etatAct = 'a_activer'; }
     },
     on() { return this.perm() === 'granted' && !!ls.get('pelland.push', 0); },
-    // Avertit les membres du groupe (sauf soi) ; playerIds = seulement ces joueurs
+    // Avertit les membres du groupe (sauf soi) ; playerIds = seulement ces joueurs. Une liste vide = personne : le service, lui, la lirait comme « tout le groupe »
     async notify(data) {
+      if (Array.isArray(data.playerIds) && !data.playerIds.length) return;
       if (Store.mode !== 'cloud' || !Store.uid) return;
       const ligne = lignePayant(), gr = ligne && !data.sauf ? joueursGratuits().map(p => p.id).filter(id => !data.playerIds || data.playerIds.includes(id)) : [];
       if (gr.length) {
@@ -6342,19 +6382,20 @@ ${SPORT.bienvenueVous}</ul></section>
     return S.smsReady;
   }
   // Rend false quand rien n'est parti et que Messages ne s'est pas ouvert (la relance n'est alors pas comptée)
+  // nums : les joueurs choisis (ou leurs numéros). Donner les joueurs permet de nommer seulement les personnes visées.
   async function openSms(nums, text, version, moment) {
     if (!moment && SPORT.stopTextos && Store.mode === 'cloud') moment = momentEnvoi();
-    nums = (nums || []).filter(Boolean);
+    nums = (nums || []).filter(numDe);
     if (!version && nums.length) {
       const t = trierStop(nums);
-      if (!t.oui.length) { toast(t.phrase + ' Rien n’est parti.'); return false; }
-      if (t.non.length) { const parti = await openSms(t.oui, text, undefined, moment); setTimeout(() => toast(t.phrase), 3200); return parti; }
+      if (!t.oui.length) { toast(phraseStop(t.non, true)); return false; }
+      if (t.non.length) { const meme = memeDroit(), parti = await openSms(t.oui, text, undefined, moment); if (parti !== false) direPlusTard(t.non, meme); return parti; }
     }
     // Comptes gratuits : leur texto porte la ligne du forfait Participant (envoi automatique seulement : Messages n'ouvre qu'un texto)
     const ligne = !version && lignePayant(), gr = ligne ? new Set(joueursGratuits().map(p => dix(p.phone)).filter(Boolean)) : new Set();
-    const aGr = nums.filter(n => gr.has(dix(n)));
+    const aGr = nums.filter(n => gr.has(dix(numDe(n))));
     if (aGr.length && (BETA || (Store.mode === 'cloud' && await smsService()))) {
-      const autres = nums.filter(n => !gr.has(dix(n)));
+      const autres = nums.filter(n => !gr.has(dix(numDe(n))));
       const a = autres.length ? await openSms(autres, text, 'normal', moment) : false, b = await openSms(aGr, text + '\n\n' + ligne, 'gratuit', moment);
       return a === false && b === false ? false : undefined;
     }
@@ -6362,16 +6403,19 @@ ${SPORT.bienvenueVous}</ul></section>
     if (BETA) return simule(`texto à ${nums.length || 'aucun'} joueur${nums.length > 1 ? 's' : ''}`);
     if (Store.mode === 'cloud' && nums.length && await smsService()) {
       try {
-        const tok = await Store.token();
-        const r = await fetch(SMS_API, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ to: nums, text }) });
+        const meme = memeDroit(), tok = await Store.token();
+        if (moment && moment.quitte()) return openSmsApp(nums, text, moment);   // rien n'est encore parti : l'envoi est annulé
+        const r = await fetch(SMS_API, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ to: nums.map(numDe), text }) });
         const d = await r.json().catch(() => ({}));
+        // Réponse tardive : un autre compte ou un autre groupe est ouvert. Rien n'est noté ni nommé ici
+        if (moment && moment.quitte()) { if (r.ok && d.sent) { moment.confirmer(); return; } return false; }
         // La liste des STOP ne répond pas : on ne sait pas qui a dit STOP, donc Messages ne s'ouvre pas non plus
         if (d.listeStop === false) { toast('Rien n’est parti : la liste des STOP ne répond pas. Réessaie dans un instant.'); return false; }
         const refus = (d.failed || []).filter(x => x.stop).map(x => x.to);
         if (refus.length) {
-          retenirStop(refus); const { phrase } = trierStop(refus); nums = nums.filter(n => !refus.includes(dix(n)));
-          if (!nums.length) { toast(phrase + ' Rien n’est parti.'); return false; }
-          setTimeout(() => toast(phrase), 3200); d.failed = d.failed.filter(x => !x.stop);
+          retenirStop(refus); const exclu = n => refus.some(x => dix(x) === dix(numDe(n))), non = nums.filter(exclu); nums = nums.filter(n => !exclu(n));
+          if (!nums.length) { toast(phraseStop(non, true)); return false; }
+          direPlusTard(non, meme); d.failed = d.failed.filter(x => !x.stop);
         }
         if (r.ok && d.sent) { toast(`Texto envoyé à ${d.sent} joueur${d.sent > 1 ? 's' : ''}${(d.failed || []).length ? ` · ${d.failed.length} non envoyé${d.failed.length > 1 ? 's' : ''}` : ''}.`); return; }
         toast('Envoi automatique impossible' + (d.error ? ' : ' + d.error : '') + '. Messages s’ouvre à la place.');
@@ -6384,24 +6428,31 @@ ${SPORT.bienvenueVous}</ul></section>
     return ouvrirApresLecture(nums, text, moment || momentEnvoi());
   }
   async function ouvrirApresLecture(nums, text, moment) {
-    const moi = dernierMessage = { cle: nums.join() + '|' + text }, non = phrase => { if (phrase) toast(phrase); return false; };
+    const moi = dernierMessage = { cle: nums.map(numDe).join() + '|' + text }, non = phrase => { if (phrase) toast(phrase); return false; };
     await moment.pret; const lue = await relireStop();
     if (dernierMessage !== moi) return non(dernierMessage.cle === moi.cle ? '' : 'Un seul message à la fois : seul le dernier s’ouvre.');
     if (moment.change()) return non('Messages ne s’ouvre pas : tu as changé de page ou de choix. Recommence pour envoyer.');
     if (!lue) return non('Messages ne s’ouvre pas : la liste des STOP ne répond pas. Réessaie dans un instant.');
     return ouvrirMessages(nums, text);
   }
-  // Messages passe par-dessus l'app et cache l'avis : on le redit une fois, au retour
-  function direAuRetour(phrase) {
-    const debut = Date.now(), f = () => {
+  // Un avis qui attend ne vaut que pour le compte, le groupe et le droit du moment de l'envoi : si l'un change, il ne s'affiche pas
+  function memeDroit() { const etat = () => [Store.uid, Store.gid, peutNommer()].join('|'), avant = etat(); return () => etat() === avant; }
+  function direPlusTard(non, meme) { setTimeout(() => { if (meme()) toast(phraseStop(non)); }, 3200); }
+  // Messages passe par-dessus l'app et cache l'avis : on le redit une fois, au retour. La liste est relue juste avant : si elle ne répond
+  // pas, ou si elle ne montre plus ces numéros (droit perdu, textos repris), on ne dit rien.
+  function direAuRetour(non) {
+    const meme = memeDroit(), debut = Date.now(), f = async () => {
       if (document.hidden && Date.now() - debut < 5000) return;
-      document.removeEventListener('visibilitychange', f); if (!document.hidden) toast(phrase);
+      document.removeEventListener('visibilitychange', f); if (document.hidden || !meme() || !(await relireStop()) || !meme()) return;
+      const encore = trierStop(non).non; if (encore.length) toast(phraseStop(encore));
     };
-    toast(phrase); document.addEventListener('visibilitychange', f);
+    toast(phraseStop(non)); document.addEventListener('visibilitychange', f);
   }
   function ouvrirMessages(nums, text) {
-    if (nums.length) { const t = trierStop(nums); if (!t.oui.length) { toast(t.phrase + ' Rien n’est parti.'); return false; } nums = t.oui; if (t.non.length && !BETA) direAuRetour(t.phrase); }
+    if (nums.length) { const t = trierStop(nums); if (!t.oui.length) { toast(phraseStop(t.non, true)); return false; } nums = t.oui; if (t.non.length && !BETA) direAuRetour(t.non); }
     if (BETA) return simule('texto');
+    // Deux joueurs au même numéro : un seul destinataire
+    nums = nums.map(numDe).filter((n, i, l) => l.findIndex(x => dix(x) === dix(n)) === i);
     const body = encodeURIComponent(text), ios = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
     const url = ios ? `sms:/open?addresses=${nums.join(',')}&body=${body}` : `sms:${nums.join(',')}?body=${body}`;
     window.__lastSms = url; (window.top || window).location.href = url;
@@ -6543,7 +6594,7 @@ ${SPORT.bienvenueVous}</ul></section>
       sh.querySelectorAll('[data-tp]').forEach(c => c.onchange = () => { rows[+c.dataset.tp].on = c.checked; draw(sh); });
       sh.querySelector('[data-close]').onclick = closeSheet;
       sh.querySelector('#tpGo').onclick = () => {
-        const nums = rows.filter(r => r.on && r.p.phone).map(r => r.p.phone);
+        const nums = rows.filter(r => r.on && r.p.phone).map(r => r.p);
         closeSheet(); openSms(nums, msg.text);
       };
     };
@@ -8738,14 +8789,22 @@ Règle 8.1` }
   function offreVisible(o) {
     if (o.type === 'liste') return false;   // les listes du trou d'un coup (listes.js) ne sont pas des invitations
     if (!o.etiquette || !o.invites || monCoin(o)) return true;
+    const x = (S.myPlayers || []).find(y => y.gid === o.groupId); if (idsConnus(o) && x && x.playerId) return o.invitesIds.includes(x.playerId);
     const moi = L.norm(monNomDans(o.groupId)); return o.invites.some(n => L.norm(n) === moi);
   }
   // Les joueurs invités (actifs) : tous, ou ceux d'une étiquette
   const invitesDe = etId => (S.players || []).filter(p => !etId || (p.etiquettes || []).includes(etId));
-  // Une invitation limitée (une étiquette, ou les joueurs cochés dans « On remet ça? ») : ses notifications ne vont qu'aux invités.
-  // undefined = tout le groupe ; liste d'invités introuvable = personne ([PERSONNE] : pour le serveur, une liste vide veut dire tout le groupe).
-  const PERSONNE = 'personne', ouPersonne = l => l.length ? l : [PERSONNE], limitee = o => !!(o.etiquette || o.suiteDe);
-  const idsInvites = o => limitee(o) ? ouPersonne((S.players || []).filter(p => (o.invites || []).some(n => L.norm(n) === L.norm(p.name))).map(p => p.id)) : undefined;
+  // Qui est invité (Francois, 26 décembre 2026) : la fiche exacte de chaque joueur (o.invitesIds), jamais son nom seul. Un nouvel Alex, ou un
+  // joueur renommé Alex, ne reçoit donc rien de ce qui était pour l'ancien. Les réponses (rep_…) restent par nom : un lot à part.
+  // Limitée : une étiquette, ou les joueurs cochés dans « On remet ça? ». Sinon, la ronde est ouverte à tout le groupe.
+  const PERSONNE = 'personne', limitee = o => !!(o.etiquette || o.suiteDe), idsConnus = o => Array.isArray(o.invitesIds);
+  // Les fiches invitées ; null = ancienne ronde limitée, sans fiches enregistrées : rien ne part tant que l'organisateur n'a pas choisi
+  const joueursInvites = o => !limitee(o) ? (S.players || []) : idsConnus(o) ? (S.players || []).filter(p => o.invitesIds.includes(p.id)) : null;
+  const ficheDe = (o, nom) => (joueursInvites(o) || []).find(p => L.norm(p.name || '') === L.norm(nom));
+  const nomsInvites = o => limitee(o) && idsConnus(o) && monCoin(o) ? joueursInvites(o).map(p => p.name) : o.invites || null;
+  const estMoi = (o, p) => { const x = (S.myPlayers || []).find(y => y.gid === (o.groupId || Store.gid)); return x && x.playerId ? p.id === x.playerId : L.norm(p.name || '') === L.norm(monNomDans(o.groupId)); };
+  // Pour les notifications. undefined = tout le groupe ; personne à joindre = [PERSONNE] (pour le serveur, une liste vide veut dire tout le groupe)
+  const idsInvites = o => { if (!limitee(o)) return undefined; const l = (joueursInvites(o) || []).map(p => p.id); return l.length ? l : [PERSONNE]; };
   const inscrits = (o, dt) => offreReps(o).filter(r => (r.dates || []).includes(dt)).sort((a, b) => (a.at || 0) - (b.at || 0)).map(r => r.name);
   const placesDe = o => (+o.departs || 0) * 4;   // 0 : pas de limite (anciennes offres)
   function etatOffre(o, now = Date.now()) {
@@ -8843,7 +8902,7 @@ Règle 8.1` }
     if (isNaN(deadline)) return toast('Choisis la date butoir.');
     if (deadline > dates[0]) return toast(f.comp ? 'La date butoir doit être avant le début de la période.' : 'La date butoir doit être avant la première partie.');
     // « On remet ça? » (remet.js) : les joueurs cochés de la sortie d'avant, au lieu d'une étiquette
-    const et = f.remet ? null : etiquettes().find(x => x.id === f.etiquette), liste = f.remet ? (S.players || []).filter(p => (f.remet.coches || []).some(n => L.norm(n) === L.norm(p.name))) : invitesDe(et ? et.id : '');
+    const et = f.remet ? null : etiquettes().find(x => x.id === f.etiquette), liste = f.remet ? (S.players || []).filter(p => (f.remet.coches || []).includes(p.id)) : invitesDe(et ? et.id : '');
     if (f.remet && !liste.length) return toast('Coche au moins un joueur.');
     if (et && !liste.length) return toast(`Aucun joueur actif n’a l’étiquette « ${et.nom} ».`);
     const o = { id: Date.now().toString(36), course: f.course, place: '', dates, deadline, departs: f.departs, rappels: RAPPELS.filter(r => f.rappels.includes(r.k)).map(r => r.k), relanceH: f.relanceH, trous: f.trous || '18', ...(!f.comp && Object.keys(plages).length ? { plages } : {}), tertreChoix: 'joueur', tertres: teesDu(f.course),   // chaque joueur donne son tertre en répondant Oui ; l'organisateur décide dans Préparer
@@ -8851,6 +8910,7 @@ Règle 8.1` }
     // Celui qui organise est inscrit d'office : Oui à chaque date, qu'il peut changer comme tout le monde (Francois, 19 décembre 2026)
     const moi = !f.comp && (monNomDans(Store.gid) || o.by);
     if (moi) { o['rep_' + presKey(moi)] = { name: moi, dates: dates.slice().sort(), non: [], at: Date.now() }; if (!o.invites.some(n => L.norm(n) === L.norm(moi))) o.invites.push(moi); }
+    o.invitesIds = (S.players || []).filter(p => liste.includes(p) || (moi && estMoi(o, p))).map(p => p.id);
     try {
       await Store.saveOffre(o); S.offres = [o].concat(S.offres || []); S.orgDraft = null; markStep('offre'); render();
       Push.notify({ title: (o.comp ? 'Nouvelle compétition – ' : 'Nouvelles parties – ') + court(o.course), body: `${o.dates.length > 1 ? o.dates.length + ' dates' : fmtDate(o.dates[0], o)}. Inscris-toi avant le ${fmtHeure(o.deadline)}.`, url: './?offre=' + o.id, tag: 'offre-' + o.id, playerIds: idsInvites(o) });
@@ -8871,7 +8931,7 @@ Règle 8.1` }
   // Les invités : la liste gardée à l'envoi ; pour les anciennes invitations, mes joueurs d'aujourd'hui. Ceux qui ont
   // répondu sans être sur la liste (ajout de dernière minute) s'ajoutent.
   function invitesHtml(o, dt) {
-    const reps = offreReps(o), base = o.invites || (monCoin(o) ? (S.players || []).map(p => p.name) : []);
+    const reps = offreReps(o), base = nomsInvites(o) || (monCoin(o) ? (S.players || []).map(p => p.name) : []);
     const noms = [...base]; reps.forEach(r => { if (r.name && !noms.some(n => L.norm(n) === L.norm(r.name))) noms.push(r.name); });
     if (!noms.length) return '';
     const etat = n => { const r = reps.find(x => L.norm(x.name || '') === L.norm(n)); return !r ? 'attente' : (r.dates || []).includes(dt) ? 'oui' : (r.non || []).includes(dt) ? 'non' : r.non ? 'attente' : 'non'; };   // anciennes réponses (cases à cocher) : date non cochée = non
@@ -8947,15 +9007,43 @@ Règle 8.1` }
   }
 
   // ---------- Relancer les joueurs ----------
+  // Une seule liste pour la notification et le texto. Ronde limitée (étiquette, ou joueurs cochés dans « On remet ça ? ») : seulement ses invités
   async function relancer(o) {
+    const vises = joueursInvites(o); if (!vises) return choisirInvites(o);
+    const autres = vises.filter(p => !estMoi(o, p));
+    if (!autres.length) return toast('Rien n’est parti : aucun autre joueur à relancer.');
     const at = Date.now(), relance = { at, fin: at + (+o.relanceH || 24) * 3600e3, par: 'organisateur' };
     try { await Store.saveOffre({ id: o.id, groupId: o.groupId, relance }, true); o.relance = relance; render(); } catch (e) { return toast('Relance impossible : ' + e.message); }
     const manque = o.dates.filter(dt => incomplet(o, dt)).map(dt => `${fmtDate(dt, o)} : ${placesLibres(o, dt)} place${placesLibres(o, dt) > 1 ? 's' : ''}`).join(' ; ');
     const txt = `Il reste de la place à ${court(o.course)} (${manque}). Tu as jusqu’au ${fmtHeure(relance.fin)} pour t’ajouter : ${lienOffre(o)}`;
     Push.notify({ title: 'Il reste de la place – ' + court(o.course), body: `Tu as jusqu’au ${fmtHeure(relance.fin)} pour t’ajouter.`, url: './?offre=' + o.id, tag: 'relance-' + o.id, playerIds: idsInvites(o) });
-    const me = L.norm(ls.get('pelland.me', '') || ''), nums = (S.players || []).filter(p => p.phone && L.norm(p.name) !== me).map(p => p.phone);
-    openSms(nums, txt);
+    const avecCell = autres.filter(p => p.phone);
+    if (avecCell.length) openSms(avecCell, txt); else toast('Relance dans l’app seulement : aucun cellulaire pour un texto.');
   }
+
+  // Une ancienne ronde limitée : les noms enregistrés sont montrés, l'organisateur choisit les fiches. Rien n'est coché d'avance : un nom ne prouve pas
+  // que c'est la même personne. Son choix écrit invitesIds ; rien ne part d'ici.
+  const invitesAChoisir = o => limitee(o) && !idsConnus(o) && canOrganize() && monCoin(o) && o.dates.some(dt => dt > Date.now());
+  const choisirInvitesHtml = o => invitesAChoisir(o) ? `<p class="note">Rien ne part pour cette ronde tant que tu n’as pas confirmé tes invités.</p><div class="row"><button class="btn small" type="button" data-choisir-invites="${esc(o.id)}">Choisir</button></div>` : '';
+  const finCell = p => { const d = String(p.phone || '').replace(/\D/g, ''); return d ? ' · …' + d.slice(-4) : ''; };
+  function choisirInvites(o) {
+    const l = (S.players || []).filter(p => !estMoi(o, p));
+    openSheet(`<h3>Qui est invité ?</h3><p class="note">Cette ronde a gardé des noms seulement : <b>${esc((o.invites || []).join(', ') || 'aucun nom')}</b>. Coche les bons joueurs. Rien ne part tout de suite.</p>
+      <div class="choix-noms">${l.map(p => `<label class="org-coche"><input type="checkbox" data-inv="${esc(p.id)}"> ${esc(p.name)}<small>${esc(finCell(p))}</small></label>`).join('')}</div>
+      <div class="row"><button class="btn" type="button" data-ok>Garder</button><button class="btn ghost small" type="button" data-close>Annuler</button></div>`, sh => {
+      sh.querySelector('[data-close]').onclick = closeSheet;
+      sh.querySelector('[data-ok]').onclick = async () => {
+        const c = new Set([...sh.querySelectorAll('[data-inv]')].filter(x => x.checked).map(x => x.dataset.inv)); if (!c.size) return toast('Coche au moins un joueur.');
+        try { await garderInvites(o, c); } catch (e) { return toast('Impossible : ' + e.message); }
+        closeSheet(); render(); toast('C’est gardé. Rien n’est encore parti.');
+      };
+    });
+  }
+  async function garderInvites(o, ids) {
+    const l = (S.players || []).filter(p => ids.has(p.id) || estMoi(o, p)), patch = { id: o.id, groupId: o.groupId, invitesIds: l.map(p => p.id), invites: l.map(p => p.name) };
+    await Store.saveOffre(patch, true); Object.assign(o, patch);
+  }
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-choisir-invites]'); if (!b) return; const o = (S.offres || []).find(x => x.id === b.dataset.choisirInvites); if (o) choisirInvites(o); });
 
   // Les liens vers l'explication des jeux, dans le choix du jeu (demande de Francois, 8 décembre 2026).
   // L'explication s'ouvre par-dessus ; en la fermant, on revient à la fenêtre du jeu telle qu'on l'avait laissée.
@@ -9307,7 +9395,7 @@ Règle 8.1` }
 
   // ---------- L'organisateur : qui a reçu et ouvert son lien ----------
   const liensPermis = o => Store.mode === 'cloud' && !!Store.uid && !S.sansCompte && canOrganize() && monCoin(o) && !!o.groupId && o.dates.some(dt => dt > Date.now());
-  const invitesPerso = o => { const moi = L.norm(monNomDans(o.groupId)); return (o.invites || (S.players || []).map(p => p.name)).map(n => (S.players || []).find(p => L.norm(p.name || '') === L.norm(n))).filter((p, i, l) => p && L.norm(p.name) !== moi && l.indexOf(p) === i); };
+  const invitesPerso = o => (joueursInvites(o) || []).filter(p => !estMoi(o, p));
   const envoiDe = (o, p) => ((S.invEtat || {}).gid === o.groupId && S.invEtat.par[membreDe(o, p)]) || null;
   async function chargerEnvois(o, force) {
     const x = S.invEtat || {}; if (S.invCharge || (!force && x.gid === o.groupId && Date.now() - x.at < 14000)) return;
@@ -9322,16 +9410,16 @@ Règle 8.1` }
   // Dans la liste des invités : « Lien ouvert » ou « Lien envoyé » au lieu de « Pas encore répondu »
   function motEnvoi(o, nom) {
     if (!liensPermis(o)) return '';
-    const p = (S.players || []).find(x => L.norm(x.name || '') === L.norm(nom)), e = p && envoiDe(o, p);
+    const p = ficheDe(o, nom), e = p && envoiDe(o, p);
     return !e ? '' : e.vu ? 'Lien ouvert' : e.envoye ? 'Lien envoyé' : '';
   }
-  function liensBoutonHtml(o) { if (!liensPermis(o) || !invitesPerso(o).length) return ''; chargerEnvois(o); return `<div class="row"><button class="btn ghost small" type="button" data-liens="${esc(o.id)}">Lien</button></div>`; }
+  function liensBoutonHtml(o) { if (invitesAChoisir(o)) return choisirInvitesHtml(o); if (!liensPermis(o) || !invitesPerso(o).length) return ''; chargerEnvois(o); return `<div class="row"><button class="btn ghost small" type="button" data-liens="${esc(o.id)}">Lien</button></div>`; }
 
   // ---------- Envoyer ou copier ----------
   const texteLien = (o, p, lien) => `Salut ${prenomDe(p.name)} ! ${prenomDe(monNomDans(o.groupId))} t’invite à jouer (${court(o.course)}, ${o.dates.length > 1 ? o.dates.length + ' dates' : fmtDate(o.dates[0], o)}). Réponds ici, sans compte : ${lien}`;
   // Rend false si rien n'est parti (STOP, erreur) : l'envoi n'est alors pas noté
   async function envoyerLien(o, p) {
-    if (!p.phone || refuseTexto(p)) return false;
+    if (!p.phone || refuseTexto(p) || !(joueursInvites(o) || []).includes(p)) return false;
     await chargerEnvois(o); const premier = (S.invEtat || {}).gid === o.groupId && !S.invEtat.panne && !(envoiDe(o, p) || {}).envoye;
     // Rien n'est parti : une première invitation est effacée, pour que le joueur puisse encore répondre par le lien de groupe
     const rate = async () => { if (premier) await Store.inv('inv_retirer', { p_app: 'fanion', p_groupe: o.groupId, p_membre: membreDe(o, p), p_effacer: true }).catch(() => 0); return false; };
@@ -11029,11 +11117,11 @@ Règle 8.1` }
         const me = monNomDans(Store.gid), dt = new Date(`${env.date}T${sh.querySelector('#epH').value || '08:00'}`).getTime(); if (!(dt > Date.now())) return toast('Choisis une heure à venir.');
         const course = sh.querySelector('#epT').value, veille = dt - 14 * 3600e3;
         const o = { id: 'e' + Date.now().toString(36), course, place: '', dates: [dt], deadline: veille > Date.now() ? veille : dt, departs: 1, rappels: [], relanceH: 0, trous: '18', by: me, groupId: Store.gid, createdAt: Date.now(), initiative: meId() || true,
-          invites: [me, ...ch.map(p => p.name)], etiquette: { id: 'envie', nom: 'J’ai le goût de jouer' }, foursomes: { [dt]: [{ joueurs: [me], responsable: me }] }, ['rep_' + presKey(me)]: { name: me, dates: [dt], non: [], at: Date.now() } };
+          invites: [me, ...ch.map(p => p.name)], invitesIds: [meId(), ...ch.map(p => p.id)].filter(Boolean), etiquette: { id: 'envie', nom: 'J’ai le goût de jouer' }, foursomes: { [dt]: [{ joueurs: [me], responsable: me }] }, ['rep_' + presKey(me)]: { name: me, dates: [dt], non: [], at: Date.now() } };
         ev.target.disabled = true;
         try { await Store.saveOffre(o); S.offres = [o].concat(S.offres || []); closeSheet(); await majMaFiche({ envie: null });
           Push.notify({ title: `${prenomDe(me)} a le goût de jouer`, body: `${court(course)}, ${fmtDate(dt, o)}. Les premiers à dire Oui jouent.`, url: './?offre=' + o.id, tag: 'offre-' + o.id, playerIds: ch.map(p => p.id) });
-          const nums = ch.map(p => p.phone).filter(Boolean); if (!nums.length) toast('C’est envoyé : les joueurs choisis sont avertis dans l’app.'); else openSms(nums, `J’ai le goût de jouer : ${court(course)}, ${fmtDate(dt, o)}. Quatre places, les premiers à dire Oui jouent : ${lienOffre(o)}`);
+          const nums = ch.filter(p => p.phone); if (!nums.length) toast('C’est envoyé : les joueurs choisis sont avertis dans l’app.'); else openSms(nums, `J’ai le goût de jouer : ${court(course)}, ${fmtDate(dt, o)}. Quatre places, les premiers à dire Oui jouent : ${lienOffre(o)}`);
           go('offre', { offreId: o.id });
         } catch (x) { ev.target.disabled = false; toast('Impossible : ' + x.message); }
       };
@@ -11110,11 +11198,11 @@ Règle 8.1` }
         const ch = [...sh.querySelectorAll('[data-rp]')].filter(x => x.checked).map(x => l.find(p => p.id === x.dataset.rp)); if (!ch.length) return toast('Choisis au moins un joueur.');
         const av = (o.remplace || {})[dt] || {}, remplace = { ...(o.remplace || {}), [dt]: { ...av, at: Date.now(), noms: [...new Set([...(av.noms || []), ...ch.map(p => p.name)])] } };
         // Une invitation envoyée à une étiquette doit s'ouvrir aussi aux remplaçants
-        const patch = { id: o.id, groupId: o.groupId, remplace, ...(o.etiquette && o.invites ? { invites: [...new Set([...o.invites, ...ch.map(p => p.name)])] } : {}) };
+        const patch = { id: o.id, groupId: o.groupId, remplace, ...(limitee(o) && o.invites ? { invites: [...new Set([...o.invites, ...ch.map(p => p.name)])], ...(idsConnus(o) ? { invitesIds: [...new Set([...o.invitesIds, ...ch.map(p => p.id)])] } : {}) } : {}) };
         try { await Store.saveOffre(patch, true); Object.assign(o, patch); } catch (e) { return toast('Impossible : ' + e.message); }
         ls.set('fanion.remplacants.' + Store.gid, ch.map(p => p.id)); closeSheet(); render();
         Push.notify({ title: 'Une place se libère – ' + court(o.course), body: `${fmtDate(dt, o)}. Le premier qui dit Oui l’a.`, url: './?offre=' + o.id, tag: 'place-' + o.id, playerIds: ch.map(p => p.id) });
-        openSms(ch.map(p => p.phone).filter(Boolean), `Une place se libère : ${court(o.course)}, ${fmtDate(dt, o)}. Le premier qui dit Oui l’a : ${lienOffre(o)}`);
+        openSms(ch.filter(p => p.phone), `Une place se libère : ${court(o.course)}, ${fmtDate(dt, o)}. Le premier qui dit Oui l’a : ${lienOffre(o)}`);
       };
     });
   }

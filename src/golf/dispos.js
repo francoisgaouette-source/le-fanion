@@ -84,11 +84,11 @@
         const me = monNomDans(Store.gid), dt = new Date(`${env.date}T${sh.querySelector('#epH').value || '08:00'}`).getTime(); if (!(dt > Date.now())) return toast('Choisis une heure à venir.');
         const course = sh.querySelector('#epT').value, veille = dt - 14 * 3600e3;
         const o = { id: 'e' + Date.now().toString(36), course, place: '', dates: [dt], deadline: veille > Date.now() ? veille : dt, departs: 1, rappels: [], relanceH: 0, trous: '18', by: me, groupId: Store.gid, createdAt: Date.now(), initiative: meId() || true,
-          invites: [me, ...ch.map(p => p.name)], etiquette: { id: 'envie', nom: 'J’ai le goût de jouer' }, foursomes: { [dt]: [{ joueurs: [me], responsable: me }] }, ['rep_' + presKey(me)]: { name: me, dates: [dt], non: [], at: Date.now() } };
+          invites: [me, ...ch.map(p => p.name)], invitesIds: [meId(), ...ch.map(p => p.id)].filter(Boolean), etiquette: { id: 'envie', nom: 'J’ai le goût de jouer' }, foursomes: { [dt]: [{ joueurs: [me], responsable: me }] }, ['rep_' + presKey(me)]: { name: me, dates: [dt], non: [], at: Date.now() } };
         ev.target.disabled = true;
         try { await Store.saveOffre(o); S.offres = [o].concat(S.offres || []); closeSheet(); await majMaFiche({ envie: null });
           Push.notify({ title: `${prenomDe(me)} a le goût de jouer`, body: `${court(course)}, ${fmtDate(dt, o)}. Les premiers à dire Oui jouent.`, url: './?offre=' + o.id, tag: 'offre-' + o.id, playerIds: ch.map(p => p.id) });
-          const nums = ch.map(p => p.phone).filter(Boolean); if (!nums.length) toast('C’est envoyé : les joueurs choisis sont avertis dans l’app.'); else openSms(nums, `J’ai le goût de jouer : ${court(course)}, ${fmtDate(dt, o)}. Quatre places, les premiers à dire Oui jouent : ${lienOffre(o)}`);
+          const nums = ch.filter(p => p.phone); if (!nums.length) toast('C’est envoyé : les joueurs choisis sont avertis dans l’app.'); else openSms(nums, `J’ai le goût de jouer : ${court(course)}, ${fmtDate(dt, o)}. Quatre places, les premiers à dire Oui jouent : ${lienOffre(o)}`);
           go('offre', { offreId: o.id });
         } catch (x) { ev.target.disabled = false; toast('Impossible : ' + x.message); }
       };

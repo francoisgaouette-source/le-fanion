@@ -47,11 +47,11 @@
         const ch = [...sh.querySelectorAll('[data-rp]')].filter(x => x.checked).map(x => l.find(p => p.id === x.dataset.rp)); if (!ch.length) return toast('Choisis au moins un joueur.');
         const av = (o.remplace || {})[dt] || {}, remplace = { ...(o.remplace || {}), [dt]: { ...av, at: Date.now(), noms: [...new Set([...(av.noms || []), ...ch.map(p => p.name)])] } };
         // Une invitation envoyée à une étiquette doit s'ouvrir aussi aux remplaçants
-        const patch = { id: o.id, groupId: o.groupId, remplace, ...(o.etiquette && o.invites ? { invites: [...new Set([...o.invites, ...ch.map(p => p.name)])] } : {}) };
+        const patch = { id: o.id, groupId: o.groupId, remplace, ...(limitee(o) && o.invites ? { invites: [...new Set([...o.invites, ...ch.map(p => p.name)])], ...(idsConnus(o) ? { invitesIds: [...new Set([...o.invitesIds, ...ch.map(p => p.id)])] } : {}) } : {}) };
         try { await Store.saveOffre(patch, true); Object.assign(o, patch); } catch (e) { return toast('Impossible : ' + e.message); }
         ls.set('fanion.remplacants.' + Store.gid, ch.map(p => p.id)); closeSheet(); render();
         Push.notify({ title: 'Une place se libère – ' + court(o.course), body: `${fmtDate(dt, o)}. Le premier qui dit Oui l’a.`, url: './?offre=' + o.id, tag: 'place-' + o.id, playerIds: ch.map(p => p.id) });
-        openSms(ch.map(p => p.phone).filter(Boolean), `Une place se libère : ${court(o.course)}, ${fmtDate(dt, o)}. Le premier qui dit Oui l’a : ${lienOffre(o)}`);
+        openSms(ch.filter(p => p.phone), `Une place se libère : ${court(o.course)}, ${fmtDate(dt, o)}. Le premier qui dit Oui l’a : ${lienOffre(o)}`);
       };
     });
   }

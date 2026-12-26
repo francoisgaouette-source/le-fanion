@@ -15,11 +15,29 @@
   // La liste des « STOP » (Francois, 14 décembre 2026) : un numéro qui a dit STOP ne reçoit plus de texto, ni par le serveur, ni par Messages
   const listeStop = () => (Store.arrets && Store.arrets.gid === Store.gid ? Store.arrets : null);
   const refuseTexto = p => { const l = listeStop(); return !!(l && p && (l.joueurs.has(p.id) || l.nums.has(dix(p.phone)))); };
-  const stopPastille = p => refuseTexto(p) ? ' <span class="pl-st none" title="Il a demandé de ne plus recevoir de textos">Pas de texto</span>' : '';
-  function trierStop(nums) {
-    const l = listeStop(), oui = [], non = []; nums.forEach(n => (l && l.nums.has(dix(n)) ? non : oui).push(n));
-    const noms = non.map(n => { const p = [...(S.players || []), ...(S.bank || [])].find(x => dix(x.phone) === dix(n)); return p ? p.name : fmtPhone(dix(n)); });
-    return { oui, non, phrase: non.length ? `${noms.join(', ')} ne ${non.length > 1 ? 'veulent' : 'veut'} plus de textos.` : '' };
+  const stopPastille = p => refuseTexto(p) ? ' <span class="pl-st none" title="Ce numéro ne reçoit plus de textos">Pas de texto</span>' : '';
+  // Un destinataire est un joueur, ou seulement un numéro (écran qui ne connaît pas le joueur)
+  const numDe = d => d && typeof d === 'object' ? d.phone : d;
+  function trierStop(dest) {
+    const l = listeStop(), oui = [], non = []; dest.forEach(d => (l && l.nums.has(dix(numDe(d))) ? non : oui).push(d));
+    return { oui, non };
+  }
+  // Un STOP vient d'un numéro, pas d'une personne : on ne dit jamais qui l'a envoyé. Seul le propriétaire du groupe voit des noms, et
+  // seulement ceux des joueurs visés par ce texto. Dans le doute, l'avis reste anonyme : ni nom, ni numéro.
+  const peutNommer = () => !!ownerId() && meId() === ownerId();
+  function phraseStop(non, rienParti) {
+    const tous = new Map([...(S.bank || []), ...(S.players || [])].filter(p => p && p.name).map(p => [p.id, p]));
+    const seuls = [], partages = []; let anonymes = 0;
+    new Set(non.map(d => dix(numDe(d)))).forEach(n => {
+      const vises = non.filter(d => typeof d === 'object' && dix(d.phone) === n), fiches = [...tous.values()].filter(p => dix(p.phone) === n);
+      const ids = vises.length ? new Set(vises.map(d => d.id)) : fiches.length === 1 ? new Set([fiches[0].id]) : new Set();
+      const noms = peutNommer() ? [...ids].map(id => tous.get(id)).filter(Boolean).map(p => p.name) : [];
+      if (noms.length > 1) partages.push(noms); else if (noms.length) seuls.push(noms[0]); else anonymes++;
+    });
+    const et = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1] : l[0], de = n => (/^[aeiouyhàâéèêëîïôùû]/i.test(n) ? 'd’' : 'de ') + n, s = seuls.length > 1;
+    const quoi = rienParti ? (s ? 'ne reçoivent plus de textos' : 'ne reçoit plus de textos') : (s ? 'ont été exclus de ce texto' : 'a été exclu de ce texto');
+    return [seuls.length ? `${s ? 'Les numéros' : 'Le numéro'} ${et(seuls.map(de))} ${quoi}.` : '', ...partages.map(l => `${et(l)} partagent un numéro qui ne reçoit plus de textos.`),
+      anonymes ? `${anonymes > 1 ? anonymes + ' numéros ont été exclus' : 'Un numéro a été exclu'} du texto.` : '', rienParti ? 'Rien n’est parti.' : ''].filter(Boolean).join(' ');
   }
   // Avant chaque ouverture de Messages, la liste est relue pour le groupe ouvert : un joueur a pu dire STOP depuis, même dans un autre groupe.
   // Rend true seulement si cette lecture réussit (une liste vide est une réussite). L'ancienne liste ne remplace jamais une lecture ratée.
@@ -36,11 +54,17 @@
   // elle-même de page juste après l'envoi (« J'ai le goût de jouer »).
   function momentEnvoi() {
     const page = () => JSON.stringify([S.view, S.offreId, S.rondeSel, S.game && S.game.id]), feuille = () => !$('#sheetWrap').hidden;
-    const gid = Store.gid, uid = Store.uid; let p, f, parti = false;
-    const change = () => (parti = parti || Store.gid !== gid || Store.uid !== uid || page() !== p || (!f && feuille()));
+    const gid = Store.gid, uid = Store.uid; let p, f, parti = false, ailleurs = false, autreCompte = false;
+    // quitte : un autre compte ou un autre groupe est ouvert depuis l'envoi ; change : la même chose, ou une autre page
+    const quitte = () => { autreCompte = autreCompte || Store.uid !== uid; return (ailleurs = ailleurs || autreCompte || Store.gid !== gid); };
+    const change = () => (parti = quitte() || parti || page() !== p || (!f && feuille()));
     // Partir puis revenir compte aussi : on regarde pendant toute l'attente (une minute au plus), et une demande annulée le reste
-    const pret = Promise.resolve().then(() => { p = page(); f = feuille(); const t = setInterval(() => { if (change() || Date.now() - debut > 60000) clearInterval(t); }, 100), debut = Date.now(); });
-    return { pret, change };
+    const pret = Promise.resolve().then(() => { p = page(); f = feuille(); const t = setInterval(() => { change(); if (ailleurs || Date.now() - debut > 60000) clearInterval(t); }, 100), debut = Date.now(); });
+    // Le texto est parti, mais un autre groupe est ouvert : on le confirme sans détail, si le compte est le même et possède toujours le groupe d'origine
+    async function confirmer() {
+      try { const g = !autreCompte && (await Store.myGroupList()).find(x => x.gid === gid); quitte(); if (g && g.owner && !autreCompte) toast('Envoi précédent confirmé.'); } catch (e) { }
+    }
+    return { pret, change, quitte, confirmer };
   }
   let dernierMessage = null;   // le dernier message demandé : lui seul s'ouvre
   // Le serveur vient d'apprendre un STOP que l'app ouverte ne connaissait pas : on le retient tout de suite
@@ -138,8 +162,9 @@
       } catch (e) { this.etatAct = 'a_activer'; }
     },
     on() { return this.perm() === 'granted' && !!ls.get('pelland.push', 0); },
-    // Avertit les membres du groupe (sauf soi) ; playerIds = seulement ces joueurs
+    // Avertit les membres du groupe (sauf soi) ; playerIds = seulement ces joueurs. Une liste vide = personne : le service, lui, la lirait comme « tout le groupe »
     async notify(data) {
+      if (Array.isArray(data.playerIds) && !data.playerIds.length) return;
       if (Store.mode !== 'cloud' || !Store.uid) return;
       const ligne = lignePayant(), gr = ligne && !data.sauf ? joueursGratuits().map(p => p.id).filter(id => !data.playerIds || data.playerIds.includes(id)) : [];
       if (gr.length) {
@@ -177,19 +202,20 @@
     return S.smsReady;
   }
   // Rend false quand rien n'est parti et que Messages ne s'est pas ouvert (la relance n'est alors pas comptée)
+  // nums : les joueurs choisis (ou leurs numéros). Donner les joueurs permet de nommer seulement les personnes visées.
   async function openSms(nums, text, version, moment) {
     if (!moment && SPORT.stopTextos && Store.mode === 'cloud') moment = momentEnvoi();
-    nums = (nums || []).filter(Boolean);
+    nums = (nums || []).filter(numDe);
     if (!version && nums.length) {
       const t = trierStop(nums);
-      if (!t.oui.length) { toast(t.phrase + ' Rien n’est parti.'); return false; }
-      if (t.non.length) { const parti = await openSms(t.oui, text, undefined, moment); setTimeout(() => toast(t.phrase), 3200); return parti; }
+      if (!t.oui.length) { toast(phraseStop(t.non, true)); return false; }
+      if (t.non.length) { const meme = memeDroit(), parti = await openSms(t.oui, text, undefined, moment); if (parti !== false) direPlusTard(t.non, meme); return parti; }
     }
     // Comptes gratuits : leur texto porte la ligne du forfait Participant (envoi automatique seulement : Messages n'ouvre qu'un texto)
     const ligne = !version && lignePayant(), gr = ligne ? new Set(joueursGratuits().map(p => dix(p.phone)).filter(Boolean)) : new Set();
-    const aGr = nums.filter(n => gr.has(dix(n)));
+    const aGr = nums.filter(n => gr.has(dix(numDe(n))));
     if (aGr.length && (BETA || (Store.mode === 'cloud' && await smsService()))) {
-      const autres = nums.filter(n => !gr.has(dix(n)));
+      const autres = nums.filter(n => !gr.has(dix(numDe(n))));
       const a = autres.length ? await openSms(autres, text, 'normal', moment) : false, b = await openSms(aGr, text + '\n\n' + ligne, 'gratuit', moment);
       return a === false && b === false ? false : undefined;
     }
@@ -197,16 +223,19 @@
     if (BETA) return simule(`texto à ${nums.length || 'aucun'} joueur${nums.length > 1 ? 's' : ''}`);
     if (Store.mode === 'cloud' && nums.length && await smsService()) {
       try {
-        const tok = await Store.token();
-        const r = await fetch(SMS_API, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ to: nums, text }) });
+        const meme = memeDroit(), tok = await Store.token();
+        if (moment && moment.quitte()) return openSmsApp(nums, text, moment);   // rien n'est encore parti : l'envoi est annulé
+        const r = await fetch(SMS_API, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ to: nums.map(numDe), text }) });
         const d = await r.json().catch(() => ({}));
+        // Réponse tardive : un autre compte ou un autre groupe est ouvert. Rien n'est noté ni nommé ici
+        if (moment && moment.quitte()) { if (r.ok && d.sent) { moment.confirmer(); return; } return false; }
         // La liste des STOP ne répond pas : on ne sait pas qui a dit STOP, donc Messages ne s'ouvre pas non plus
         if (d.listeStop === false) { toast('Rien n’est parti : la liste des STOP ne répond pas. Réessaie dans un instant.'); return false; }
         const refus = (d.failed || []).filter(x => x.stop).map(x => x.to);
         if (refus.length) {
-          retenirStop(refus); const { phrase } = trierStop(refus); nums = nums.filter(n => !refus.includes(dix(n)));
-          if (!nums.length) { toast(phrase + ' Rien n’est parti.'); return false; }
-          setTimeout(() => toast(phrase), 3200); d.failed = d.failed.filter(x => !x.stop);
+          retenirStop(refus); const exclu = n => refus.some(x => dix(x) === dix(numDe(n))), non = nums.filter(exclu); nums = nums.filter(n => !exclu(n));
+          if (!nums.length) { toast(phraseStop(non, true)); return false; }
+          direPlusTard(non, meme); d.failed = d.failed.filter(x => !x.stop);
         }
         if (r.ok && d.sent) { toast(`Texto envoyé à ${d.sent} joueur${d.sent > 1 ? 's' : ''}${(d.failed || []).length ? ` · ${d.failed.length} non envoyé${d.failed.length > 1 ? 's' : ''}` : ''}.`); return; }
         toast('Envoi automatique impossible' + (d.error ? ' : ' + d.error : '') + '. Messages s’ouvre à la place.');
@@ -219,24 +248,31 @@
     return ouvrirApresLecture(nums, text, moment || momentEnvoi());
   }
   async function ouvrirApresLecture(nums, text, moment) {
-    const moi = dernierMessage = { cle: nums.join() + '|' + text }, non = phrase => { if (phrase) toast(phrase); return false; };
+    const moi = dernierMessage = { cle: nums.map(numDe).join() + '|' + text }, non = phrase => { if (phrase) toast(phrase); return false; };
     await moment.pret; const lue = await relireStop();
     if (dernierMessage !== moi) return non(dernierMessage.cle === moi.cle ? '' : 'Un seul message à la fois : seul le dernier s’ouvre.');
     if (moment.change()) return non('Messages ne s’ouvre pas : tu as changé de page ou de choix. Recommence pour envoyer.');
     if (!lue) return non('Messages ne s’ouvre pas : la liste des STOP ne répond pas. Réessaie dans un instant.');
     return ouvrirMessages(nums, text);
   }
-  // Messages passe par-dessus l'app et cache l'avis : on le redit une fois, au retour
-  function direAuRetour(phrase) {
-    const debut = Date.now(), f = () => {
+  // Un avis qui attend ne vaut que pour le compte, le groupe et le droit du moment de l'envoi : si l'un change, il ne s'affiche pas
+  function memeDroit() { const etat = () => [Store.uid, Store.gid, peutNommer()].join('|'), avant = etat(); return () => etat() === avant; }
+  function direPlusTard(non, meme) { setTimeout(() => { if (meme()) toast(phraseStop(non)); }, 3200); }
+  // Messages passe par-dessus l'app et cache l'avis : on le redit une fois, au retour. La liste est relue juste avant : si elle ne répond
+  // pas, ou si elle ne montre plus ces numéros (droit perdu, textos repris), on ne dit rien.
+  function direAuRetour(non) {
+    const meme = memeDroit(), debut = Date.now(), f = async () => {
       if (document.hidden && Date.now() - debut < 5000) return;
-      document.removeEventListener('visibilitychange', f); if (!document.hidden) toast(phrase);
+      document.removeEventListener('visibilitychange', f); if (document.hidden || !meme() || !(await relireStop()) || !meme()) return;
+      const encore = trierStop(non).non; if (encore.length) toast(phraseStop(encore));
     };
-    toast(phrase); document.addEventListener('visibilitychange', f);
+    toast(phraseStop(non)); document.addEventListener('visibilitychange', f);
   }
   function ouvrirMessages(nums, text) {
-    if (nums.length) { const t = trierStop(nums); if (!t.oui.length) { toast(t.phrase + ' Rien n’est parti.'); return false; } nums = t.oui; if (t.non.length && !BETA) direAuRetour(t.phrase); }
+    if (nums.length) { const t = trierStop(nums); if (!t.oui.length) { toast(phraseStop(t.non, true)); return false; } nums = t.oui; if (t.non.length && !BETA) direAuRetour(t.non); }
     if (BETA) return simule('texto');
+    // Deux joueurs au même numéro : un seul destinataire
+    nums = nums.map(numDe).filter((n, i, l) => l.findIndex(x => dix(x) === dix(n)) === i);
     const body = encodeURIComponent(text), ios = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
     const url = ios ? `sms:/open?addresses=${nums.join(',')}&body=${body}` : `sms:${nums.join(',')}?body=${body}`;
     window.__lastSms = url; (window.top || window).location.href = url;

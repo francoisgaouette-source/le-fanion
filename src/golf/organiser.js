@@ -27,14 +27,22 @@
   function offreVisible(o) {
     if (o.type === 'liste') return false;   // les listes du trou d'un coup (listes.js) ne sont pas des invitations
     if (!o.etiquette || !o.invites || monCoin(o)) return true;
+    const x = (S.myPlayers || []).find(y => y.gid === o.groupId); if (idsConnus(o) && x && x.playerId) return o.invitesIds.includes(x.playerId);
     const moi = L.norm(monNomDans(o.groupId)); return o.invites.some(n => L.norm(n) === moi);
   }
   // Les joueurs invités (actifs) : tous, ou ceux d'une étiquette
   const invitesDe = etId => (S.players || []).filter(p => !etId || (p.etiquettes || []).includes(etId));
-  // Une invitation limitée (une étiquette, ou les joueurs cochés dans « On remet ça? ») : ses notifications ne vont qu'aux invités.
-  // undefined = tout le groupe ; liste d'invités introuvable = personne ([PERSONNE] : pour le serveur, une liste vide veut dire tout le groupe).
-  const PERSONNE = 'personne', ouPersonne = l => l.length ? l : [PERSONNE], limitee = o => !!(o.etiquette || o.suiteDe);
-  const idsInvites = o => limitee(o) ? ouPersonne((S.players || []).filter(p => (o.invites || []).some(n => L.norm(n) === L.norm(p.name))).map(p => p.id)) : undefined;
+  // Qui est invité (Francois, 26 décembre 2026) : la fiche exacte de chaque joueur (o.invitesIds), jamais son nom seul. Un nouvel Alex, ou un
+  // joueur renommé Alex, ne reçoit donc rien de ce qui était pour l'ancien. Les réponses (rep_…) restent par nom : un lot à part.
+  // Limitée : une étiquette, ou les joueurs cochés dans « On remet ça? ». Sinon, la ronde est ouverte à tout le groupe.
+  const PERSONNE = 'personne', limitee = o => !!(o.etiquette || o.suiteDe), idsConnus = o => Array.isArray(o.invitesIds);
+  // Les fiches invitées ; null = ancienne ronde limitée, sans fiches enregistrées : rien ne part tant que l'organisateur n'a pas choisi
+  const joueursInvites = o => !limitee(o) ? (S.players || []) : idsConnus(o) ? (S.players || []).filter(p => o.invitesIds.includes(p.id)) : null;
+  const ficheDe = (o, nom) => (joueursInvites(o) || []).find(p => L.norm(p.name || '') === L.norm(nom));
+  const nomsInvites = o => limitee(o) && idsConnus(o) && monCoin(o) ? joueursInvites(o).map(p => p.name) : o.invites || null;
+  const estMoi = (o, p) => { const x = (S.myPlayers || []).find(y => y.gid === (o.groupId || Store.gid)); return x && x.playerId ? p.id === x.playerId : L.norm(p.name || '') === L.norm(monNomDans(o.groupId)); };
+  // Pour les notifications. undefined = tout le groupe ; personne à joindre = [PERSONNE] (pour le serveur, une liste vide veut dire tout le groupe)
+  const idsInvites = o => { if (!limitee(o)) return undefined; const l = (joueursInvites(o) || []).map(p => p.id); return l.length ? l : [PERSONNE]; };
   const inscrits = (o, dt) => offreReps(o).filter(r => (r.dates || []).includes(dt)).sort((a, b) => (a.at || 0) - (b.at || 0)).map(r => r.name);
   const placesDe = o => (+o.departs || 0) * 4;   // 0 : pas de limite (anciennes offres)
   function etatOffre(o, now = Date.now()) {
@@ -132,7 +140,7 @@
     if (isNaN(deadline)) return toast('Choisis la date butoir.');
     if (deadline > dates[0]) return toast(f.comp ? 'La date butoir doit être avant le début de la période.' : 'La date butoir doit être avant la première partie.');
     // « On remet ça? » (remet.js) : les joueurs cochés de la sortie d'avant, au lieu d'une étiquette
-    const et = f.remet ? null : etiquettes().find(x => x.id === f.etiquette), liste = f.remet ? (S.players || []).filter(p => (f.remet.coches || []).some(n => L.norm(n) === L.norm(p.name))) : invitesDe(et ? et.id : '');
+    const et = f.remet ? null : etiquettes().find(x => x.id === f.etiquette), liste = f.remet ? (S.players || []).filter(p => (f.remet.coches || []).includes(p.id)) : invitesDe(et ? et.id : '');
     if (f.remet && !liste.length) return toast('Coche au moins un joueur.');
     if (et && !liste.length) return toast(`Aucun joueur actif n’a l’étiquette « ${et.nom} ».`);
     const o = { id: Date.now().toString(36), course: f.course, place: '', dates, deadline, departs: f.departs, rappels: RAPPELS.filter(r => f.rappels.includes(r.k)).map(r => r.k), relanceH: f.relanceH, trous: f.trous || '18', ...(!f.comp && Object.keys(plages).length ? { plages } : {}), tertreChoix: 'joueur', tertres: teesDu(f.course),   // chaque joueur donne son tertre en répondant Oui ; l'organisateur décide dans Préparer
@@ -140,6 +148,7 @@
     // Celui qui organise est inscrit d'office : Oui à chaque date, qu'il peut changer comme tout le monde (Francois, 19 décembre 2026)
     const moi = !f.comp && (monNomDans(Store.gid) || o.by);
     if (moi) { o['rep_' + presKey(moi)] = { name: moi, dates: dates.slice().sort(), non: [], at: Date.now() }; if (!o.invites.some(n => L.norm(n) === L.norm(moi))) o.invites.push(moi); }
+    o.invitesIds = (S.players || []).filter(p => liste.includes(p) || (moi && estMoi(o, p))).map(p => p.id);
     try {
       await Store.saveOffre(o); S.offres = [o].concat(S.offres || []); S.orgDraft = null; markStep('offre'); render();
       Push.notify({ title: (o.comp ? 'Nouvelle compétition – ' : 'Nouvelles parties – ') + court(o.course), body: `${o.dates.length > 1 ? o.dates.length + ' dates' : fmtDate(o.dates[0], o)}. Inscris-toi avant le ${fmtHeure(o.deadline)}.`, url: './?offre=' + o.id, tag: 'offre-' + o.id, playerIds: idsInvites(o) });
@@ -160,7 +169,7 @@
   // Les invités : la liste gardée à l'envoi ; pour les anciennes invitations, mes joueurs d'aujourd'hui. Ceux qui ont
   // répondu sans être sur la liste (ajout de dernière minute) s'ajoutent.
   function invitesHtml(o, dt) {
-    const reps = offreReps(o), base = o.invites || (monCoin(o) ? (S.players || []).map(p => p.name) : []);
+    const reps = offreReps(o), base = nomsInvites(o) || (monCoin(o) ? (S.players || []).map(p => p.name) : []);
     const noms = [...base]; reps.forEach(r => { if (r.name && !noms.some(n => L.norm(n) === L.norm(r.name))) noms.push(r.name); });
     if (!noms.length) return '';
     const etat = n => { const r = reps.find(x => L.norm(x.name || '') === L.norm(n)); return !r ? 'attente' : (r.dates || []).includes(dt) ? 'oui' : (r.non || []).includes(dt) ? 'non' : r.non ? 'attente' : 'non'; };   // anciennes réponses (cases à cocher) : date non cochée = non
@@ -236,15 +245,43 @@
   }
 
   // ---------- Relancer les joueurs ----------
+  // Une seule liste pour la notification et le texto. Ronde limitée (étiquette, ou joueurs cochés dans « On remet ça ? ») : seulement ses invités
   async function relancer(o) {
+    const vises = joueursInvites(o); if (!vises) return choisirInvites(o);
+    const autres = vises.filter(p => !estMoi(o, p));
+    if (!autres.length) return toast('Rien n’est parti : aucun autre joueur à relancer.');
     const at = Date.now(), relance = { at, fin: at + (+o.relanceH || 24) * 3600e3, par: 'organisateur' };
     try { await Store.saveOffre({ id: o.id, groupId: o.groupId, relance }, true); o.relance = relance; render(); } catch (e) { return toast('Relance impossible : ' + e.message); }
     const manque = o.dates.filter(dt => incomplet(o, dt)).map(dt => `${fmtDate(dt, o)} : ${placesLibres(o, dt)} place${placesLibres(o, dt) > 1 ? 's' : ''}`).join(' ; ');
     const txt = `Il reste de la place à ${court(o.course)} (${manque}). Tu as jusqu’au ${fmtHeure(relance.fin)} pour t’ajouter : ${lienOffre(o)}`;
     Push.notify({ title: 'Il reste de la place – ' + court(o.course), body: `Tu as jusqu’au ${fmtHeure(relance.fin)} pour t’ajouter.`, url: './?offre=' + o.id, tag: 'relance-' + o.id, playerIds: idsInvites(o) });
-    const me = L.norm(ls.get('pelland.me', '') || ''), nums = (S.players || []).filter(p => p.phone && L.norm(p.name) !== me).map(p => p.phone);
-    openSms(nums, txt);
+    const avecCell = autres.filter(p => p.phone);
+    if (avecCell.length) openSms(avecCell, txt); else toast('Relance dans l’app seulement : aucun cellulaire pour un texto.');
   }
+
+  // Une ancienne ronde limitée : les noms enregistrés sont montrés, l'organisateur choisit les fiches. Rien n'est coché d'avance : un nom ne prouve pas
+  // que c'est la même personne. Son choix écrit invitesIds ; rien ne part d'ici.
+  const invitesAChoisir = o => limitee(o) && !idsConnus(o) && canOrganize() && monCoin(o) && o.dates.some(dt => dt > Date.now());
+  const choisirInvitesHtml = o => invitesAChoisir(o) ? `<p class="note">Rien ne part pour cette ronde tant que tu n’as pas confirmé tes invités.</p><div class="row"><button class="btn small" type="button" data-choisir-invites="${esc(o.id)}">Choisir</button></div>` : '';
+  const finCell = p => { const d = String(p.phone || '').replace(/\D/g, ''); return d ? ' · …' + d.slice(-4) : ''; };
+  function choisirInvites(o) {
+    const l = (S.players || []).filter(p => !estMoi(o, p));
+    openSheet(`<h3>Qui est invité ?</h3><p class="note">Cette ronde a gardé des noms seulement : <b>${esc((o.invites || []).join(', ') || 'aucun nom')}</b>. Coche les bons joueurs. Rien ne part tout de suite.</p>
+      <div class="choix-noms">${l.map(p => `<label class="org-coche"><input type="checkbox" data-inv="${esc(p.id)}"> ${esc(p.name)}<small>${esc(finCell(p))}</small></label>`).join('')}</div>
+      <div class="row"><button class="btn" type="button" data-ok>Garder</button><button class="btn ghost small" type="button" data-close>Annuler</button></div>`, sh => {
+      sh.querySelector('[data-close]').onclick = closeSheet;
+      sh.querySelector('[data-ok]').onclick = async () => {
+        const c = new Set([...sh.querySelectorAll('[data-inv]')].filter(x => x.checked).map(x => x.dataset.inv)); if (!c.size) return toast('Coche au moins un joueur.');
+        try { await garderInvites(o, c); } catch (e) { return toast('Impossible : ' + e.message); }
+        closeSheet(); render(); toast('C’est gardé. Rien n’est encore parti.');
+      };
+    });
+  }
+  async function garderInvites(o, ids) {
+    const l = (S.players || []).filter(p => ids.has(p.id) || estMoi(o, p)), patch = { id: o.id, groupId: o.groupId, invitesIds: l.map(p => p.id), invites: l.map(p => p.name) };
+    await Store.saveOffre(patch, true); Object.assign(o, patch);
+  }
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-choisir-invites]'); if (!b) return; const o = (S.offres || []).find(x => x.id === b.dataset.choisirInvites); if (o) choisirInvites(o); });
 
   // Les liens vers l'explication des jeux, dans le choix du jeu (demande de Francois, 8 décembre 2026).
   // L'explication s'ouvre par-dessus ; en la fermant, on revient à la fenêtre du jeu telle qu'on l'avait laissée.
@@ -596,7 +633,7 @@
 
   // ---------- L'organisateur : qui a reçu et ouvert son lien ----------
   const liensPermis = o => Store.mode === 'cloud' && !!Store.uid && !S.sansCompte && canOrganize() && monCoin(o) && !!o.groupId && o.dates.some(dt => dt > Date.now());
-  const invitesPerso = o => { const moi = L.norm(monNomDans(o.groupId)); return (o.invites || (S.players || []).map(p => p.name)).map(n => (S.players || []).find(p => L.norm(p.name || '') === L.norm(n))).filter((p, i, l) => p && L.norm(p.name) !== moi && l.indexOf(p) === i); };
+  const invitesPerso = o => (joueursInvites(o) || []).filter(p => !estMoi(o, p));
   const envoiDe = (o, p) => ((S.invEtat || {}).gid === o.groupId && S.invEtat.par[membreDe(o, p)]) || null;
   async function chargerEnvois(o, force) {
     const x = S.invEtat || {}; if (S.invCharge || (!force && x.gid === o.groupId && Date.now() - x.at < 14000)) return;
@@ -611,16 +648,16 @@
   // Dans la liste des invités : « Lien ouvert » ou « Lien envoyé » au lieu de « Pas encore répondu »
   function motEnvoi(o, nom) {
     if (!liensPermis(o)) return '';
-    const p = (S.players || []).find(x => L.norm(x.name || '') === L.norm(nom)), e = p && envoiDe(o, p);
+    const p = ficheDe(o, nom), e = p && envoiDe(o, p);
     return !e ? '' : e.vu ? 'Lien ouvert' : e.envoye ? 'Lien envoyé' : '';
   }
-  function liensBoutonHtml(o) { if (!liensPermis(o) || !invitesPerso(o).length) return ''; chargerEnvois(o); return `<div class="row"><button class="btn ghost small" type="button" data-liens="${esc(o.id)}">Lien</button></div>`; }
+  function liensBoutonHtml(o) { if (invitesAChoisir(o)) return choisirInvitesHtml(o); if (!liensPermis(o) || !invitesPerso(o).length) return ''; chargerEnvois(o); return `<div class="row"><button class="btn ghost small" type="button" data-liens="${esc(o.id)}">Lien</button></div>`; }
 
   // ---------- Envoyer ou copier ----------
   const texteLien = (o, p, lien) => `Salut ${prenomDe(p.name)} ! ${prenomDe(monNomDans(o.groupId))} t’invite à jouer (${court(o.course)}, ${o.dates.length > 1 ? o.dates.length + ' dates' : fmtDate(o.dates[0], o)}). Réponds ici, sans compte : ${lien}`;
   // Rend false si rien n'est parti (STOP, erreur) : l'envoi n'est alors pas noté
   async function envoyerLien(o, p) {
-    if (!p.phone || refuseTexto(p)) return false;
+    if (!p.phone || refuseTexto(p) || !(joueursInvites(o) || []).includes(p)) return false;
     await chargerEnvois(o); const premier = (S.invEtat || {}).gid === o.groupId && !S.invEtat.panne && !(envoiDe(o, p) || {}).envoye;
     // Rien n'est parti : une première invitation est effacée, pour que le joueur puisse encore répondre par le lien de groupe
     const rate = async () => { if (premier) await Store.inv('inv_retirer', { p_app: 'fanion', p_groupe: o.groupId, p_membre: membreDe(o, p), p_effacer: true }).catch(() => 0); return false; };

@@ -32,9 +32,13 @@
     const o = c.o, nd = remetDate(c.dt);
     let dl = nd - Math.max(3600e3, c.dt - (o.deadline || c.dt - 864e5)); if (dl < Date.now() + 3600e3) dl = Math.max(Date.now() + 3600e3, nd - 12 * 3600e3);
     const di = localIso(dl);
+    // Chaque ligne = une fiche. Cochée d'avance seulement si c'est sûrement elle : seule à porter ce nom, et déjà invitée la dernière fois
+    // (une ronde plus ancienne n'a que les noms : l'organisateur vérifie avant d'envoyer)
+    const lignes = [...c.oui.map(n => [n, 1]), ...c.autres.map(n => [n, 0])].flatMap(([n, oui]) => { const l = (S.players || []).filter(p => L.norm(p.name) === L.norm(n));
+      return l.length ? l.map(p => { const connue = !idsConnus(o) || o.invitesIds.includes(p.id); return { n, id: p.id, coche: !!oui && l.length === 1 && connue, detail: l.length > 1 || !connue ? finCell(p) : '' }; }) : [{ n, id: '' }]; });
     return { etiquette: '', course: o.course, place: o.place || '', dates: [localIso(nd)], du: '', au: '', departs: o.departs || 1, deadline: di.slice(0, 10), heure: di.slice(11, 16),
       rappels: o.rappels && o.rappels.length ? o.rappels.slice() : ['veille', 'matin'], relanceH: o.relanceH == null ? 24 : o.relanceH, trous: o.trous || '18', tchoix: 'org', tee: '',
-      remet: { de: o.id, noms: [...c.oui, ...c.autres], coches: c.oui.slice() } };
+      remet: { de: o.id, lignes, coches: lignes.filter(x => x.coche).map(x => x.id) } };
   }
   function carteRemet() {
     const c = remetCandidat(); if (!c) return '';
@@ -46,10 +50,9 @@
   }
   // Dans le formulaire : qui inviter, cochés d'avance (ceux qui ont joué), les autres invités décochés
   function remetChoixHtml(f) {
-    const r = f.remet || {}, joueurs = S.players || [];
-    return `<div class="lbl">Qui inviter</div><div class="choix-noms">${(r.noms || []).map(n => {
-      const connu = joueurs.some(p => L.norm(p.name) === L.norm(n));
-      return `<label class="org-coche"><input type="checkbox" data-ofremet value="${esc(n)}" ${(r.coches || []).some(x => L.norm(x) === L.norm(n)) ? 'checked' : ''} ${connu ? '' : 'disabled'}> ${esc(n)}${connu ? '' : ' <small>(plus dans tes joueurs)</small>'}</label>`; }).join('')}</div>
+    const r = f.remet || {};
+    return `<div class="lbl">Qui inviter</div><div class="choix-noms">${(r.lignes || []).map(({ n, id, detail }) => {
+      return `<label class="org-coche"><input type="checkbox" data-ofremet value="${esc(id)}" ${id && (r.coches || []).includes(id) ? 'checked' : ''} ${id ? '' : 'disabled'}> ${esc(n)}${id ? `<small>${esc(detail || '')}</small>` : ' <small>(plus dans tes joueurs)</small>'}</label>`; }).join('')}</div>
       <p class="note">Cochés : ceux qui ont joué la dernière fois.</p>`;
   }
   document.addEventListener('click', e => {
