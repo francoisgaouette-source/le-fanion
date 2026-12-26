@@ -162,8 +162,9 @@
       } catch (e) { this.etatAct = 'a_activer'; }
     },
     on() { return this.perm() === 'granted' && !!ls.get('pelland.push', 0); },
-    // Avertit les membres du groupe (sauf soi) ; playerIds = seulement ces joueurs
+    // Avertit les membres du groupe (sauf soi) ; playerIds = seulement ces joueurs. Une liste vide = personne : le service, lui, la lirait comme « tout le groupe »
     async notify(data) {
+      if (Array.isArray(data.playerIds) && !data.playerIds.length) return;
       if (Store.mode !== 'cloud' || !Store.uid) return;
       const ligne = lignePayant(), gr = ligne && !data.sauf ? joueursGratuits().map(p => p.id).filter(id => !data.playerIds || data.playerIds.includes(id)) : [];
       if (gr.length) {

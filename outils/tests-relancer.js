@@ -29,5 +29,16 @@ async function relancer(o, { players = TOUS, panne } = {}) {
   m = await relancer({ ...e, invites: ['Org', 'Parti'] }); egal('plus aucun invité à joindre : rien ne part', rien(m), ['aucune', 'aucun', 0, false, 1]);
   m = await relancer({ ...e, invites: ['Org', 'Alice'] }, { players: [joueur('Org'), joueur('Alice', { phone: '' }), joueur('Carole')] }); egal('invité sans cellulaire : avis dans l’app, Messages ne s’ouvre pas vide', [m.notif, m.texto, m.avis.length], [['Org', 'Alice'], 'aucun', 1]);
   m = await relancer({ ...e, invites: ['Org', 'Alice'] }, { panne: true }); egal('enregistrement raté : rien ne part', rien(m), ['aucune', 'aucun', 0, false, 1]);
+  // La garde commune (src/commun/textos-push.js) : une liste vide n'avertit personne, au lieu de tout le groupe
+  const tp = fs.readFileSync(process.argv[3] || path.join(__dirname, '../src/commun/textos-push.js'), 'utf8').replace(/\r/g, ''), i = tp.indexOf('    async notify(data) {'), corps = tp.slice(i, tp.indexOf('\n    }\n', i) + 6);
+  const avis = async (data, gratuits = []) => {
+    const recus = [], env = { Store: { mode: 'cloud', uid: 'u', gid: 'g', token: async () => 't' }, BETA: false, simule() { }, PUSH_API: 'x', NF: x => x, lignePayant: () => gratuits.length ? 'Forfait Joueur.' : '', joueursGratuits: () => gratuits.map(id => ({ id })), fetch: async (u, r) => { const b = JSON.parse(r.body); recus.push([b.playerIds || 'tous', b.sauf || []]); } };
+    await new Function(...Object.keys(env), 'return {' + corps + '};')(...Object.values(env)).notify(data); return recus;
+  };
+  egal('avis : liste vide, personne', await avis({ playerIds: [] }), []);
+  egal('avis : liste vide avec des comptes gratuits, personne', await avis({ playerIds: [] }, ['a']), []);
+  egal('avis : seulement les joueurs nommés', await avis({ playerIds: ['a', 'b'] }), [[['a', 'b'], []]]);
+  egal('avis : sans liste, tout le groupe', await avis({}), [['tous', []]]);
+  egal('avis : les comptes gratuits reçoivent leur version', await avis({ playerIds: ['a', 'b'] }, ['a']), [[['a', 'b'], ['a']], [['a'], []]]);
   console.log(`${ok} tests réussis${ko ? `, ${ko} échecs` : '.'}`); process.exit(ko ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
