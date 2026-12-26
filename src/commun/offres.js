@@ -46,14 +46,14 @@
       sh.querySelector('[data-close]').onclick = closeSheet;
       const go = sh.querySelector('#rmGo'); if (go) go.onclick = () => { if (!c) return; const txt = sh.querySelector('#rmMsg').value; closeSheet();
         Push.notify({ title: 'Rappel – ' + groupName(), body: txt.replace(/^Rappel – [^:]*: /, '').slice(0, 200), url: './?offre=' + o.id, tag: 'rappel-' + o.id, playerIds: c.ps.map(p => p.id) });
-        openSms(c.ps.filter(p => p.phone).map(p => p.phone), txt); };
+        openSms(c.ps.filter(p => p.phone), txt); };
     };
     openSheet('', sh => draw(sh, choices.length === 1 ? 0 : null));
   }
   function offreSms(o, liste, quoi) {
     const me = L.norm(ls.get('pelland.me', '') || '');
     const qui = liste || (o && o.etiquette && o.invites ? (S.players || []).filter(p => o.invites.some(n => L.norm(n) === L.norm(p.name))) : S.players || []);
-    const nums = qui.filter(p => p.phone && L.norm(p.name) !== me).map(p => p.phone);
+    const nums = qui.filter(p => p.phone && L.norm(p.name) !== me);
     const missing = qui.filter(p => !p.phone && L.norm(p.name) !== me).map(p => p.name);
     const body = [`${groupName()} (${APP}) – ${quoi || 'parties offertes'} à ${o.course.replace(/^Club de golf /i, '')}${o.place ? ' – ' + o.place : ''} :`, ...o.dates.map(d => '• ' + fmtDate(d, o)),
       `Indique tes disponibilités avant le ${fmtDay(o.deadline)} : ${location.origin + location.pathname}?offre=${o.id}`].join('\n');

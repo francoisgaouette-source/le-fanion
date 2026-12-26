@@ -23,7 +23,7 @@
       sh.querySelectorAll('[data-tp]').forEach(c => c.onchange = () => { rows[+c.dataset.tp].on = c.checked; draw(sh); });
       sh.querySelector('[data-close]').onclick = closeSheet;
       sh.querySelector('#tpGo').onclick = () => {
-        const nums = rows.filter(r => r.on && r.p.phone).map(r => r.p.phone);
+        const nums = rows.filter(r => r.on && r.p.phone).map(r => r.p);
         closeSheet(); openSms(nums, msg.text);
       };
     };

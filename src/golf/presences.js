@@ -30,7 +30,7 @@
     const me = L.norm(ls.get('pelland.me', '') || ''), nums = [], missing = [];
     g.players.forEach(p => { if (L.norm(p.name) === me) return;
       const lib = (S.players || []).find(x => L.norm(x.name) === L.norm(p.name));
-      if (lib && lib.phone) nums.push(lib.phone); else missing.push(p.name); });
+      if (lib && lib.phone) nums.push(lib); else missing.push(p.name); });
     return { nums, missing };
   }
   // Textos : par le service Fanion (Twilio, via fanion.ai) quand il est en place ; sinon, Messages s'ouvre sur le téléphone

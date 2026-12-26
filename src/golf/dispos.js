@@ -88,7 +88,7 @@
         ev.target.disabled = true;
         try { await Store.saveOffre(o); S.offres = [o].concat(S.offres || []); closeSheet(); await majMaFiche({ envie: null });
           Push.notify({ title: `${prenomDe(me)} a le goût de jouer`, body: `${court(course)}, ${fmtDate(dt, o)}. Les premiers à dire Oui jouent.`, url: './?offre=' + o.id, tag: 'offre-' + o.id, playerIds: ch.map(p => p.id) });
-          const nums = ch.map(p => p.phone).filter(Boolean); if (!nums.length) toast('C’est envoyé : les joueurs choisis sont avertis dans l’app.'); else openSms(nums, `J’ai le goût de jouer : ${court(course)}, ${fmtDate(dt, o)}. Quatre places, les premiers à dire Oui jouent : ${lienOffre(o)}`);
+          const nums = ch.filter(p => p.phone); if (!nums.length) toast('C’est envoyé : les joueurs choisis sont avertis dans l’app.'); else openSms(nums, `J’ai le goût de jouer : ${court(course)}, ${fmtDate(dt, o)}. Quatre places, les premiers à dire Oui jouent : ${lienOffre(o)}`);
           go('offre', { offreId: o.id });
         } catch (x) { ev.target.disabled = false; toast('Impossible : ' + x.message); }
       };
