@@ -8989,14 +8989,19 @@ Règle 8.1` }
   }
 
   // ---------- Relancer les joueurs ----------
+  // Une seule liste pour la notification et le texto. Ronde limitée (étiquette, ou joueurs cochés dans « On remet ça ? ») : seulement ses invités
   async function relancer(o) {
+    const limitee = !!(o.etiquette || o.suiteDe), me = L.norm(ls.get('pelland.me', '') || '');
+    if (limitee && !(o.invites || []).length) return toast('Rien n’est parti : la liste des invités de cette ronde est introuvable.');
+    const vises = (S.players || []).filter(p => !limitee || o.invites.some(n => L.norm(n) === L.norm(p.name))), autres = vises.filter(p => L.norm(p.name) !== me);
+    if (!autres.length) return toast('Rien n’est parti : aucun autre joueur à relancer.');
     const at = Date.now(), relance = { at, fin: at + (+o.relanceH || 24) * 3600e3, par: 'organisateur' };
     try { await Store.saveOffre({ id: o.id, groupId: o.groupId, relance }, true); o.relance = relance; render(); } catch (e) { return toast('Relance impossible : ' + e.message); }
     const manque = o.dates.filter(dt => incomplet(o, dt)).map(dt => `${fmtDate(dt, o)} : ${placesLibres(o, dt)} place${placesLibres(o, dt) > 1 ? 's' : ''}`).join(' ; ');
     const txt = `Il reste de la place à ${court(o.course)} (${manque}). Tu as jusqu’au ${fmtHeure(relance.fin)} pour t’ajouter : ${lienOffre(o)}`;
-    Push.notify({ title: 'Il reste de la place – ' + court(o.course), body: `Tu as jusqu’au ${fmtHeure(relance.fin)} pour t’ajouter.`, url: './?offre=' + o.id, tag: 'relance-' + o.id, playerIds: idsInvites(o) });
-    const me = L.norm(ls.get('pelland.me', '') || ''), nums = (S.players || []).filter(p => p.phone && L.norm(p.name) !== me).map(p => p.phone);
-    openSms(nums, txt);
+    Push.notify({ title: 'Il reste de la place – ' + court(o.course), body: `Tu as jusqu’au ${fmtHeure(relance.fin)} pour t’ajouter.`, url: './?offre=' + o.id, tag: 'relance-' + o.id, playerIds: limitee ? vises.map(p => p.id) : undefined });
+    const avecCell = autres.filter(p => p.phone);
+    if (avecCell.length) openSms(avecCell, txt); else toast('Relance dans l’app seulement : aucun cellulaire pour un texto.');
   }
 
   // Les liens vers l'explication des jeux, dans le choix du jeu (demande de Francois, 8 décembre 2026).
